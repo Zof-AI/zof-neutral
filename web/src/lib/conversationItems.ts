@@ -68,8 +68,8 @@ export interface MessageItem extends BaseItem {
   phase?: string;
 }
 
-/** Speaker names shown on individual replies in a shared Codex room. */
-export type ReplySpeaker = "Codex" | "Zof";
+/** Speaker names shown on individual assistant replies. */
+export type ReplySpeaker = "Claude Code" | "Claude Agent SDK" | "Codex" | "Zof";
 
 export function replySpeaker(item: {
   role?: unknown;
@@ -78,12 +78,14 @@ export function replySpeaker(item: {
 }): ReplySpeaker | undefined {
   if (item.role !== "assistant") return undefined;
   if (item.model === "codex-native-ui") return "Codex";
-  if (
-    item.model === "zof" &&
-    typeof item.response_id === "string" &&
-    /^zof_speaker_[0-9a-f]{32}$/.test(item.response_id)
-  )
-    return "Zof";
+  if (typeof item.response_id !== "string") return undefined;
+  // Match the registered agent and its turn format. Model slugs and room
+  // defaults can also appear in imported or proxied conversations.
+  if (item.model === "claude-native-ui" && /^resp_claude_[0-9a-f]{32}$/.test(item.response_id))
+    return "Claude Code";
+  if (item.model === "claude-advisory" && /^resp_[0-9a-f]{24}$/.test(item.response_id))
+    return "Claude Agent SDK";
+  if (item.model === "zof" && /^zof_speaker_[0-9a-f]{32}$/.test(item.response_id)) return "Zof";
   return undefined;
 }
 
