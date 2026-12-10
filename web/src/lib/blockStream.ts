@@ -736,6 +736,14 @@ function* processEvent(
     }
 
     // ── Message done ────────────────────────────────
+    case "zof_check_updated":
+      if (event.resultItemId)
+        yield {
+          type: "zof_receipt",
+          ctx: { ...ctx(state, event.resultItemId, event.resultItemId), agent: null, depth: 0 },
+          sourceItemId: event.sourceItemId,
+        };
+      return;
     case "message_done": {
       // A direct room answer can arrive during a native agent turn. Leave
       // that turn's open text, tools and response id intact.

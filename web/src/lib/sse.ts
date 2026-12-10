@@ -14,6 +14,7 @@ import {
   replySpeaker,
   terminalCommandSubmission,
   workspaceAnswerReference,
+  zofCheckMarker,
 } from "./conversationItems";
 import type { JournalEntry } from "./sessionJournal";
 import { readSubagentActivity } from "./subagentActivity";
@@ -1301,6 +1302,9 @@ function parseOutputItem(data: Record<string, unknown>): StreamEvent | null {
       responseId,
     } satisfies ToolResult;
   }
+
+  const check = zofCheckMarker(rec);
+  if (check) return { type: "zof_check_updated", ...check };
 
   if (itemType === "message") {
     if (rec.is_meta === true) return null;
