@@ -63,6 +63,7 @@ const mocks = vi.hoisted(() => ({
   accountsEnabled: true,
   importSessionsPanel: vi.fn(() => null),
   enabledConnections: [] as string[],
+  appName: "",
   archiveWorktreeCleanup: false,
   // login_url: non-null for any sign-in mode (accounts OR OIDC), null in
   // header mode. Gates the Account section.
@@ -124,6 +125,7 @@ vi.mock("@/lib/CapabilitiesContext", () => ({
           admin_view: mocks.adminViewSupported,
           sibling_sessions: mocks.nestedAgents,
           enabled_connections: mocks.enabledConnections,
+          branding: { app_name: mocks.appName },
           archive_worktree_cleanup: mocks.archiveWorktreeCleanup,
           session_title_instructions: mocks.sessionTitleInstructions,
           proactive_agent_available: mocks.advisorAvailable,
@@ -169,6 +171,8 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
   getCurrentIsAdmin: () => mocks.effectiveAdmin ?? mocks.me?.is_admin ?? false,
   getCurrentAdminEligibility: () => mocks.me?.is_admin ?? false,
   getCurrentUserId: () => mocks.me?.id ?? null,
+  getIdentityStatus: () =>
+    mocks.me ? { kind: "signedIn", userId: mocks.me.id } : { kind: "signedOut" },
   subscribeIdentity: (listener: () => void) => {
     identityUpdates.add(listener);
     return () => identityUpdates.delete(listener);
@@ -396,6 +400,7 @@ beforeEach(() => {
   mocks.authenticatedFetch.mockReset();
   mocks.importSessionsPanel.mockClear();
   mocks.enabledConnections = [];
+  mocks.appName = "";
   mocks.archiveWorktreeCleanup = false;
   mocks.loginUrl = "/login";
   mocks.me = { id: "alice", is_admin: false };
@@ -2362,6 +2367,36 @@ describe("SettingsPage", () => {
   it("renders the General terminal clipboard row from its Settings catalog entry", () => {
     renderPage("/settings/general");
     expect(document.querySelector('[data-settings-item="terminal-clipboard"]')).not.toBeNull();
+  });
+
+  it("shows workspace sign-in setup on the Zof Integrations page before connections are enabled", () => {
+    mocks.appName = "Zof";
+    renderPage("/settings/integrations");
+    expect(screen.getByRole("heading", { name: "Integrations" })).toBeInTheDocument();
+    expect(screen.getByText("Zof workspace")).toBeInTheDocument();
+    expect(screen.getByText(/an administrator must enable workspace sign-in/i)).toBeInTheDocument();
+    const consoleLink = screen.getByRole("link", { name: "Open Zof Console" });
+    expect(consoleLink).toHaveAttribute("href", "https://console.zof.ai/");
+    expect(consoleLink).toHaveAttribute("target", "_blank");
+    expect(consoleLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.queryByRole("button", { name: "Connect Zof workspace" })).toBeNull();
+    expect(
+      mocks.authenticatedFetch.mock.calls.some(([url]) => String(url).includes("/connections/zof")),
+    ).toBe(false);
+  });
+
+  it("offers the Zof workspace connection on its advertised integrations page", async () => {
+    mocks.enabledConnections = ["zof"];
+    mocks.authenticatedFetch.mockResolvedValueOnce(
+      Response.json({ enabled: true, connected: false }),
+    );
+    renderPage("/settings/integrations");
+    expect(await screen.findByRole("button", { name: "Connect Zof workspace" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Connect your Zof account to ask about workspace data you can read. Your workspace answers are private. Only you can open them in chat.",
+      ),
+    ).toBeTruthy();
   });
 
   it("renders the Sandbox Integrations rows from their Settings catalog entries", async () => {

@@ -1524,8 +1524,8 @@ def _require_existing_sqlite_db(db_uri: str) -> None:
 
     try:
         url = make_url(db_uri)
-    except ArgumentError as exc:
-        raise click.ClickException(f"Invalid database URL {db_uri!r}: {exc}") from exc
+    except (ArgumentError, ValueError):
+        raise click.ClickException("Invalid database URL. Check its format.") from None
     if url.get_backend_name() != "sqlite":
         return
     # ``url.database`` is the filesystem path for file-backed SQLite; None or
@@ -5412,6 +5412,7 @@ def server(
             databricks_store = DatabricksConnectionStore(db_uri, dbx_cipher)
 
     from omnigent.server.mcp_registry import build_mcp_registry_from_env
+    from omnigent.server.zof_console_connection import build_zof_console_connection
 
     mcp_registry = build_mcp_registry_from_env(db_uri)
 
@@ -5496,6 +5497,7 @@ def server(
         github_config=github_config,
         github_store=github_store,
         mcp_registry=mcp_registry,
+        zof_console_connection=build_zof_console_connection(db_uri),
         databricks_config=databricks_config,
         databricks_store=databricks_store,
         server_config=server_config,
@@ -13562,10 +13564,11 @@ def debug_db_upgrade(url: str) -> None:
     """
     from sqlalchemy import create_engine
 
-    from omnigent.db.utils import _run_migrations
+    from omnigent.db.utils import _run_migrations, normalize_database_url
 
+    url = normalize_database_url(url)
     _require_existing_sqlite_db(url)
-    click.echo(f"Upgrading {url} ...")
+    click.echo("Upgrading database schema ...")
     engine = create_engine(url)
     try:
         _run_migrations(engine, url)

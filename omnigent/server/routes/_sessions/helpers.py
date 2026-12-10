@@ -8871,7 +8871,7 @@ def _build_new_item(
         item_data["startup_options"] = {
             key: value
             for key, value in item_data["startup_options"].items()
-            if key != "factory_level_cap"
+            if key not in {"factory_level_cap", "zof_browser_identity"}
         }
 
     if body.type == "terminal_command":
@@ -8942,8 +8942,10 @@ def _stable_id_reuse_is_exact_retry(
             f"stable_id {item.stable_id!r} already names another author's item in this session",
             code=ErrorCode.CONFLICT,
         )
-    persisted_payload = persisted.data.model_dump(mode="json", by_alias=True)
-    request_payload = item.data.model_dump(mode="json", by_alias=True)
+    # An exact retry keeps the first admission's authority, including after a fresh login.
+    exclude = {"startup_options": {"zof_browser_identity"}}
+    persisted_payload = persisted.data.model_dump(mode="json", by_alias=True, exclude=exclude)
+    request_payload = item.data.model_dump(mode="json", by_alias=True, exclude=exclude)
     return persisted.type == item.type and persisted_payload == request_payload
 
 
@@ -12789,10 +12791,13 @@ def _child_session_summary_from_conversation(
     # sidebar rows only), but strip any per-user ``omnigent.pinned.<user>`` keys
     # defensively so a shared child's summary can never expose another viewer's
     # pin key. No collapse-to-canonical here: there's no pin to surface.
+    from omnigent.session_level_cap import is_zof_turn_label
+
     raw_labels = {
         k: v
         for k, v in conv.labels.items()
         if not k.startswith((f"{PINNED_LABEL_KEY}.", f"{MUTED_LABEL_KEY}."))
+        and not is_zof_turn_label(k)
     }
     labels = labels_with_closed_status(raw_labels, conv.title)
     tool: str | None
