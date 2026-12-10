@@ -507,7 +507,7 @@ afterEach(() => {
 });
 
 it.each(["live", "history"] as const)(
-  "keeps direct Zof and neighboring Codex replies attributed on %s render",
+  "shows the recorded speakers' logos on %s render",
   (source) => {
     const target = "zof_speaker_" + "a".repeat(32);
     const records = (
@@ -515,6 +515,8 @@ it.each(["live", "history"] as const)(
         ["codex-before", "codex-native-ui", "I can ask @Zof."],
         [target, "zof", "One debit is recorded."],
         ["codex-after", "codex-native-ui", "I updated checkout."],
+        ["resp_claude_" + "b".repeat(32), "claude-native-ui", "I fixed the retry."],
+        ["resp_" + "c".repeat(24), "claude-advisory", "I reviewed the change."],
         ["ordinary", "zof", "Unattributed imported text."],
       ] as const
     ).map(([responseId, model, text]) => ({
@@ -541,13 +543,24 @@ it.each(["live", "history"] as const)(
       </QueryClientProvider>,
     );
     const groups = screen.getAllByRole("group", { name: /^Reply from/ });
-    expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
-      "Reply from Codex",
-      "Reply from Zof",
-      "Reply from Codex",
-    ]);
+    const expected = [
+      ["Codex", /\/agent-logos\/codex(?:-dark)?\.png$/],
+      ["Zof", /\/zof-mark(?:-dark)?\.png$/],
+      ["Codex", /\/agent-logos\/codex(?:-dark)?\.png$/],
+      ["Claude Code", /\/agent-logos\/claude\.png$/],
+      ["Claude Agent SDK", /\/agent-logos\/claude\.png$/],
+    ] as const;
+    expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual(
+      expected.map(([speaker]) => `Reply from ${speaker}`),
+    );
+    for (const [index, [speaker, file]] of expected.entries()) {
+      const reply = within(groups[index]!);
+      const logo = reply.getByTitle(speaker);
+      expect(logo).toHaveAttribute("src", expect.stringMatching(file));
+      expect(logo).toHaveAttribute("alt", "");
+      expect(reply.queryByText(speaker)).toBeNull();
+    }
     expect(within(groups[0]!).getByText("I can ask @Zof.")).toBeVisible();
-    expect(within(groups[1]!).getByText("Zof")).toBeVisible();
     expect(within(groups[1]!).getByText("One debit is recorded.")).toBeVisible();
     expect(within(groups[2]!).getByText("I updated checkout.")).toBeVisible();
     expect(

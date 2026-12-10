@@ -257,6 +257,27 @@ describe("itemsToBlocks — flat shape", () => {
     expect(asst.fullText).toBe("Hi there!");
   });
 
+  it("attributes Claude replies from the saved agent and turn format together", () => {
+    const nativeTurn = "resp_claude_" + "a".repeat(32);
+    const sdkTurn = "resp_" + "b".repeat(24);
+    const cases = [
+      ["claude-native-ui", nativeTurn, "Claude Code"],
+      ["claude-advisory", sdkTurn, "Claude Agent SDK"],
+      ["claude-native-ui", sdkTurn, undefined],
+      ["claude-advisory", nativeTurn, undefined],
+      ["claude-advisory", "imported_turn", undefined],
+      ["claude-sonnet-4", nativeTurn, undefined],
+      ["custom-reviewer", sdkTurn, undefined],
+    ] as const;
+    for (const [agent, responseId, speaker] of cases) {
+      const [block] = itemsToBlocks([
+        assistantMessage(responseId, "I asked @Claude.", "msg", agent),
+      ]);
+      expect(block?.type).toBe("text_done");
+      expect((block as TextDone).speaker).toBe(speaker);
+    }
+  });
+
   it("text containing code fences → hasCodeBlocks=true", () => {
     const items: ConversationItem[] = [
       userMessage("resp_1", "Show me code"),

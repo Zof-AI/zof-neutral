@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { FilePathAwareMessageResponse } from "./ChatMarkdown";
 import { ElicitationCard } from "./ApprovalCard";
 import { ReasoningView } from "./ReasoningView";
+import { ReplySpeakerLogo } from "./ReplySpeakerLogo";
 import { OutboundSessionMessageCard } from "./SessionMessageCard";
 import { SlashCommandCard } from "./SlashCommandCard";
 import { SmartRoutingCard } from "./SmartRoutingCard";
@@ -957,11 +958,13 @@ function renderItem(
           data-reply-source=""
           role={item.speaker ? "group" : undefined}
           aria-label={item.speaker ? `Reply from ${item.speaker}` : undefined}
-          className={cn("min-w-0", followsText && "mt-2")}
-        >
-          {item.speaker && (
-            <div className="mb-1 text-xs font-semibold text-muted-foreground">{item.speaker}</div>
+          className={cn(
+            "min-w-0",
+            followsText && "mt-2",
+            item.speaker && "relative min-h-7 ps-9 sm:min-h-8 sm:ps-11",
           )}
+        >
+          {item.speaker && <ReplySpeakerLogo speaker={item.speaker} />}
           <FilePathAwareMessageResponse
             className="chat-markdown text-message"
             allowWorkspaceImages
