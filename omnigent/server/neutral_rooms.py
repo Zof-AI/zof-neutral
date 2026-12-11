@@ -429,12 +429,12 @@ _held_context: dict[tuple[str, str], str] = {}
 
 def take_room_context(session_id: str, stable_id: object) -> dict[str, object] | None:
     """The hidden room-context block for a message on its way to the harness, once."""
-    from omnigent.inner.native_attachments import framework_notice_block
+    from omnigent.inner.native_attachments import room_context_block
 
     if not isinstance(stable_id, str):
         return None
     context = _held_context.pop((session_id, stable_id), None)
-    return None if context is None else framework_notice_block({"room_context": context})
+    return None if context is None else room_context_block(context)
 
 
 class RoomService:
