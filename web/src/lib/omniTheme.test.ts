@@ -27,7 +27,7 @@ function declarations(source: string, selector: string): Record<string, string> 
 }
 
 describe("Zof Mono (omni) palette", () => {
-  it("matches Arcas values", () => {
+  it("matches Zof Mono values", () => {
     expect(omni.tokens.dark).toMatchObject({
       background: "#141414",
       card: "#1b1b1b",
@@ -84,7 +84,7 @@ describe("default-only brand overrides", () => {
     },
   };
 
-  it.each(["light", "dark"] as const)("sets the Arcas brand tokens in %s", (mode) => {
+  it.each(["light", "dark"] as const)("sets the Zof Mono brand tokens in %s", (mode) => {
     expect(declarations(indexCssSource, DEFAULT_SELECTORS[mode])).toMatchObject(expected[mode]);
   });
 
@@ -106,7 +106,7 @@ describe("default-only brand overrides", () => {
     });
   });
 
-  it("defines the Arcas motion tokens", () => {
+  it("defines the Zof Mono motion tokens", () => {
     const theme = /@theme \{[^}]*\}/.exec(indexCssSource)?.[0].replace(/\s+/g, " ");
     for (const token of [
       "--duration-micro: 80ms",
