@@ -650,9 +650,9 @@ function MessageAuthorHeader({
   return (
     <div
       data-testid="message-author"
-      className="mb-1 flex min-w-0 max-w-full items-center gap-1.5 pe-1 text-[11px] leading-4 text-muted-foreground"
+      className="mb-1 flex min-w-0 max-w-full items-center gap-1.5 pe-1 text-[11px] leading-5 text-muted-foreground"
     >
-      <RoomPersonInitials id={author} name={name} />
+      <RoomPersonInitials id={author} name={name} className="size-5 text-[10px] font-semibold" />
       <span className="min-w-0 truncate">{name}</span>
     </div>
   );

@@ -219,6 +219,10 @@
   /* Agent identity hues, used only beside the agent's name (AA on every surface, see ReplySpeakerLogo.test.tsx). */
   --agent-claude: #a84d2b;
   --agent-codex: #3560c0;
+  --agent-hue-1: #7a4fc4;
+  --agent-hue-2: #0f7568;
+  --agent-hue-3: #6b6b12;
+  --agent-hue-4: #b0306e;
   /* User-controlled UI font size (see Appearance settings /
    * lib/uiFontPreferences.ts). Stored as a discrete px value and overridden at
    * runtime on documentElement. It feeds typography tokens only. */
@@ -376,6 +380,10 @@
   --session-composer-mask-bg: var(--app-shell-bg);
   --agent-claude: #d97757;
   --agent-codex: #7aa2f7;
+  --agent-hue-1: #b69cf0;
+  --agent-hue-2: #4fc7b5;
+  --agent-hue-3: #c2c25a;
+  --agent-hue-4: #ee8ac0;
   --foreground-tertiary: rgb(245 245 244 / 24%);
   --sidebar-surface-image:
     linear-gradient(transparent 35%, rgb(255 255 255 / 6%)),

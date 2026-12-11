@@ -52,13 +52,22 @@ export function RoomPersonAvatar({ id, name }: { id: string; name: string }) {
 }
 
 /** A person's initials in a circle the size of a menu row icon. */
-export function RoomPersonInitials({ id, name }: { id: string; name: string }) {
+export function RoomPersonInitials({
+  id,
+  name,
+  className,
+}: {
+  id: string;
+  name: string;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden
       className={cn(
         "flex size-3.5 shrink-0 items-center justify-center rounded-full text-[7px] font-medium leading-none",
         AVATAR_INITIALS_CLASS,
+        className,
       )}
       style={userAvatarStyle(id)}
     >

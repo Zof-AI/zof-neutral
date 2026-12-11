@@ -34,11 +34,29 @@ export function SpeakerMark({
   );
 }
 
-/** The agent's identity hue; Zof has none so green stays reserved for Passed. */
-export function speakerHue(speaker: ReplySpeaker): string | null {
-  if (speaker === "Codex") return "var(--agent-codex)";
+const OTHER_AGENT_HUES = [
+  "var(--agent-hue-1)",
+  "var(--agent-hue-2)",
+  "var(--agent-hue-3)",
+  "var(--agent-hue-4)",
+] as const;
+
+/** FNV-1a, so the same agent name always lands on the same hue. */
+function nameHash(name: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < name.length; i += 1) {
+    hash ^= name.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+/** The agent's identity hue; Zof has none so green stays reserved for Passed, and other agents get a stable one of their own. */
+export function speakerHue(speaker: ReplySpeaker | (string & {})): string | null {
   if (speaker === "Zof") return null;
-  return "var(--agent-claude)";
+  if (speaker === "Codex") return "var(--agent-codex)";
+  if (speaker === "Claude Code" || speaker === "Claude Agent SDK") return "var(--agent-claude)";
+  return OTHER_AGENT_HUES[nameHash(speaker) % OTHER_AGENT_HUES.length]!;
 }
 
 /** Logo, name and identity rule above a reply; the enclosing group already names the speaker. */

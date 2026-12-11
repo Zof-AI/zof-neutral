@@ -71,6 +71,21 @@ describe("speakerHue", () => {
   });
 });
 
+describe("speakerHue for other agents", () => {
+  it("gives each other agent a stable hue of its own, never Claude's or Codex's", () => {
+    const kimi = speakerHue("Kimi");
+    const opencode = speakerHue("OpenCode");
+    expect(kimi).toMatch(/^var\(--agent-hue-[1-4]\)$/);
+    expect(opencode).toMatch(/^var\(--agent-hue-[1-4]\)$/);
+    expect(kimi).not.toBe(opencode);
+    expect(speakerHue("Kimi")).toBe(kimi);
+    for (const name of ["Kimi", "OpenCode", "Cursor", "Goose", "My custom agent"]) {
+      expect(speakerHue(name)).not.toBe("var(--agent-claude)");
+      expect(speakerHue(name)).not.toBe("var(--agent-codex)");
+    }
+  });
+});
+
 describe("agent hues", () => {
   const omni = PALETTES.find((palette) => palette.id === "omni")!;
   it.each([
@@ -79,7 +94,14 @@ describe("agent hues", () => {
   ] as const)("pass AA on every %s surface", (mode, selector) => {
     const tokens = omni.tokens[mode];
     const css = declarations(selector);
-    for (const token of ["--agent-claude", "--agent-codex"]) {
+    for (const token of [
+      "--agent-claude",
+      "--agent-codex",
+      "--agent-hue-1",
+      "--agent-hue-2",
+      "--agent-hue-3",
+      "--agent-hue-4",
+    ]) {
       expect(css[token], `${mode} ${token}`).toBeDefined();
       for (const [surface, color] of Object.entries({
         background: tokens.background,
