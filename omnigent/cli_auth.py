@@ -373,7 +373,7 @@ def _warn_expired_once(server_url: str, expires_at: float, *, has_refresh: bool)
     else:
         _logger.warning(
             "Stored login session for %s expired on %s and holds no refresh "
-            "material. Run `omnigent login %s` to re-authenticate.",
+            "material. Run `zof-neutral login %s` to re-authenticate.",
             normalized,
             expired_on,
             normalized,
@@ -557,7 +557,7 @@ def _refresh_locked(server_url: str, normalized: str, timeout: float) -> str | N
         return None
     if resp.status_code != 200:
         _logger.warning(
-            "Token refresh against %s refused (HTTP %d) — run `omnigent login %s` "
+            "Token refresh against %s refused (HTTP %d) — run `zof-neutral login %s` "
             "to re-authenticate.",
             safe,
             resp.status_code,

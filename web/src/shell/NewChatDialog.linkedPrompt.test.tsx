@@ -463,7 +463,7 @@ describe("embedded prompt link", () => {
     searchParams = new URLSearchParams("o=123");
     const { rerender } = renderLanding();
     fireEvent.change(composer(), { target: { value: "Read @pla", selectionStart: 9 } });
-    fireEvent.click(screen.getByTitle("Tag session Plan"));
+    fireEvent.click(screen.getByTitle("Attach history of Plan"));
     expect(screen.getByTestId("composer-mention-token").textContent).toBe("@Plan");
     searchParams = new URLSearchParams("o=123&prompt=Ask+%40Plan");
     rerender(<Landing visit={1} />);

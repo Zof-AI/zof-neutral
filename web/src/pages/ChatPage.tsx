@@ -152,7 +152,7 @@ import {
   usesNativeSideChatFork,
 } from "@/lib/sideChat";
 import { type ComposerSendOptions, shouldQueueSend } from "@/lib/messageQueue";
-import { useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
+import { useZofMentionInvite, useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
 import { formatLoopInterval, looksLikeCommand, parseLoopCommand } from "@/lib/loopCommand";
 import {
   cancelSessionTimer,
@@ -168,6 +168,7 @@ import { skillInvocationPrefix } from "@/lib/harnessSetup";
 import { readSubmitWithModEnter } from "@/lib/composerSendShortcutPreferences";
 import {
   composerInlineMentions,
+  historyMentionTokens,
   findMentionTokens,
   mergeTaggedDrafts,
   presentMentions,
@@ -3544,7 +3545,12 @@ function ComposerImpl(
   // Sharing keeps this composer and the launcher from drifting. ``setText`` also flags the
   // draft dirty so attach/drill participate in draft persistence.
   const composerRoomMembers = useRoomMembers(conversationId);
-  const roomMentions = composerMentionTargets(composerRoomMembers, sessionHarness);
+  const zofInvite = useZofMentionInvite(conversationId ?? null);
+  const roomMentions = composerMentionTargets(
+    composerRoomMembers,
+    sessionHarness,
+    zofInvite.situation,
+  );
   const {
     mentionIndex,
     mentionOpen,
@@ -3575,6 +3581,7 @@ function ComposerImpl(
     mentionEntries,
     sessionEntries,
     roomMentions,
+    onZofInvite: zofInvite.openInvite,
     text: value,
     setText: (next) => {
       setValue(next);
@@ -3628,6 +3635,7 @@ function ComposerImpl(
       : ownerOnlyShellHarness(sessionHarness, permissionLevel),
     classifyValue: outgoingClassifyText,
     mentionTokens: draft.quotes.length === 0 ? mentionTokens : [],
+    historyMentionTokens: draft.quotes.length === 0 ? historyMentionTokens(mentionedSessions) : [],
     zofTags: roomTagsOf(composerRoomMembers, sessionHarness),
     textareaRef: tailTextareaRef,
     textareaNode: tailTextareaNode,

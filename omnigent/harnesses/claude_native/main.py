@@ -3374,7 +3374,7 @@ def _strip_resume_from_claude_args(args: tuple[str, ...]) -> tuple[str, ...]:
                 continue
         if arg in ("--resume", "-r"):
             _logger.warning(
-                "Stripped stray %s from claude args; use `omnigent claude --resume`.", arg
+                "Stripped stray %s from claude args; use `zof-neutral claude --resume`.", arg
             )
             consume_value = True
             continue
@@ -4199,7 +4199,7 @@ def resolve_native_claude_config(
     log_info_once(
         _logger,
         "native-claude routing: Claude CLI login (no provider configured for the Claude "
-        "harness, no Databricks profile). Run `omnigent setup --no-internal-beta` to route "
+        "harness, no Databricks profile). Run `zof-neutral setup --no-internal-beta` to route "
         "through a provider.",
     )
     return None

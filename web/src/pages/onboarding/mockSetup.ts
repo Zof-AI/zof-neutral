@@ -95,7 +95,7 @@ export function maybeMockSetup(params: URLSearchParams): ServerSelectorV2Setup |
       return new Promise<{ ok: boolean; error?: string }>((resolve) => {
         const lines = [
           "Installing uv (required by the Omnigent installer)…",
-          "Installing the Omnigent CLI…",
+          "Installing the Zof Neutral CLI…",
           "uv tool install --force --python 3.12 omnigent",
           "Installed omnigent",
         ];
@@ -129,7 +129,7 @@ export function maybeMockSetup(params: URLSearchParams): ServerSelectorV2Setup |
               "Host is running",
             ]
           : [
-              `$ omnigent host --server ${url}`,
+              `$ zof-neutral host --server ${url}`,
               "Signing in to the server if needed…",
               "Connected this laptop.",
             ];

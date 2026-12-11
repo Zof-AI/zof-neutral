@@ -6627,7 +6627,7 @@ describe("onboarding runner IPC", () => {
     const event = { sender: setupSender(), senderFrame: setupFrame(h) };
     const result = await h.ipc.get("omnigent:connect-runner")(event, server, "local");
     assert.equal(result.ok, false);
-    assert.equal(result.errorMessage, "The omnigent CLI was not found.");
+    assert.equal(result.errorMessage, "The zof-neutral CLI was not found.");
     assert.equal(result.errorAction, "Install it or set its path.");
     assert.equal(result.error, `${result.errorMessage} ${result.errorAction}`);
   });
@@ -7795,7 +7795,7 @@ describe("SSH connect IPC", () => {
       if (!connects) {
         assert.equal(
           result.error,
-          `devbox can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server devbox can reach, or, if devbox runs this server itself, run "omnigent host" there.`,
+          `devbox can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server devbox can reach, or, if devbox runs this server itself, run "zof-neutral host" there.`,
         );
       }
     });

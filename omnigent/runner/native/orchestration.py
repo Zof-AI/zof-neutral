@@ -6842,7 +6842,7 @@ async def _codex_discover_thread_and_forward(
             "harness, so the Codex TUI is parked on its sign-in screen and "
             f"cannot run this turn. Launch routing: {routing_summary}. "
             "Sign in from the session terminal, or configure a provider "
-            "(`omnigent setup`), then send the message again.",
+            "(`zof-neutral setup`), then send the message again.",
         )
 
     discovery_started_at = time.monotonic()
@@ -10169,7 +10169,7 @@ async def _auto_create_claude_terminal(
             "native-claude: could not derive a provider/ucode launch config "
             "— FALLING BACK to Claude Code's own login; "
             "your configured provider will NOT be used. Check "
-            "`omnigent setup --no-internal-beta` "
+            "`zof-neutral setup --no-internal-beta` "
             "and that the secret resolves in this process.",
             exc_info=True,
             extra={"session_id": session_id},

@@ -38,9 +38,9 @@ export function LocalIntroStep({
   onBack,
   onInstall,
 }: {
-  /** CLI installed → "Start"/"Open Omnigent"; missing → "Install Omnigent". */
+  /** CLI installed → "Start"/"Open Zof Neutral"; missing → "Install Zof Neutral". */
   installed?: boolean;
-  /** The local server is stopped, so the action boots it ("Start Omnigent"). */
+  /** The local server is stopped, so the action boots it ("Start Zof Neutral"). */
   startsLocal?: boolean;
   onBack: () => void;
   onInstall: () => void;

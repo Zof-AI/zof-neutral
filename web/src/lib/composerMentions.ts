@@ -690,6 +690,11 @@ export function mergeTaggedDrafts(
   return { text, mentions: { files, sessions } };
 }
 
+/** Composer tokens of tagged sessions that are attached for their history, not subagents. */
+export function historyMentionTokens(sessions: readonly SessionMention[]): string[] {
+  return sessions.filter((session) => !session.isSubagent).map(sessionTokenOf);
+}
+
 function sessionTokenOf(session: SessionMention): string {
   return session.token ?? `@${session.title}`;
 }

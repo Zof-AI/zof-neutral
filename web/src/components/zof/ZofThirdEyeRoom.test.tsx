@@ -111,6 +111,20 @@ describe("ThirdEyeInviteBubble", () => {
   });
 });
 
+describe("ThirdEyeInviteBubble from the @ menu", () => {
+  it("shows only the card when Zof was picked with no message to send", () => {
+    act(() => addThirdEyeInvite("room-a", "", "server"));
+    const id = useZofThirdEyeStore.getState().invites["room-a"]![0]!.id;
+    const { container } = render(<ThirdEyeInviteBubble sessionId="room-a" inviteId={id} />);
+
+    expect(screen.getByRole("link", { name: "Set up Zof" })).toBeInTheDocument();
+    expect(container.querySelector(".is-user")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Send to the agent instead" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe("ZofThirdEyeRoom nudge", () => {
   it("shows once under the first reply that changed files", () => {
     render(

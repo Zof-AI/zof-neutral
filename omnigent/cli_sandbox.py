@@ -155,7 +155,7 @@ def _print_ready_banner(provider: str, sandbox_id: str, server_url: str) -> None
     ui.console.print()
     click.echo("To register the sandbox as a host with your server:")
     click.echo(
-        f"  omnigent sandbox connect --provider {provider} --sandbox-id {sandbox_id} "
+        f"  {cli_invocation()} sandbox connect --provider {provider} --sandbox-id {sandbox_id} "
         f"--server {server_url}\n"
     )
 
@@ -163,7 +163,7 @@ def _print_ready_banner(provider: str, sandbox_id: str, server_url: str) -> None
 @click.group("sandbox")
 def sandbox() -> None:
     """
-    Run an Omnigent host inside a remote sandbox.
+    Run an Zof Neutral host inside a remote sandbox.
 
     \b
     Subcommands:

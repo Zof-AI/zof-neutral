@@ -251,7 +251,7 @@ class PairLease:
             if record.get("signature") not in (None, self.signature):
                 raise click.ClickException(
                     "A two-process server is already running with different settings. "
-                    "Stop it with `omnigent server stop` before starting another."
+                    "Stop it with `zof-neutral server stop` before starting another."
                 ) from None
             raise click.ClickException(
                 "The two-process server is already running or starting."

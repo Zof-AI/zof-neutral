@@ -236,7 +236,7 @@ def _mint_loopback_cli_token(
     except Exception as exc:  # noqa: BLE001 — best-effort, must not block boot
         logger.warning(
             "accounts: failed to write loopback CLI token (%s) — "
-            "`omnigent run` may need `omnigent login`",
+            "`zof-neutral run` may need `zof-neutral login`",
             exc,
         )
         return False

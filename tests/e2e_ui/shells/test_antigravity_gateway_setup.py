@@ -826,7 +826,7 @@ def test_saved_credential_error_visible_through_fresh_daemon(tmp_path, page, bui
             error_pill.click()
             expect(page.get_by_text(expected, exact=False).first).to_be_visible(timeout=60_000)
             expect(
-                page.get_by_text("Run omni setup on the host", exact=False).first
+                page.get_by_text("Run zof-neutral setup on the host", exact=False).first
             ).to_be_visible()
             body = page.locator("body").inner_text()
             assert "see the runner log" not in body

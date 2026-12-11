@@ -270,7 +270,7 @@ class CodexModelProviderMissingError(OmnigentError, RuntimeError):
         super().__init__(
             f"Codex config {shown_path} has no [model_providers.{provider}] table "
             "for the selected model provider. Restore it, or pick another provider "
-            "with `omnigent setup`.",
+            "with `zof-neutral setup`.",
             code=ErrorCode.HARNESS_NOT_CONFIGURED,
         )
         self.provider = provider
@@ -5191,7 +5191,7 @@ def resolve_native_codex_launch(
         log_info_once(
             _logger,
             "native-codex routing: Codex CLI login (no provider configured for the Codex "
-            "harness, no Databricks profile). Run `omnigent setup --no-internal-beta` to route "
+            "harness, no Databricks profile). Run `zof-neutral setup --no-internal-beta` to route "
             "through a provider.",
         )
         return NativeCodexLaunch(

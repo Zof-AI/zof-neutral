@@ -4647,7 +4647,7 @@ def register_core_routes(
             ):
                 raise OmnigentError(
                     f"Only the session owner can attach a runner to session {session_id!r}. "
-                    f"To fork this session instead, run: omnigent run --fork {session_id}",
+                    f"To fork this session instead, run: zof-neutral run --fork {session_id}",
                     code=ErrorCode.FORBIDDEN,
                 )
         if body.labels:

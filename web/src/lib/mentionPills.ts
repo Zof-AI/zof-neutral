@@ -9,7 +9,11 @@ const MARKDOWN_SPECIAL_RE = /[\\`*_[\]<>~|#]/g;
 /** Inline markdown for a sent mention, rendered as a pill by ``MentionPill``. */
 export function mentionPillMarkdown(mention: SentMention): string {
   if (mention.kind === "session") {
-    const label = `@${mention.title}`.replace(MARKDOWN_SPECIAL_RE, "\\$&");
+    // An attached session lends its history, so no @ that would read as tagging an agent.
+    const label = `${mention.isSubagent ? "@" : ""}${mention.title}`.replace(
+      MARKDOWN_SPECIAL_RE,
+      "\\$&",
+    );
     const sub = mention.isSubagent ? "yes" : "no";
     // A fragment href survives link hardening untouched; the id rides in the title.
     return `[${label}](#mention "${MENTION_TITLE_PREFIX}session:${sub}:${mention.id}")`;

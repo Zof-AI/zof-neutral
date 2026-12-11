@@ -109,7 +109,7 @@ def test_host_setup_hint_preserves_saved_credential_error(tmp_path, harness):
     save_provider(tmp_path)
     hint = harness_setup_hint(harness)
     assert "no stored secret" in hint
-    assert "Run omni setup on the host" in hint
+    assert "Run zof-neutral setup on the host" in hint
     assert "install.sh" not in hint
 
 

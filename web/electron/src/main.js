@@ -589,10 +589,6 @@ const sshConnectFlow = createSshConnectFlow({
     sshConnect.startSshConnect(serverUrl, destination, {
       hooks,
       openExternal: (url) => shell.openExternal(url),
-      readInstallScript: () => {
-        const script = cliInstall.resolveInstallScript();
-        return script ? fs.readFileSync(script, "utf8") : null;
-      },
       log: (message) => console.log(`[omnigent] ${message}`),
     }),
   commandLines: (serverUrl, destination) => sshConnect.describeCommands(serverUrl, destination),
@@ -2378,7 +2374,7 @@ function missingHostCliErrorParts(serverUrl) {
         errorAction: "Install it before connecting this machine.",
       }
     : {
-        errorMessage: "The omnigent CLI was not found.",
+        errorMessage: "The zof-neutral CLI was not found.",
         errorAction: "Install it or set its path.",
       };
 }
@@ -6048,7 +6044,7 @@ function registerIpc() {
     if (databricksInternalFeaturesEnabled()) return null;
     const win = BrowserWindow.fromWebContents(event.sender) ?? activeWindow();
     const result = await dialog.showOpenDialog(win ?? undefined, {
-      title: "Locate the Omnigent CLI binary",
+      title: "Locate the Zof Neutral CLI binary",
       properties: ["openFile"],
     });
     if (result.canceled || result.filePaths.length === 0) return null;
@@ -6063,7 +6059,7 @@ function registerIpc() {
     }
     const cliPath = resolvedCliPath();
     if (!cliPath) {
-      const errorMessage = "The omnigent CLI was not found.";
+      const errorMessage = "The zof-neutral CLI was not found.";
       const errorAction = "Install it or set its path.";
       return { ok: false, error: `${errorMessage} ${errorAction}`, errorMessage, errorAction };
     }
@@ -6441,7 +6437,7 @@ function registerIpc() {
     if (isLoopbackServerUrl(serverUrl)) {
       return {
         ok: false,
-        error: `${target} can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server ${target} can reach, or, if ${target} runs this server itself, run "omnigent host" there.`,
+        error: `${target} can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server ${target} can reach, or, if ${target} runs this server itself, run "zof-neutral host" there.`,
       };
     }
     const result = await sshConnectFlow.run(

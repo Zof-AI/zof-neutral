@@ -2945,7 +2945,7 @@ function LocalCliSection() {
   return (
     <Section
       title="Local CLI"
-      description="Run a local server and connect this machine as a runner with the Omnigent CLI."
+      description="Run a local server and connect this machine as a runner with the Zof Neutral CLI."
     >
       <SettingsGroup title="CLI status">
         {status === null ? (
@@ -2979,7 +2979,7 @@ function LocalCliSection() {
             ) : (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted-foreground">
-                  Install the Omnigent CLI, then set its path from the connect screen:
+                  Install the Zof Neutral CLI, then set its path from the connect screen:
                 </p>
                 {status.installCommand && (
                   <code className="block overflow-x-auto rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">

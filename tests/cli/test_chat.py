@@ -1737,7 +1737,7 @@ def test_prepare_chat_session_via_daemon_reports_create_failure_as_click_error(
     ("server_url", "expected_hint"),
     [
         # A local server that stopped — the user restarts it.
-        ("http://127.0.0.1:6767", "omnigent stop"),
+        ("http://127.0.0.1:6767", "zof-neutral stop"),
         # A remote target — the URL, the network, or a proxy is at fault.
         ("https://example.databricksapps.com", "proxy"),
     ],
@@ -1801,7 +1801,7 @@ def test_prepare_chat_session_via_daemon_reports_unreachable_server_as_click_err
     ("server_url", "expected_hint"),
     [
         # A local server that stopped — the user restarts it.
-        ("http://127.0.0.1:6767", "omnigent stop"),
+        ("http://127.0.0.1:6767", "zof-neutral stop"),
         # A remote target — the URL, the network, or a proxy is at fault.
         ("https://example.databricksapps.com", "proxy"),
     ],
@@ -2271,7 +2271,7 @@ def test_pick_agent_menu_accepts_a_name_or_index(
 @pytest.mark.parametrize(
     ("status", "expected_hint"),
     [
-        (401, "Sign in with `omnigent login https://example.databricks.com/omnigent`"),
+        (401, "Sign in with `zof-neutral login https://example.databricks.com/omnigent`"),
         (403, "ask the server administrator to grant access"),
         (404, None),
         (500, None),

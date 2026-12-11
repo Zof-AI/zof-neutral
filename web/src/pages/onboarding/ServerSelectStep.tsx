@@ -64,7 +64,7 @@ function isLocal(url: string): boolean {
 const LOCAL_SERVER_PORT = "6767";
 
 /** The CLI-managed local install (plain-HTTP loopback root on its port), which
- *  "Start Omnigent" boots. Any other loopback URL is an exact destination. */
+ *  "Start Zof Neutral" boots. Any other loopback URL is an exact destination. */
 export function isLocalInstall(url: string): boolean {
   if (!isLocal(url)) return false;
   const u = new URL(url);
@@ -154,7 +154,7 @@ export function ServerSelectStep({
   managedServerNames?: Record<string, string>;
   /** Names servers gave themselves, origin → name. */
   serverNames?: Record<string, string>;
-  /** CLI status for local setup; remote servers always offer "Open Omnigent". */
+  /** CLI status for local setup; remote servers always offer "Open Zof Neutral". */
   installed?: boolean;
   /** Reports whether the URL-input ("add") view is showing, so the parent can
    *  swap the panel band (hero icons) for it. */

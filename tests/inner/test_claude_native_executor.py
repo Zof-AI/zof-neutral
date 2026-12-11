@@ -251,7 +251,7 @@ async def test_run_turn_rejects_stale_session_after_clear(
 @pytest.mark.parametrize(
     ("in_managed_sandbox", "required_phrases", "unreachable_remedy"),
     [
-        (False, ("omnigent setup",), "new session"),
+        (False, ("zof-neutral setup",), "new session"),
         (
             True,
             (
@@ -261,7 +261,7 @@ async def test_run_turn_rejects_stale_session_after_clear(
                 "sandbox administrator",
                 "refresh its credentials",
             ),
-            "omnigent setup",
+            "zof-neutral setup",
         ),
     ],
 )

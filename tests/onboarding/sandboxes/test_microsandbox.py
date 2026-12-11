@@ -1107,7 +1107,7 @@ def test_attach_missing_sandbox_fails_with_create_hint(
     fake_microsandbox: _FakeMicrosandboxState,
 ) -> None:
     """Attach to a removed sandbox names the create command."""
-    with pytest.raises(click.ClickException, match="omnigent sandbox create"):
+    with pytest.raises(click.ClickException, match="zof-neutral sandbox create"):
         MicrosandboxSandboxLauncher().attach("ms-gone")
 
 

@@ -203,7 +203,7 @@ def test_wrapper_guard_blocks_naked_call_end_to_end() -> None:
     )
 
     assert result.returncode == 2
-    assert "running `omnigent` directly is disabled" in result.stderr
+    assert "running `zof-neutral` directly is disabled" in result.stderr
     assert "`isaac omni`" in result.stderr
     # The block short-circuits before click renders help.
     assert "Usage: python -m omnigent" not in result.stdout
@@ -1417,7 +1417,7 @@ def test_polly_command_runs_bundled_polly_and_forwards_run_flags(
     assert kwargs["model"] == "m1"
     # The resume replay prefix must be the canonical (re-runnable) run form,
     # not "omnigent polly <path>" which would parse the path as a 2nd target.
-    assert kwargs["resume_parts"][:3] == ["omnigent", "run", _bundled_example_path("polly")]
+    assert kwargs["resume_parts"][:3] == ["zof-neutral", "run", _bundled_example_path("polly")]
 
 
 def test_debby_command_runs_bundled_debby(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1460,7 +1460,7 @@ def test_copilot_command_forwards_to_run_on_the_copilot_harness(
     assert kwargs["harness"] == "copilot"
     assert kwargs["prompt"] == "review the last commit"
     assert kwargs["model"] == "m1"
-    assert kwargs["resume_parts"][:4] == ["omnigent", "run", "--harness", "copilot"]
+    assert kwargs["resume_parts"][:4] == ["zof-neutral", "run", "--harness", "copilot"]
 
 
 def test_copilot_command_rejects_explicit_harness(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -7014,7 +7014,7 @@ def test_bare_omnigent_rejects_positional_server_url(
     assert exc_info.value.code == 2
     terminal = capsys.readouterr()
     assert "server URLs must be passed with --server" in terminal.err
-    assert "omnigent run --server http://localhost:8000" in terminal.err
+    assert "zof-neutral run --server http://localhost:8000" in terminal.err
 
 
 def test_unknown_command_reports_no_such_command(

@@ -316,7 +316,9 @@ def test_missing_harness_is_disabled_with_repair_tooltip(
     codex_option.get_by_text("Codex", exact=True).hover()
     expect(
         page.get_by_test_id(f"new-chat-landing-agent-tooltip-{_CODEX_AGENT_ID}")
-    ).to_contain_text(f"Codex isn't configured on {_HOST_NAME} — run omni setup on that machine.")
+    ).to_contain_text(
+        f"Codex isn't configured on {_HOST_NAME} — run zof-neutral setup on that machine."
+    )
     expect(picker).to_have_attribute("aria-label", re.compile(r"^Claude Code,"))
     assert install_requests == []
 

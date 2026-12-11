@@ -2329,7 +2329,7 @@ def _show_acp_cli_harness(name: str) -> None:
         console.print(f"    Sign in with:\n        [bold]{row.login_command}[/bold]")
     if row.install.auth_hint:
         console.print(f"    {row.install.auth_hint}")
-    console.print(f"    Launch with: [bold]omnigent run --harness {name}[/bold]\n")
+    console.print(f"    Launch with: [bold]{cli_invocation()} run --harness {name}[/bold]\n")
 
 
 def _manage_goose_harness() -> None:
@@ -3694,7 +3694,7 @@ def _print_opencode_auth_help() -> None:
         "      Omnigent synthesizes opencode's per-session provider config from it.\n"
         "  Omnigent stores no OpenCode credential of its own.\n"
         f"  [dim]Tip:[/dim] 'Set default model' picks which model "
-        f"`{cli_invocation(name='omni')} opencode` launches on\n"
+        f"`{cli_invocation()} opencode` launches on\n"
         "  (otherwise OpenCode uses its built-in default, opencode/big-pickle)."
     )
 
@@ -3912,7 +3912,9 @@ def _repair_conflicting_provider_defaults() -> bool:
             [escape(name) for name in candidates],
         )
         if choice < 0:
-            click.echo("Default conflict left unresolved. Run omni setup again to choose.")
+            click.echo(
+                f"Default conflict left unresolved. Run {cli_invocation()} setup again to choose."
+            )
             return False
         _set_harness_default(candidates[choice], family)
     return True

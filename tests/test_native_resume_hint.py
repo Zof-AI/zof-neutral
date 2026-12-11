@@ -32,7 +32,9 @@ def test_format_native_resume_command_includes_remote_context(
         session_id="conv_abc",
     )
 
-    assert command == ("omnigent claude --server https://example.databricks.com --resume conv_abc")
+    assert command == (
+        "zof-neutral claude --server https://example.databricks.com --resume conv_abc"
+    )
 
 
 def test_format_native_resume_command_uses_launcher_prefix(
@@ -88,7 +90,7 @@ def test_format_native_resume_command_ignores_invalid_prefix(
         session_id="conv_abc",
     )
 
-    assert command == ("omnigent codex --server https://example.com/omnigent --resume conv_abc")
+    assert command == ("zof-neutral codex --server https://example.com/omnigent --resume conv_abc")
 
 
 def test_cold_resume_hint_not_restored_is_honest_on_stderr(
