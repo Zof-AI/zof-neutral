@@ -4652,3 +4652,37 @@ describe("buildBubbles — lastActivityAtS", () => {
     expect(asst.lastActivityAtS).toBeUndefined();
   });
 });
+
+describe("zof third eye invites", () => {
+  it("renders a local invite as its own bubble between the turns around it", () => {
+    const blocks: AnyBlock[] = [
+      {
+        type: "text_done",
+        ctx: ctx({ itemId: "a1" }),
+        fullText: "Added it.",
+        hasCodeBlocks: false,
+      },
+      {
+        type: "zof_third_eye",
+        ctx: ctx({ itemId: "third-eye-1", responseId: "third-eye-1" }),
+        sessionId: "room",
+        inviteId: "third-eye-1",
+      },
+      {
+        type: "user_message",
+        ctx: ctx({ itemId: "u2", responseId: "resp_2" }),
+        content: [{ type: "input_text", text: "next" }],
+      },
+    ];
+
+    const bubbles = buildBubbles(blocks, null);
+
+    expect(bubbles.map((bubble) => bubble.kind)).toEqual(["assistant", "zof_third_eye", "user"]);
+    expect(bubbles[1]).toEqual({
+      kind: "zof_third_eye",
+      itemId: "third-eye-1",
+      sessionId: "room",
+      inviteId: "third-eye-1",
+    });
+  });
+});
