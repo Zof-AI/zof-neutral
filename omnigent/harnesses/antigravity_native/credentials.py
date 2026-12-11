@@ -46,7 +46,7 @@ def databricks_token_source(profile: str) -> "DatabricksProfileTokenProvider":
         # Parser errors can include entire lines containing credentials.
         raise OmnigentError(
             "Cannot read the Databricks profile file. Repair ~/.databrickscfg "
-            "(or the file selected by DATABRICKS_CONFIG_FILE), then run omni setup again.",
+            "(or the file selected by DATABRICKS_CONFIG_FILE), then run zof-neutral setup again.",
             code=ErrorCode.INVALID_INPUT,
         ) from None
     if not host:

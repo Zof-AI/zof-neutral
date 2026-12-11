@@ -69,7 +69,7 @@ _logger = logging.getLogger(__name__)
 
 _AUTH_COMMAND_GUIDANCE = (
     "Claude Code's sign-in runs in its own terminal, so /login and /logout do "
-    "nothing from the web app. Run omnigent setup on the host to sign in again — "
+    "nothing from the web app. Run zof-neutral setup on the host to sign in again — "
     "or to sign out — then retry."
 )
 _AUTH_COMMAND_GUIDANCE_MANAGED_SANDBOX = (

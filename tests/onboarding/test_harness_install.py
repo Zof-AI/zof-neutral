@@ -1758,7 +1758,7 @@ def test_ui_setup_steps_qwen_auth_stays_untracked_setup_fallback() -> None:
     steps = hi.ui_setup_steps("qwen")
     assert [s.kind for s in steps] == ["install", "auth"]
     assert steps[1].action == "setup"
-    assert steps[1].command == "omni setup"
+    assert steps[1].command == "zof-neutral setup"
     assert steps[1].status_key is None
 
 
@@ -1768,7 +1768,7 @@ def test_ui_setup_steps_generic_for_non_installable() -> None:
         steps = hi.ui_setup_steps(harness)
         assert len(steps) == 1
         assert steps[0].action == "setup"
-        assert steps[0].command == "omni setup"
+        assert steps[0].command == "zof-neutral setup"
         assert steps[0].status_key is None
 
 

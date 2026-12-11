@@ -2105,7 +2105,7 @@ class _OmnigentCLI(click.Group):
         if ui.show_banner():
             from omnigent.version import VERSION
 
-            epilogue = [("Get started", "omnigent setup")]
+            epilogue = [("Get started", f"{cli_invocation()} setup")]
             if VERSION:
                 epilogue.insert(0, ("Version", VERSION))
             ui.print_landing(tagline="all your agents, one cli", epilogue=epilogue)
@@ -2456,7 +2456,7 @@ def main() -> None:
     # dispatch, imports — are all caught. See omnigent/crash_handler.py.
     from omnigent.crash_handler import install_crash_handler
 
-    install_crash_handler(app_name="omnigent", repo="omnigent-ai/omnigent")
+    install_crash_handler(app_name=DEFAULT_CLI_NAME, repo="Zof-AI/zof-neutral")
 
     # Overrides a component inherited from a runner, e.g. in an Omnigent terminal.
     from omnigent.telemetry.request_headers import set_client_component
@@ -4368,7 +4368,7 @@ def _ensure_databricks_server_auth(server: str, *, non_interactive: bool = False
     # ?o= when known), not the internal API mount; it round-trips through
     # `omnigent login` back to the same API base.
     display = ServerUrl(api_base=server, org_id=org_id).display
-    login_cmd = f"omnigent login {display}"
+    login_cmd = f"{cli_invocation()} login {display}"
     state = (
         f"Your Databricks credential for {display} has expired or was revoked"
         if credential_rejected
@@ -8111,7 +8111,7 @@ def _import_item_payload(item: Mapping[str, object]) -> dict[str, object]:
     "input_path",
     required=True,
     metavar="FILE",
-    help="Path to a JSONL file produced by 'omnigent session export'.",
+    help="Path to a JSONL file produced by 'zof-neutral session export'.",
 )
 @click.option(
     "--title",
@@ -12430,7 +12430,7 @@ def _parse_config_settings(
         if "=" not in item:
             raise click.ClickException(
                 f"Expected KEY=VALUE, got: {item!r}. "
-                "Example: omnigent config set --global default_agent=myagent.yaml"
+                "Example: zof-neutral config set --global default_agent=myagent.yaml"
             )
         key, _, value = item.partition("=")
         if key not in _GLOBAL_CONFIG_KEYS:
@@ -12832,7 +12832,7 @@ def _start_slack_background() -> None:
         raise click.ClickException(message)
     click.echo(f"Started the Omnigent Slack bot in the background (pid {record.pid}).")
     click.echo(f"Logs: {_display_path(Path(record.log_path))}")
-    click.echo("Stop it with: omni integration slack stop")
+    click.echo("Stop it with: zof-neutral integration slack stop")
 
 
 @slack.command("status")
@@ -13206,7 +13206,7 @@ def _agent_api_client(server: str | None) -> Iterator[Any]:  # type: ignore[expl
         if not (info.is_success and info.json().get("agent_install") is True):
             raise _agent_cli_error(
                 f"{base_url} does not support installing agents; upgrade the server "
-                "to use `omnigent agent`."
+                "to use `zof-neutral agent`."
             )
         yield client
 
@@ -13307,7 +13307,7 @@ def _bundle_untrusted_dir(source: Path) -> bytes:
                     if fh.read(len(_LFS_POINTER)) == _LFS_POINTER:
                         raise _agent_cli_error(
                             f"{_printable(str(rel))} is stored in Git LFS, which "
-                            "`omnigent agent add` doesn't download."
+                            "`zof-neutral agent add` doesn't download."
                         )
                 tf.add(str(file_path), arcname=str(rel))
     return buf.getvalue()
@@ -13484,7 +13484,7 @@ def agent_list(server: str | None) -> None:
     with _agent_api_client(server) as client:
         rows = _list_agents(client)
     if not rows:
-        click.echo("No agents yet. Install one with: omnigent agent add <path>")
+        click.echo("No agents yet. Install one with: zof-neutral agent add <path>")
         return
     table = _host_table("Your agents")
     table.add_column("Name", style="bold", overflow="fold")
@@ -13677,7 +13677,7 @@ def _migration_space_location(
     "config_path",
     type=click.Path(exists=True, dir_okay=False),
     default=None,
-    help="The config file the server runs with (`omnigent server --config`). Its "
+    help="The config file the server runs with (`zof-neutral server --config`). Its "
     "space_location is where the server's spaces are checked, so users with spaces are "
     "refused rather than cut off from them. Without one, pass --space-dir or --no-spaces.",
 )
@@ -15735,7 +15735,7 @@ def _reject_reserved_devin_resume_args(devin_args: tuple[str, ...]) -> None:
     if any(arg == flag or arg.startswith(f"{flag}=") for arg in devin_args for flag in reserved):
         raise click.UsageError(
             "Devin resume/config flags are reserved for Omnigent handling; use "
-            "`omnigent devin --resume [CONVERSATION]` instead."
+            "`zof-neutral devin --resume [CONVERSATION]` instead."
         )
 
 

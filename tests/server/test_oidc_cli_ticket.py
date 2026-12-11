@@ -498,7 +498,7 @@ async def test_legacy_login_opens_upgrade_instructions_and_stops_polling() -> No
         page = await client.get(body["login_url"])
         assert page.status_code == 200
         assert "Update Omnigent to sign in" in page.text
-        assert "omni upgrade" in page.text
+        assert "zof-neutral login" in page.text
         assert "iOS or Android" in page.text
         assert "Slack integration" in page.text
         assert "<form" not in page.text
@@ -510,7 +510,7 @@ async def test_legacy_login_opens_upgrade_instructions_and_stops_polling() -> No
         ):
             poll = await client.get("/auth/cli-poll", params=params)
             assert poll.status_code == 410
-            assert "omni upgrade" in poll.json()["error"]
+            assert "zof-neutral login" in poll.json()["error"]
             assert "token" not in poll.json()
             assert "refresh_token" not in poll.json()
 

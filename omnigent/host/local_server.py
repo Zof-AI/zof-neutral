@@ -690,7 +690,7 @@ def ensure_local_omnigent_server(*, two_process: bool = False) -> LocalServerSta
             if not reuse_pair:
                 raise click.ClickException(
                     "A two-process server is already running with different settings or an "
-                    "unverifiable record. Stop it with `omnigent server stop` "
+                    "unverifiable record. Stop it with `zof-neutral server stop` "
                     "before starting another."
                 )
         if (current_sig == desired_sig and not pair_record) or reuse_pair:
