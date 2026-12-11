@@ -3,7 +3,7 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
-const { installCli, ensureUv } = require("../src/cli_install");
+const { installCli, ensureUv, runStreaming, SOURCE_INSTALL_COMMAND } = require("../src/cli_install");
 
 /** A fake child: an EventEmitter with stdout/stderr stream stubs. */
 function fakeChild() {
@@ -25,72 +25,18 @@ function spawnStub(codes, calls) {
 }
 
 describe("installCli", () => {
-  it("refuses on non-darwin", async () => {
-    const res = await installCli({ platform: "linux" });
+  it("shows the Zof Neutral source install and never spawns", async () => {
+    const out = [];
+    const res = await installCli({ onOutput: (t) => out.push(t) });
     assert.equal(res.ok, false);
-    assert.match(res.error, /macOS-only/);
+    assert.match(res.errorAction, /git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
+    assert.match(res.errorAction, /uv sync --extra all --group dev/);
+    assert.doesNotMatch(res.error, /install_oss|omnigent\.ai|uv tool install/);
+    assert.match(out.join(""), /zof-neutral/);
   });
 
-  it("errors when the bundled script is missing", async () => {
-    const res = await installCli({ platform: "darwin", resolveInstallScript: () => null });
-    assert.equal(res.ok, false);
-    assert.match(res.error, /installer script was not found/);
-  });
-
-  it("rejects a relative path or a wrong basename (never spawns)", async () => {
-    const calls = [];
-    const tryBad = (bad) =>
-      installCli({
-        platform: "darwin",
-        resolveInstallScript: () => bad,
-        ensureUv: async () => ({ ok: true }),
-        spawn: spawnStub([0], calls),
-      });
-    // Relative path, wrong basename, and a look-alike suffix are all refused.
-    const results = await Promise.all([
-      tryBad("install_oss.sh"),
-      tryBad("/tmp/evil.sh"),
-      tryBad("/tmp/install_oss.sh.bak"),
-    ]);
-    for (const res of results) assert.equal(res.ok, false);
-    assert.equal(calls.length, 0, "must never spawn for an unexpected script path");
-  });
-
-  it("runs the script (uv already present) and reports success", async () => {
-    const calls = [];
-    const res = await installCli({
-      platform: "darwin",
-      resolveInstallScript: () => "/res/install_oss.sh",
-      ensureUv: async () => ({ ok: true }),
-      spawn: spawnStub([0], calls),
-    });
-    assert.equal(res.ok, true);
-    assert.equal(calls[0].command, "sh");
-    assert.deepEqual(calls[0].args, ["/res/install_oss.sh", "--non-interactive"]);
-  });
-
-  it("stops when uv can't be ensured", async () => {
-    const calls = [];
-    const res = await installCli({
-      platform: "darwin",
-      resolveInstallScript: () => "/res/install_oss.sh",
-      ensureUv: async () => ({ ok: false, error: "no uv" }),
-      spawn: spawnStub([0], calls),
-    });
-    assert.equal(res.ok, false);
-    assert.equal(res.error, "no uv");
-    assert.equal(calls.length, 0, "installer must not run without uv");
-  });
-
-  it("maps a nonzero installer exit to an error", async () => {
-    const res = await installCli({
-      platform: "darwin",
-      resolveInstallScript: () => "/res/install_oss.sh",
-      ensureUv: async () => ({ ok: true }),
-      spawn: spawnStub([1], []),
-    });
-    assert.equal(res.ok, false);
-    assert.match(res.error, /exited with code 1/);
+  it("exposes the same command the CLI-missing text shows", () => {
+    assert.match(SOURCE_INSTALL_COMMAND, /^git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
   });
 });
 
@@ -154,16 +100,12 @@ describe("runStreaming timeout", () => {
       // A child that ignores signals and never emits exit.
       const stubborn = fakeChild();
       stubborn.pid = 4242;
-      const res = await installCli({
-        platform: "darwin",
-        resolveInstallScript: () => "/res/install_oss.sh",
-        ensureUv: async () => ({ ok: true }),
+      const res = await runStreaming("sh", ["/res/install_oss.sh"], {
         spawn: () => stubborn,
         timeoutMs: 10,
         killGraceMs: 10,
       });
-      assert.equal(res.ok, false);
-      assert.match(res.error, /timed out/);
+      assert.equal(res.timedOut, true);
       // SIGTERM then SIGKILL, both to the negative pid (the group).
       assert.deepEqual(
         signals.map((s) => s.sig),

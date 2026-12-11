@@ -24,6 +24,7 @@ const os = require("os");
 const path = require("path");
 const yaml = require("js-yaml");
 
+const { SOURCE_INSTALL_COMMAND } = require("./cli_install");
 const url = require("./url");
 
 /** Default timeout for the short status commands. */
@@ -32,12 +33,8 @@ const DEFAULT_TIMEOUT_MS = 10000;
 /** Ceiling for `login`, just past the CLI's own 300s OIDC ticket deadline. */
 const LOGIN_TIMEOUT_MS = 305000;
 
-/**
- * Shown on the setup page when the CLI is missing: the README quick start's
- * source install, since upstream's installer would install Omnigent, not Zof Neutral.
- */
-const INSTALL_COMMAND =
-  "git clone https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral && uv sync --extra all --group dev";
+/** Shown on the setup page when the CLI is missing: the README source install. */
+const INSTALL_COMMAND = SOURCE_INSTALL_COMMAND;
 
 /**
  * Strip a trailing slash so URL comparisons survive the difference between
@@ -269,12 +266,10 @@ async function localServerHealthy(timeoutMs = 1500) {
 }
 
 /**
- * The CLI binary's two console-script names — both resolve to the same entry
- * point (`omnigent.cli:main`); `omni` is the short alias. We probe `omnigent`
- * first (canonical) but accept `omni` so a machine that only installed the
- * alias still resolves. See pyproject.toml `[project.scripts]`.
+ * The CLI's console-script names, all resolving to `omnigent.cli:main` (see
+ * pyproject.toml). `zof-neutral` is probed first; the `omnigent`/`omni` aliases still resolve.
  */
-const CLI_NAMES = ["omnigent", "omni"];
+const CLI_NAMES = ["zof-neutral", "omnigent", "omni"];
 
 /**
  * Well-known install locations for the CLI binary, in priority order. For each
@@ -337,8 +332,8 @@ function whichName(name) {
 }
 
 /**
- * Resolve the CLI on PATH, trying `omnigent` then the `omni` alias. Returns the
- * first hit, or null when neither is on PATH.
+ * Resolve the CLI on PATH, trying `zof-neutral`, then the `omnigent` and `omni` aliases. Returns the
+ * first hit, or null when none is on PATH.
  *
  * @returns {string | null}
  */

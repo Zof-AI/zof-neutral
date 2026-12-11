@@ -2378,7 +2378,7 @@ function missingHostCliErrorParts(serverUrl) {
         errorAction: "Install it before connecting this machine.",
       }
     : {
-        errorMessage: "The omnigent CLI was not found.",
+        errorMessage: "The zof-neutral CLI was not found.",
         errorAction: "Install it or set its path.",
       };
 }
@@ -6048,7 +6048,7 @@ function registerIpc() {
     if (databricksInternalFeaturesEnabled()) return null;
     const win = BrowserWindow.fromWebContents(event.sender) ?? activeWindow();
     const result = await dialog.showOpenDialog(win ?? undefined, {
-      title: "Locate the Omnigent CLI binary",
+      title: "Locate the Zof Neutral CLI binary",
       properties: ["openFile"],
     });
     if (result.canceled || result.filePaths.length === 0) return null;
@@ -6063,7 +6063,7 @@ function registerIpc() {
     }
     const cliPath = resolvedCliPath();
     if (!cliPath) {
-      const errorMessage = "The omnigent CLI was not found.";
+      const errorMessage = "The zof-neutral CLI was not found.";
       const errorAction = "Install it or set its path.";
       return { ok: false, error: `${errorMessage} ${errorAction}`, errorMessage, errorAction };
     }

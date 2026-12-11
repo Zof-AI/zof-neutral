@@ -287,11 +287,12 @@ describe("candidatePaths", () => {
     assert.ok(paths.includes("/usr/local/bin/omni"));
   });
 
-  it("lists the canonical omnigent name before the omni alias within a dir", () => {
+  it("lists zof-neutral first, then the omnigent and omni aliases, within a dir", () => {
     const paths = candidatePaths();
+    const zn = paths.indexOf("/opt/homebrew/bin/zof-neutral");
     const og = paths.indexOf("/opt/homebrew/bin/omnigent");
     const omni = paths.indexOf("/opt/homebrew/bin/omni");
-    assert.ok(og !== -1 && omni !== -1 && og < omni);
+    assert.ok(zn !== -1 && og !== -1 && omni !== -1 && zn < og && og < omni);
   });
 });
 
