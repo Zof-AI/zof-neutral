@@ -38,7 +38,11 @@ from omnigent.runtime import session_stream
 from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, RESERVED_USER_PUBLIC
 from omnigent.server.permissions import check_session_access
 from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID, ConversationStore
+from omnigent.stores.conversation_store import (
+    PENDING_INPUT_RESPONSE_ID,
+    STARTUP_LABEL,
+    ConversationStore,
+)
 from omnigent.stores.permission_store import PermissionStore
 from omnigent.zof import DIRECT_RESPONSE_PREFIX, ROOM_AGENT_RESPONSE_PREFIX
 
@@ -865,7 +869,7 @@ class RoomService:
                             await self.post_zof(room, skipped_notice(rest, agents, stopped))
                         return
                 elif turn.kind == "zof" and wants_check(turn):
-                    await self.combined_check(room, agents.values())
+                    await self.combined_check(app, room, agents.values())
                 elif turn.kind == "zof":
                     await self._zof_advice(room, actor, turn.text, source)
                 else:
@@ -969,7 +973,7 @@ class RoomService:
                 if not woken:
                     woken = True
                     refused = await self._wake(app, session)
-                    if refused is not None:
+                    if isinstance(refused, str):
                         await self.post_zof(room, f"{agent.name} didn't start: {refused}")
                         return f"{agent.name} didn't start"
                 if time.monotonic() > deadline:
@@ -1006,16 +1010,22 @@ class RoomService:
             if not agent.default:
                 self._schedule_idle_stop(app, agent)
 
-    async def _wake(self, app: Any, session: str) -> str | None:
-        """Relaunch a stopped agent's runner on its host; the host's reason if it refuses.
+    async def _wake(self, app: Any, session: str) -> bool | str:
+        """Relaunch a stopped agent's runner on its host.
 
-        A member stopped when idle, or whose host restarted, keeps a binding to a runner
-        that is gone, and its saved input waits for that runner forever. A runner that
-        never connected is still starting, so it is left alone.
+        ``True`` when it relaunched, ``False`` when there was nothing to relaunch, and
+        the host's reason when it refused. A member stopped when idle, or whose host
+        restarted, keeps a binding to a runner that is gone, and its saved input waits
+        for that runner forever. A session whose startup is pending is still starting,
+        and a runner that is up is left alone, so waking twice relaunches once. The
+        last-seen stamp can't tell them apart: a clean tunnel close, as on a host
+        restart, clears it too.
         """
         from omnigent.server.routes._sessions.helpers import _launch_runner_on_host
 
-        conv = await asyncio.to_thread(self.store.get_conversation, session, label_keys=())
+        conv = await asyncio.to_thread(
+            self.store.get_conversation, session, label_keys=(STARTUP_LABEL,)
+        )
         state = getattr(app, "state", None)
         hosts = getattr(state, "host_registry", None)
         tunnels = getattr(state, "tunnel_registry", None)
@@ -1023,21 +1033,21 @@ class RoomService:
             conv is None
             or conv.archived
             or conv.host_id is None
-            or conv.runner_last_seen is None
+            or conv.labels.get(STARTUP_LABEL) == "pending"
             or hosts is None
             or (conv.runner_id is not None and tunnels is not None and tunnels.get(conv.runner_id))
         ):
-            return None
+            return False
         connection = hosts.get(conv.host_id)
         if connection is None:
-            return None
+            return False
         attempt = await _launch_runner_on_host(conv, self.store, hosts, connection)
         if attempt.error_code is not None:
             _logger.warning(
                 "room agent relaunch refused session=%s code=%s", session, attempt.error_code
             )
             return attempt.error or "its computer refused to start it."
-        return None
+        return True
 
     def _latest_item(self, session: str) -> str | None:
         rows = self.store.list_items(session, order="desc", limit=1).data
@@ -1261,7 +1271,33 @@ class RoomService:
 
         await self.post_zof(room, await zof_advice(self.store, room, actor, text, source))
 
-    async def combined_check(self, room: str, agents: Any) -> None:
+    async def _awake_snapshot(
+        self, app: Any, room: str, agent: RoomAgent
+    ) -> dict[str, Any] | None:
+        """Snapshot *agent*'s tree, first waking its runner if it stopped.
+
+        ``None`` only when no runner answers and none could be started, as when its
+        host is offline.
+        """
+        assert agent.session_id is not None
+        snap = await self.snapshot(room, agent)
+        if snap is not None:
+            return snap
+        woke = await self._wake(app, agent.session_id)
+        if isinstance(woke, str):
+            return {"error": f"{agent.name} didn't start: {woke}"}
+        if not woke:
+            return None
+        deadline = time.monotonic() + _LAUNCH_TIMEOUT_S
+        while (snap := await self.snapshot(room, agent)) is None:
+            if time.monotonic() > deadline:
+                return {"error": f"{agent.name} didn't start. Check that its computer is online."}
+            await asyncio.sleep(1)
+        if not agent.default:
+            self._schedule_idle_stop(app, agent)
+        return snap
+
+    async def combined_check(self, app: Any, room: str, agents: Any) -> None:
         """Combine every agent's change in a temporary worktree and verify that commit."""
 
         lock = self._check_locks.setdefault(room, asyncio.Lock())
@@ -1273,7 +1309,7 @@ class RoomService:
                 return
             snaps = []
             for agent in [default, *[a for a in started if not a.default]]:
-                snap = await self.snapshot(room, agent)
+                snap = await self._awake_snapshot(app, room, agent)
                 if not snap or "commit" not in snap:
                     reason = (snap or {}).get(
                         "error"

@@ -24,6 +24,7 @@ from omnigent.server.neutral_rooms import (
 )
 from omnigent.server.schemas import SessionEventInput
 from omnigent.server.zof_speaker import absent_agent_notice
+from omnigent.stores.conversation_store import STARTUP_LABEL
 from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 CODEX = RoomAgent("codex", "codex-native", "leila", "room", default=True)
@@ -221,7 +222,7 @@ class _Recorder(RoomService):
         await self.release.wait()
         self.events.append(f"end {agent.key}")
 
-    async def combined_check(self, room, agents):
+    async def combined_check(self, app, room, agents):
         self.events.append("zof check " + ",".join(sorted(a.key for a in agents)))
 
     async def post_zof(self, room, text):  # type: ignore[override]
@@ -319,7 +320,7 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
     service = _CheckRoom(store, runner, ["running", "passed"])
     default = RoomAgent("codex", "codex-native", "leila", room, default=True)
     member = RoomAgent("claude", "claude-native", "theo", "member-session")
-    asyncio.run(service.combined_check(room, [default, member]))
+    asyncio.run(service.combined_check(None, room, [default, member]))
 
     texts = _room_texts(store, room)
     assert texts[0] == (
@@ -341,7 +342,7 @@ def test_combined_check_reports_a_conflict_without_verifying(store, monkeypatch)
     service = _CheckRoom(store, runner, [])
     default = RoomAgent("codex", "codex-native", "leila", room, default=True)
     member = RoomAgent("claude", "claude-native", "theo", "member-session")
-    asyncio.run(service.combined_check(room, [default, member]))
+    asyncio.run(service.combined_check(None, room, [default, member]))
     assert _room_texts(store, room) == [
         "The changes from Codex and Claude Code conflict in payments/retry.py, "
         "so they can't be tested together yet."
@@ -428,7 +429,7 @@ def test_combined_check_names_a_room_with_no_repository(store, monkeypatch):
     service = _CheckRoom(store, runner, [])
     default = RoomAgent("codex", "codex-native", "leila", room, default=True)
     member = RoomAgent("claude", "claude-native", "theo", "member-session")
-    asyncio.run(service.combined_check(room, [default, member]))
+    asyncio.run(service.combined_check(None, room, [default, member]))
     assert _room_texts(store, room) == [
         f"Combined the changes from Codex and Claude Code as {'c' * 12}. {NO_REPOSITORY}"
     ]
@@ -514,7 +515,7 @@ class _TurnRoom(_CheckRoom):
         self.during(session)
         return []
 
-    async def combined_check(self, room, agents):
+    async def combined_check(self, app, room, agents):
         self.checks += 1
 
 
@@ -642,20 +643,26 @@ def test_an_agent_that_never_starts_names_the_skipped_steps(store, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("last_seen", "tunnel", "launches"),
+    ("last_seen", "startup", "tunnel", "launches"),
     [
-        (1796998877, None, True),  # stopped idle, or its host restarted
-        (None, None, False),  # never connected yet: still starting
-        (1796998877, object(), False),  # its runner is up
+        (1796998877, {}, None, True),  # stopped idle
+        # Its host restarted: the tunnel's clean close cleared its last-seen stamp.
+        (None, {}, None, True),
+        (None, {STARTUP_LABEL: "pending"}, None, False),  # still starting
+        (1796998877, {}, object(), False),  # its runner is up
     ],
 )
 def test_a_stopped_member_is_relaunched_on_its_host(
-    store, monkeypatch, last_seen, tunnel, launches
+    store, monkeypatch, last_seen, startup, tunnel, launches
 ):
     from omnigent.server.routes._sessions import helpers
 
     conv = SimpleNamespace(
-        archived=False, host_id="host", runner_id="runner_old", runner_last_seen=last_seen
+        archived=False,
+        host_id="host",
+        runner_id="runner_old",
+        runner_last_seen=last_seen,
+        labels=startup,
     )
     monkeypatch.setattr(store, "get_conversation", lambda *args, **kwargs: conv)
     launched = []
@@ -671,14 +678,16 @@ def test_a_stopped_member_is_relaunched_on_its_host(
             tunnel_registry={"runner_old": tunnel} if tunnel else {},
         )
     )
-    assert asyncio.run(RoomService(store, None)._wake(app, "member")) is None
+    assert asyncio.run(RoomService(store, None)._wake(app, "member")) is launches
     assert launched == (["runner_old"] if launches else [])
 
 
 def test_a_relaunch_the_host_refuses_says_why(store, monkeypatch):
     from omnigent.server.routes._sessions import helpers
 
-    conv = SimpleNamespace(archived=False, host_id="host", runner_id="r", runner_last_seen=1)
+    conv = SimpleNamespace(
+        archived=False, host_id="host", runner_id="r", runner_last_seen=1, labels={}
+    )
     monkeypatch.setattr(store, "get_conversation", lambda *args, **kwargs: conv)
 
     async def launch(conv, conversation_store, hosts, connection):
@@ -691,3 +700,78 @@ def test_a_relaunch_the_host_refuses_says_why(store, monkeypatch):
         state=SimpleNamespace(host_registry={"host": object()}, tunnel_registry={})
     )
     assert asyncio.run(RoomService(store, None)._wake(app, "m")) == "Claude Code isn't set up."
+
+
+def _stopped_member(store, monkeypatch, room, hosts):
+    """A member whose runner stopped (its host restarted); a relaunch reconnects it."""
+    from omnigent.server.routes._sessions import helpers
+
+    # As after a host restart: the runner's tunnel closed and cleared its stamp.
+    stopped = SimpleNamespace(
+        archived=False, host_id="host", runner_id="runner_old", runner_last_seen=None, labels={}
+    )
+    read = store.get_conversation
+    monkeypatch.setattr(
+        store,
+        "get_conversation",
+        lambda session, *a, **k: stopped if session == "member" else read(session, *a, **k),
+    )
+    tunnels: dict[str, object] = {}
+    launched: list[str] = []
+
+    async def launch(conv, conversation_store, hosts, connection):
+        launched.append(conv.runner_id)
+        tunnels["runner_old"] = object()
+        return SimpleNamespace(error_code=None, error=None)
+
+    monkeypatch.setattr(helpers, "_launch_runner_on_host", launch)
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            if session == "member" and "runner_old" not in tunnels:
+                return None
+            return {"commit": ("a" if session == room else "b") * 40, "head": "0" * 40}
+        return {"commit": "c" * 40, "conflicts": [], "pushed": True}
+
+    app = SimpleNamespace(state=SimpleNamespace(host_registry=hosts, tunnel_registry=tunnels))
+    return app, runner, launched
+
+
+def test_zof_retest_wakes_a_stopped_member_once(store, monkeypatch):
+    _bind(monkeypatch)
+    monkeypatch.setattr("omnigent.server.neutral_rooms._CHECK_POLL_S", 0)
+    room = store.create_conversation(title="Payment retries").id
+    app, runner, launched = _stopped_member(store, monkeypatch, room, {"host": object()})
+    service = _CheckRoom(store, runner, ["passed", "passed"])
+    default = RoomAgent("claude", "claude-native", "leila", room, default=True)
+    codex = RoomAgent("codex", "codex-native", "theo", "member")
+    retest = [Turn("zof", "zof", "@Zof, retest.")]
+
+    async def scenario():
+        await service._run(app, room, retest, "leila", "src", default, [codex])
+        await service._run(app, room, retest, "leila", "src", default, [codex])
+        await service.shutdown()
+
+    asyncio.run(scenario())
+    texts = _room_texts(store, room)
+    assert not [text for text in texts if "isn't connected" in text]
+    assert texts[0].startswith("Testing the combined change from Claude Code and Codex.")
+    assert launched == ["runner_old"]  # the second retest finds it running
+
+
+def test_zof_retest_says_a_really_offline_host_isnt_connected(store, monkeypatch):
+    _bind(monkeypatch)
+    room = store.create_conversation(title="Payment retries").id
+    app, runner, launched = _stopped_member(store, monkeypatch, room, {})
+    service = _CheckRoom(store, runner, [])
+    default = RoomAgent("claude", "claude-native", "leila", room, default=True)
+    codex = RoomAgent("codex", "codex-native", "theo", "member")
+    asyncio.run(
+        service._run(
+            app, room, [Turn("zof", "zof", "@Zof, retest.")], "leila", "src", default, [codex]
+        )
+    )
+    assert launched == []
+    assert _room_texts(store, room) == [
+        "Couldn't read Codex's change: Codex's computer isn't connected."
+    ]
