@@ -118,6 +118,7 @@ import {
 import { SandboxRepositoryPicker } from "./SandboxRepositoryPicker";
 import { resolveWorkspacePath, useResolvedHostHome } from "./WorkspacePicker";
 import { WorkspacePickerDialog } from "./WorkspacePickerDialog";
+import { HostStatus } from "./HostLabel";
 import { WorkspacePathField } from "./WorkspacePathField";
 import {
   attachClone,
@@ -180,7 +181,6 @@ function sandboxRepositoryHint(count: number): string {
  * HostOption (which is private to that module).
  */
 export function HostLabel({ host }: { host: Host }) {
-  const isOnline = host.status === "online";
   return (
     <span className="flex items-center gap-2">
       {host.sandbox_provider || host.name.toLowerCase().includes("cloud") ? (
@@ -188,19 +188,8 @@ export function HostLabel({ host }: { host: Host }) {
       ) : (
         <MonitorIcon className="size-4 text-muted-foreground" />
       )}
-      <span className={host.sandbox_provider ? "text-sm" : "font-mono text-sm"}>
-        {host.sandbox_provider ? "Same sandbox" : host.name}
-      </span>
-      <span
-        className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider ${
-          isOnline ? "text-green-600" : "text-muted-foreground"
-        }`}
-      >
-        <span
-          className={`inline-block size-1.5 rounded-full ${isOnline ? "bg-green-500" : "bg-muted-foreground"}`}
-        />
-        {host.status}
-      </span>
+      <span className="text-sm">{host.sandbox_provider ? "Same sandbox" : host.name}</span>
+      <HostStatus status={host.status} />
     </span>
   );
 }
