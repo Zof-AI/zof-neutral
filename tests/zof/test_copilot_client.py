@@ -179,9 +179,7 @@ async def test_connection_error_is_safe(serve):
 
 
 def test_advisory_notice():
-    assert (
-        copilot.ADVISORY_NOTICE == "_Zof Copilot answer: advisory, not a recorded test verdict._"
-    )
+    assert copilot.ADVISORY_NOTICE == "_Zof answer: advisory, not a recorded test verdict._"
 
 
 async def test_stream_chat_yields_deltas(serve):
