@@ -844,7 +844,7 @@ def test_upgrade_failure_message_reports_a_destroyed_install(
     assert "your previous install is intact" not in message
     assert "no longer installed" in message
     # Recovery reinstalls Zof Neutral from source (all extras), never upstream's installer.
-    assert "git clone -b dev https://github.com/Zof-AI/zof-neutral.git" in message
+    assert "git clone https://github.com/Zof-AI/zof-neutral.git" in message
     assert "uv sync --extra all --group dev" in message
     assert "install.sh" not in message
     assert "zof-neutral login" in message
@@ -888,4 +888,4 @@ def test_upgrade_nightly_failure_surfaces_recovery_when_install_is_gone(
     assert result.exit_code != 0
     assert "your previous install is intact" not in result.output
     assert "no longer installed" in result.output
-    assert "git clone -b dev https://github.com/Zof-AI/zof-neutral.git" in result.output
+    assert "git clone https://github.com/Zof-AI/zof-neutral.git" in result.output

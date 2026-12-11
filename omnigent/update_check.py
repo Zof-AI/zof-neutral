@@ -1854,7 +1854,7 @@ def _upgrade_failure_message(code: int, extras: Collection[str] = ()) -> str:
         "installed: the installer replaced the old environment before the new "
         "build failed. Your agents, history and credentials are untouched; "
         "reinstall Zof Neutral from source to get back:\n\n"
-        "    git clone -b dev https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral\n"
+        "    git clone https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral\n"
         "    uv sync --extra all --group dev\n"
         "    uv run zof-neutral login <SERVER-URL>\n\n"
         "If the web UI build was what failed, install Node 22 LTS and pnpm "

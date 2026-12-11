@@ -55,7 +55,7 @@ def test_registry_install_refuses_with_source_install_steps(
     result = CliRunner().invoke(cli, ["upgrade"])
 
     assert result.exit_code != 0
-    assert "git clone -b dev https://github.com/Zof-AI/zof-neutral.git" in result.output
+    assert "git clone https://github.com/Zof-AI/zof-neutral.git" in result.output
     assert "upstream Omnigent" in result.output
 
 

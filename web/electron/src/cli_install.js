@@ -215,7 +215,7 @@ function commandExists(name, env = process.env) {
 const INSTALL_DOCS_URL = "https://github.com/Zof-AI/zof-neutral#quick-start";
 
 const SOURCE_INSTALL_COMMAND =
-  "git clone -b dev https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral && uv sync --extra all --group dev";
+  "git clone https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral && uv sync --extra all --group dev";
 
 /**
  * Show how to install the Zof Neutral CLI. It installs from source, so nothing is

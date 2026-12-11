@@ -6572,7 +6572,7 @@ _SOURCE_UPDATE_STEPS = "    git pull\n    uv sync --extra all --group dev"
 _SOURCE_INSTALL_HINT = (
     "Install Zof Neutral from source "
     "(https://github.com/Zof-AI/zof-neutral#quick-start):\n\n"
-    "    git clone -b dev https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral\n"
+    "    git clone https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral\n"
     "    uv sync --extra all --group dev"
 )
 
