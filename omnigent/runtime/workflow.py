@@ -666,12 +666,12 @@ def configure_agent_harness_with_provider(
         # harness at the Bedrock endpoint as if it spoke the Anthropic Messages
         # API and fail at request time. Fail loud instead.
         raise HarnessConfigurationError(
-            "Bedrock providers require the native 'omnigent claude' terminal. "
+            "Bedrock providers require the native 'zof-neutral claude' terminal. "
             "For agents, select a compatible gateway, databricks or key provider.",
             diagnostic=(
                 f"provider {entry.name!r} (kind 'bedrock') is only supported by the "
-                f"native 'omnigent claude' terminal, not the {harness_type!r} harness. "
-                "For agents / 'omnigent run', use a 'gateway' provider "
+                f"native 'zof-neutral claude' terminal, not the {harness_type!r} harness. "
+                "For agents / 'zof-neutral run', use a 'gateway' provider "
                 "(OpenAI/Anthropic-compatible endpoint), or a 'databricks' / 'key' "
                 "provider."
             ),

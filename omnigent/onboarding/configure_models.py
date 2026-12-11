@@ -532,7 +532,7 @@ def add_menu_options() -> list[AddOption]:
         _opt(
             "AWS Bedrock — API key",
             "AWS Bedrock or a Bedrock-compatible gateway for the native Claude "
-            "terminal (omnigent claude). Claude only.",
+            "terminal (zof-neutral claude). Claude only.",
             BEDROCK_KIND,
         ),
     ]

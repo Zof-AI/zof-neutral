@@ -79,7 +79,8 @@ _ID_TOKEN_LEEWAY_SECONDS = 60
 _CLI_UPGRADE_TICKET = "upgrade-required"
 _CLI_UPGRADE_MESSAGE = (
     "Upgrade Omnigent to sign in: this server requires a newer login client. "
-    "For the CLI, run `omni upgrade`, then retry `omnigent login`. "
+    "For the CLI, update Zof Neutral (`git pull`, then `uv sync`), "
+    "then retry `zof-neutral login`. "
     "For mobile, install the newest app version, or ask your administrator if the app store "
     "has no compatible build yet. "
     "For Slack, ask your administrator to update the integration."
@@ -919,7 +920,7 @@ def create_auth_router(
             return HTMLResponse(
                 _cli_consent_html(
                     error="Sign in again to approve this login. "
-                    "Run `omnigent login` again and sign in when prompted."
+                    "Run `zof-neutral login` again and sign in when prompted."
                 ),
                 status_code=200,
                 headers=_CLI_BROWSER_HEADERS,
@@ -1211,9 +1212,9 @@ def _cli_consent_html(
             "<h1>Update Omnigent to sign in</h1>"
             "<p>This server requires a newer sign-in client than the one you used. "
             "This login attempt did not grant access.</p>"
-            "<ul><li><b>CLI:</b> Run <code>omni upgrade</code>, then run your "
-            "<code>omnigent login</code> command again. If the upgrade command "
-            "is unavailable, update using your original installer.</li>"
+            "<ul><li><b>CLI:</b> Update Zof Neutral (<code>git pull</code>, then "
+            "<code>uv sync</code>), then run your <code>zof-neutral login</code> "
+            "command again.</li>"
             "<li><b>iOS or Android:</b> Install the newest Omnigent app from your "
             "app store or your organization's distribution channel, then start "
             "sign-in again. If no newer version is offered, a compatible build may "

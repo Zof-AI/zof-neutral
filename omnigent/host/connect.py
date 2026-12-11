@@ -4008,7 +4008,7 @@ class HostProcess:
         setup = self._chrome_profile_setup
         unavailable = (
             "This host doesn't own its Chrome, so it can't set the browser up. Turn "
-            "host-owned Chrome on with `omnigent host --chrome-browser`, or sign your own "
+            "host-owned Chrome on with `zof-neutral host --chrome-browser`, or sign your own "
             "Chrome in by hand."
         )
         if isinstance(frame, HostChromeProfileSetupFrame):
@@ -6906,7 +6906,7 @@ def _generate_ucode_configs() -> None:
     except (configparser.Error, OSError, UnicodeError):
         _logger.warning(
             "Skipping managed gateway configuration: repair the Databricks profile file, "
-            "then run omni setup."
+            "then run zof-neutral setup."
         )
         return
     if not workspace:

@@ -120,7 +120,7 @@ export function SetupTerminalStep({
         if (canceled || !alive.current) return;
         if (!res.ok) {
           setPhase("failed");
-          setError(res.errorMessage ?? res.error ?? "Couldn't install the Omnigent CLI.");
+          setError(res.errorMessage ?? res.error ?? "Couldn't install the Zof Neutral CLI.");
           setErrorAction(res.errorAction);
           return;
         }
@@ -159,7 +159,7 @@ export function SetupTerminalStep({
       : phase === "failed"
         ? "Couldn't set up Omnigent"
         : phase === "installing"
-          ? "Installing the Omnigent CLI"
+          ? "Installing the Zof Neutral CLI"
           : runningLabel;
   const phaseLabel = inProgress ? `${baseLabel}${".".repeat(dots)}` : baseLabel;
   const pendingHint = phase === "installing" ? "Installing the CLI…" : runningHint;

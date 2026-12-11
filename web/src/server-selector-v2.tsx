@@ -272,9 +272,9 @@ export function BridgeSetupApp() {
               // failure rather than proceeding to start/connect with no CLI.
               if (result?.ok && result.installed !== true) {
                 const errorMessage =
-                  "The installer finished but the omnigent CLI still isn't detected.";
+                  "The installer finished but the zof-neutral CLI still isn't detected.";
                 const errorAction =
-                  "Try opening a new terminal, or install it from https://omnigent.ai/.";
+                  "Try opening a new terminal, or follow the install steps at https://github.com/Zof-AI/zof-neutral#quick-start.";
                 return {
                   ok: false,
                   error: `${errorMessage} ${errorAction}`,

@@ -602,7 +602,7 @@ _UI_AUTH_STEP_BY_KEY: dict[str, SetupStep] = {
         # this stays an untrackable signpost pointing at the CLI.
         detail="Qwen needs an API key or gateway. Set it up on the host for now.",
         action="setup",
-        command="omni setup",
+        command=f"{cli_invocation()} setup",
         status_key=None,
     ),
 }
@@ -644,9 +644,9 @@ def ui_setup_steps(harness: str) -> list[SetupStep]:
             SetupStep(
                 kind="install",
                 title="Set up on the host",
-                detail="Run omni setup on the host to configure this agent.",
+                detail="Run zof-neutral setup on the host to configure this agent.",
                 action="setup",
-                command="omni setup",
+                command=f"{cli_invocation()} setup",
                 status_key=None,
             )
         ]
@@ -775,7 +775,8 @@ def harness_setup_hint(harness: str | None) -> str:
         except OmnigentError as exc:
             if exc.code == ErrorCode.INVALID_INPUT:
                 return (
-                    exc.message + " Run omni setup on the host to repair the Gemini configuration."
+                    exc.message
+                    + " Run zof-neutral setup on the host to repair the Gemini configuration."
                 )
         except (OSError, ValueError):
             pass
@@ -787,7 +788,7 @@ def harness_setup_hint(harness: str | None) -> str:
             login = f", then {spec.auth_hint}"
         return f"install the {spec.binary} CLI on that machine with `{spec.install_hint}`{login}"
     return (
-        f"run `{cli_invocation(name='omni')} setup` on that machine to install "
+        f"run `{cli_invocation()} setup` on that machine to install "
         "the CLI and set a default credential"
     )
 

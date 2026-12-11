@@ -883,7 +883,7 @@ def test_initialize_or_verify_schema_reports_manual_retry_when_auto_migration_fa
 
     msg = str(exc_info.value)
     assert stale_revision in msg and head in msg
-    assert "omnigent debug db-upgrade" in msg
+    assert "zof-neutral debug db-upgrade" in msg
     assert password not in "".join(traceback.format_exception(exc_info.value))
 
 

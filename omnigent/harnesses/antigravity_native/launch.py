@@ -124,7 +124,7 @@ def resolve_native_antigravity_launch(
         if exc.code != ErrorCode.INVALID_INPUT:
             raise
         raise OmnigentError(
-            exc.message + " Run omni setup on the host to repair the Gemini configuration.",
+            exc.message + " Run zof-neutral setup on the host to repair the Gemini configuration.",
             code=ErrorCode.HARNESS_NOT_CONFIGURED,
         ) from None
     if credentials is not None:

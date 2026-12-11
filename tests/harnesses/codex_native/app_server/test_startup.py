@@ -1038,7 +1038,7 @@ async def test_wait_until_ready_names_a_missing_model_provider(
     assert excinfo.value.provider == "Databricks"
     assert "[model_providers.Databricks]" in excinfo.value.message
     assert str(source_home / "config.toml") in excinfo.value.message
-    assert "`omnigent setup`" in excinfo.value.message
+    assert "`zof-neutral setup`" in excinfo.value.message
 
 
 async def test_wait_until_ready_keeps_legacy_profile_provider_errors_generic(

@@ -947,13 +947,15 @@ def _print_pypi_notice(current: str, latest: str) -> None:
     from rich.panel import Panel
     from rich.text import Text
 
+    from omnigent.cli_invocation import cli_invocation
+
     console = Console(stderr=True)
     body = Text.assemble(
         ("Update available", "bold yellow"),
         " — omnigent ",
         (latest, "bold"),
         f" is out (you have {current}).\nRun ",
-        ("omni upgrade", "bold"),
+        (f"{cli_invocation()} upgrade", "bold"),
         " to update.",
     )
     console.print(Panel(body, border_style="yellow", expand=False))
@@ -1848,21 +1850,24 @@ def _upgrade_failure_message(code: int, extras: Collection[str] = ()) -> str:
     same way the success path does.
 
     :param code: The installer's exit status.
-    :param extras: Extras this install had, so the recovery line reinstalls
-        the same shape.
+    :param extras: Extras this install had; unused, as the source reinstall
+        installs every extra.
     :returns: The message body for the raised ``ClickException``.
     """
     version, _ = _probe_installed_distribution()
     if version is not None:
         return f"Upgrade command exited with status {code}; your previous install is intact."
-    extra_flags = "".join(f" --extra {extra}" for extra in sorted(extras))
+    # Zof Neutral installs from source (README quick start); `--extra all` covers
+    # every extra, so ``extras`` needs no flags here and upstream's installer is never named.
+    del extras
     return (
-        f"Upgrade command exited with status {code}, and omnigent is no longer "
+        f"Upgrade command exited with status {code}, and the CLI is no longer "
         "installed: the installer replaced the old environment before the new "
         "build failed. Your agents, history and credentials are untouched; "
-        "reinstall the CLI to get back:\n\n"
-        f"    curl -fsSL https://omnigent.ai/install.sh | sh -s --{extra_flags}\n"
-        "    omnigent login <SERVER-URL>\n\n"
+        "reinstall Zof Neutral from source to get back:\n\n"
+        "    git clone https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral\n"
+        "    uv sync --extra all --group dev\n"
+        "    uv run zof-neutral login <SERVER-URL>\n\n"
         "If the web UI build was what failed, install Node 22 LTS and pnpm "
         "first, or set OMNIGENT_SKIP_WEB_UI=true to install without it."
     )

@@ -1035,7 +1035,7 @@ def _parse_provider(name: str, raw: dict[str, object]) -> ProviderEntry:
         if native_gemini and connection_raw is not None:
             raise OmnigentError(
                 f"provider {name!r}: native Gemini requires a local Databricks profile; "
-                "connection: databricks is not supported. Use omni setup on the host.",
+                "connection: databricks is not supported. Use zof-neutral setup on the host.",
                 code=ErrorCode.INVALID_INPUT,
             )
         served = {GEMINI_FAMILY} if native_gemini else set(_PI_FALLBACK_FAMILIES)

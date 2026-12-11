@@ -13,7 +13,7 @@ const {
   createSshSession,
   describeSshFailure,
   hostScript,
-  installScript,
+  missingCliMessage,
   isPortFree,
   loginScript,
   parseSignInLink,
@@ -71,20 +71,20 @@ describe("remote scripts", () => {
     assert.throws(() => safeServerUrl("https://x.com/'$(id)'"), SshConnectError);
     assert.throws(() => safeServerUrl("ftp://x.com"), SshConnectError);
     assert.throws(() => remoteCommand("echo 'hi'"), /must not contain/);
-    for (const script of [loginScript(SERVER), hostScript(SERVER), installScript()]) {
+    for (const script of [loginScript(SERVER), hostScript(SERVER)]) {
       assert.match(remoteCommand(script), /^sh -c '[^'\\]*'$/);
     }
-    assert.match(loginScript(SERVER), /BROWSER=none \$group omnigent login "https:/);
+    assert.match(loginScript(SERVER), /BROWSER=none \$group zof-neutral login "https:/);
   });
 });
 
 describe("loginScript on a real shell", () => {
-  /** A fake `omnigent` in ~/.local/bin that starts a child, like the CLI it wraps. */
+  /** A fake `zof-neutral` in ~/.local/bin that starts a child, like the CLI it wraps. */
   function fakeHome(t, body) {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-login-test-"));
     t.after(() => fs.rmSync(home, { recursive: true, force: true }));
     fs.mkdirSync(path.join(home, ".local", "bin"), { recursive: true });
-    const script = path.join(home, ".local", "bin", "omnigent");
+    const script = path.join(home, ".local", "bin", "zof-neutral");
     fs.writeFileSync(script, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
     return home;
   }
@@ -333,7 +333,7 @@ function fakeSession({ logins, host = { code: 0, stdout: statusOutput(), stderr:
         calls.push("cancel-exec");
         finish({ code: null, stdout: "", stderr: "", timedOut: false });
       };
-      if (script.includes("omnigent login")) {
+      if (script.includes("zof-neutral login")) {
         const step = logins[loginRuns];
         loginRuns += 1;
         calls.push("exec login");
@@ -349,7 +349,7 @@ function fakeSession({ logins, host = { code: 0, stdout: statusOutput(), stderr:
           await sleep(10);
           if (!canceled) finish({ code: step.code, stdout: "", stderr: step.stderr ?? "" });
         })();
-      } else if (script.includes("omnigent host")) {
+      } else if (script.includes("zof-neutral host")) {
         calls.push("exec host");
         finish({ ...host, timedOut: false });
       } else {
@@ -456,76 +456,22 @@ describe("runSshConnect", () => {
     ]);
   });
 
-  it("asks before installing a missing CLI, pipes the bundled installer, then signs in again", async () => {
+  it("stops with the README source install when the CLI is missing, installing nothing", async () => {
     const session = fakeSession({
-      logins: [
-        { lines: ["sh: 1: exec: omnigent: not found"], code: 127 },
-        { lines: [authorizeLink(8020)], code: 0 },
-      ],
+      logins: [{ lines: ["sh: 1: exec: zof-neutral: not found"], code: 127 }],
     });
     const { ctx, statuses } = connectContext(session);
 
-    assert.equal((await runSshConnect(ctx)).ok, true);
+    assert.deepEqual(await runSshConnect(ctx), { ok: false, error: missingCliMessage("my-ec2") });
+    assert.match(missingCliMessage("my-ec2"), /git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
+    assert.doesNotMatch(missingCliMessage("my-ec2"), /install_oss|uv tool install/);
     assert.deepEqual(
       session.calls.filter((call) => call.startsWith("exec")),
-      ["exec login", "exec install stdin=INSTALLER", "exec login", "exec host"],
+      ["exec login"],
     );
-    assert.ok(statuses.includes("installing"));
-  });
-
-  it("stops without installing when the user declines", async () => {
-    const session = fakeSession({ logins: [{ lines: [], code: 127 }] });
-    const { ctx } = connectContext(session, { askInstall: async () => false });
-
-    const result = await runSshConnect(ctx);
-
-    assert.equal(result.ok, false);
-    assert.equal(result.canceled, true);
-    assert.ok(!session.calls.some((call) => call.startsWith("exec install")));
+    assert.ok(!statuses.includes("installing"));
     assert.equal(session.calls.at(-1), "close");
   });
-
-  // Each install outcome is reported plainly, and the connection still closes.
-  const installFailures = {
-    "this build has no bundled installer": [
-      { logins: [{ lines: [], code: 127 }] },
-      { readInstallScript: () => null },
-      "This build doesn't include the Omnigent installer.",
-    ],
-    "the installer fails": [
-      {
-        logins: [{ lines: [], code: 127 }],
-        install: { code: 1, stderr: "Error: uv: no space left" },
-      },
-      {},
-      "Installing Omnigent on my-ec2 failed: uv: no space left",
-    ],
-    "the installer times out": [
-      { logins: [{ lines: [], code: 127 }], install: { code: null, timedOut: true } },
-      {},
-      "Installing Omnigent on my-ec2 timed out.",
-    ],
-    "omnigent is still missing after installing": [
-      {
-        logins: [
-          { lines: [], code: 127 },
-          { lines: [], code: 127 },
-        ],
-      },
-      {},
-      "Omnigent still isn't on the PATH on my-ec2.",
-    ],
-  };
-  for (const [label, [script, overrides, error]] of Object.entries(installFailures)) {
-    it(`reports when ${label}`, async () => {
-      const session = fakeSession(script);
-      const { ctx } = connectContext(session, overrides);
-
-      assert.deepEqual(await runSshConnect(ctx), { ok: false, error });
-      assert.ok(!session.calls.includes("exec host"));
-      assert.equal(session.calls.at(-1), "close");
-    });
-  }
 
   // Refused before any forward for the link's port (8021) or a browser; the port taken
   // up front (8020) is still released.
@@ -926,7 +872,7 @@ describe("createSshSession", () => {
       }
       setImmediate(() => {
         // Sign-in succeeds, then the shared connection drops before the next step.
-        if (line.includes("omnigent login")) master.emit("exit", 255);
+        if (line.includes("zof-neutral login")) master.emit("exit", 255);
         child.emit("close", 0);
       });
       return child;
@@ -945,8 +891,8 @@ describe("createSshSession", () => {
       ok: false,
       error: "Starting the Omnigent host on my-ec2 failed: the connection closed",
     });
-    assert.ok(spawned.some((line) => line.includes("omnigent login")));
-    assert.ok(!spawned.some((line) => line.includes("omnigent host")), spawned.join("\n"));
+    assert.ok(spawned.some((line) => line.includes("zof-neutral login")));
+    assert.ok(!spawned.some((line) => line.includes("zof-neutral host")), spawned.join("\n"));
   });
 
   // The master either exits when asked, or is killed once the grace period ends.

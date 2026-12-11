@@ -12357,7 +12357,7 @@ _LOGIN_COMMAND_RE = re.compile(r"(?<![\w/])/login\b")
 
 _LOGIN_GUIDANCE = (
     "`/login` is not available from the web app — run "
-    "`omnigent setup` on the host to sign in again."
+    "`zof-neutral setup` on the host to sign in again."
 )
 # Shared with the executor's /login short-circuit so the two surfaces cannot
 # drift apart; a new session is the only self-service step on a managed sandbox.

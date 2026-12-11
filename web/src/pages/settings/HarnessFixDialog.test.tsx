@@ -147,11 +147,11 @@ describe("HarnessFixDialog", () => {
         screen.getByText((_, element) =>
           Boolean(
             element?.tagName === "P" &&
-            element.textContent === "Run omni setup on Local laptop to finish setting up Cursor.",
+            element.textContent === "Run zof-neutral setup on Local laptop to finish setting up Cursor.",
           ),
         ),
       ).toBeVisible();
-      expect(screen.getByRole("button", { name: "Copy omni setup" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Copy zof-neutral setup" })).toBeVisible();
       expect(
         screen
           .getAllByRole("button", { name: "Close" })
@@ -192,7 +192,7 @@ describe("HarnessFixDialog", () => {
     expect(
       screen.getByText("Run this in a terminal on Local laptop, then come back."),
     ).toBeVisible();
-    expect(screen.getByText("omni setup")).toBeVisible();
+    expect(screen.getByText("zof-neutral setup")).toBeVisible();
     expect(
       screen.getByText("Choose Codex, then the Databricks Unity Gateway credential."),
     ).toBeVisible();
@@ -455,14 +455,14 @@ describe("HarnessFixDialog", () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Authenticate" }));
-    await user.click(screen.getByRole("button", { name: "Copy omni setup" }));
+    await user.click(screen.getByRole("button", { name: "Copy zof-neutral setup" }));
 
     await waitFor(() =>
       expect(showToast).toHaveBeenCalledWith("Couldn't copy — select and copy manually.", {
         duration: 0,
       }),
     );
-    expect(screen.getByRole("button", { name: "Copy omni setup" })).toHaveTextContent("Copy");
+    expect(screen.getByRole("button", { name: "Copy zof-neutral setup" })).toHaveTextContent("Copy");
   });
 
   it("falls back to the Codex copy command when device login is unsupported", async () => {
@@ -1534,7 +1534,7 @@ describe("HarnessFixDialog", () => {
     expect(
       await screen.findByRole("heading", { name: "Set up OpenCode on Local laptop" }),
     ).toBeVisible();
-    expect(screen.getAllByText("omni setup")).toHaveLength(2);
+    expect(screen.getAllByText("zof-neutral setup")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Check again" })).toBeVisible();
     expect(
       vi
@@ -1547,7 +1547,7 @@ describe("HarnessFixDialog", () => {
     renderDialog({ harness: "qwen-native", harnessLabel: "Qwen" });
 
     expect(screen.getByRole("heading", { name: "Set up Qwen on Local laptop" })).toBeVisible();
-    expect(screen.getAllByText("omni setup")).toHaveLength(2);
+    expect(screen.getAllByText("zof-neutral setup")).toHaveLength(2);
     expect(screen.queryByText("Use an API key")).not.toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Paste an API key")).not.toBeInTheDocument();
   });
@@ -1741,7 +1741,7 @@ describe("HarnessFixDialog as a Settings overlay", () => {
       "harness-cursor-native-detail:checkAgain",
     );
     expect(check).toHaveAttribute("title", "");
-    expect(screen.getByRole("button", { name: "Copy omni setup" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Copy zof-neutral setup" })).toHaveAttribute(
       "data-settings-control",
       "harness-cursor-native-detail:copyOmniSetup",
     );

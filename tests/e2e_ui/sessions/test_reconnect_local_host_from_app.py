@@ -219,7 +219,7 @@ def test_desktop_reconnect_failure_offers_retry(
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role("alert")).to_contain_text("Finish signing in")
     expect(page.get_by_text("This machine is back online.", exact=True)).not_to_be_visible()
-    expect(dialog.get_by_test_id("reconnect-session-command")).to_contain_text("omnigent host")
+    expect(dialog.get_by_test_id("reconnect-session-command")).to_contain_text("zof-neutral host")
 
     dialog.get_by_role("button", name="Retry reconnect", exact=True).click()
     page.wait_for_function("() => window.__controlHostCalls.length === 2")

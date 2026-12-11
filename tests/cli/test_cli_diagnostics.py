@@ -267,9 +267,9 @@ def test_stale_host_hint_recommends_generic_stop_command(
     hint = terminal_stderr.getvalue()
     assert "runner tunnel rejection (HTTP 401)" in hint
     assert "stale host processes" in hint
-    assert "`omnigent stop`" in hint
+    assert "`zof-neutral stop`" in hint
     assert "existing Omnigent host instances" in hint
-    assert "omnigent setup" not in hint
+    assert "zof-neutral setup" not in hint
 
 
 def test_stale_host_hint_names_configured_wrapper(
@@ -285,7 +285,7 @@ def test_stale_host_hint_names_configured_wrapper(
     hint = terminal_stderr.getvalue()
     assert "`isaac omni stop`" in hint
     # The naked binary token must not be suggested when it would be refused.
-    assert "`omnigent stop`" not in hint
+    assert "`zof-neutral stop`" not in hint
 
 
 def test_redirect_stderr_to_log_retargets_existing_logging_stderr_handlers(
@@ -620,7 +620,7 @@ def test_main_reports_cloud_failure_without_runner_recovery_hint(
     assert f"Error: {expected_error}" in output
     assert "stale host processes" not in output
     assert "runner tunnel rejection" not in output
-    assert "omnigent stop" not in output
+    assert "zof-neutral stop" not in output
     assert "Traceback" not in output
 
 

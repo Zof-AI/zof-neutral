@@ -7,6 +7,8 @@ import shlex
 
 import click
 
+from omnigent.cli_invocation import DEFAULT_CLI_NAME
+
 _RESUME_COMMAND_PREFIX_ENV_VAR = "OMNIGENT_RESUME_COMMAND_PREFIX"
 
 
@@ -41,7 +43,7 @@ def format_native_resume_command(
             parts = [*prefix_parts, native_command, "--resume", session_id]
             return " ".join(shlex.quote(part) for part in parts)
 
-    parts = ["omnigent", native_command]
+    parts = [DEFAULT_CLI_NAME, native_command]
     if server is not None:
         parts.extend(["--server", server])
     parts.extend(["--resume", session_id])

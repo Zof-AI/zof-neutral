@@ -1653,7 +1653,7 @@ async def test_handle_launch_refuses_unconfigured_harness(
     else:
         assert repr(harness) in (result.error or "")
         assert "test-laptop" in (result.error or "")
-        assert "omni setup" in (result.error or "")
+        assert "zof-neutral setup" in (result.error or "")
     assert result.runner_id is None
     # No runner subprocess may exist after a refusal.
     assert host._runners == {}
@@ -1804,7 +1804,7 @@ async def test_handle_launch_native_cursor_message_points_at_cursor_installer(
     assert "test-laptop" in message
     assert "cursor.com/install" in message
     assert "cursor-agent login" in message
-    assert "omni setup" not in message
+    assert "zof-neutral setup" not in message
     assert host._runners == {}
 
 
@@ -8238,7 +8238,7 @@ async def test_run_retries_on_login_redirect(
     # the single remediation message recommending `omnigent login <url>`.
     assert any("login page" in r.message for r in caplog.records)
     assert any(
-        "omnigent login https://app.example.databricks.com" in r.message for r in caplog.records
+        "zof-neutral login https://app.example.databricks.com" in r.message for r in caplog.records
     )
 
 
@@ -8271,7 +8271,7 @@ async def test_login_redirect_prints_warning_to_terminal(
     # regression is back (warning only in the log file).
     assert "login page" in err
     # The exact remedy command, URL included, so the user can copy-paste.
-    assert "omnigent login https://app.example.databricks.com" in err
+    assert "zof-neutral login https://app.example.databricks.com" in err
 
 
 async def test_fresh_host_fails_loud_after_persistent_login_redirects(
@@ -8298,7 +8298,7 @@ async def test_fresh_host_fails_loud_after_persistent_login_redirects(
     message = str(excinfo.value)
     # The fatal message identifies the auth cause and the exact remedy.
     assert "login page" in message
-    assert "omnigent login https://app.example.databricks.com" in message
+    assert "zof-neutral login https://app.example.databricks.com" in message
     # 3 = _LOGIN_REDIRECT_FATAL_ATTEMPTS: enough retries to absorb a
     # one-off proxy blip, then fail. 1 would mean the blip
     # tolerance regressed; more (or no raise at all) would mean the
@@ -8497,7 +8497,7 @@ async def test_never_connected_host_fails_loud_on_404(
     assert "HTTP 404" in message
     assert "host tunnel route" in message
     # A 404 is not an auth failure, so no `omnigent login` remedy.
-    assert "omnigent login" not in message
+    assert "zof-neutral login" not in message
     # Exactly one attempt — fails loud immediately, unlike the
     # already-connected ride-out path above.
     assert spy.call_count == 1
@@ -8683,7 +8683,7 @@ async def test_auth_rejection_suggests_omnigent_login(
 
     # The exact, copy-pasteable command — URL included — must be present,
     # not just the bare word "login".
-    assert f"omnigent login {server_url}" in str(excinfo.value)
+    assert f"zof-neutral login {server_url}" in str(excinfo.value)
 
 
 async def test_non_auth_permanent_4xx_omits_login_hint(
@@ -8706,7 +8706,7 @@ async def test_non_auth_permanent_4xx_omits_login_hint(
     # Confirm we got the actual 404 fatal message (not some unrelated
     # error that happens to lack "login") before asserting the absence.
     assert "HTTP 404" in message
-    assert "omnigent login" not in message
+    assert "zof-neutral login" not in message
 
 
 async def test_409_rejection_names_the_self_service_reset_command(
@@ -11355,19 +11355,19 @@ def test_post_connect_auth_rejection_escalates_without_going_fatal(
     assert host._classify_http_status(403) is None
     first = capsys.readouterr().err
     assert "network dropped" in first
-    assert "omnigent login" not in first
+    assert "zof-neutral login" not in first
 
     # Streak climbs toward — but not to — the escalation threshold: stays quiet
     # so a brief VPN outage never raises a false re-auth alarm.
     for _ in range(2, _AUTH_REJECT_ESCALATE_ATTEMPTS):
         assert host._classify_http_status(403) is None
-    assert "omnigent login" not in capsys.readouterr().err
+    assert "zof-neutral login" not in capsys.readouterr().err
 
     # Crossing the threshold escalates — names the real remedy — and is STILL
     # retryable (no fatal error, so a recoverable daemon is never killed).
     assert host._classify_http_status(403) is None
     escalated = capsys.readouterr().err
-    assert "omnigent login http://localhost:8000" in escalated
+    assert "zof-neutral login http://localhost:8000" in escalated
     assert "no longer a transient network blip" in escalated
     assert host._auth_retry_streak == _AUTH_REJECT_ESCALATE_ATTEMPTS
 

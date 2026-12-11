@@ -649,24 +649,24 @@ export function ConnectHostInstructions({
           </TabsList>
           <TabsContent value="local">
             <CliCommandBlock
-              command={`omni host --server ${quotedServerUrl}`}
+              command={`zof-neutral host --server ${quotedServerUrl}`}
               testIdPrefix="connect-host"
             />
           </TabsContent>
           <TabsContent value="lakebox" className="flex flex-col gap-1.5">
             <CliCommandBlock
-              command="omni sandbox create --provider lakebox"
+              command="zof-neutral sandbox create --provider lakebox"
               testIdPrefix="connect-lakebox-create"
             />
             <CliCommandBlock
-              command={`omni sandbox connect --provider lakebox --sandbox-id <id> --server ${quotedServerUrl}`}
+              command={`zof-neutral sandbox connect --provider lakebox --sandbox-id <id> --server ${quotedServerUrl}`}
               testIdPrefix="connect-lakebox-connect"
             />
           </TabsContent>
         </Tabs>
       ) : (
         <CliCommandBlock
-          command={`omni host --server ${quotedServerUrl}`}
+          command={`zof-neutral host --server ${quotedServerUrl}`}
           testIdPrefix="connect-host"
         />
       )}
@@ -945,7 +945,7 @@ function harnessWarningMessage(
       <>
         {agentName} needs OpenCode 2.0 on {hostName} — run{" "}
         <code>npm i -g @opencode/cli@2.0.32</code> (after <code>npm rm -g opencode-ai</code>) or{" "}
-        <code>omni setup</code> on that machine.
+        <code>zof-neutral setup</code> on that machine.
       </>
     );
   }
@@ -966,7 +966,7 @@ function harnessWarningMessage(
   if (reason === "version-too-low") {
     return (
       <>
-        {agentName} has an outdated CLI on {hostName} — run <code>omni setup</code>, or upgrade the
+        {agentName} has an outdated CLI on {hostName} — run <code>zof-neutral setup</code>, or upgrade the
         CLI directly on that machine.
       </>
     );
@@ -981,7 +981,7 @@ function harnessWarningMessage(
   }
   return (
     <>
-      {agentName} isn&apos;t configured on {hostName} — run <code>omni setup</code> on that machine.
+      {agentName} isn&apos;t configured on {hostName} — run <code>zof-neutral setup</code> on that machine.
     </>
   );
 }

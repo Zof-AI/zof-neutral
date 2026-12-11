@@ -882,7 +882,7 @@ def _initialize_or_verify_schema(
         if current != head:
             raise RuntimeError(
                 "This server requires a ready database prepared by an all server; "
-                "run `omnigent server` once with the default plane "
+                "run `zof-neutral server` once with the default plane "
                 f"(found revision {current!r}, expected {head!r})"
             )
         return
@@ -907,7 +907,7 @@ def _initialize_or_verify_schema(
             head,
         )
         retry = (
-            "Take a backup of your database, then run `omnigent debug db-upgrade URL` "
+            "Take a backup of your database, then run `zof-neutral debug db-upgrade URL` "
             "with the configured database URL to inspect or retry the migration."
         )
         try:
@@ -1571,7 +1571,7 @@ def _verify_conversation_schema(engine: Engine) -> None:
     if missing:
         raise RuntimeError(
             "This server requires a ready conversation database prepared by an all server; "
-            "run `omnigent server` once with the default plane "
+            "run `zof-neutral server` once with the default plane "
             f"(missing tables: {', '.join(sorted(missing))})"
         )
 

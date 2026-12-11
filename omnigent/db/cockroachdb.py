@@ -352,7 +352,7 @@ def _initialize_or_verify_crdb_schema(engine: Engine, db_uri: str) -> None:
                 "CockroachDB schema migration failed "
                 f"(found revision {current!r}, expected {head!r}). "
                 "Take a backup, then run\n\n"
-                f"    omnigent debug db-upgrade {safe_uri!r}\n\n"
+                f"    zof-neutral debug db-upgrade {safe_uri!r}\n\n"
                 "to inspect or retry the migration manually."
             ) from exc
         migrated = _get_current_db_revision(engine)
@@ -361,7 +361,7 @@ def _initialize_or_verify_crdb_schema(engine: Engine, db_uri: str) -> None:
                 "CockroachDB schema migration did not reach head "
                 f"(started at {current!r}, now at {migrated!r}, expected {head!r}). "
                 "Take a backup, then run\n\n"
-                f"    omnigent debug db-upgrade {safe_uri!r}\n\n"
+                f"    zof-neutral debug db-upgrade {safe_uri!r}\n\n"
                 "to inspect or retry the migration manually."
             )
     _finish_crdb_bootstrap(engine, version)
