@@ -63,3 +63,19 @@ export function userColor(userId: string): string {
 export function userColorTint(userId: string): string {
   return `color-mix(in oklab, ${userColor(userId)} 15%, transparent)`;
 }
+
+/** OKLab lightness above which black initials out-contrast white (mid-grey's L, where both meet). */
+export const AVATAR_TEXT_LIGHTNESS_THRESHOLD = 0.5636;
+
+/**
+ * Background and initials colour for a user's avatar. The text is black or white, picked in CSS
+ * from the resolved token so it stays AA in every theme; browsers without relative colours keep
+ * the caller's `text-white` fallback.
+ */
+export function userAvatarStyle(userId: string): { backgroundColor: string; color: string } {
+  const background = userColor(userId);
+  return {
+    backgroundColor: background,
+    color: `oklch(from ${background} clamp(0, calc((${AVATAR_TEXT_LIGHTNESS_THRESHOLD} - l) * 1000), 1) 0 0)`,
+  };
+}

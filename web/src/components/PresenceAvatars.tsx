@@ -2,7 +2,7 @@ import { Fragment, type ComponentProps, type ReactElement, type ReactNode } from
 import { Avatar, AvatarFallback, AvatarGroupCount } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getCurrentAuthorId } from "@/lib/identity";
-import { userColor, userInitials } from "@/lib/userBadge";
+import { userAvatarStyle, userInitials } from "@/lib/userBadge";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/store/chatStore";
 
@@ -136,7 +136,7 @@ export function PresenceAvatars() {
           >
             <AvatarFallback
               className="font-medium text-white"
-              style={{ backgroundColor: userColor(viewer.userId) }}
+              style={userAvatarStyle(viewer.userId)}
             >
               {userInitials(viewer.userId)}
             </AvatarFallback>

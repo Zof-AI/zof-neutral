@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentProps, type ElementRef } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { userColor, userInitials } from "@/lib/userBadge";
+import { userAvatarStyle, userInitials } from "@/lib/userBadge";
 import { cn } from "@/lib/utils";
 
 /**
@@ -27,7 +27,7 @@ export const FactoryAvatar = forwardRef<
     >
       <AvatarFallback
         className="text-[0.5625rem] font-semibold text-white"
-        style={{ backgroundColor: userColor(colorKey ?? name) }}
+        style={userAvatarStyle(colorKey ?? name)}
       >
         {userInitials(name)}
       </AvatarFallback>

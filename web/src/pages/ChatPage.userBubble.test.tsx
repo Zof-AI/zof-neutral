@@ -7,7 +7,7 @@ import type { MessageContentBlock } from "@/lib/blocks";
 import type { Bubble } from "@/lib/renderItems";
 import { AUTOMATION_CONTEXT_NOTE } from "@/lib/systemMessage";
 import { FileViewerContext } from "@/shell/FileViewerContext";
-import { SessionSharedContext } from "@/components/chat/chatBubbleParts";
+import { SessionOwnerContext, SessionSharedContext } from "@/components/chat/chatBubbleParts";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { EditSentMessageContext, type SentMessage } from "@/components/chat/editSentMessage";
 import type * as IdentityModule from "@/lib/identity";
@@ -774,12 +774,14 @@ describe("UserBubble edit button", () => {
 });
 
 describe("UserBubble author header", () => {
-  function renderShared(bubble: Bubble, shared = true) {
+  function renderShared(bubble: Bubble, shared = true, owner: string | null = null) {
     return render(
       <QueryClientProvider client={new QueryClient()}>
         <FileViewerContext.Provider value={FILE_VIEWER_NOOP}>
           <SessionSharedContext.Provider value={shared}>
-            <BubbleView bubble={bubble} />
+            <SessionOwnerContext.Provider value={owner}>
+              <BubbleView bubble={bubble} />
+            </SessionOwnerContext.Provider>
           </SessionSharedContext.Provider>
         </FileViewerContext.Provider>
       </QueryClientProvider>,
@@ -804,7 +806,19 @@ describe("UserBubble author header", () => {
     );
   });
 
-  it('shows "Someone" for an unknown author in a shared room', () => {
+  it("labels an unattributed message with the session owner, who wrote it before sharing", () => {
+    renderShared(userBubble("hello"), true, "grace.hopper@example.com");
+    const header = screen.getByTestId("message-author");
+    expect(within(header).getByText("grace.hopper@example.com")).toBeVisible();
+    expect(within(header).getByText("GH")).toBeInTheDocument();
+  });
+
+  it("shows no author header on an unattributed message when the viewer owns the session", () => {
+    renderShared(userBubble("hello"), true, "me@example.com");
+    expect(screen.queryByTestId("message-author")).toBeNull();
+  });
+
+  it('shows "Someone" when even the session owner is unknown', () => {
     renderShared(userBubble("hello"));
     expect(within(screen.getByTestId("message-author")).getByText("Someone")).toBeVisible();
   });
