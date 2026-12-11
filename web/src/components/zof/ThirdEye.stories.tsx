@@ -15,7 +15,7 @@ const meta = {
   title: "Components/Zof/ThirdEye",
   component: ThirdEyeInviteCard,
   tags: ["visual-snapshot"],
-  args: { variant: "connect", collapsed: false, onNotNow: () => {} },
+  args: { variant: "connect", collapsed: false, onNotNow: () => {}, onSendAnyway: () => {} },
 } satisfies Meta<typeof ThirdEyeInviteCard>;
 
 export default meta;

@@ -1,9 +1,16 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AnyBlock, BlockContext } from "@/lib/blocks";
 import { isThirdEyeNudgeDismissed } from "@/lib/zofThirdEye";
-import { addThirdEyeInvite, useZofThirdEyeStore } from "@/store/zofThirdEyeStore";
-import { ZofThirdEyeRoom } from "./ZofThirdEyeRoom";
+import {
+  addThirdEyeInvite,
+  registerThirdEyeForward,
+  useZofThirdEyeStore,
+} from "@/store/zofThirdEyeStore";
+import { ThirdEyeInviteBubble, ZofThirdEyeRoom } from "./ZofThirdEyeRoom";
+
+const mocks = vi.hoisted(() => ({ admin: false as boolean | null }));
+vi.mock("@/hooks/useZofThirdEyeVariant", () => ({ useThirdEyeAdmin: () => mocks.admin }));
 
 const NUDGE = /Want a third eye on this before you ship\?/;
 
@@ -45,29 +52,62 @@ afterEach(() => {
   useZofThirdEyeStore.setState({ invites: {} });
 });
 
-describe("ZofThirdEyeRoom invites", () => {
+describe("ThirdEyeInviteBubble", () => {
+  function inviteId(room: string) {
+    return useZofThirdEyeStore.getState().invites[room]![0]!.id;
+  }
+
   it("shows the person's unsent message and the card in Zof's place", () => {
-    act(() => addThirdEyeInvite("room-a", "@Zof test this change", "member"));
-    render(<ZofThirdEyeRoom conversationId="room-a" blocks={[]} showsWorking={false} />);
+    act(() => addThirdEyeInvite("room-a", "@Zof test this change", "server"));
+    render(<ThirdEyeInviteBubble sessionId="room-a" inviteId={inviteId("room-a")} />);
 
     expect(screen.getByText("@Zof test this change")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set up Zof" })).toBeInTheDocument();
+  });
+
+  it("offers Connect to an admin and Ask an admin to a member", () => {
+    act(() => addThirdEyeInvite("room-a", "@Zof hi", "connection"));
+    mocks.admin = true;
+    const { unmount } = render(
+      <ThirdEyeInviteBubble sessionId="room-a" inviteId={inviteId("room-a")} />,
+    );
+    expect(screen.getByRole("link", { name: "Connect Zof" })).toBeInTheDocument();
+    unmount();
+
+    mocks.admin = false;
+    render(<ThirdEyeInviteBubble sessionId="room-a" inviteId={inviteId("room-a")} />);
     expect(screen.getByRole("button", { name: "Ask an admin to connect" })).toBeInTheDocument();
   });
 
-  it("keeps each room's invites to that room", () => {
-    act(() => addThirdEyeInvite("room-a", "@Zof hi", "server"));
-    render(<ZofThirdEyeRoom conversationId="room-b" blocks={[]} showsWorking={false} />);
-    expect(screen.queryByText("@Zof hi")).not.toBeInTheDocument();
+  it("shows no actions while the admin role is loading", () => {
+    act(() => addThirdEyeInvite("room-a", "@Zof hi", "connection"));
+    mocks.admin = null;
+    render(<ThirdEyeInviteBubble sessionId="room-a" inviteId={inviteId("room-a")} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("collapses the card on Not now", () => {
-    act(() => addThirdEyeInvite("room-a", "@Zof hi", "connect"));
-    render(<ZofThirdEyeRoom conversationId="room-a" blocks={[]} showsWorking={false} />);
+    act(() => addThirdEyeInvite("room-a", "@Zof hi", "server"));
+    render(<ThirdEyeInviteBubble sessionId="room-a" inviteId={inviteId("room-a")} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 
-    expect(screen.queryByRole("link", { name: "Connect Zof" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Set up Zof" })).not.toBeInTheDocument();
     expect(screen.getByText("Zof isn’t connected in this room yet.")).toBeInTheDocument();
+  });
+
+  it("sends the original message to the agent instead and removes the card", () => {
+    const forward = vi.fn();
+    const unregister = registerThirdEyeForward("room-a", forward);
+    act(() => addThirdEyeInvite("room-a", "@Zof hi", "server"));
+    render(<ThirdEyeInviteBubble sessionId="room-a" inviteId={inviteId("room-a")} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Send to the agent instead" }));
+
+    expect(forward).toHaveBeenCalledWith("@Zof hi");
+    expect(useZofThirdEyeStore.getState().invites["room-a"]).toEqual([]);
+    expect(screen.queryByText("@Zof hi")).not.toBeInTheDocument();
+    unregister();
   });
 });
 
@@ -78,6 +118,50 @@ describe("ZofThirdEyeRoom nudge", () => {
     );
     expect(screen.getByText(NUDGE)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dismiss" })).toBeInTheDocument();
+  });
+
+  it("shows under a Codex room's reply loaded from history", () => {
+    // Codex fileChange as history hydrates it: apply_patch call, output in its own block.
+    const codexEdit: AnyBlock = {
+      type: "tool_group",
+      ctx: ctx(1),
+      iteration: 0,
+      executions: [
+        {
+          name: "apply_patch",
+          arguments: {
+            changes: [
+              {
+                path: "/repo/calc.py",
+                kind: { type: "update" },
+                diff: "@@ -1 +1,3 @@\n+def multiply(a, b):\n+    return a * b\n",
+              },
+            ],
+          },
+          argsSummary: "",
+          callId: "call_1",
+          agentName: "codex",
+          executedBy: "server",
+          output: null,
+        },
+      ],
+    };
+    const output: AnyBlock = {
+      type: "tool_result",
+      ctx: ctx(1),
+      name: "",
+      callId: "call_1",
+      agentName: "",
+      output: "update /repo/calc.py",
+    };
+    render(
+      <ZofThirdEyeRoom
+        conversationId="room-a"
+        blocks={[user(1), codexEdit, output]}
+        showsWorking={false}
+      />,
+    );
+    expect(screen.getByText(NUDGE)).toBeInTheDocument();
   });
 
   it("is not shown while a turn is running", () => {

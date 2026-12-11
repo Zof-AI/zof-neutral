@@ -152,9 +152,7 @@ import {
   usesNativeSideChatFork,
 } from "@/lib/sideChat";
 import { type ComposerSendOptions, shouldQueueSend } from "@/lib/messageQueue";
-import { zofThirdEyeSend } from "@/lib/zofThirdEye";
-import { useZofThirdEyeVariant } from "@/hooks/useZofThirdEyeVariant";
-import { addThirdEyeInvite } from "@/store/zofThirdEyeStore";
+import { useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
 import { formatLoopInterval, looksLikeCommand, parseLoopCommand } from "@/lib/loopCommand";
 import {
   cancelSessionTimer,
@@ -1099,18 +1097,7 @@ export function ChatPage() {
     ],
   );
   // An @Zof message Zof can't take is answered here with an invite card and never reaches the agent.
-  const thirdEyeVariant = useZofThirdEyeVariant();
-  const onSend = useMemo(
-    () =>
-      zofThirdEyeSend(
-        forwardSend,
-        () => (effectiveConvId && !isTempConvId(effectiveConvId) ? thirdEyeVariant : null),
-        (text, variant) => {
-          if (effectiveConvId) addThirdEyeInvite(effectiveConvId, text, variant);
-        },
-      ),
-    [forwardSend, thirdEyeVariant, effectiveConvId],
-  );
+  const onSend = useZofThirdEyeSend(forwardSend, effectiveConvId ?? null);
 
   const onSendSlashCommand = useCallback(
     (name: string, args: string) => {

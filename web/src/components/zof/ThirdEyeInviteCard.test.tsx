@@ -2,7 +2,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ThirdEyeInviteCard } from "./ThirdEyeInviteCard";
 
-const { copyTextMock } = vi.hoisted(() => ({ copyTextMock: vi.fn(() => Promise.resolve()) }));
+const { copyTextMock } = vi.hoisted(() => ({
+  copyTextMock: vi.fn((_text: string) => Promise.resolve()),
+}));
 vi.mock("@/lib/clipboard", () => ({ copyText: copyTextMock }));
 
 afterEach(() => {
@@ -79,6 +81,43 @@ describe("ThirdEyeInviteCard", () => {
       expect.stringContaining(`${window.location.origin}/settings/integrations`),
     );
     expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("shows the note to copy by hand when the clipboard refuses", async () => {
+    copyTextMock.mockRejectedValueOnce(new Error("denied"));
+    render(<ThirdEyeInviteCard variant="member" onNotNow={() => {}} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ask an admin to connect" }));
+    });
+
+    expect(screen.getByText(/Couldn’t copy/)).toBeInTheDocument();
+    const note = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Note for your admin" });
+    expect(note.value).toContain(`${window.location.origin}/settings/integrations`);
+  });
+
+  it("gives every action a touch target of at least 44px", () => {
+    render(<ThirdEyeInviteCard variant="connect" onNotNow={() => {}} onSendAnyway={() => {}} />);
+    for (const name of ["Connect Zof", "Not now", "Send to the agent instead"]) {
+      const action = screen.queryByRole("link", { name }) ?? screen.getByRole("button", { name });
+      expect(action).toHaveClass("min-h-11");
+    }
+  });
+
+  it("can send the message to the agent instead, so it is never a dead end", () => {
+    const onSendAnyway = vi.fn();
+    render(<ThirdEyeInviteCard variant="server" onNotNow={() => {}} onSendAnyway={onSendAnyway} />);
+    fireEvent.click(screen.getByRole("button", { name: "Send to the agent instead" }));
+    expect(onSendAnyway).toHaveBeenCalledOnce();
+  });
+
+  it("shows no actions until the viewer's admin role is known", () => {
+    render(<ThirdEyeInviteCard variant={null} onNotNow={() => {}} onSendAnyway={() => {}} />);
+    expect(
+      screen.getByRole("heading", { name: "Add a third eye before you ship" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("calls Not now", () => {

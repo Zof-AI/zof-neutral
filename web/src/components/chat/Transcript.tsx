@@ -1,5 +1,5 @@
 import { useZofTranscriptBlocks } from "./ZofCheckAction";
-import { useHasThirdEyeInvites, ZofThirdEyeRoom } from "@/components/zof/ZofThirdEyeRoom";
+import { useThirdEyeBlocks, ZofThirdEyeRoom } from "@/components/zof/ZofThirdEyeRoom";
 import {
   memo,
   startTransition,
@@ -268,7 +268,11 @@ function TranscriptImpl({
   const subagentRoutingOverride = useChatStore((s) => s.subagentRoutingOverride);
   const mcpStartupActive = useChatStore((s) => s.mcpStartup !== null);
   const conversationId = useChatStore((s) => s.conversationId);
-  const blocks = useZofTranscriptBlocks(storedBlocks, conversationId);
+  // Unsent @Zof invites sit among the blocks at the point they were sent.
+  const blocks = useThirdEyeBlocks(
+    useZofTranscriptBlocks(storedBlocks, conversationId),
+    conversationId,
+  );
   const loadingConversation = useChatStore((s) => s.loadingConversation);
   const tasks = useSessionTasks(conversationId ?? undefined, true);
   const tasksToolbarHost = useChatPaneTasksHost(conversationId);
@@ -470,7 +474,6 @@ function TranscriptImpl({
 
   const showWorkingIndicator =
     !sandboxFailed && shouldShowWorkingIndicator(display.showsWorking, display.bubbles);
-  const hasThirdEyeInvites = useHasThirdEyeInvites(display.conversationId);
   const hasPinnedBanner = display.hasTasks;
   return (
     <TaskMarkersProvider value={taskMarkers}>
@@ -523,10 +526,7 @@ function TranscriptImpl({
             {!hasMoreHistory && !loadingConversation && conversationId && (
               <FactorySessionIdentity sessionId={conversationId} />
             )}
-            {display.bubbles.length === 0 &&
-            !showWorkingIndicator &&
-            !display.mcpStartupActive &&
-            !hasThirdEyeInvites ? (
+            {display.bubbles.length === 0 && !showWorkingIndicator && !display.mcpStartupActive ? (
               sandboxLaunching || sandboxFailed ? (
                 <RunnerStartingIndicator variant="hero" />
               ) : (
@@ -576,7 +576,7 @@ function TranscriptImpl({
                     </MessageContent>
                   </Message>
                 ))}
-                {/* Unsent @Zof messages with Neutral's invite card, and the once-per-room nudge. */}
+                {/* The once-per-room nudge under the first reply that changed files. */}
                 <ZofThirdEyeRoom
                   conversationId={display.conversationId}
                   blocks={blocks}

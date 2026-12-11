@@ -81,6 +81,7 @@ export function latestActivityErrorWindow(
       case "elicitation":
         return { state: resolvedFailure(), boundaryResolved: true };
       case "private_workspace_answer":
+      case "zof_third_eye":
       case "retry":
       case "zof_receipt":
       case "compaction_loading":

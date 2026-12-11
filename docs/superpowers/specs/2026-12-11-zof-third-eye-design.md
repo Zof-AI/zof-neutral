@@ -1,7 +1,5 @@
 # Zof third eye: invite card and nudge
 
-Owner-approved mockup: `ThirdEye.dc.html` (Lens character, three card variants, one nudge line).
-
 ## When the client may intercept an @Zof message
 
 The server answers a leading `@Zof` itself (`zof_speaker.direct_question` → `answer_as_zof`). It
@@ -18,8 +16,9 @@ fact without anything new: `GET /v1/harnesses` drops the `zof` row exactly then
 | absent                    | yes                             | `connected`, loading or error | no intercept                                |
 
 A connected person can still get a private workspace answer without the copilot
-(`zof_workspace_answers.workspace_turn`), so we let that turn through. The boot fallback server
-info is treated as unknown. We intercept only when every fact is known; unknown runs today's path.
+(`zof_workspace_answers.workspace_turn`), so we let that turn through. The boot fallback and the
+failed-probe `FALLBACK_SERVER_INFO`, and a harness answer with no `data` list, are unknown. We
+intercept only when every fact is known; unknown runs today's path.
 
 The match is the server's `ADDRESS` rule, `^\s*@zof(?=[\s,:!?]|$)` case-insensitive
 (`zof_workspace_answers.py:50`). A message with attachments or a reply quote is never intercepted:
@@ -27,23 +26,24 @@ the server only takes a single text block as a direct question.
 
 ## Where
 
-- Send: `ChatPage.onSend` asks `zofThirdEyeSend` first. Intercepted text is never passed to the
-  store's `send`/queue. It becomes a local, unsent item in `zofThirdEyeStore` (per session, lost on
-  reload by design) that `Transcript` renders after the bubbles: the person's message, then the card.
+- Send: `ChatPage.onSend` is `useZofThirdEyeSend`. Intercepted text never reaches the store's
+  send/queue; it becomes a local invite (per session, lost on reload) anchored to the last block,
+  placed there as a `zof_third_eye` block so it keeps time order. "Send to the agent instead" sends it
+  through the usual path.
 - Server: PR #66 (rooms routing) rewrites routing; the server should also refuse to forward an
   unanswerable `@Zof` (requested on #66). This client change needs no server change.
 
 ## Admin
 
-`useIsAdmin()` (`/v1/me`, `users.is_admin`) decides Connect vs Ask an admin. Note: the Settings Zof
+`/v1/me` (`users.is_admin`) decides Connect vs Ask an admin; no actions show until it answers. Note: the Settings Zof
 connection is per person today (`routes/connections_zof.py` only needs a browser session), so a
 member could connect too; the variant follows the approved design until the Control Plane connect
 flow decides who owns a room's connection.
 
 ## Changed files
 
-An agent reply changed files when a `tool_group` execution has output and `getFileEditDiff`
-(`web/src/lib/toolEditDiff.ts`) returns at least one file (Edit/MultiEdit/Write/apply_patch and the
-Codex `fileChange` shape). The nudge shows while the first such reply is in the latest turn and no
-turn runs, so once per room. Dismissal: localStorage `zof:third-eye-nudge-dismissed:<sessionId>`
-(no per-session preference store exists).
+A `tool_group` call changed files when it has output (inline, or a `tool_result` with its callId, as
+history loads) and `getFileEditDiff` returns a file (Edit/Write/apply_patch, incl. Codex
+`fileChange`), or it is Codex's non-empty `turn_diff`. The nudge shows while the first such reply is in the latest turn and no
+turn runs, so once per room. Dismissal: localStorage
+`zof:third-eye-nudge-dismissed:<sessionId>` (no per-session preference store exists).

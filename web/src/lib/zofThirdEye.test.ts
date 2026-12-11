@@ -6,7 +6,10 @@ import {
   dismissThirdEyeNudge,
   firstFileChangeIsLatestTurn,
   isThirdEyeNudgeDismissed,
+  thirdEyeAnchor,
+  thirdEyeSituation,
   thirdEyeVariant,
+  withThirdEyeInvites,
   zofThirdEyeSend,
 } from "./zofThirdEye";
 
@@ -42,6 +45,58 @@ const edit = (turn: number, output: string | null = "ok"): AnyBlock => ({
   ],
 });
 
+const result = (turn: number): AnyBlock => ({
+  type: "tool_result",
+  ctx: ctx(turn),
+  name: "",
+  callId: `c${turn}`,
+  agentName: "",
+  output: "update /repo/calc.py",
+});
+
+// The shape codex_native/forwarder.py `_file_change_tool_call` posts for a Codex fileChange.
+const codexFileChange = (turn: number): AnyBlock => ({
+  type: "tool_group",
+  ctx: ctx(turn),
+  iteration: 0,
+  executions: [
+    {
+      name: "apply_patch",
+      arguments: {
+        changes: [
+          {
+            path: "/repo/calc.py",
+            kind: { type: "update" },
+            diff: "@@ -1 +1,3 @@\n def add(a, b):\n+def multiply(a, b):\n+    return a * b\n",
+          },
+        ],
+      },
+      argsSummary: "calc.py",
+      callId: `c${turn}`,
+      agentName: "codex",
+      executedBy: "server",
+      output: null,
+    },
+  ],
+});
+
+const turnDiff = (turn: number, output: string): AnyBlock => ({
+  type: "tool_group",
+  ctx: ctx(turn),
+  iteration: 0,
+  executions: [
+    {
+      name: "turn_diff",
+      arguments: {},
+      argsSummary: "",
+      callId: `d${turn}`,
+      agentName: "codex",
+      executedBy: "server",
+      output,
+    },
+  ],
+});
+
 const read = (turn: number): AnyBlock => ({
   type: "tool_group",
   ctx: ctx(turn),
@@ -71,32 +126,47 @@ describe("addressesZof", () => {
   );
 });
 
-describe("thirdEyeVariant", () => {
-  const unset = { zofListed: false, consoleEnabled: false, personal: null, isAdmin: false };
+describe("thirdEyeSituation", () => {
+  const unset = { zofListed: false, consoleEnabled: false, personal: null };
 
   it("never intercepts while any needed fact is unknown", () => {
-    expect(thirdEyeVariant({ ...unset, zofListed: null })).toBeNull();
-    expect(thirdEyeVariant({ ...unset, consoleEnabled: null })).toBeNull();
-    expect(thirdEyeVariant({ ...unset, consoleEnabled: true, personal: null })).toBeNull();
+    expect(thirdEyeSituation({ ...unset, zofListed: null })).toBeNull();
+    expect(thirdEyeSituation({ ...unset, consoleEnabled: null })).toBeNull();
+    expect(thirdEyeSituation({ ...unset, consoleEnabled: true, personal: null })).toBeNull();
   });
 
   it("lets the turn through when Zof is set up on the server", () => {
-    expect(thirdEyeVariant({ ...unset, zofListed: true })).toBeNull();
+    expect(thirdEyeSituation({ ...unset, zofListed: true })).toBeNull();
   });
 
   it("asks whoever runs the server to set Zof up when nothing is configured", () => {
-    expect(thirdEyeVariant(unset)).toBe("server");
-    expect(thirdEyeVariant({ ...unset, isAdmin: true })).toBe("server");
+    expect(thirdEyeSituation(unset)).toBe("server");
   });
 
-  it("offers Connect to an admin and Ask an admin to everyone else", () => {
-    const disconnected = { ...unset, consoleEnabled: true, personal: "disconnected" as const };
-    expect(thirdEyeVariant({ ...disconnected, isAdmin: true })).toBe("connect");
-    expect(thirdEyeVariant(disconnected)).toBe("member");
+  it("asks for a connection when this person isn't connected", () => {
+    expect(thirdEyeSituation({ ...unset, consoleEnabled: true, personal: "disconnected" })).toBe(
+      "connection",
+    );
   });
 
   it("lets a connected person's turn through, since a workspace answer can still come", () => {
-    expect(thirdEyeVariant({ ...unset, consoleEnabled: true, personal: "connected" })).toBeNull();
+    expect(thirdEyeSituation({ ...unset, consoleEnabled: true, personal: "connected" })).toBeNull();
+  });
+});
+
+describe("thirdEyeVariant", () => {
+  it("offers setup for a server with nothing set up, whoever asks", () => {
+    expect(thirdEyeVariant("server", null)).toBe("server");
+    expect(thirdEyeVariant("server", true)).toBe("server");
+  });
+
+  it("offers Connect to an admin and Ask an admin to everyone else", () => {
+    expect(thirdEyeVariant("connection", true)).toBe("connect");
+    expect(thirdEyeVariant("connection", false)).toBe("member");
+  });
+
+  it("offers nothing until the admin role is known", () => {
+    expect(thirdEyeVariant("connection", null)).toBeNull();
   });
 });
 
@@ -104,12 +174,12 @@ describe("zofThirdEyeSend", () => {
   it("keeps an unanswerable @Zof message from the agent and shows the card", () => {
     const forward = vi.fn();
     const invite = vi.fn();
-    const send = zofThirdEyeSend(forward, () => "member", invite);
+    const send = zofThirdEyeSend(forward, () => "connection", invite);
 
     send("@Zof test this change");
 
     expect(forward).not.toHaveBeenCalled();
-    expect(invite).toHaveBeenCalledWith("@Zof test this change", "member");
+    expect(invite).toHaveBeenCalledWith("@Zof test this change", "connection");
   });
 
   it("forwards when availability is unknown or Zof can answer", () => {
@@ -149,6 +219,24 @@ describe("firstFileChangeIsLatestTurn", () => {
     expect(firstFileChangeIsLatestTurn([user(1), edit(1, null)])).toBe(false);
   });
 
+  it("pairs a history call with its output in a separate tool_result block", () => {
+    expect(firstFileChangeIsLatestTurn([user(1), edit(1, null), result(1)])).toBe(true);
+  });
+
+  it("detects a Codex fileChange, posted as apply_patch with its changes", () => {
+    expect(firstFileChangeIsLatestTurn([user(1), codexFileChange(1), result(1)])).toBe(true);
+  });
+
+  it("detects Codex's end-of-turn diff for edits made through the shell", () => {
+    expect(firstFileChangeIsLatestTurn([user(1), turnDiff(1, "diff --git a/calc.py")])).toBe(true);
+    expect(firstFileChangeIsLatestTurn([user(1), turnDiff(1, "")])).toBe(false);
+  });
+
+  it("is false once the person has asked Zof after it, even locally", () => {
+    const placed = withThirdEyeInvites([user(1), edit(1)], "room", [{ id: "inv", anchor: null }]);
+    expect(firstFileChangeIsLatestTurn(placed)).toBe(false);
+  });
+
   it("is false once the room has moved past that turn", () => {
     expect(firstFileChangeIsLatestTurn([user(1), edit(1), user(2), edit(2)])).toBe(false);
   });
@@ -170,5 +258,30 @@ describe("adminConnectNote", () => {
     const note = adminConnectNote("https://neutral.example/settings/integrations");
     expect(note).toContain("https://neutral.example/settings/integrations");
     expect(note.length).toBeLessThan(240);
+  });
+});
+
+describe("withThirdEyeInvites", () => {
+  const blocks = [user(1), edit(1), user(2)];
+
+  it("keeps each invite after the block that was last when it was made", () => {
+    const placed = withThirdEyeInvites(blocks, "room", [
+      { id: "inv-1", anchor: thirdEyeAnchor(blocks.slice(0, 2)) },
+    ]);
+    expect(placed.map((block) => block.type)).toEqual([
+      "user_message",
+      "tool_group",
+      "zof_third_eye",
+      "user_message",
+    ]);
+  });
+
+  it("puts an invite with no anchor in the transcript last", () => {
+    const placed = withThirdEyeInvites(blocks, "room", [{ id: "inv-1", anchor: null }]);
+    expect(placed.at(-1)?.type).toBe("zof_third_eye");
+  });
+
+  it("returns the same blocks when there is nothing to place", () => {
+    expect(withThirdEyeInvites(blocks, "room", [])).toBe(blocks);
   });
 });

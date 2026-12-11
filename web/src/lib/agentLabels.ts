@@ -72,8 +72,8 @@ export interface HarnessCatalog {
   effortFamilies: Record<string, string>;
   /** ids the server declares ``workspace_file_mentions`` for. */
   fileMentionHarnesses: ReadonlySet<string>;
-  /** Whether ``zof`` is listed; the server drops it while its Zof service isn't configured. */
-  zofListed: boolean;
+  /** Whether ``zof`` is listed (dropped while Zof isn't configured); null with no list. */
+  zofListed: boolean | null;
 }
 
 /** Pull each row's declared effort family; rows without one are skipped. */
@@ -111,7 +111,7 @@ export async function fetchHarnessCatalog(): Promise<HarnessCatalog> {
     acpHarnesses,
     effortFamilies: effortFamiliesFromCatalog(body.data ?? []),
     fileMentionHarnesses,
-    zofListed: (body.data ?? []).some((row) => row.id === "zof"),
+    zofListed: Array.isArray(body.data) ? body.data.some((row) => row.id === "zof") : null,
   };
 }
 

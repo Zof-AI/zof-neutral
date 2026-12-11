@@ -274,6 +274,7 @@ export type Bubble =
   | { kind: "zof_receipt"; itemId: string; receipt: ZofCheck }
   | { kind: "subagent_activity"; itemId: string; data: Record<string, unknown> }
   | { kind: "private_workspace_answer"; itemId: string; reference: string; roomId: string }
+  | { kind: "zof_third_eye"; itemId: string; sessionId: string; inviteId: string }
   | {
       kind: "routing_decision";
       itemId: string;
@@ -384,6 +385,7 @@ function newestAssistantTurnId(blocks: AnyBlock[]): string | null {
       isNonRenderingBlock(b) ||
       b.type === "tool_result" ||
       b.type === "private_workspace_answer" ||
+      b.type === "zof_third_eye" ||
       isSubagentActivityBlock(b)
     )
       continue;
@@ -946,6 +948,19 @@ function walkBubbles(
       continue;
     }
 
+    if (b.type === "zof_third_eye") {
+      lastBubbleStart = i;
+      lastBubbleCount = 1;
+      bubbles.push({
+        kind: b.type,
+        itemId: b.inviteId,
+        sessionId: b.sessionId,
+        inviteId: b.inviteId,
+      });
+      i += 1;
+      continue;
+    }
+
     if (b.type === "private_workspace_answer") {
       if (b.ctx.itemId) {
         lastBubbleStart = i;
@@ -1145,7 +1160,8 @@ function walkBubbles(
         cur.type === "compaction" ||
         cur.type === "compaction_loading" ||
         cur.type === "routing_decision" ||
-        cur.type === "private_workspace_answer"
+        cur.type === "private_workspace_answer" ||
+        cur.type === "zof_third_eye"
       )
         break;
       if (i > groupStart && (directReply || (cur.type === "text_done" && cur.speaker === "Zof")))
@@ -1703,6 +1719,7 @@ function isAssistantSideBlock(b: AnyBlock): boolean {
     // routing_decision is a standalone top-level chip, not an assistant item.
     b.type !== "routing_decision" &&
     b.type !== "private_workspace_answer" &&
+    b.type !== "zof_third_eye" &&
     b.type !== "response_start" &&
     b.type !== "response_end" &&
     // FileBlock is currently deferred from rendering; skip silently.
@@ -2183,6 +2200,9 @@ export function bubblesEqual(a: Bubble, b: Bubble): boolean {
   }
   if (a.kind === "private_workspace_answer" && b.kind === "private_workspace_answer") {
     return a.itemId === b.itemId && a.roomId === b.roomId && a.reference === b.reference;
+  }
+  if (a.kind === "zof_third_eye" && b.kind === "zof_third_eye") {
+    return a.inviteId === b.inviteId && a.sessionId === b.sessionId;
   }
   if (a.kind === "subagent_activity" && b.kind === "subagent_activity") {
     return a.itemId === b.itemId && a.data === b.data;

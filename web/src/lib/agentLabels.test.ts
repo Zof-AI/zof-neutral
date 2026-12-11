@@ -38,4 +38,11 @@ describe("fetchHarnessCatalog zofListed", () => {
     );
     expect((await fetchHarnessCatalog()).zofListed).toBe(false);
   });
+
+  it("is unknown when the answer carries no harness list", async () => {
+    vi.mocked(authenticatedFetch).mockResolvedValue(Response.json({}));
+    expect((await fetchHarnessCatalog()).zofListed).toBeNull();
+    vi.mocked(authenticatedFetch).mockResolvedValue(Response.json({ data: "nope" }));
+    expect((await fetchHarnessCatalog()).zofListed).toBeNull();
+  });
 });

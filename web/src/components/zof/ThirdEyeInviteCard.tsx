@@ -18,23 +18,42 @@ const FOOT: Record<ThirdEyeVariant, string> = {
   member: "Copies a short note with a link your admin can open.",
 };
 
-const PILL = "h-8 rounded-full px-3.5 text-sm font-medium";
+// Pill look on a 44px touch target.
+const PILL = "min-h-11 rounded-full px-4 text-sm font-medium";
 
 function AskAnAdmin() {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | { failed: string }>("idle");
   const ask = async () => {
     const url = new URL(withBasePath(ZOF_SETTINGS_PATH), window.location.origin).href;
+    const note = adminConnectNote(url);
     try {
-      await copyText(adminConnectNote(url));
-      setCopied(true);
+      await copyText(note);
+      setState("copied");
     } catch {
-      // Clipboard refused (permissions, insecure origin): leave the button as it was.
+      setState({ failed: note });
     }
   };
   return (
-    <Button className={PILL} onClick={() => void ask()}>
-      {copied ? "Copied" : "Ask an admin to connect"}
-    </Button>
+    <>
+      <Button className={PILL} onClick={() => void ask()}>
+        {state === "copied" ? "Copied" : "Ask an admin to connect"}
+      </Button>
+      {typeof state === "object" && (
+        <div className="flex w-full flex-col gap-1.5">
+          <p role="status" className="text-xs text-muted-foreground">
+            Couldn’t copy. Copy this note and send it to your admin:
+          </p>
+          <textarea
+            readOnly
+            aria-label="Note for your admin"
+            value={state.failed}
+            rows={3}
+            onFocus={(event) => event.currentTarget.select()}
+            className="w-full resize-none rounded-md border border-border bg-background p-2 text-xs text-foreground"
+          />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -58,10 +77,14 @@ export function ThirdEyeInviteCard({
   variant,
   collapsed = false,
   onNotNow,
+  onSendAnyway,
 }: {
-  variant: ThirdEyeVariant;
+  /** null while the viewer's admin role loads: the card shows no actions yet. */
+  variant: ThirdEyeVariant | null;
   collapsed?: boolean;
   onNotNow: () => void;
+  /** Sends the original message through the usual path, so it is never a dead end. */
+  onSendAnyway?: () => void;
 }) {
   if (collapsed) {
     return <p className="text-sm text-muted-foreground">{NOT_CONNECTED}</p>;
@@ -79,13 +102,26 @@ export function ThirdEyeInviteCard({
         Your agents built it. Zof runs the change and checks it really works, with the evidence to
         show for it. {NOT_CONNECTED}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <PrimaryAction variant={variant} />
-        <Button variant="outline" className={PILL} onClick={onNotNow}>
-          Not now
-        </Button>
-      </div>
-      <p className="text-xs leading-normal text-muted-foreground">{FOOT[variant]}</p>
+      {variant && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <PrimaryAction variant={variant} />
+            <Button variant="outline" className={PILL} onClick={onNotNow}>
+              Not now
+            </Button>
+          </div>
+          <p className="text-xs leading-normal text-muted-foreground">{FOOT[variant]}</p>
+          {onSendAnyway && (
+            <Button
+              variant="link"
+              className="min-h-11 self-start px-0 text-xs text-muted-foreground"
+              onClick={onSendAnyway}
+            >
+              Send to the agent instead
+            </Button>
+          )}
+        </>
+      )}
     </section>
   );
 }

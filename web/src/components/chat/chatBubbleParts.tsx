@@ -111,6 +111,7 @@ import { useChatStore, withoutFailedInputs, type PendingUserMessage } from "@/st
 import { conversationRegistry } from "@/store/conversationRegistry";
 import { supersedePlanStop } from "@/store/planStops";
 import { ZofCheckAction, ZofResultMessage } from "./ZofCheckAction";
+import { ThirdEyeInviteBubble } from "@/components/zof/ZofThirdEyeRoom";
 import { useConversationEntryState } from "@/hooks/useConversationEntryState";
 import {
   ConversationScopeContext,
@@ -647,7 +648,11 @@ export function bubbleKey(bubble: Bubble): string {
   if (bubble.kind === "compaction") return `compaction:${bubble.itemId}`;
   if (bubble.kind === "zof_receipt") return `zof_receipt:${bubble.itemId}`;
   if (bubble.kind === "routing_decision") return `routing_decision:${bubble.itemId}`;
-  if (bubble.kind === "subagent_activity" || bubble.kind === "private_workspace_answer") {
+  if (
+    bubble.kind === "subagent_activity" ||
+    bubble.kind === "private_workspace_answer" ||
+    bubble.kind === "zof_third_eye"
+  ) {
     return `${bubble.kind}:${bubble.itemId}`;
   }
   return `assistant:${bubble.stableId}`;
@@ -1004,6 +1009,8 @@ export const BubbleView = memo(
     if (bubble.kind === "private_workspace_answer")
       return <PrivateWorkspaceAnswer roomId={bubble.roomId} reference={bubble.reference} />;
     if (bubble.kind === "zof_receipt") return <ZofResultMessage check={bubble.receipt} />;
+    if (bubble.kind === "zof_third_eye")
+      return <ThirdEyeInviteBubble sessionId={bubble.sessionId} inviteId={bubble.inviteId} />;
     if (bubble.kind === "compaction_loading") {
       return <CompactionLoadingIndicator createdAtS={bubble.createdAtS} />;
     }
