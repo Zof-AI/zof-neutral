@@ -95,7 +95,7 @@ These steps run Zof Neutral from source on your own machine. They were checked o
 ### 1. Install
 
 ```bash
-git clone https://github.com/Zof-AI/zof-neutral.git
+git clone -b dev https://github.com/Zof-AI/zof-neutral.git
 cd zof-neutral
 uv sync --extra all --group dev
 pnpm install --frozen-lockfile --filter web
