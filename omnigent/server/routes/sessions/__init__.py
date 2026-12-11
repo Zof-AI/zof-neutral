@@ -966,7 +966,10 @@ def create_sessions_router(
     from omnigent.server.routes.sessions.routes_room import register_room_routes
 
     rooms = RoomService(
-        conversation_store, permission_store, start_posted_check=start_posted_check
+        conversation_store,
+        permission_store,
+        start_posted_check=start_posted_check,
+        file_store=file_store,
     )
     register_room_routes(router, conversation_store, auth_provider, permission_store, rooms)
 

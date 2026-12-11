@@ -2,6 +2,7 @@
 
 import asyncio
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
@@ -20,12 +21,14 @@ from omnigent.server.neutral_rooms import (
     room_members,
     split_turns,
     take_room_context,
+    typed_message,
     unseen_context,
 )
 from omnigent.server.schemas import SessionEventInput
 from omnigent.server.zof_speaker import absent_agent_notice
 from omnigent.stores.conversation_store import STARTUP_LABEL
 from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from omnigent.stores.file_store import FileStore
 
 CODEX = RoomAgent("codex", "codex-native", "leila", "room", default=True)
 CLAUDE = RoomAgent("claude", "claude-native", "theo", None)
@@ -217,7 +220,7 @@ class _Recorder(RoomService):
         self.events: list[str] = []
         self.release = asyncio.Event()
 
-    async def agent_turn(self, app, room, agent, text, actor):
+    async def agent_turn(self, app, room, agent, text, actor, files=None):
         self.events.append(f"start {agent.key}")
         await self.release.wait()
         self.events.append(f"end {agent.key}")
@@ -700,6 +703,73 @@ def test_a_relaunch_the_host_refuses_says_why(store, monkeypatch):
         state=SimpleNamespace(host_registry={"host": object()}, tunnel_registry={})
     )
     assert asyncio.run(RoomService(store, None)._wake(app, "m")) == "Claude Code isn't set up."
+
+
+class _Files:
+    """A file store holding one screenshot uploaded to *room*."""
+
+    def __init__(self, room):
+        self.rows = {
+            ("shot", room): SimpleNamespace(
+                id="shot",
+                filename="failure.png",
+                bytes=10,
+                content_type="image/png",
+                blob_key=None,
+                source_metadata=None,
+            )
+        }
+
+    def get(self, file_id, session_id=None):
+        return self.rows.get((file_id, session_id))
+
+    def create(self, *, session_id, file_id, **fields):
+        self.rows[(file_id, session_id)] = SimpleNamespace(id=file_id, **fields)
+
+
+def test_a_member_turn_gets_the_message_files_in_its_own_session(store, monkeypatch):
+    sent = []
+
+    class _Recording(_Startup):
+        async def enqueue(self, session, event, **kwargs):
+            sent.append((session, event.data["content"]))
+            return SimpleNamespace(id="sent")
+
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Recording())
+    room = store.create_conversation(title="Payment retries").id
+    member = store.create_conversation(title="Codex").id
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    files = _Files(room)
+    service.file_store = cast("FileStore", files)
+    monkeypatch.setattr(service, "_genuine", lambda room, agent: _true())
+    codex = RoomAgent("codex", "codex-native", "leila", member)
+    shot = {"type": "input_image", "file_id": "shot", "filename": "failure.png"}
+
+    async def scenario():
+        for _ in range(2):
+            await service.agent_turn(None, room, codex, "@Codex, why?", "leila", [shot])
+        await service.shutdown()
+
+    asyncio.run(scenario())
+    (copy,) = [key for key in files.rows if key[1] == member]
+    assert files.rows[copy].blob_key == "shot"  # the room's bytes, not a second upload
+    # Sent twice, the turn reuses its copy.
+    assert sent == [(member, [{**shot, "file_id": copy[0]}, _text("@Codex, why?")])] * 2
+
+
+async def _true():
+    return True
+
+
+def _text(text):
+    return {"type": "input_text", "text": text}
+
+
+def test_typed_message_reads_the_text_and_its_uploads():
+    shot = {"type": "input_image", "file_id": "shot"}
+    assert typed_message([shot, _text("@Codex, why?")]) == ("@Codex, why?", [shot])
+    assert typed_message([_text("a"), _text("b")]) is None
+    assert typed_message([{"type": "input_image", "image_url": "data:"}, _text("a")]) is None
 
 
 def _stopped_member(store, monkeypatch, room, hosts):

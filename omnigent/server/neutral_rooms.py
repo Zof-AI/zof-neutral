@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import re
@@ -43,6 +44,7 @@ from omnigent.stores.conversation_store import (
     STARTUP_LABEL,
     ConversationStore,
 )
+from omnigent.stores.file_store import FileStore
 from omnigent.stores.permission_store import PermissionStore
 from omnigent.zof import DIRECT_RESPONSE_PREFIX, ROOM_AGENT_RESPONSE_PREFIX
 
@@ -261,6 +263,30 @@ def split_turns(text: str, agents: list[RoomAgent]) -> list[Turn]:
     return turns
 
 
+_FILE_BLOCKS = frozenset({"input_image", "input_file"})
+ZOF_NOT_CONNECTED = "Zof isn't connected in this room."
+
+
+def typed_message(content: object) -> tuple[str, list[dict[str, Any]]] | None:
+    """The text a person typed and the uploaded files sent with it.
+
+    ``None`` unless *content* is one text block and any number of uploaded files,
+    the shape the composer sends.
+    """
+    if not isinstance(content, list) or not all(isinstance(block, dict) for block in content):
+        return None
+    texts = [block for block in content if block.get("type") == "input_text"]
+    files = [
+        block
+        for block in content
+        if block.get("type") in _FILE_BLOCKS and isinstance(block.get("file_id"), str)
+    ]
+    if len(texts) != 1 or len(texts) + len(files) != len(content):
+        return None
+    text = texts[0].get("text")
+    return (text, files) if isinstance(text, str) else None
+
+
 def wants_check(turn: Turn) -> bool:
     return turn.kind == "zof" and _CHECK_INTENT.search(turn.text) is not None
 
@@ -453,8 +479,10 @@ class RoomService:
         permissions: PermissionStore | None,
         *,
         start_posted_check: PostedCheckStarter | None = None,
+        file_store: FileStore | None = None,
     ) -> None:
         self.store = store
+        self.file_store = file_store
         self.permissions = permissions
         self.start_posted_check = start_posted_check
         self._tasks: set[asyncio.Task[Any]] = set()
@@ -743,8 +771,10 @@ class RoomService:
             _publish_input_consumed(room, stored, cleared_pending_id=source)
         app = request.app
         default = default_agent(conv, owner)
+        typed = typed_message(body.data.get("content"))
+        files = typed[1] if typed else []
         task = asyncio.create_task(
-            self._run(app, room, turns, actor, stored.id, default, members),
+            self._run(app, room, turns, actor, stored.id, default, members, files),
             name=f"neutral-room-{room}",
         )
         self._tasks.add(task)
@@ -822,10 +852,13 @@ class RoomService:
         source: str,
         default: RoomAgent | None,
         members: list[RoomAgent],
+        files: list[dict[str, Any]] | None = None,
     ) -> None:
         try:
             async with self._turn_locks.setdefault(room, asyncio.Lock()):
-                await self._run_turns(app, room, turns, actor, source, default, members)
+                await self._run_turns(
+                    app, room, turns, actor, source, default, members, files or []
+                )
         finally:
             await self._settle_room(room)
 
@@ -852,7 +885,10 @@ class RoomService:
         source: str,
         default: RoomAgent | None,
         members: list[RoomAgent],
+        files: list[dict[str, Any]] | None = None,
     ) -> None:
+        from omnigent.zof.copilot_client import load_settings
+
         agents = {agent.key: agent for agent in ([default] if default else []) + members}
         for index, turn in enumerate(turns):
             try:
@@ -860,7 +896,7 @@ class RoomService:
                     return
                 if turn.kind == "agent" and turn.target in agents:
                     stopped = await self.agent_turn(
-                        app, room, agents[turn.target], turn.text, actor
+                        app, room, agents[turn.target], turn.text, actor, files
                     )
                     if stopped is not None:
                         # Later steps build on this one, so they don't run on top of it.
@@ -868,8 +904,17 @@ class RoomService:
                         if rest:
                             await self.post_zof(room, skipped_notice(rest, agents, stopped))
                         return
-                elif turn.kind == "zof" and wants_check(turn):
+                elif turn.kind == "zof" and wants_check(turn) and members:
                     await self.combined_check(app, room, agents.values())
+                elif turn.kind == "zof" and load_settings() is None:
+                    await self.post_zof(room, ZOF_NOT_CONNECTED)
+                    rest = turns[index + 1 :]
+                    if index == 0 and rest:
+                        # Nobody may mistake an agent's reply for the answer Zof didn't give.
+                        await self.post_zof(
+                            room, skipped_notice(rest, agents, "Zof isn't connected in this room")
+                        )
+                        return
                 elif turn.kind == "zof":
                     await self._zof_advice(room, actor, turn.text, source)
                 else:
@@ -921,7 +966,13 @@ class RoomService:
         )
 
     async def agent_turn(
-        self, app: Any, room: str, agent: RoomAgent, text: str, actor: str
+        self,
+        app: Any,
+        room: str,
+        agent: RoomAgent,
+        text: str,
+        actor: str,
+        files: list[dict[str, Any]] | None = None,
     ) -> str | None:
         """Run *agent*'s turn; ``None`` when it finished, else why it didn't, for a sentence.
 
@@ -956,9 +1007,10 @@ class RoomService:
             startup = session_inputs(app)
             if startup is None:
                 raise OmnigentError("Messages can't be delivered here.", code=ErrorCode.CONFLICT)
+            shared = await asyncio.to_thread(self._share_files, room, session, files or [])
             event = SessionEventInput(
                 type="message",
-                data={"role": "user", "content": [{"type": "input_text", "text": text}]},
+                data={"role": "user", "content": [*shared, {"type": "input_text", "text": text}]},
             )
             # The default agent's own session gets the turn as the person who sent it;
             # a member runs as the person who added it, on their host.
@@ -1009,6 +1061,38 @@ class RoomService:
                 _publish_agent_status(room, agent, "idle")
             if not agent.default:
                 self._schedule_idle_stop(app, agent)
+
+    def _share_files(
+        self, room: str, session: str, files: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """The message's file blocks, pointing at copies the agent's session may read.
+
+        A member reads only its own session's files, so each upload gets a row there
+        that shares the room's bytes, as a fork's copy does. The copy's ID comes from
+        the pair, so sending the turn again reuses it.
+        """
+        if session == room or not files:
+            return list(files)
+        if self.file_store is None:
+            return []
+        shared = []
+        for block in files:
+            source = self.file_store.get(block["file_id"], session_id=room)
+            if source is None:
+                continue
+            file_id = hashlib.sha256(f"{session}:{source.id}".encode()).hexdigest()[:32]
+            if self.file_store.get(file_id, session_id=session) is None:
+                self.file_store.create(
+                    filename=source.filename,
+                    bytes=source.bytes,
+                    content_type=source.content_type,
+                    session_id=session,
+                    file_id=file_id,
+                    blob_key=source.blob_key or source.id,
+                    source_metadata=source.source_metadata,
+                )
+            shared.append({**block, "file_id": file_id})
+        return shared
 
     async def _wake(self, app: Any, session: str) -> bool | str:
         """Relaunch a stopped agent's runner on its host.
