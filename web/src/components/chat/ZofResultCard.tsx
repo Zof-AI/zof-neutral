@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { ZofScannerIcon } from "@/components/icons/ZofScannerIcon";
 import { cn } from "@/lib/utils";
 import type { ZofCheck } from "@/lib/zofVerification";
 import {
@@ -152,16 +153,19 @@ export function ZofResultCard({
       className="min-w-0 max-w-[min(560px,100%)] space-y-2 rounded-md border border-border bg-card px-3 py-2.5 text-sm text-card-foreground"
     >
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">
-          Zof
-          {!running && (
-            <>
-              {" · "}
-              <span data-tone={tone} className={toneText[tone]}>
-                {resultWord(check.status)}
-              </span>
-            </>
-          )}
+        <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+          <ZofScannerIcon scanning={running} className="size-5 shrink-0" />
+          <span className="min-w-0">
+            Zof
+            {!running && (
+              <>
+                {" · "}
+                <span data-tone={tone} className={toneText[tone]}>
+                  {resultWord(check.status)}
+                </span>
+              </>
+            )}
+          </span>
         </h3>
         {headerAction}
       </div>

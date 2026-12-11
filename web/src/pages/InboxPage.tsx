@@ -139,7 +139,7 @@ import { relativeTime } from "@/lib/relativeTime";
 import { Link, useNavigate } from "@/lib/routing";
 import { useOmnigentAnalytics } from "@/lib/analytics";
 import { ApiError, HOST_OFFLINE_CODE, fetchSessionItemsPage, postEvent } from "@/lib/sessionsApi";
-import { userColor, userInitials } from "@/lib/userBadge";
+import { AVATAR_INITIALS_CLASS, userAvatarStyle, userInitials } from "@/lib/userBadge";
 import { cn } from "@/lib/utils";
 import { FileViewerContext } from "@/shell/FileViewerContext";
 import type { Conversation } from "@/hooks/useConversations";
@@ -792,8 +792,8 @@ export function InboxPage() {
             // as presence circles) says who left it at a glance.
             <Avatar>
               <AvatarFallback
-                className="font-medium text-white"
-                style={{ backgroundColor: userColor(author) }}
+                className={`font-medium ${AVATAR_INITIALS_CLASS}`}
+                style={userAvatarStyle(author)}
               >
                 {userInitials(author)}
               </AvatarFallback>

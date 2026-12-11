@@ -53,7 +53,7 @@ describe("routedTagSpans in a session without added agents", () => {
   it.each([
     "@codex ask @zof about retries",
     "@claude hello @zof",
-    "mail me at amin@zof.ai",
+    "mail me at ada@zof.ai",
     "see @zof.ai for docs",
     "@zofbot hello",
     "hello",

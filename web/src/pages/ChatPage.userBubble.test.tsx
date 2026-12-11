@@ -20,6 +20,7 @@ const viewer = vi.hoisted(() => ({ id: null as string | null }));
 vi.mock("@/lib/identity", async (importOriginal) => ({
   ...(await importOriginal<typeof IdentityModule>()),
   getCurrentUserId: () => viewer.id,
+  getCurrentAuthorId: () => viewer.id,
 }));
 
 // UserBubble renders its text through the same markdown renderer as the
@@ -769,6 +770,75 @@ describe("UserBubble edit button", () => {
         expect(screen.queryByRole("button", { name: "Edit and resend" })).toBeNull();
       },
     );
+  });
+});
+
+describe("UserBubble author header", () => {
+  function renderShared(bubble: Bubble, shared = true) {
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <FileViewerContext.Provider value={FILE_VIEWER_NOOP}>
+          <SessionSharedContext.Provider value={shared}>
+            <BubbleView bubble={bubble} />
+          </SessionSharedContext.Provider>
+        </FileViewerContext.Provider>
+      </QueryClientProvider>,
+    );
+  }
+
+  beforeEach(() => {
+    viewer.id = "me@example.com";
+  });
+  afterEach(() => {
+    viewer.id = null;
+  });
+
+  it("shows the author's name and initials above others' bubbles in a shared room", () => {
+    renderShared(userBubble("hello", { createdBy: "ada.lovelace@example.com" }));
+    const header = screen.getByTestId("message-author");
+    expect(within(header).getByText("ada.lovelace@example.com")).toBeVisible();
+    // Readable beside the 11px name: a 20px circle with 10px semibold initials.
+    expect(within(header).getByText("AL")).toHaveClass("size-5", "text-[10px]", "font-semibold");
+    // The name sits above the bubble, not beside it.
+    expect(header.compareDocumentPosition(screen.getByTestId("user-message-body"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  // createdBy is also missing on older history and on agent-written user-role prompts, so never guess.
+  it("shows no name label on a message with no author in a shared room", () => {
+    renderShared(userBubble("hello"));
+    expect(screen.queryByTestId("message-author")).toBeNull();
+    expect(screen.queryByText("Someone")).toBeNull();
+  });
+
+  it("labels no one on a side chat's first prompt, which the parent agent wrote", () => {
+    renderShared(
+      userBubble("Investigate the flaky checkout test", { itemId: "side_first_prompt" }),
+    );
+    expect(screen.queryByTestId("message-author")).toBeNull();
+  });
+
+  it("shows no author header on own messages", () => {
+    renderShared(userBubble("hello", { createdBy: "me@example.com" }));
+    expect(screen.queryByTestId("message-author")).toBeNull();
+  });
+
+  it("shows no author header outside a shared room", () => {
+    renderShared(userBubble("hello", { createdBy: "ada@example.com" }), false);
+    expect(screen.queryByTestId("message-author")).toBeNull();
+  });
+
+  it("shows no author header on a send the server has not stamped yet", () => {
+    renderShared(userBubble("hello", { pending: true }));
+    expect(screen.queryByTestId("message-author")).toBeNull();
+  });
+
+  it("uses the bordered card bubble", () => {
+    renderShared(userBubble("hello", { createdBy: "me@example.com" }));
+    const content = screen.getByTestId("user-message-content");
+    expect(content).toHaveClass("border", "border-border", "group-[.is-user]:bg-card");
+    expect(content).toHaveClass("max-w-[min(560px,100%)]");
   });
 });
 
