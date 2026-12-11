@@ -899,7 +899,7 @@ class _ShareRoom(_CheckRoom):
         return [default, *room_members(conv.labels)]
 
 
-def _merge_runner(pairs=None, *, pushed=True, reason=None, merged=True):
+def _merge_runner(pairs=None, *, pushed=True, reason=None, merged=True, missing=()):
     """A runner whose publish and trial merge answer as given."""
 
     def runner(session, step, payload):
@@ -914,7 +914,12 @@ def _merge_runner(pairs=None, *, pushed=True, reason=None, merged=True):
         if step == "trial_merge":
             if not merged:
                 return None
-            return {"checked": True, "heads": {}, "pairs": list(pairs or [])}
+            return {
+                "checked": True,
+                "heads": {},
+                "missing": list(missing),
+                "pairs": list(pairs or []),
+            }
         raise AssertionError(step)
 
     return runner
@@ -1059,3 +1064,36 @@ def test_a_member_branches_from_the_rooms_base_branch(store):
     fresh = store.get_conversation(room.id)
     git = service.member_git(fresh, "claude")
     assert (git.branch_name, git.base_branch) == (f"neutral/{room.id}/claude", "release")
+
+
+def test_a_partial_check_never_says_the_conflict_cleared(store):
+    room, member = _room_with_members(store, push=True)
+    service = _ShareRoom(store, _merge_runner(OVERLAP))
+    asyncio.run(service._share(room, member, SNAP))
+    service.runner = _merge_runner([], missing=["codex"])
+    asyncio.run(service._share(room, member, {**SNAP, "commit": "d" * 40}))
+    assert len(_room_texts(store, room)) == 1
+    assert service.conflicts(room) is None
+
+
+def test_the_same_files_in_conflict_are_said_once_as_lines_move(store):
+    room, member = _room_with_members(store, push=True)
+    service = _ShareRoom(store, _merge_runner(OVERLAP))
+    asyncio.run(service._share(room, member, SNAP))
+    moved = [{**OVERLAP[0], "paths": [{"path": "payments.py", "lines": [44, 64]}]}]
+    service.runner = _merge_runner(moved)
+    asyncio.run(service._share(room, member, {**SNAP, "commit": "d" * 40}))
+    assert len(_room_texts(store, room)) == 1
+
+
+def test_a_conflict_pair_without_files_adds_no_empty_sentence():
+    from omnigent.server.neutral_rooms import conflict_notice
+
+    pairs = [
+        {"a": "codex", "b": "claude", "paths": []},
+        {"a": "codex", "b": "claude", "paths": [{"path": "a.py", "lines": None}]},
+    ]
+    assert conflict_notice(pairs, {"codex": "Codex", "claude": "Claude Code"}) == (
+        "Codex and Claude Code both changed a.py. "
+        "Nothing is locked, but their work won't merge cleanly yet."
+    )

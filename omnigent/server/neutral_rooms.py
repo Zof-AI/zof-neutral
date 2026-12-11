@@ -251,6 +251,8 @@ def conflict_notice(pairs: list[dict[str, Any]], names: dict[str, str]) -> str:
             for file in pair.get("paths", [])[:3]
             if isinstance(file, dict) and isinstance(file.get("path"), str)
         ]
+        if not files:
+            continue
         first = names.get(pair.get("a", ""), pair.get("a", ""))
         second = names.get(pair.get("b", ""), pair.get("b", ""))
         sentences.append(f"{first} and {second} both changed {', '.join(files)}.")
@@ -1434,7 +1436,7 @@ class RoomService:
 
     async def _post_changes(
         self, room: str, agent: RoomAgent, start: dict[str, Any] | None = None
-    ) -> None:
+    ) -> dict[str, Any] | None:
         """Post the files this turn changed as a chip under the agent's reply.
 
         *start* is the snapshot taken as the turn began. Without one (a member whose
@@ -1582,9 +1584,18 @@ class RoomService:
             )
         elif pairs:
             self._conflicts[room] = pairs
-            digest = hashlib.sha256(json.dumps(pairs, sort_keys=True).encode()).hexdigest()
+            # The same files in conflict are one state, wherever their lines have moved.
+            shape = [
+                [pair.get("a"), pair.get("b"), sorted(str(f.get("path")) for f in pair["paths"])]
+                for pair in pairs
+            ]
+            digest = hashlib.sha256(json.dumps(shape, sort_keys=True).encode()).hexdigest()
             state = f"pairs:{digest[:16]}"
             text = conflict_notice(pairs, {agent.key: agent.name for agent in agents})
+        elif (result or {}).get("missing"):
+            # Some agents haven't shared yet, so "no conflicts" would be only half true.
+            self._conflicts[room] = None
+            return
         else:
             self._conflicts[room] = []
             state = "clear"

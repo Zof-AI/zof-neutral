@@ -64,7 +64,14 @@ class _Result:
 def _git_sync(
     args: list[str], cwd: Path, *, env: dict[str, str] | None = None, timeout: float = _TIMEOUT_S
 ) -> _Result:
-    environment = {**os.environ, **_IDENTITY, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    environment = {
+        **os.environ,
+        **_IDENTITY,
+        "GIT_TERMINAL_PROMPT": "0",
+        # No credential window may pop up for a push or fetch nobody is watching.
+        "GCM_INTERACTIVE": "never",
+        "LC_ALL": "C",
+    }
     environment.update(env or {})
     try:
         done = subprocess.run(
@@ -238,10 +245,11 @@ async def combine(
 
 
 # A room's own branches on the remote: ``<space>/<room>/<agent key>``. The server picks
-# the space (see ``publish_branch`` in ``omnigent.server.neutral_rooms``).
+# the space (see ``share_target`` in ``omnigent.server.neutral_rooms``). Only this space
+# is ever force-pushed: an agent's own ``neutral/<room>/<key>`` branch never is.
 _KEY = r"[A-Za-z0-9._-]{1,80}"
-_PUBLISH_BRANCH = re.compile(rf"(?:neutral|neutral-wip)/{_KEY}/{_KEY}")
-_PUBLISH_PREFIX = re.compile(rf"(?:neutral|neutral-wip)/{_KEY}/")
+_PUBLISH_BRANCH = re.compile(rf"neutral-wip/{_KEY}/{_KEY}")
+_PUBLISH_PREFIX = re.compile(rf"neutral-wip/{_KEY}/")
 _AGENT_KEY = re.compile(_KEY)
 # Trial merges are pairwise, so the number of agents is kept small.
 MAX_TRIAL_AGENTS = 12
@@ -332,7 +340,7 @@ async def trial_merge(workspace: Path, prefix: str, keys: list[str]) -> dict[str
     if len(keys) > MAX_TRIAL_AGENTS or not all(_room_name(key, _AGENT_KEY) for key in keys):
         raise RoomGitError("Invalid agent name.")
     top = await _top_level(workspace)
-    unchecked: dict[str, Any] = {"checked": False, "heads": {}, "pairs": []}
+    unchecked: dict[str, Any] = {"checked": False, "heads": {}, "missing": [], "pairs": []}
     if not await _has_origin(top):
         return {**unchecked, "reason": "no_remote"}
     local = f"refs/neutral/remote/{prefix}"
@@ -350,6 +358,7 @@ async def trial_merge(workspace: Path, prefix: str, keys: list[str]) -> dict[str
         )
         if found.code == 0 and _SHA.fullmatch(found.stdout.strip()):
             heads[key] = found.stdout.strip()
+    missing = [key for key in keys if key not in heads]
     pairs = []
     ordered = list(heads.items())
     for index, (first, first_sha) in enumerate(ordered):
@@ -359,7 +368,7 @@ async def trial_merge(workspace: Path, prefix: str, keys: list[str]) -> dict[str
                 return {**unchecked, "reason": "git"}
             if files:
                 pairs.append({"a": first, "b": second, "paths": files})
-    return {"checked": True, "heads": heads, "pairs": pairs}
+    return {"checked": True, "heads": heads, "missing": missing, "pairs": pairs}
 
 
 async def changed_paths(workspace: Path, before: str, after: str) -> list[str]:

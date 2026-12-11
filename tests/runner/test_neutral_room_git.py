@@ -201,7 +201,16 @@ def test_publish_runs_no_local_hooks(repo):
 
 @pytest.mark.parametrize(
     "branch",
-    ["main", "refs/heads/main", "neutral-wip/../main", "neutral-wip/room", "-f/x/y", "other/r/k"],
+    [
+        "main",
+        "refs/heads/main",
+        "neutral-wip/../main",
+        "neutral-wip/room",
+        "-f/x/y",
+        "other/r/k",
+        # The agent's own working branch is never force-pushed.
+        "neutral/room/claude",
+    ],
 )
 def test_publish_writes_only_the_rooms_own_branches(repo, branch):
     head = _git(repo, "rev-parse", "HEAD")
@@ -261,6 +270,7 @@ def test_trial_merge_skips_agents_that_have_not_shared_yet(repo):
     result = asyncio.run(trial_merge(repo, "neutral-wip/room/", ["claude", "codex"]))
 
     assert result["heads"] == {"claude": result["heads"]["claude"]}
+    assert result["missing"] == ["codex"]
     assert result["pairs"] == []
 
 
@@ -268,7 +278,13 @@ def test_trial_merge_without_a_remote_is_not_a_clean_result(tmp_path):
     work = tmp_path / "solo"
     _git(tmp_path, "init", "-b", "main", str(work))
     result = asyncio.run(trial_merge(work, "neutral-wip/room/", ["claude"]))
-    assert result == {"checked": False, "reason": "no_remote", "heads": {}, "pairs": []}
+    assert result == {
+        "checked": False,
+        "reason": "no_remote",
+        "heads": {},
+        "missing": [],
+        "pairs": [],
+    }
 
 
 @pytest.mark.parametrize(
@@ -279,6 +295,7 @@ def test_trial_merge_without_a_remote_is_not_a_clean_result(tmp_path):
         ("neutral-wip/../", ["claude"]),
         ("neutral-wip/room/", ["../main"]),
         ("neutral-wip/room/", [f"k{n}" for n in range(13)]),
+        ("neutral/room/", ["claude"]),
     ],
 )
 def test_trial_merge_refuses_names_outside_the_room(repo, prefix, keys):
@@ -320,7 +337,12 @@ def test_the_runner_serves_share_trial_merge_and_paths_for_its_session(repo):
     merged = client.post(
         url + "trial_merge", json={"prefix": "neutral-wip/r/", "keys": ["claude"]}
     )
-    assert merged.json() == {"checked": True, "heads": {"claude": snap}, "pairs": []}
+    assert merged.json() == {
+        "checked": True,
+        "heads": {"claude": snap},
+        "missing": [],
+        "pairs": [],
+    }
     paths = client.post(url + "paths", json={"from": base, "to": snap})
     assert paths.json() == {"paths": ["checkout.py"]}
     refused = client.post(url + "publish", json={"commit": snap, "branch": "main"})

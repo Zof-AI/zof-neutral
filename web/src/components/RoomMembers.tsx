@@ -228,7 +228,8 @@ export function RoomMembersButton({ sessionId }: { sessionId: string }) {
               <span className="min-w-0 flex-1">
                 <span className="block">Share work through the remote</span>
                 <span className="block text-sm text-muted-foreground">
-                  Push each agent&apos;s turn and warn early when their work conflicts.
+                  Push each agent&apos;s work after every turn, new and unsaved files included, and
+                  warn early when it conflicts.
                 </span>
               </span>
               <Switch
