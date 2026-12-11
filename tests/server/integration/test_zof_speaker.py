@@ -11,6 +11,7 @@ from omnigent.entities.conversation import ConversationItem
 from omnigent.harnesses.codex_native.forwarder import _post_agent_message, _post_status
 from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
 from omnigent.server.auth import LEVEL_READ
+from omnigent.server.zof_speaker import absent_agent_notice
 from omnigent.zof.copilot_client import ADVISORY_NOTICE
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import (
@@ -254,3 +255,37 @@ async def test_managed_codex_room_answers_first_address_before_host_connects(
         assert user["content"][0]["text"] == question
         assert reply["model"] == "zof" and answer in reply["content"][0]["text"]
         copilot.assert_awaited_once()
+
+
+async def test_tag_for_absent_agent_is_not_answered_by_the_room_agent(
+    accounts_app, db_uri, monkeypatch
+):
+    monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
+    monkeypatch.setenv("ZOF_TENANT_ID", "fixture-tenant")
+    app = accounts_app.app
+    editor = "editor@example.test"
+    copilot = AsyncMock(return_value="unused")
+    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        sid, cookies, _ = await _shared_advisory_room(client, db_uri, "codex-native", [editor])
+        runner = install_recording_runner(monkeypatch)
+        async with runner.client:
+            sent = await client.post(
+                f"/v1/sessions/{sid}/events",
+                headers=cookies[editor],
+                json=message("@claude who are you?"),
+            )
+            assert sent.status_code == 202, sent.text
+            assert not runner.requests
+        copilot.assert_not_awaited()
+        opened = await client.get(
+            f"/v1/sessions/{sid}/items", headers=cookies[editor], params={"order": "asc"}
+        )
+        opened.raise_for_status()
+        user, reply = [row for row in opened.json()["data"] if row["type"] == "message"]
+        assert user["content"][0]["text"] == "@claude who are you?"
+        assert reply["model"] == "zof"
+        assert reply["content"][0]["text"] == absent_agent_notice("Claude")
+        assert ADVISORY_NOTICE not in reply["content"][0]["text"]
