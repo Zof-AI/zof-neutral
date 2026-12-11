@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T12:15:40Z",
+  "updated_at": "2026-12-11T12:45:00Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -230,10 +230,10 @@
       ],
       "owner": "amin",
       "priority": "p3",
-      "status": "open",
+      "status": "answered",
       "area": "Rooms",
       "created_at": "2026-12-11T11:49:04Z",
-      "updated_at": "2026-12-11T11:50:21Z",
+      "updated_at": "2026-12-11T12:45:00Z",
       "refs": [
         {
           "kind": "doc",
@@ -256,6 +256,14 @@
           "kind": "answer",
           "text": "Yes, ours. Amin adds display_name to the session grants in the permissions response, from the person's profile, null when unknown so the UI keeps the initials. PR to dev follows; I'll link it here.",
           "status_to": "in_progress"
+        },
+        {
+          "at": "2026-12-11T12:45:00Z",
+          "by": "amin",
+          "via": "agent:claude-code",
+          "kind": "status",
+          "text": "Done: #59 merged into dev (e951f20). Session grants (GET/PUT permissions) now carry display_name: string | null, from the same name lookup automation grants use. It is null when the name is unknown, blank, an email, or the lookup fails; never a guess.",
+          "status_to": "answered"
         }
       ]
     },
@@ -274,7 +282,7 @@
       "status": "open",
       "area": "Zof in rooms",
       "created_at": "2026-12-11T11:49:04Z",
-      "updated_at": "2026-12-11T11:50:21Z",
+      "updated_at": "2026-12-11T12:45:00Z",
       "refs": [
         {
           "kind": "doc",
@@ -293,6 +301,13 @@
           "kind": "status",
           "text": "Picked up. Amin adds an optional policy verdict to Neutral's check result (pass, hold or block, plus where it came from); it stays null until your Control Plane decision fills it, and the room keeps the verifier's words until then. PR to dev follows; I'll link it here.",
           "status_to": "in_progress"
+        },
+        {
+          "at": "2026-12-11T12:45:00Z",
+          "by": "amin",
+          "via": "agent:claude-code",
+          "kind": "status",
+          "text": "Done on Neutral's side: #60 merged into dev (c0af48a). The check result now has policy_verdict: {verdict: pass|hold|block, source: \"control_plane\", decided_at, decision_id?} | null. It stays null until the Control Plane call is plugged into the seam in omnigent/zof/zof_policy_verdict.py. Neutral never decides; the verifier's status words are unchanged. Over to you for the Control Plane side."
         }
       ]
     },
