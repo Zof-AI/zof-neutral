@@ -22,6 +22,7 @@ MAX_MESSAGE_CHARS = 8000
 MAX_RESPONSE_BYTES = 1024 * 1024
 TURN_TIMEOUT_S = 45.0
 ADVISORY_NOTICE = "_This is advice from Zof, not a recorded test result._"
+GENERIC_NOTICE = "General advice only. This reply has no access to your Zof Console workspace."
 
 ErrorKind = Literal["not_configured", "unauthorized", "unavailable"]
 _MESSAGES = {

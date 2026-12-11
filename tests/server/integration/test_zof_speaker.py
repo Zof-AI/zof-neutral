@@ -319,3 +319,82 @@ async def test_typed_revision_check_is_not_answered_with_advice(accounts_app, db
         _, reply = [row for row in opened.json()["data"] if row["type"] == "message"]
         assert reply["model"] == "zof"
         assert reply["content"][0]["text"] == typed_check_notice(question)
+
+
+async def test_leading_or_trailing_zof_tag_gets_zofs_reply_with_no_invented_run(
+    accounts_app, db_uri, monkeypatch
+):
+    # "hi @zof" used to reach Codex, which relayed ask_zof under its own byline.
+    monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
+    monkeypatch.setenv("ZOF_TENANT_ID", "fixture-tenant")
+    monkeypatch.delenv("ZOF_VERIFICATION_URL", raising=False)
+    app = accounts_app.app
+    editor = "editor@example.test"
+    sha = "c16fda4566e0573085302756564145045d842924"
+    copilot = AsyncMock(return_value="Hello.")
+    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        sid, cookies, _ = await _shared_advisory_room(client, db_uri, "codex-native", [editor])
+        runner = install_recording_runner(monkeypatch)
+        async with runner.client:
+            for text in (f"@zof verify this {sha}", "@zof hello", "hi @zof"):
+                sent = await client.post(
+                    f"/v1/sessions/{sid}/events", headers=cookies[editor], json=message(text)
+                )
+                assert sent.status_code == 202, sent.text
+                assert sent.json()["answered_by"] == "zof"
+            assert not runner.requests
+        assert copilot.await_count == 2
+        for call in copilot.await_args_list:
+            wire = call.kwargs["message"]
+            rules, _, rest = wire.partition("Prior room messages (quoted JSON):\n")
+            assert "40-character hex string is a git commit SHA, not a Zof run ID" in rules
+            assert sha not in rules and sha in rest
+        opened = await client.get(
+            f"/v1/sessions/{sid}/items", headers=cookies[editor], params={"order": "asc"}
+        )
+        opened.raise_for_status()
+        rows = [row for row in opened.json()["data"] if row["type"] == "message"]
+        assert [row["content"][0]["text"] for row in rows[::2]] == [
+            f"@zof verify this {sha}",
+            "@zof hello",
+            "hi @zof",
+        ]
+        assert all(reply["model"] == "zof" for reply in rows[1::2])
+
+
+async def test_typed_check_names_the_rooms_repository(accounts_app, db_uri, monkeypatch):
+    # With verification set up, the notice once crashed: it read no room repository.
+    monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
+    monkeypatch.setenv("ZOF_TENANT_ID", "fixture-tenant")
+    monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verify.example.test")
+    monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "fixture-token")
+    monkeypatch.delenv("ZOF_CONTROL_PLANE_URL", raising=False)
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", "acme/payments")
+    app = accounts_app.app
+    editor = "editor@example.test"
+    question = "verify this c16fda4566e0573085302756564145045d842924 @zof"
+    copilot = AsyncMock(return_value="It passed.")
+    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        sid, cookies, _ = await _shared_advisory_room(client, db_uri, "codex-native", [editor])
+        runner = install_recording_runner(monkeypatch)
+        async with runner.client:
+            sent = await client.post(
+                f"/v1/sessions/{sid}/events", headers=cookies[editor], json=message(question)
+            )
+            assert sent.status_code == 202, sent.text
+            assert not runner.requests
+        copilot.assert_not_awaited()
+        opened = await client.get(
+            f"/v1/sessions/{sid}/items", headers=cookies[editor], params={"order": "asc"}
+        )
+        opened.raise_for_status()
+        _, reply = [row for row in opened.json()["data"] if row["type"] == "message"]
+        assert reply["model"] == "zof"
+        assert reply["content"][0]["text"] == typed_check_notice(question, "acme/payments")
+        assert "github.com/acme/payments" in reply["content"][0]["text"]

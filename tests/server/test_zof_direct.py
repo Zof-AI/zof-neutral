@@ -154,7 +154,11 @@ async def test_direct_bridge_uses_authorized_visible_history(db_uri, monkeypatch
         assert wire["actor_id"] == actor and wire["conversation_id"] == f"neutral:{room}"
         assert wire["context"] == {"source": "zof-neutral"}
         assert "visible earlier" in wire["message"] and wire["message"].endswith("current text")
-        history = wire["message"].partition("\nCurrent user message:\n")[0].splitlines()[1:]
+        history = [
+            line
+            for line in wire["message"].partition("\nCurrent user message:\n")[0].splitlines()
+            if line.startswith("{")
+        ]
         assert [json.loads(line)["text"] for line in history] == [
             posted,
             receipt.to_api_dict()["content"][0]["text"],

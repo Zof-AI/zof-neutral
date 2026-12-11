@@ -21,6 +21,7 @@ from omnigent.harness_aliases import canonicalize_harness
 from omnigent.inner._subprocess_lifecycle import to_thread_joined
 from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
 from omnigent.runtime import pending_inputs
+from omnigent.server import zof_room_binding
 from omnigent.server.auth import LEVEL_EDIT, AuthProvider
 from omnigent.server.permissions import check_session_access
 from omnigent.server.routes._sessions.helpers import (
@@ -35,12 +36,14 @@ from omnigent.server.routes._sessions.helpers import (
 )
 from omnigent.server.schemas import SessionEventInput
 from omnigent.server.startup_inputs import StartupInputContext
-from omnigent.server.zof_verification import ZofVerificationClient, ZofVerificationError
+from omnigent.server.zof_verification import verification_configured
 from omnigent.server.zof_workspace_answers import (
     ADDRESS,
     GENERIC_NOTICE,
+    MENTION,
     NO_ACCESS,
     reference_is_current,
+    without_address,
     workspace_reference_item,
     workspace_turn,
 )
@@ -140,21 +143,33 @@ _TYPED_CHECK = re.compile(
 )
 
 
-def typed_check_notice(question: str) -> str | None:
-    match = _TYPED_CHECK.match(ADDRESS.sub("", question, count=1).lstrip(" ,:!?").strip())
+def typed_check_notice(question: str, repo: str | None = None) -> str | None:
+    """The fixed reply to a typed check request. *repo* is the room's bound repository."""
+    match = _TYPED_CHECK.match(without_address(question))
     if not match:
         return None
-    try:
-        repo = ZofVerificationClient.from_env().repo
-    except ZofVerificationError:
+    if not verification_configured():
         return (
             f"Commit verification isn't set up on this Neutral server, so Zof can't verify "
             f"{match.group(1)[:12]}. Ask your Neutral administrator to turn it on."
         )
+    where = f" from github.com/{repo}" if repo else ""
     return (
-        "Zof verifies a posted commit, not a typed ID. Post the full commit link from "
-        f"github.com/{repo}, choose Reply on that message and send @Zof, check this."
+        f"Zof verifies a posted commit, not a typed ID. Post the full commit link{where}, "
+        "choose Reply on that message and send @Zof, check this."
     )
+
+
+async def _room_typed_check_notice(
+    question: str, conv: Conversation, store: ConversationStore
+) -> str | None:
+    notice = typed_check_notice(question)
+    if notice is None or not verification_configured():
+        return notice
+    room_id = await asyncio.to_thread(zof_room_binding.room_id_of, conv, store.get_conversation)
+    binding = await zof_room_binding.room_binding(room_id) if room_id is not None else None
+    repo = binding.repo if isinstance(binding, zof_room_binding.Bound) else None
+    return typed_check_notice(question, repo)
 
 
 def direct_question(event: SessionEventInput, harness: str | None) -> str | None:
@@ -168,10 +183,13 @@ def direct_question(event: SessionEventInput, harness: str | None) -> str | None
     text = blocks[0].get("text")
     if blocks[0].get("type") != "input_text" or not isinstance(text, str):
         return None
-    match = ADDRESS.match(text)
-    if not match:
-        return text if addressed_absent_agent(text, harness) else None
-    question = text[match.end() :].lstrip(" ,:!?").strip()
+    if addressed_absent_agent(text, harness):
+        return text
+    # "hi @zof" asks Zof as plainly as "@zof hi". A message that starts by tagging
+    # another agent, as in "@codex ask @zof", stays with that agent.
+    if not ADDRESS.match(text) and (_tagged_agent(text) or not MENTION.search(text)):
+        return None
+    question = without_address(text)
     # Posted checks and workspace-diff requests have separate evidence and host paths.
     command = " ".join(question.partition("\n")[0].casefold().rstrip(".!?").split())
     if not command or command in {"check this", "review this", "review this diff"}:
@@ -262,7 +280,11 @@ async def answer_as_zof(
         # sender-bound reference. Raw personal answers never enter the shared transcript.
         # direct_question admits a non-Zof tag only for an agent absent from this room.
         absent = _tagged_agent(question)
-        fixed = absent_agent_notice(absent[0]) if absent else typed_check_notice(question)
+        fixed = (
+            absent_agent_notice(absent[0])
+            if absent
+            else await _room_typed_check_notice(question, conv, store)
+        )
         workspace = (
             None
             if fixed

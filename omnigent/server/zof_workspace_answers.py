@@ -35,10 +35,10 @@ from omnigent.server.zof_console_connection import (
 from omnigent.server.zof_workspace import ID, ConsoleTurns, WorkspaceUnavailable
 from omnigent.stores.conversation_store import ConversationStore
 from omnigent.stores.permission_store import PermissionStore
+from omnigent.zof.copilot_client import GENERIC_NOTICE as GENERIC_NOTICE
 from omnigent.zof.copilot_client import MAX_MESSAGE_CHARS, message_units
 
 NO_ACCESS = "I couldn’t access your Zof workspace. Check your Zof Console connection in Settings."
-GENERIC_NOTICE = "General advice only. This reply has no access to your Zof Console workspace."
 CONNECT = "Connect your own Zof Console account in Settings to ask about your workspace."
 SERVER_SETUP = (
     "Workspace questions are unavailable on this server. "
@@ -48,6 +48,8 @@ PRIVATE_NOTICE = "The workspace answer is private to the person who asked."
 REF = re.compile(r"[A-Za-z0-9_-]{40,1024}")
 NO_STORE = {"Cache-Control": "private, no-store"}
 ADDRESS = re.compile(r"^\s*@zof(?=[\s,:!?]|$)", re.I)
+# A tag anywhere in the message, as in "hi @zof". Not part of an email or a domain.
+MENTION = re.compile(r"(?<![\w@.])@zof(?=[\s,:!?]|\.(?:\s|$)|$)", re.I)
 PERSONAL = re.compile(
     r"\b(?:(?:my|our|our team's|our company's)\s+"
     r"(?:(?:latest|recent|current|failed|last|saved)\s+){0,3}"
@@ -73,9 +75,19 @@ def saved_text(item: ConversationItem | None, actor: str) -> str | None:
     )
 
 
+def without_address(text: str) -> str:
+    """Return the request with its leading @zof, or else its first @zof tag, removed."""
+    match = ADDRESS.match(text) or MENTION.search(text)
+    if match is None:
+        return text.strip()
+    rest = text[match.end() :].lstrip(" ,:!?.")
+    before = text[: match.start()].rstrip(" \t,:")
+    return (before + (" " if before else "") + rest).strip()
+
+
 def generic_request(text: str) -> bool:
     """Keep code and explicitly generic opinions on the established advice path."""
-    plain = ADDRESS.sub("", text, count=1).lstrip(" ,:").strip().casefold()
+    plain = without_address(text).lstrip(" ,:").strip().casefold()
     return (
         plain.rstrip(" .!?") in {"check this", "review this", "review this diff"}
         or plain.startswith(
