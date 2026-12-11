@@ -3,7 +3,8 @@ import { authenticatedFetch } from "./identity";
 import { apiErrorFromResponse } from "./sessionsApi";
 import type { ReplySpeaker } from "./conversationItems";
 import { nativeCodingAgentForHarness } from "./nativeCodingAgents";
-import { zofRoutesAt, type RoomTags } from "./roomTags";
+import { atMessageStart, zofRoutesAt, type RoomTags } from "./roomTags";
+import type { ThirdEyeSituation } from "./zofThirdEye";
 
 export type RoomAgentStatus = "working" | "idle" | "offline";
 
@@ -192,6 +193,8 @@ export interface RoomMention {
   hint?: string;
   /** Offered only where a tag put in place of the typed ``@query`` would route. */
   routesAt?: (text: string, start: number, end: number) => boolean;
+  /** Zof can't answer here: picking the row opens this invite card instead of inserting a tag. */
+  invite?: ThirdEyeSituation;
 }
 
 /** Zof's row in the composer's "@" menu. */
@@ -226,20 +229,37 @@ export function roomMentionTargets(members: RoomMembers | null): readonly RoomMe
   ];
 }
 
+/** Zof's row where it can't answer yet, so people still discover it. */
+export const ZOF_NOT_CONNECTED_HINT = "Not connected";
+
+// Zof leads the menu in every native session so people discover it, even before it's connected.
+function zofMentionRows(
+  tags: RoomTags,
+  sessionHarness: string | null | undefined,
+  zofSituation: ThirdEyeSituation | null | undefined,
+): RoomMention[] {
+  if (!tags.native || sessionHarness === "zof") return [];
+  if (zofSituation) return [{ ...ZOF_MENTION, hint: ZOF_NOT_CONNECTED_HINT, invite: zofSituation }];
+  if (tags.zof) {
+    return [
+      { ...ZOF_MENTION, routesAt: (text, start, end) => zofRoutesAt(text, start, end, tags) },
+    ];
+  }
+  // Not known to be unconnected (fails open, as the send path does): a leading @Zof still reaches it.
+  return [{ ...ZOF_MENTION, routesAt: (text, start) => atMessageStart(text, start) }];
+}
+
 /**
- * Every "@" menu row the composer offers: Zof where an @Zof would reach it, the
- * room's agents or else the session's own agent, then the room's people when there are others.
+ * Every "@" menu row the composer offers: Zof first, the room's agents or else the
+ * session's own agent, then the room's people when there are others.
  */
 export function composerMentionTargets(
   members: RoomMembers | null,
   sessionHarness: string | null | undefined,
+  zofSituation?: ThirdEyeSituation | null,
 ): readonly RoomMention[] {
   const tags = roomTagsOf(members, sessionHarness);
-  // Zof is offered only where the server would route an @Zof to it.
-  const zof: RoomMention[] =
-    tags.zof && tags.native
-      ? [{ ...ZOF_MENTION, routesAt: (text, start, end) => zofRoutesAt(text, start, end, tags) }]
-      : [];
+  const zof = zofMentionRows(tags, sessionHarness, zofSituation);
   const native = nativeCodingAgentForHarness(sessionHarness);
   const agents: RoomMention[] = members?.agents.length
     ? members.agents.map((agent) => ({

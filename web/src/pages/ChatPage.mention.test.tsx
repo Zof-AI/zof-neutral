@@ -11,6 +11,7 @@ import type * as UseAgentsModule from "@/hooks/useAgents";
 import type * as UseConversationsModule from "@/hooks/useConversations";
 import type * as UseSidebarDataModule from "@/hooks/useSidebarData";
 import type * as RoomMembersModule from "@/lib/roomMembers";
+import type * as UseZofThirdEyeVariantModule from "@/hooks/useZofThirdEyeVariant";
 
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createRef, type ComponentRef, type ReactElement } from "react";
@@ -176,6 +177,24 @@ vi.mock("@/lib/roomMembers", async (importOriginal) => {
     ...actual,
     composerMentionTargets: (...args: Parameters<typeof actual.composerMentionTargets>) =>
       roomRows.shown ? actual.composerMentionTargets(...args) : [],
+  };
+});
+
+// Zof's connection state for the "@" menu; null leaves the real hook's answer.
+const zofMenu = vi.hoisted(() => ({
+  situation: null as "server" | "connection" | null,
+  openInvite: vi.fn(),
+}));
+vi.mock("@/hooks/useZofThirdEyeVariant", async (importOriginal) => {
+  const actual = await importOriginal<typeof UseZofThirdEyeVariantModule>();
+  return {
+    ...actual,
+    useZofMentionInvite: (sessionId: string | null) => {
+      const real = actual.useZofMentionInvite(sessionId);
+      return zofMenu.situation
+        ? { situation: zofMenu.situation, openInvite: zofMenu.openInvite }
+        : real;
+    },
   };
 });
 
@@ -1971,7 +1990,32 @@ describe("Composer @Zof", () => {
   });
   afterEach(() => {
     roomRows.shown = false;
+    zofMenu.situation = null;
+    zofMenu.openInvite.mockReset();
     cleanup();
+  });
+
+  it("offers a not-connected Zof first; picking it opens the card and inserts nothing", () => {
+    zofMenu.situation = "server";
+    const onSend = vi.fn();
+    renderWithTooltips(<Composer {...composerProps({ onSend })} />);
+    type("ship it @");
+    const zof = screen.getByRole("option", { name: "Zof, Not connected" });
+    expect(zof).toHaveAttribute("data-active", "true");
+    expect(screen.getByTestId("room-mention-item-1")).toHaveTextContent("Codex");
+    fireEvent.keyDown(textarea(), { key: "Enter" });
+    expect(zofMenu.openInvite).toHaveBeenCalledWith("server");
+    expect(textarea().value).toBe("ship it ");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("file-mention-menu")).toBeNull();
+  });
+
+  it("offers no Zof row in a Zof session", () => {
+    zofMenu.situation = "server";
+    useChatStore.setState({ sessionHarness: "zof" });
+    renderWithTooltips(<Composer {...composerProps()} />);
+    type("@");
+    expect(screen.queryByRole("option", { name: /^Zof/ })).toBeNull();
   });
 
   it("offers Zof first at the start of a message and inserts a tag the server routes", () => {

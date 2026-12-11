@@ -29,6 +29,7 @@ import {
 import { composerAttachmentKey } from "@/store/chatStore";
 import type { WorkspaceFile } from "@/hooks/useWorkspaceChangedFiles";
 import type { RoomMention } from "@/lib/roomMembers";
+import type { ThirdEyeSituation } from "@/lib/zofThirdEye";
 
 const NO_FILE_ENTRIES: WorkspaceFile[] = [];
 const NO_ROOM_ROWS: readonly RoomMention[] = [];
@@ -103,6 +104,8 @@ export interface MentionBrowserParams {
   text: string;
   setText: (next: string) => void;
   textareaRef: RefObject<ComposerTextTarget | null>;
+  /** Opens Zof's invite card when its "Not connected" row is picked. */
+  onZofInvite?: (situation: ThirdEyeSituation) => void;
   /** On mobile, Enter inserts a newline rather than acting on the menu. */
   isMobile?: boolean;
   /** Tags restored with a saved draft, used for the first render only. */
@@ -219,6 +222,7 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
     text,
     setText,
     textareaRef,
+    onZofInvite,
     isMobile = false,
     initialMentions,
     segments,
@@ -585,7 +589,16 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
   };
 
   const attachRoomMember = (member: RoomMention) => {
-    if (mention) insertToken(mention, `@${member.name}`);
+    if (!mention) return;
+    if (!member.invite) {
+      insertToken(mention, `@${member.name}`);
+      return;
+    }
+    // No tag would reach Zof, so drop the half-typed query and answer with the card instead.
+    if (!editDraft(textareaRef.current, mention.start, mention.end, "", mention.start)) return;
+    setMention(null);
+    setMentionIndex(-1);
+    onZofInvite?.(member.invite);
   };
 
   const handleTokenBackspace = (e: ComposerKeyboardEvent): boolean => {

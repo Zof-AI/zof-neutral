@@ -6,7 +6,11 @@ import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
 import type { ComposerSend } from "@/lib/zofThirdEye";
 import { useChatStore } from "@/store/chatStore";
 import { useZofThirdEyeStore } from "@/store/zofThirdEyeStore";
-import { useZofThirdEyeSend, useZofThirdEyeSituation } from "./useZofThirdEyeVariant";
+import {
+  useZofMentionInvite,
+  useZofThirdEyeSend,
+  useZofThirdEyeSituation,
+} from "./useZofThirdEyeVariant";
 
 const mocks = vi.hoisted(() => ({
   info: "loading" as unknown,
@@ -147,5 +151,27 @@ describe("useZofThirdEyeSend", () => {
     const send = sendHook(forward, null);
     act(() => send.current("@Zof hi"));
     expect(forward).toHaveBeenCalled();
+  });
+});
+
+describe("useZofMentionInvite", () => {
+  const room = "conv_room";
+
+  it("names the situation and opens a card with no message for a picked Zof row", async () => {
+    useChatStore.setState({ conversationId: room, blocks: [] });
+    const { result } = renderHook(() => useZofMentionInvite(room), { wrapper });
+    await waitFor(() => expect(result.current.situation).toBe("server"));
+
+    act(() => result.current.openInvite("server"));
+
+    expect(useZofThirdEyeStore.getState().invites[room]).toEqual([
+      expect.objectContaining({ text: "", situation: "server" }),
+    ]);
+  });
+
+  it("fails open while availability is unknown", () => {
+    mocks.info = FALLBACK_SERVER_INFO;
+    const { result } = renderHook(() => useZofMentionInvite(room), { wrapper });
+    expect(result.current.situation).toBeNull();
   });
 });

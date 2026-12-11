@@ -761,6 +761,61 @@ describe("useMentionBrowser room members", () => {
     expect(typed.current.browser.roomRows).toEqual([]);
   });
 
+  it("opens the invite for a not-connected Zof and keeps the draft minus the query", () => {
+    const opened: string[] = [];
+    const { result } = renderHook(() => {
+      const [text, setText] = useState("fix the bug @z");
+      const [mention, setMention] = useState<MentionState | null>({
+        query: "z",
+        start: 12,
+        end: 14,
+      });
+      const browser = useMentionBrowser({
+        mention,
+        setMention,
+        mentionEntries: [],
+        roomMentions: [...composerMentionTargets(null, "codex-native", "server")],
+        text,
+        setText,
+        textareaRef: { current: null },
+        onZofInvite: (situation) => opened.push(situation),
+      });
+      return { text, mention, browser };
+    });
+    expect(result.current.browser.roomRows[0]).toMatchObject({
+      name: "Zof",
+      hint: "Not connected",
+    });
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(opened).toEqual(["server"]);
+    expect(result.current.text).toBe("fix the bug ");
+    expect(result.current.mention).toBeNull();
+  });
+
+  it("reaches the not-connected Zof row with the arrow keys", () => {
+    const opened: string[] = [];
+    const { result } = renderHook(() => {
+      const [text, setText] = useState("@");
+      const [mention, setMention] = useState<MentionState | null>({ query: "", start: 0, end: 1 });
+      const browser = useMentionBrowser({
+        mention,
+        setMention,
+        mentionEntries: [],
+        roomMentions: [...composerMentionTargets(null, "codex-native", "server")],
+        text,
+        setText,
+        textareaRef: { current: null },
+        onZofInvite: (situation) => opened.push(situation),
+      });
+      return { text, browser };
+    });
+    act(() => void result.current.browser.handleKeyDown(key("ArrowDown")));
+    act(() => void result.current.browser.handleKeyDown(key("ArrowUp")));
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(opened).toEqual(["server"]);
+    expect(result.current.text).toBe("");
+  });
+
   it("highlights the top row when the menu opens under StrictMode", () => {
     const { result } = renderHook(
       () => {
