@@ -1347,22 +1347,32 @@ async def test_session_grants_carry_display_names_or_null(
     }
 
     looked_up: list[list[str]] = []
-    names = {"bob@example.com": "  Bob Example ", "carol@example.com": "carol@corp.example"}
+    names: dict[str, object] = {
+        "bob@example.com": "  Bob Example ",
+        "carol@example.com": "carol@corp.example",
+        "user-a": "   ",
+    }
 
-    def display_names(self: SqlAlchemyPermissionStore, user_ids: list[str]) -> dict[str, str]:
+    def display_names(self: SqlAlchemyPermissionStore, user_ids: list[str]) -> dict[str, object]:
         looked_up.append(list(user_ids))
         return {user_id: names.get(user_id, user_id) for user_id in user_ids}
 
     monkeypatch.setattr(SqlAlchemyPermissionStore, "display_names", display_names)
     listed = await _list_permissions(auth_client, session_id, user="user-a")
-    # A real name is sent trimmed; an echoed ID and an email stay null.
+    # A real name is sent trimmed; a blank name, an echoed ID and an email stay null.
     assert {g["user_id"]: g["display_name"] for g in listed.json()["permissions"]} == {
         "user-a": None,
         "bob@example.com": "Bob Example",
         "carol@example.com": None,
     }
     # One batch for the page.
-    assert looked_up == [sorted(["user-a", "bob@example.com", "carol@example.com"])]
+    assert len(looked_up) == 1
+    assert sorted(looked_up[0]) == sorted(["user-a", "bob@example.com", "carol@example.com"])
+    names["user-a"] = 7
+    listed = await _list_permissions(auth_client, session_id, user="user-a")
+    assert {g["user_id"]: g["display_name"] for g in listed.json()["permissions"]}[
+        "user-a"
+    ] is None
     regranted = await _grant_permission(
         auth_client, session_id, granter="user-a", target_user="bob@example.com", level=LEVEL_EDIT
     )
@@ -1376,6 +1386,11 @@ async def test_session_grants_carry_display_names_or_null(
     listed = await _list_permissions(auth_client, session_id, user="user-a")
     assert listed.status_code == 200, listed.text
     assert [g["display_name"] for g in listed.json()["permissions"]] == [None, None, None]
+    regranted = await _grant_permission(
+        auth_client, session_id, granter="user-a", target_user="bob@example.com", level=LEVEL_READ
+    )
+    assert regranted.status_code == 200, regranted.text
+    assert regranted.json()["display_name"] is None
 
 
 # ── Single-user local runtime ─────────────────────────────────

@@ -1407,7 +1407,7 @@ function GrantRow({
   const fixedLevel = isOwner || isManage || readOnly || (levels !== undefined && levels.length < 2);
   // A space's levels are longer words than a session's Read and Edit.
   const levelWidth = levels ? "w-32" : "w-28";
-  // An automation's grants carry a display name; the ID follows when it differs.
+  // A grant may carry a display name (null when unknown); the ID follows when it differs.
   const name = permission.display_name ?? permission.user_id;
 
   return (
