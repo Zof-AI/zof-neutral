@@ -65,6 +65,7 @@ import { absoluteWorkspacePath } from "@/lib/composerContext";
 import { followLinkWithPopupFallback } from "@/lib/openLinkInApp";
 import { cn } from "@/lib/utils";
 import { parseMentionPillTitle } from "@/lib/mentionPills";
+import { ZofMarkIcon } from "@/components/icons/ZofMarkIcon";
 import {
   useFileViewer,
   useFileViewerConversationId,
@@ -1011,6 +1012,19 @@ function FileMentionPill({
   );
 }
 
+/** A tag the server routes, such as a leading @Zof. The background contrasts with the muted user bubble. */
+function RoomTagChip({ zof, children }: { zof: boolean; children: React.ReactNode }) {
+  return (
+    <span
+      data-testid="room-tag-chip"
+      className="inline-flex items-center gap-1 rounded-md bg-background px-1 align-baseline font-medium text-foreground ring-1 ring-border ring-inset"
+    >
+      {zof && <ZofMarkIcon className="size-3 shrink-0" />}
+      {children}
+    </span>
+  );
+}
+
 /** Links rendered as mention pills when their title carries the mention sentinel. */
 function MarkdownLink(props: WithHastNode<React.ComponentPropsWithoutRef<"a">>) {
   const reference = parseWorkspaceAnswerPath(
@@ -1021,6 +1035,7 @@ function MarkdownLink(props: WithHastNode<React.ComponentPropsWithoutRef<"a">>) 
   if (receipt) return <ZofReceiptLink itemId={receipt[1]!}>{props.children}</ZofReceiptLink>;
   const target = parseMentionPillTitle(props.title);
   if (!target) return <WorkspaceFileLink {...props} />;
+  if (target.kind === "room") return <RoomTagChip zof={target.zof}>{props.children}</RoomTagChip>;
   if (target.kind === "file") {
     return (
       <FileMentionPill path={target.path} isDir={target.isDir} lineSpan={target.lineSpan}>

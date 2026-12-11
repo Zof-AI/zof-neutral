@@ -174,6 +174,25 @@ describe("useComposerHighlight CodeMirror token", () => {
   it("hands over nothing for prose", () => {
     expect(tokenFor("fix it")).toBeNull();
   });
+
+  it("places a leading @Zof at its offset when Zof is addressed, never mid-sentence", () => {
+    const zofTokenFor = (value: string, zofAddress = true) =>
+      renderHook(() =>
+        useComposerHighlight({
+          value,
+          commandNames: KNOWN,
+          enabled: true,
+          nativeShell: null,
+          mentionTokens: [],
+          textareaRef: { current: null },
+          zofAddress,
+        }),
+      ).result.current.input;
+    expect(zofTokenFor("  @zof, check this").commandToken).toEqual({ token: "@zof", start: 2 });
+    expect(zofTokenFor("  @zof, check this")["data-slash-command"]).toBeUndefined();
+    expect(zofTokenFor("hi @Zof").commandToken).toBeNull();
+    expect(zofTokenFor("@Zof hi", false).commandToken).toBeNull();
+  });
 });
 
 describe("useComposerHighlight refusal", () => {
@@ -278,6 +297,32 @@ describe("useComposerHighlight mirror", () => {
     textarea.scrollTop = 240;
     fireEvent.scroll(textarea);
     expect(overlay.scrollTop).toBe(240);
+  });
+
+  it("tints a leading @Zof in the mirror", () => {
+    function ZofMirror({ value }: { value: string }) {
+      const textareaRef = useRef<HTMLTextAreaElement>(null);
+      const { backdrop, input } = useComposerHighlight({
+        value,
+        commandNames: KNOWN,
+        enabled: true,
+        nativeShell: null,
+        mentionTokens: [],
+        textareaRef,
+        zofAddress: true,
+      });
+      return createElement(
+        "div",
+        null,
+        createElement("textarea", { ref: textareaRef, value, readOnly: true, ...input }),
+        backdrop,
+      );
+    }
+    render(createElement(ZofMirror, { value: "@Zof check this" }));
+    const overlay = screen.getByTestId("composer-highlight-overlay");
+    expect(overlay).toHaveTextContent("@Zof check this");
+    expect(overlay.querySelector(".text-brand-accent")?.textContent).toBe("@Zof");
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("data-slash-command");
   });
 
   it("mounts no mirror for prose without mentions", () => {

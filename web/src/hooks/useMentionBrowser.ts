@@ -29,6 +29,7 @@ import {
 import { composerAttachmentKey } from "@/store/chatStore";
 import type { WorkspaceFile } from "@/hooks/useWorkspaceChangedFiles";
 import type { RoomMention } from "@/lib/roomMembers";
+import { atMessageStart } from "@/lib/roomTags";
 
 const NO_FILE_ENTRIES: WorkspaceFile[] = [];
 const NO_ROOM_ROWS: readonly RoomMention[] = [];
@@ -271,7 +272,11 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
   const roomQuery = mention?.query.toLowerCase() ?? "";
   const roomRows =
     level === null && mention
-      ? roomMentions.filter((member) => member.name.toLowerCase().includes(roomQuery))
+      ? roomMentions.filter(
+          (member) =>
+            (!member.atStartOnly || atMessageStart(text, mention.start)) &&
+            member.name.toLowerCase().includes(roomQuery),
+        )
       : NO_ROOM_ROWS;
   // Rows: room members, the category row (if shown), then sessions, then files.
   const categoryIndex = roomRows.length;
@@ -283,8 +288,9 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
   // Pre-select the top row whenever the listing changes — lets Enter/Tab act on
   // the top hit without arrowing first. Keyed by type+path so a file and a dir
   // of the same name stay distinct. (Render-phase state adjustment, the React
-  // "store-previous-props" pattern — mirrors the slash menu's reset.)
-  const prevMentionMatchesRef = useRef<string[]>([]);
+  // "store-previous-props" pattern — mirrors the slash menu's reset.) The previous keys live in
+  // state, not a ref: StrictMode discards a render's ref write and its update together otherwise.
+  const [prevMentionMatches, setPrevMentionMatches] = useState<string[]>([]);
   const mentionEntryKeys = [
     ...roomRows.map((member) => `room:${member.id}`),
     ...(category ? [`category:${category}`] : []),
@@ -292,14 +298,14 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
     ...fileRows.map((e) => `${e.type}:${e.path}`),
   ];
   if (
-    mentionEntryKeys.length !== prevMentionMatchesRef.current.length ||
-    mentionEntryKeys.some((k, i) => k !== prevMentionMatchesRef.current[i])
+    mentionEntryKeys.length !== prevMentionMatches.length ||
+    mentionEntryKeys.some((k, i) => k !== prevMentionMatches[i])
   ) {
     // Keep the highlighted row when late results (debounced search) shift it,
     // so Enter never lands on a row inserted above the one the user saw.
-    const highlighted = prevMentionMatchesRef.current[mentionIndex];
+    const highlighted = prevMentionMatches[mentionIndex];
     const kept = highlighted === undefined ? -1 : mentionEntryKeys.indexOf(highlighted);
-    prevMentionMatchesRef.current = mentionEntryKeys;
+    setPrevMentionMatches(mentionEntryKeys);
     setMentionIndex(kept >= 0 ? kept : mentionEntryKeys.length > 0 ? 0 : -1);
   }
 

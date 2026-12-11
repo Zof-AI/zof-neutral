@@ -86,7 +86,8 @@ import {
   usePublishedComposerCommands,
 } from "@/components/composer/composerHighlight";
 import { readableSentText, replaceSentMentions } from "@/lib/composerMentions";
-import { mentionPillMarkdown } from "@/lib/mentionPills";
+import { mentionPillMarkdown, roomTagMarkdown } from "@/lib/mentionPills";
+import type { RoomTags } from "@/lib/roomTags";
 import { splitSessionMessageOrigin, type SessionMessageOrigin } from "@/lib/sessionMessageOrigin";
 import type { AnyBlock, ImageContentBlock, MessageContentBlock } from "@/lib/blocks";
 import {
@@ -156,6 +157,9 @@ function sliceByCodePoint(str: string, limit: number): string {
 // value and UserBubble reads it, so the gate lives in one place.
 export const SessionSharedContext = createContext(false);
 
+/** What the session routes tags to, so sent tags render as chips; null where the page doesn't know. */
+export const RoomTagsContext = createContext<RoomTags | null>(null);
+
 /** A user message's raw text, minus runtime context and any sender prefix. */
 function userMessageBody(content: MessageContentBlock[]): string {
   const text = stripAutomationContext(joinTextBlocks(content));
@@ -180,8 +184,10 @@ export function userBubbleCopyText(bubble: Extract<Bubble, { kind: "user" }>): s
 }
 
 /** A user message's text for rendering: mention markers become inline pills. */
-function userMarkdownText(content: MessageContentBlock[]): string {
-  return replaceSentMentions(userMessageBody(content), mentionPillMarkdown).trimEnd();
+function userMarkdownText(content: MessageContentBlock[], tags: RoomTags | null): string {
+  const body = userMessageBody(content);
+  const tagged = tags ? roomTagMarkdown(body, tags) : body;
+  return replaceSentMentions(tagged, mentionPillMarkdown).trimEnd();
 }
 
 /** "From @<sender>" above a message another session sent with ``sys_session_message``. */
@@ -1266,7 +1272,8 @@ function UserBubble({
       : null;
   // "@"-tagged files and sessions ride in as text markers; render them as
   // inline pills where they sit in the sentence.
-  const renderedText = isShellCommand ? text : userMarkdownText(bubble.content);
+  const roomTags = useContext(RoomTagsContext);
+  const renderedText = isShellCommand ? text : userMarkdownText(bubble.content, roomTags);
   // Equality selector so Zustand only re-renders the matching bubble.
   const flashing = useChatStore((s) => s.flashItemId === bubble.itemId);
   const { isCopied, handleCopy } = useCopyMessage(() => text);

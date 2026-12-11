@@ -5,7 +5,9 @@ import {
   parseRoomMembers,
   roomMembersKey,
   roomMemberSummary,
+  composerMentionTargets,
   roomMentionTargets,
+  roomTagsOf,
   roomTypingText,
   type RoomMembers,
 } from "./roomMembers";
@@ -89,6 +91,67 @@ describe("roomMentionTargets", () => {
       "person:Leila Arden",
       "person:Theo Vale",
     ]);
+  });
+});
+
+describe("composerMentionTargets", () => {
+  const leila = { id: "u1", name: "Leila Arden" };
+  const claude = agent("claude-code", "Claude Code", "claude-native");
+  const rows = (targets: readonly { kind: string; name: string }[]) =>
+    targets.map(({ name, kind }) => `${kind}:${name}`);
+
+  it("offers Zof and the session's agent in a session that isn't a room", () => {
+    const targets = composerMentionTargets(null, "codex-native");
+    expect(rows(targets)).toEqual(["zof:Zof", "agent:Codex"]);
+    expect(targets[0]).toMatchObject({ hint: "Check this change", atStartOnly: true });
+  });
+
+  it("offers Zof even in a room with one agent and one person", () => {
+    const members = parse({ people: [leila], agents: [claude], zof: true });
+    expect(rows(composerMentionTargets(members, "claude-native"))).toEqual([
+      "zof:Zof",
+      "agent:Claude Code",
+    ]);
+  });
+
+  it("lists the room's agents and #66's people", () => {
+    const members = parse({
+      people: [leila, { id: "u2", name: "Theo Vale" }],
+      agents: [claude, agent("codex", "Codex", "codex-native")],
+      zof: true,
+    });
+    expect(rows(composerMentionTargets(members, "claude-native"))).toEqual([
+      "zof:Zof",
+      "agent:Claude Code",
+      "agent:Codex",
+      "person:Leila Arden",
+      "person:Theo Vale",
+    ]);
+  });
+
+  it("leaves Zof out where the server says it doesn't answer, or in Zof's own session", () => {
+    const members = parse({ people: [leila], agents: [claude], zof: false });
+    expect(rows(composerMentionTargets(members, "claude-native"))).toEqual(["agent:Claude Code"]);
+    expect(rows(composerMentionTargets(null, "zof"))).toEqual([]);
+  });
+
+  it("lists no agent for a harness without a known name", () => {
+    expect(rows(composerMentionTargets(null, "claude-sdk"))).toEqual(["zof:Zof"]);
+  });
+});
+
+describe("roomTagsOf", () => {
+  it("routes the room's agents, or only Zof outside a room", () => {
+    const codex = agent("codex", "Codex", "codex-native");
+    expect(roomTagsOf(parse({ people: [], agents: [codex], zof: true }))).toEqual({
+      zof: true,
+      agents: [{ key: "codex", name: "Codex", harness: "codex-native" }],
+    });
+    expect(roomTagsOf(null)).toEqual({ zof: true, agents: [] });
+    expect(roomTagsOf(parse({ people: [], agents: [], zof: false }))).toEqual({
+      zof: false,
+      agents: [],
+    });
   });
 });
 

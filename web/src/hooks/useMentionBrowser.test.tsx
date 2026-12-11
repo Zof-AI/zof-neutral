@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { useRef, useState } from "react";
+import { StrictMode, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type {
   ComposerInputEvent,
@@ -17,7 +17,8 @@ import {
   setSessionMentions,
 } from "@/lib/sessionDrafts";
 import type { MentionState, SessionMention, TaggedMentions } from "@/lib/composerMentions";
-import type { RoomMention } from "@/lib/roomMembers";
+import { ZOF_MENTION, type RoomMention } from "@/lib/roomMembers";
+import { ZOF_ADDRESS } from "@/lib/roomTags";
 import { useMentionBrowser } from "./useMentionBrowser";
 
 const childId = "conv_hook_child";
@@ -711,5 +712,69 @@ describe("useMentionBrowser room members", () => {
     act(() => void result.current.browser.handleKeyDown(key("ArrowDown")));
     act(() => void result.current.browser.handleKeyDown(key("Tab")));
     expect(result.current.text).toBe("@readme.md ");
+  });
+
+  function renderWith(initial: string, rows: RoomMention[]) {
+    return renderHook(() => {
+      const [text, setText] = useState(initial);
+      const [mention, setMention] = useState<MentionState | null>({
+        query: initial.slice(initial.lastIndexOf("@") + 1),
+        start: initial.lastIndexOf("@"),
+        end: initial.length,
+      });
+      const browser = useMentionBrowser({
+        mention,
+        setMention,
+        mentionEntries: files,
+        roomMentions: rows,
+        text,
+        setText,
+        textareaRef: { current: null },
+      });
+      return { text, browser };
+    });
+  }
+
+  it("offers Zof at the start and inserts a tag the server routes", () => {
+    const { result } = renderWith("  @", [ZOF_MENTION, room[1]!]);
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual([
+      "Zof",
+      "Claude Code",
+    ]);
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(result.current.text).toBe("  @Zof ");
+    expect(ZOF_ADDRESS.test(result.current.text)).toBe(true);
+  });
+
+  it("doesn't offer Zof mid-sentence, where the tag wouldn't route", () => {
+    const { result } = renderWith("Hey @", [ZOF_MENTION, room[1]!]);
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual(["Claude Code"]);
+    const { result: typed } = renderWith("Hey @zo", [ZOF_MENTION]);
+    expect(typed.current.browser.roomRows).toEqual([]);
+  });
+
+  it("highlights the top row when the menu opens under StrictMode", () => {
+    const { result } = renderHook(
+      () => {
+        const [text, setText] = useState("");
+        const [mention, setMention] = useState<MentionState | null>(null);
+        const browser = useMentionBrowser({
+          mention,
+          setMention,
+          mentionEntries: mention ? files : [],
+          roomMentions: [ZOF_MENTION],
+          text,
+          setText,
+          textareaRef: { current: null },
+        });
+        return { setText, setMention, browser };
+      },
+      { wrapper: StrictMode },
+    );
+    act(() => {
+      result.current.setText("@");
+      result.current.setMention({ query: "", start: 0, end: 1 });
+    });
+    expect(result.current.browser.mentionIndex).toBe(0);
   });
 });

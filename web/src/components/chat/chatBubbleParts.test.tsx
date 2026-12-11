@@ -41,6 +41,7 @@ import {
   containsMermaidDiagram,
   placeUndeliveredBubbles,
   reorderCommittedRequestElicitations,
+  RoomTagsContext,
   withUncommittedUserBubbles,
 } from "./chatBubbleParts";
 
@@ -752,6 +753,44 @@ describe("UserBubble inline mentions", () => {
       "Ask @auth to compare @src/a.ts with @Alpha *planning*.",
     );
     expect(screen.queryByText(/Tagged sessions/)).not.toBeInTheDocument();
+  });
+});
+
+describe("UserBubble room tags", () => {
+  const tags = {
+    zof: true,
+    agents: [{ key: "codex", name: "Codex", harness: "codex-native" }],
+  };
+  function renderTagged(text: string, room: typeof tags | null = tags) {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RoomTagsContext.Provider value={room}>
+          <BubbleView
+            bubble={{ kind: "user", itemId: "user_tags", content: [{ type: "input_text", text }] }}
+            isLastAssistant={false}
+          />
+        </RoomTagsContext.Provider>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("shows the tags the server routes as chips and keeps the text as sent", () => {
+    renderTagged("@Codex fix the test. @zof check this");
+    const chips = screen.getAllByTestId("room-tag-chip");
+    expect(chips.map((chip) => chip.textContent)).toEqual(["@Codex", "@zof"]);
+    expect(chips[1]!.querySelector('svg[data-mascot="zof"]')).not.toBeNull();
+    expect(chips[0]!.closest("p")?.textContent).toBe("@Codex fix the test. @zof check this");
+  });
+
+  it("leaves a mid-sentence tag as plain text", () => {
+    renderTagged("Could you ask @Zof about it?");
+    expect(screen.queryByTestId("room-tag-chip")).toBeNull();
+    expect(screen.getByText("Could you ask @Zof about it?")).toBeInTheDocument();
+  });
+
+  it("shows no chips outside a page that knows the room", () => {
+    renderTagged("@Zof check this", null);
+    expect(screen.queryByTestId("room-tag-chip")).toBeNull();
   });
 });
 

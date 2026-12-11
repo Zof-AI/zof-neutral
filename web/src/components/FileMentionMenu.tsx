@@ -16,6 +16,7 @@ import type { SessionMenuView } from "@/hooks/useMentionBrowser";
 import type { SessionMention } from "@/lib/composerMentions";
 import type { RoomMention } from "@/lib/roomMembers";
 import { RoomAgentMark, RoomPersonInitials } from "./RoomMembers";
+import { ZofMarkIcon } from "./icons/ZofMarkIcon";
 
 interface FileMentionMenuProps {
   /** Directory currently being browsed ("" = workspace root). */
@@ -168,20 +169,24 @@ export function FileMentionMenu({
                   // preventDefault keeps the textarea focused while clicking.
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => onPickRoomMember?.(member)}
+                  aria-label={member.hint ? `${member.name}, ${member.hint}` : undefined}
                   className={cn(ROW_CLASS, i === activeIndex && ACTIVE_ROW_CLASS)}
                 >
                   {member.personId !== undefined ? (
                     <RoomPersonInitials id={member.personId} name={member.name} />
+                  ) : member.kind === "zof" ? (
+                    <ZofMarkIcon className="size-3.5 shrink-0" />
                   ) : (
-                    <RoomAgentMark
-                      harness={member.harness}
-                      zof={member.kind === "zof"}
-                      className="size-3.5 shrink-0"
-                    />
+                    <RoomAgentMark harness={member.harness} className="size-3.5 shrink-0" />
                   )}
                   <span className="min-w-0 flex-1 truncate">
                     <MatchHighlight text={member.name} query={query} />
                   </span>
+                  {member.hint && (
+                    <span className="shrink-0 truncate text-sm text-muted-foreground">
+                      {member.hint}
+                    </span>
+                  )}
                 </button>
               ))}
             </>
