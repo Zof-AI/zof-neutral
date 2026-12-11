@@ -1,0 +1,199 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as identity from "@/lib/identity";
+import { FreeFlowButton } from "./FreeFlowButton";
+
+const ROOM = "conv_room";
+
+const members = {
+  people: [{ id: "u1", name: "Leila Arden", role: "owner" }],
+  agents: [
+    {
+      key: "claude-code",
+      name: "Claude Code",
+      harness: "claude-native",
+      status: "idle",
+      default: true,
+      removable: false,
+    },
+    {
+      key: "codex",
+      name: "Codex",
+      harness: "codex-native",
+      status: "working",
+      default: false,
+      removable: true,
+    },
+  ],
+  zof: true,
+  addable: [],
+};
+const withFlow = (free_flow: unknown) => ({ ...members, free_flow });
+const running = { state: "running", by: "u1", turn: 2, max: 12, at: 1 };
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function renderButton() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <FreeFlowButton sessionId={ROOM} />
+    </QueryClientProvider>,
+  );
+}
+
+async function openPanel() {
+  fireEvent.click(await screen.findByTestId("free-flow-trigger"));
+  return screen.findByTestId("free-flow-panel");
+}
+
+describe("FreeFlowButton", () => {
+  it("shows Free Flow when idle and keeps Go disabled for a blank goal", async () => {
+    vi.spyOn(identity, "authenticatedFetch").mockResolvedValue(Response.json(members));
+    renderButton();
+    expect(await screen.findByRole("button", { name: "Free Flow" })).toBeInTheDocument();
+    const panel = await openPanel();
+    const go = within(panel).getByRole("button", { name: "Go" });
+    expect(go).toBeDisabled();
+    const goal = within(panel).getByRole("textbox", { name: "Free Flow goal" });
+    expect(goal).toHaveAttribute("maxlength", "2000");
+    fireEvent.change(goal, { target: { value: "   " } });
+    expect(go).toBeDisabled();
+    fireEvent.change(goal, { target: { value: "Ship it" } });
+    expect(go).toBeEnabled();
+  });
+
+  it("starts from the goal, closes, and reads the members again", async () => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockImplementation(async (_p, init) =>
+        init?.method === "POST"
+          ? Response.json({ state: "running", agents: ["Codex"] }, { status: 201 })
+          : Response.json(members),
+      );
+    renderButton();
+    const panel = await openPanel();
+    fireEvent.change(within(panel).getByRole("textbox", { name: "Free Flow goal" }), {
+      target: { value: "Ship the login page" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Go" }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(`/v1/sessions/${ROOM}/free-flow`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ goal: "Ship the login page" }),
+      }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("free-flow-panel")).toBeNull());
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.filter(([path]) => path === `/v1/sessions/${ROOM}/members`),
+      ).toHaveLength(2),
+    );
+  });
+
+  it.each([
+    ["Cmd", { metaKey: true }],
+    ["Ctrl", { ctrlKey: true }],
+  ])("submits with %s+Enter", async (_name, modifier) => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockImplementation(async (_p, init) =>
+        init?.method === "POST" ? Response.json({}, { status: 201 }) : Response.json(members),
+      );
+    renderButton();
+    const panel = await openPanel();
+    const goal = within(panel).getByRole("textbox", { name: "Free Flow goal" });
+    fireEvent.change(goal, { target: { value: "Fix the bug" } });
+    fireEvent.keyDown(goal, { key: "Enter", ...modifier });
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        `/v1/sessions/${ROOM}/free-flow`,
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
+  });
+
+  it("sends one request when Go is pressed twice while starting", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetch = vi.spyOn(identity, "authenticatedFetch").mockImplementation(async (_p, init) => {
+      if (init?.method !== "POST") return Response.json(members);
+      await gate;
+      return Response.json({}, { status: 201 });
+    });
+    renderButton();
+    const panel = await openPanel();
+    const goal = within(panel).getByRole("textbox", { name: "Free Flow goal" });
+    fireEvent.change(goal, { target: { value: "Once only" } });
+    const go = within(panel).getByRole("button", { name: "Go" });
+    fireEvent.click(go);
+    fireEvent.click(go);
+    fireEvent.keyDown(goal, { key: "Enter", metaKey: true });
+    release();
+    await waitFor(() => expect(screen.queryByTestId("free-flow-panel")).toBeNull());
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
+  it("shows the turn while running and stops the run", async () => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockImplementation(async (_p, init) =>
+        init?.method === "DELETE"
+          ? new Response(null, { status: 204 })
+          : Response.json(withFlow(running)),
+      );
+    renderButton();
+    expect(await screen.findByText("Turn 3 of 12")).toBeInTheDocument();
+    const panel = await openPanel();
+    expect(within(panel).getByText("Free Flow is running")).toBeInTheDocument();
+    expect(within(panel).getByRole("progressbar")).toHaveStyle({ width: "25%" });
+    expect(within(panel).queryByRole("button", { name: "Go" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Stop" }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(`/v1/sessions/${ROOM}/free-flow`, { method: "DELETE" }),
+    );
+  });
+
+  it.each(["done", "stopped"])("is idle again once the run is %s", async (state) => {
+    vi.spyOn(identity, "authenticatedFetch").mockResolvedValue(
+      Response.json(withFlow({ ...running, state })),
+    );
+    renderButton();
+    expect(await screen.findByRole("button", { name: "Free Flow" })).toBeInTheDocument();
+    expect(screen.queryByText(/Turn \d+ of/)).toBeNull();
+  });
+
+  it("shows the server's reason when starting fails, and reads the members again", async () => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockImplementation(async (_p, init) =>
+        init?.method === "POST"
+          ? Response.json(
+              { error: { code: "conflict", message: "Free Flow needs at least two agents." } },
+              { status: 409 },
+            )
+          : Response.json(members),
+      );
+    renderButton();
+    const panel = await openPanel();
+    fireEvent.change(within(panel).getByRole("textbox", { name: "Free Flow goal" }), {
+      target: { value: "Go go" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Go" }));
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "Free Flow needs at least two agents.",
+    );
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.filter(([path]) => path === `/v1/sessions/${ROOM}/members`),
+      ).toHaveLength(2),
+    );
+  });
+});

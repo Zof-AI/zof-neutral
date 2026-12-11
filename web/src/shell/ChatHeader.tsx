@@ -55,6 +55,7 @@ import { HeaderProjectTag } from "./HeaderProjectTag";
 import { HeaderTitle } from "./HeaderTitle";
 import { UNTITLED_CONVERSATION_LABEL } from "./sidebarNav";
 import { PresenceAvatars } from "@/components/PresenceAvatars";
+import { FreeFlowButton } from "@/components/FreeFlowButton";
 import { RoomMembersButton } from "@/components/RoomMembers";
 import type { Agent } from "@/hooks/useAgents";
 import type { Conversation } from "@/hooks/useConversations";
@@ -723,7 +724,10 @@ export function ChatHeader({
           />
         )}
         {conversationId && !isMobile && !pending && (
-          <RoomMembersButton sessionId={conversationId} />
+          <>
+            <RoomMembersButton sessionId={conversationId} />
+            <FreeFlowButton sessionId={conversationId} />
+          </>
         )}
         {hasPageTitle && pageTitle}
       </div>

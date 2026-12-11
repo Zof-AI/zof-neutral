@@ -256,18 +256,49 @@ function AgentRow({
   );
 }
 
-/** "Claude Code is typing…" just above the composer while a room agent works. */
+/** Three dots that bounce in turn; still under reduced motion. */
+export function TypingDots({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn("flex items-center gap-[3px]", className)}>
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          style={{ animationDelay: `${delay}ms` }}
+          className="size-1 rounded-full bg-muted-foreground animate-typing-dot motion-reduce:animate-none"
+        />
+      ))}
+    </span>
+  );
+}
+
+/** One bubble per room agent that is working, just above the composer. */
 export function RoomTypingIndicator({ sessionId }: { sessionId: string | null }) {
-  const text = roomTypingText(useRoomMembers(sessionId));
-  if (!text) return null;
+  const members = useRoomMembers(sessionId);
+  const text = roomTypingText(members);
+  if (!text || !members) return null;
   return (
     <div
       role="status"
       aria-live="polite"
       data-testid="room-typing"
-      className="mx-3 select-none px-1 pb-1 text-xs text-muted-foreground"
+      className="mx-3 flex select-none flex-wrap gap-2 px-1 pb-1"
     >
-      {text}
+      <span className="sr-only">{text}</span>
+      {members.agents
+        .filter((agent) => agent.status === "working")
+        .map((agent) => (
+          <div
+            key={agent.key}
+            aria-hidden
+            data-testid="room-typing-bubble"
+            className="flex items-center gap-1.5 animate-typing-bubble-enter motion-reduce:animate-none"
+          >
+            <RoomAgentMark harness={agent.harness} className="size-4" />
+            <span className="rounded-full bg-muted px-2.5 py-1.5">
+              <TypingDots />
+            </span>
+          </div>
+        ))}
     </div>
   );
 }

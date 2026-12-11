@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from omnigent.errors import ErrorCode, OmnigentError
 from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, AuthProvider
+from omnigent.server.neutral_free_flow import start_free_flow, stop_free_flow
 from omnigent.server.neutral_rooms import MEMBER_ROOM_LABEL, RoomService
 from omnigent.server.routes._auth_helpers import get_user_id, require_access
 from omnigent.stores import ConversationStore
@@ -22,6 +23,11 @@ class AddRoomAgent(BaseModel):
     harness: str
     # A model the agent's own login can use, e.g. when its default needs another plan.
     model: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+class StartFreeFlow(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    goal: str = Field(min_length=1, max_length=2000)
 
 
 def register_room_routes(
@@ -67,4 +73,21 @@ def register_room_routes(
         if user_id is None:
             raise OmnigentError("Sign in to remove an agent.", code=ErrorCode.FORBIDDEN)
         await rooms.remove(request.app, conv, user_id, key)
+        return Response(status_code=204)
+
+    @router.post("/sessions/{session_id}/free-flow", status_code=201)
+    async def start_room_free_flow(
+        request: Request, session_id: str, body: StartFreeFlow
+    ) -> dict[str, Any]:
+        conv, user_id = await room_for(request, session_id, LEVEL_EDIT)
+        if user_id is None:
+            raise OmnigentError("Sign in to start Free Flow.", code=ErrorCode.FORBIDDEN)
+        agents = await start_free_flow(rooms, request, conv, user_id, body.goal)
+        return {"state": "running", "agents": agents}
+
+    @router.delete("/sessions/{session_id}/free-flow", status_code=204)
+    async def stop_room_free_flow(request: Request, session_id: str) -> Response:
+        conv, _ = await room_for(request, session_id, LEVEL_EDIT)
+        if not stop_free_flow(conv.id):
+            raise OmnigentError("Free Flow isn't running in this room.", code=ErrorCode.NOT_FOUND)
         return Response(status_code=204)

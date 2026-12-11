@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import * as identity from "@/lib/identity";
+import { roomMembersKey } from "@/lib/roomMembers";
 import { parseEvent } from "@/lib/sse";
 import { handleSessionEvent, initChatStore } from "@/store/chatStore";
 import { RoomMembersButton, RoomTypingIndicator } from "./RoomMembers";
@@ -156,6 +157,31 @@ describe("RoomMembersButton", () => {
 });
 
 describe("RoomTypingIndicator", () => {
+  it("shows one bubble per working agent with hidden text, then nothing once idle", async () => {
+    const both = {
+      ...members,
+      agents: members.agents.map((agent) => ({ ...agent, status: "working" })),
+    };
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockImplementation(async () => Response.json(both));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RoomTypingIndicator sessionId={ROOM} />
+      </QueryClientProvider>,
+    );
+    const indicator = await screen.findByTestId("room-typing");
+    expect(within(indicator).getAllByTestId("room-typing-bubble")).toHaveLength(2);
+    expect(indicator).toHaveTextContent("Claude Code and Codex are typing…");
+    // Once nobody is working, the rendered indicator goes away.
+    fetch.mockImplementation(async () =>
+      Response.json({ ...members, agents: members.agents.slice(0, 1) }),
+    );
+    await act(() => client.invalidateQueries({ queryKey: roomMembersKey(ROOM) }));
+    await waitFor(() => expect(screen.queryByTestId("room-typing")).toBeNull());
+  });
+
   it("follows the members' status, then the room's live agent status events", async () => {
     vi.spyOn(identity, "authenticatedFetch").mockImplementation(async () => Response.json(members));
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -1,12 +1,16 @@
 """People and agents in one signed-in room: the member list, access, and routing."""
 
+import asyncio
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import httpx
 
+from omnigent.errors import ErrorCode, OmnigentError
 from omnigent.server.auth import LEVEL_READ
 from omnigent.server.neutral_rooms import RoomAgent, RoomService
+from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from tests._helpers.polling import poll_until_async
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import _shared_advisory_room
 from tests.server.integration.test_mcp_proxy import accounts_app as accounts_app
@@ -137,3 +141,153 @@ async def test_people_add_tag_and_remove_agents_in_a_room(accounts_app, db_uri, 
                 },
             )
             assert forged.status_code in {400, 403, 404}
+
+
+async def test_free_flow_starts_stops_and_shows_in_members(accounts_app, db_uri, monkeypatch):
+    from omnigent.server import neutral_free_flow as flow
+
+    app = accounts_app.app
+    transport = httpx.ASGITransport(app=app)
+    leila, theo, reader = "leila@example.test", "theo@example.test", "reader@example.test"
+    ready = ["claude-native", "codex-native"]
+    on_room_host = {theo}
+    goals = []
+    runs = []
+    broken = []
+
+    async def created(self, request, conv, agent):
+        if broken:
+            raise OmnigentError("Theo's computer isn't connected.", code=ErrorCode.CONFLICT)
+        return RoomAgent(
+            agent.key, agent.harness, agent.added_by, f"s-{agent.key}", added_at=agent.added_at
+        )
+
+    async def run(self, app, room, turns, actor, source, default, members):
+        runs.append(turns)
+
+    async def fake_run(service, app, room, actor, goal, agents):
+        goals.append((actor, goal, [a.key for a in agents]))
+        stop = flow._stops.setdefault(room, asyncio.Event())
+        try:
+            await stop.wait()
+        finally:
+            value = flow.free_flow_label("stopped", actor, 0, 1)
+            service.store.set_labels(room, {flow.FREE_FLOW_LABEL: value})
+            flow._stops.pop(room, None)
+
+    monkeypatch.setattr(RoomService, "_create_member", created)
+    monkeypatch.setattr(RoomService, "ready_harnesses", lambda self, app, conv, actor: ready)
+    monkeypatch.setattr(
+        RoomService, "on_room_host", lambda self, app, conv, actor: actor in on_room_host
+    )
+    monkeypatch.setattr(RoomService, "_run", run)
+    monkeypatch.setattr(flow, "run_free_flow", fake_run)
+    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        sid, cookies, _ = await _shared_advisory_room(
+            client, db_uri, "codex-native", [leila, theo, reader]
+        )
+        app.state.permission_store.grant(reader, sid, LEVEL_READ)
+        base = f"/v1/sessions/{sid}"
+        go = {"goal": "Add payment retries"}
+
+        denied = await client.post(f"{base}/free-flow", headers=cookies[reader], json=go)
+        assert denied.status_code == 403
+        for goal in ("", "x" * 2001):
+            bad = await client.post(
+                f"{base}/free-flow", headers=cookies[theo], json={"goal": goal}
+            )
+            assert bad.status_code == 422
+
+        started = await client.post(f"{base}/free-flow", headers=cookies[theo], json=go)
+        assert started.status_code == 201, started.text
+        assert started.json() == {"state": "running", "agents": ["Codex", "Claude Code"]}
+        assert goals == [(theo, "Add payment retries", ["codex", "claude"])]
+        members = (await client.get(f"{base}/members", headers=cookies[reader])).json()
+        assert members["free_flow"]["state"] == "running"
+        assert [a["key"] for a in members["agents"]] == ["codex", "claude"]
+
+        again = await client.post(f"{base}/free-flow", headers=cookies[leila], json=go)
+        assert again.status_code == 409
+        assert again.json()["error"]["message"] == "Free Flow is already running in this room."
+
+        # A person's message during the run waits for the agents' next turn, not the run's end.
+        sent = await client.post(
+            f"{base}/events", headers=cookies[leila], json=message("@Claude Code, use retries.")
+        )
+        assert sent.status_code == 202, sent.text
+        assert runs == []
+        items = (await client.get(f"{base}/items", headers=cookies[reader])).json()["data"]
+        texts = [part.get("text") for item in items for part in item.get("content") or []]
+        assert "@Claude Code, use retries." in texts
+        assert (
+            "Free Flow is running. The agents will see your message on their next turn." in texts
+        )
+
+        stopped = await client.delete(f"{base}/free-flow", headers=cookies[leila])
+        assert stopped.status_code == 204
+        await poll_until_async(lambda: sid not in flow._stops)
+        members = (await client.get(f"{base}/members", headers=cookies[reader])).json()
+        assert members["free_flow"]["state"] == "stopped"
+        none = await client.delete(f"{base}/free-flow", headers=cookies[leila])
+        assert none.status_code == 404
+
+        # Leila's agents would run on her computer, away from where Zof combines the change.
+        away = await client.post(f"{base}/free-flow", headers=cookies[leila], json=go)
+        assert away.status_code == 409
+        assert away.json()["error"]["message"] == (
+            "Free Flow runs on the room's computer. Ask the room's owner to start it."
+        )
+
+        # A label left "running" by a restart doesn't lock the room.
+        value = flow.free_flow_label("running", theo, 3, 1)
+        SqlAlchemyConversationStore(db_uri).set_labels(sid, {flow.FREE_FLOW_LABEL: value})
+        stale = (await client.get(f"{base}/members", headers=cookies[reader])).json()
+        assert stale["free_flow"]["state"] == "stopped"
+        assert (await client.delete(f"{base}/free-flow", headers=cookies[theo])).status_code == 404
+        restarted = await client.post(f"{base}/free-flow", headers=cookies[theo], json=go)
+        assert restarted.status_code == 201, restarted.text
+        await client.delete(f"{base}/free-flow", headers=cookies[theo])
+        await poll_until_async(lambda: sid not in flow._stops)
+
+        # Two starts at once: exactly one wins.
+        both = await asyncio.gather(
+            *(client.post(f"{base}/free-flow", headers=cookies[theo], json=go) for _ in "ab")
+        )
+        assert sorted(r.status_code for r in both) == [201, 409]
+        await client.delete(f"{base}/free-flow", headers=cookies[theo])
+        await poll_until_async(lambda: sid not in flow._stops)
+
+        # With one ready agent the room still has two while Claude Code is a member.
+        ready[:] = ["codex-native"]
+        alone = await client.post(f"{base}/free-flow", headers=cookies[theo], json=go)
+        assert alone.status_code == 201  # Claude Code is already a member from before.
+        await client.delete(f"{base}/free-flow", headers=cookies[theo])
+        await poll_until_async(lambda: sid not in flow._stops)
+        await client.delete(f"{base}/agents/claude", headers=cookies[theo])
+        few = await client.post(f"{base}/free-flow", headers=cookies[theo], json=go)
+        assert few.status_code == 400
+        assert few.json()["error"]["message"] == (
+            "Free Flow needs at least two coding agents that are ready on your computer."
+        )
+
+        # Only the starter's agents take part: Leila's Claude Code runs on her login.
+        ready[:] = ["claude-native", "codex-native"]
+        hers = await client.post(
+            f"{base}/agents", headers=cookies[leila], json={"harness": "claude-native"}
+        )
+        assert hers.status_code == 201, hers.text
+        mine = await client.post(f"{base}/free-flow", headers=cookies[theo], json=go)
+        assert mine.status_code == 201, mine.text
+        assert goals[-1][2] == ["codex", "claude-2"]
+        await client.delete(f"{base}/free-flow", headers=cookies[theo])
+        await poll_until_async(lambda: sid not in flow._stops)
+
+        # A start that fails leaves the room as it was.
+        await client.delete(f"{base}/agents/claude-2", headers=cookies[theo])
+        broken.append(True)
+        failed = await client.post(f"{base}/free-flow", headers=cookies[theo], json=go)
+        assert failed.status_code == 409
+        after = (await client.get(f"{base}/members", headers=cookies[reader])).json()
+        assert [a["key"] for a in after["agents"]] == ["codex", "claude"]
+        assert sid not in flow._stops

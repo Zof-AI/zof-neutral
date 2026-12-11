@@ -28,12 +28,19 @@ export interface RoomAgentChoice {
   name: string;
 }
 
+export interface FreeFlowState {
+  state: "running" | "done" | "stopped";
+  turn: number;
+  max: number;
+}
+
 /** Who is in a shared room: people, coding agents, whether Zof answers, and agents one can add. */
 export interface RoomMembers {
   people: RoomPerson[];
   agents: RoomAgent[];
   zof: boolean;
   addable: RoomAgentChoice[];
+  freeFlow: FreeFlowState | null;
 }
 
 const nonEmpty = (value: unknown): value is string => typeof value === "string" && value !== "";
@@ -61,6 +68,14 @@ function listOf<T>(value: unknown, parse: (raw: unknown) => T | null): T[] {
   return Array.isArray(value) ? value.flatMap((raw) => parse(raw) ?? []) : [];
 }
 
+function parseFreeFlow(raw: unknown): FreeFlowState | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const { state, turn, max } = raw as Record<string, unknown>;
+  if (state !== "running" && state !== "done" && state !== "stopped") return null;
+  if (typeof turn !== "number" || typeof max !== "number") return null;
+  return { state, turn, max };
+}
+
 export function parseRoomMembers(raw: unknown): RoomMembers | null {
   if (raw === null || typeof raw !== "object") return null;
   const body = raw as Record<string, unknown>;
@@ -80,6 +95,7 @@ export function parseRoomMembers(raw: unknown): RoomMembers | null {
       const { harness, name } = choice as Record<string, unknown>;
       return nonEmpty(harness) && nonEmpty(name) ? { harness, name } : null;
     }),
+    freeFlow: parseFreeFlow(body.free_flow),
   };
 }
 
@@ -115,6 +131,22 @@ export async function removeRoomAgent(sessionId: string, key: string): Promise<v
     `${membersPath(sessionId)}/agents/${encodeURIComponent(key)}`,
     { method: "DELETE" },
   );
+  if (!response.ok) throw await apiErrorFromResponse(response);
+}
+
+export async function startFreeFlow(sessionId: string, goal: string): Promise<void> {
+  const response = await authenticatedFetch(`${membersPath(sessionId)}/free-flow`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ goal }),
+  });
+  if (!response.ok) throw await apiErrorFromResponse(response);
+}
+
+export async function stopFreeFlow(sessionId: string): Promise<void> {
+  const response = await authenticatedFetch(`${membersPath(sessionId)}/free-flow`, {
+    method: "DELETE",
+  });
   if (!response.ok) throw await apiErrorFromResponse(response);
 }
 

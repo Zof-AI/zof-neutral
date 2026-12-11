@@ -51,8 +51,24 @@ describe("parseRoomMembers", () => {
       ],
       zof: true,
       addable: [{ harness: "claude-native", name: "Claude Code" }],
+      freeFlow: null,
     });
     expect(parseRoomMembers({ agents: [] })).toBeNull();
+  });
+});
+
+describe("parseRoomMembers free flow", () => {
+  const base = { people: [], agents: [] };
+  const flow = (free_flow: unknown) => parse({ ...base, free_flow }).freeFlow;
+
+  it("keeps a valid free_flow and drops a missing or malformed one", () => {
+    const running = { state: "running", by: "u1", turn: 3, max: 12, at: 1 };
+    expect(flow(running)).toEqual({ state: "running", turn: 3, max: 12 });
+    expect(flow({ ...running, state: "done" })).toEqual({ state: "done", turn: 3, max: 12 });
+    expect(flow(undefined)).toBeNull();
+    expect(flow(null)).toBeNull();
+    expect(flow({ ...running, state: "paused" })).toBeNull();
+    expect(flow({ ...running, turn: "3" })).toBeNull();
   });
 });
 
