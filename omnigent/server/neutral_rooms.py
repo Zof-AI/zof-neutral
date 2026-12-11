@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import re
@@ -38,7 +39,12 @@ from omnigent.runtime import session_stream
 from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, RESERVED_USER_PUBLIC
 from omnigent.server.permissions import check_session_access
 from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID, ConversationStore
+from omnigent.stores.conversation_store import (
+    PENDING_INPUT_RESPONSE_ID,
+    STARTUP_LABEL,
+    ConversationStore,
+)
+from omnigent.stores.file_store import FileStore
 from omnigent.stores.permission_store import PermissionStore
 from omnigent.zof import DIRECT_RESPONSE_PREFIX, ROOM_AGENT_RESPONSE_PREFIX
 
@@ -260,6 +266,30 @@ def split_turns(text: str, agents: list[RoomAgent]) -> list[Turn]:
     return turns
 
 
+_FILE_BLOCKS = frozenset({"input_image", "input_file"})
+ZOF_NOT_CONNECTED = "Zof isn't connected in this room."
+
+
+def typed_message(content: object) -> tuple[str, list[dict[str, Any]]] | None:
+    """The text a person typed and the uploaded files sent with it.
+
+    ``None`` unless *content* is one text block and any number of uploaded files,
+    the shape the composer sends.
+    """
+    if not isinstance(content, list) or not all(isinstance(block, dict) for block in content):
+        return None
+    texts = [block for block in content if block.get("type") == "input_text"]
+    files = [
+        block
+        for block in content
+        if block.get("type") in _FILE_BLOCKS and isinstance(block.get("file_id"), str)
+    ]
+    if len(texts) != 1 or len(texts) + len(files) != len(content):
+        return None
+    text = texts[0].get("text")
+    return (text, files) if isinstance(text, str) else None
+
+
 def wants_check(turn: Turn) -> bool:
     return turn.kind == "zof" and _CHECK_INTENT.search(turn.text) is not None
 
@@ -406,7 +436,7 @@ def _readable(name: str) -> str:
 PostedCheckStarter = Callable[..., Awaitable[Any]]
 
 
-def _publish_status(room: str, agent: RoomAgent, status: str) -> None:
+def _publish_agent_status(room: str, agent: RoomAgent, status: str) -> None:
     session_stream.publish(
         room,
         {
@@ -479,8 +509,10 @@ class RoomService:
         permissions: PermissionStore | None,
         *,
         start_posted_check: PostedCheckStarter | None = None,
+        file_store: FileStore | None = None,
     ) -> None:
         self.store = store
+        self.file_store = file_store
         self.permissions = permissions
         self.start_posted_check = start_posted_check
         self._tasks: set[asyncio.Task[Any]] = set()
@@ -695,7 +727,7 @@ class RoomService:
         async def watch() -> None:
             cursor = await asyncio.to_thread(self._latest_item, conv.id)
             self._working[(conv.id, agent.key)] = self._working.get((conv.id, agent.key), 0) + 1
-            _publish_status(conv.id, agent, "working")
+            _publish_agent_status(conv.id, agent, "working")
             try:
                 await self._wait_turn(conv.id, cursor)
                 await self._post_changes(conv.id, agent, start)
@@ -705,7 +737,7 @@ class RoomService:
                     self._working[(conv.id, agent.key)] = left
                 else:
                     self._working.pop((conv.id, agent.key), None)
-                    _publish_status(conv.id, agent, "idle")
+                    _publish_agent_status(conv.id, agent, "idle")
 
         task = asyncio.create_task(watch(), name=f"neutral-room-default-{conv.id}")
         self._tasks.add(task)
@@ -771,8 +803,10 @@ class RoomService:
             return {"queued": False, "item_id": stored.id}
         app = request.app
         default = default_agent(conv, owner)
+        typed = typed_message(body.data.get("content"))
+        files = typed[1] if typed else []
         task = asyncio.create_task(
-            self._run(app, room, turns, actor, stored.id, default, members),
+            self._run(app, room, turns, actor, stored.id, default, members, files),
             name=f"neutral-room-{room}",
         )
         self._tasks.add(task)
@@ -873,10 +907,13 @@ class RoomService:
         source: str,
         default: RoomAgent | None,
         members: list[RoomAgent],
+        files: list[dict[str, Any]] | None = None,
     ) -> None:
         try:
             async with self._turn_locks.setdefault(room, asyncio.Lock()):
-                await self._run_turns(app, room, turns, actor, source, default, members)
+                await self._run_turns(
+                    app, room, turns, actor, source, default, members, files or []
+                )
         finally:
             await self._settle_room(room)
 
@@ -903,7 +940,10 @@ class RoomService:
         source: str,
         default: RoomAgent | None,
         members: list[RoomAgent],
+        files: list[dict[str, Any]] | None = None,
     ) -> None:
+        from omnigent.zof.copilot_client import load_settings
+
         agents = {agent.key: agent for agent in ([default] if default else []) + members}
         for index, turn in enumerate(turns):
             try:
@@ -911,7 +951,7 @@ class RoomService:
                     return
                 if turn.kind == "agent" and turn.target in agents:
                     stopped = await self.agent_turn(
-                        app, room, agents[turn.target], turn.text, actor
+                        app, room, agents[turn.target], turn.text, actor, files=files
                     )
                     if stopped is not None:
                         # Later steps build on this one, so they don't run on top of it.
@@ -919,8 +959,17 @@ class RoomService:
                         if rest:
                             await self.post_zof(room, skipped_notice(rest, agents, stopped))
                         return
-                elif turn.kind == "zof" and wants_check(turn):
-                    await self.combined_check(room, agents.values())
+                elif turn.kind == "zof" and wants_check(turn) and members:
+                    await self.combined_check(app, room, agents.values())
+                elif turn.kind == "zof" and load_settings() is None:
+                    await self.post_zof(room, ZOF_NOT_CONNECTED)
+                    rest = turns[index + 1 :]
+                    if index == 0 and rest:
+                        # Nobody may mistake an agent's reply for the answer Zof didn't give.
+                        await self.post_zof(
+                            room, skipped_notice(rest, agents, "Zof isn't connected in this room")
+                        )
+                        return
                 elif turn.kind == "zof":
                     await self._zof_advice(room, actor, turn.text, source)
                 else:
@@ -991,6 +1040,7 @@ class RoomService:
         agent: RoomAgent,
         text: str,
         actor: str,
+        files: list[dict[str, Any]] | None = None,
         notice: str | None = None,
     ) -> str | None:
         """Run *agent*'s turn; ``None`` when it finished, else why it didn't, for a sentence.
@@ -1018,7 +1068,7 @@ class RoomService:
         session = agent.session_id
         self._cancel_idle(session)
         self._working[(room, agent.key)] = self._working.get((room, agent.key), 0) + 1
-        _publish_status(room, agent, "working")
+        _publish_agent_status(room, agent, "working")
         unsent: str | None = None
         held: str | None = None
         try:
@@ -1030,9 +1080,10 @@ class RoomService:
             startup = session_inputs(app)
             if startup is None:
                 raise OmnigentError("Messages can't be delivered here.", code=ErrorCode.CONFLICT)
+            shared = await asyncio.to_thread(self._share_files, room, session, files or [])
             data: dict[str, Any] = {
                 "role": "user",
-                "content": [{"type": "input_text", "text": text}],
+                "content": [*shared, {"type": "input_text", "text": text}],
             }
             if notice is not None:
                 held = uuid4().hex
@@ -1053,7 +1104,7 @@ class RoomService:
                 if not woken:
                     woken = True
                     refused = await self._wake(app, session)
-                    if refused is not None:
+                    if isinstance(refused, str):
                         await self.post_zof(room, f"{agent.name} didn't start: {refused}")
                         return f"{agent.name} didn't start"
                 if time.monotonic() > deadline:
@@ -1087,7 +1138,7 @@ class RoomService:
                 self._working[(room, agent.key)] = left
             else:
                 self._working.pop((room, agent.key), None)
-                _publish_status(room, agent, "idle")
+                _publish_agent_status(room, agent, "idle")
             if not agent.default:
                 self._schedule_idle_stop(app, agent)
             if unsent is not None:
@@ -1097,12 +1148,49 @@ class RoomService:
                 # Taken on delivery; one never delivered mustn't linger.
                 _held_context.pop((session, held), None)
 
-    async def _wake(self, app: Any, session: str) -> str | None:
-        """Relaunch a stopped agent's runner on its host; the reason if it can't start.
+    def _share_files(
+        self, room: str, session: str, files: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """The message's file blocks, pointing at copies the agent's session may read.
 
-        A member stopped when idle, or whose host restarted, keeps a binding to a runner
-        that is gone, and its saved input waits for that runner forever. A runner that
-        never connected is still starting, so it is left alone.
+        A member reads only its own session's files, so each upload gets a row there
+        that shares the room's bytes, as a fork's copy does. The copy's ID comes from
+        the pair, so sending the turn again reuses it.
+        """
+        if session == room or not files:
+            return list(files)
+        if self.file_store is None:
+            return []
+        shared = []
+        for block in files:
+            source = self.file_store.get(block["file_id"], session_id=room)
+            if source is None:
+                continue
+            file_id = hashlib.sha256(f"{session}:{source.id}".encode()).hexdigest()[:32]
+            if self.file_store.get(file_id, session_id=session) is None:
+                self.file_store.create(
+                    filename=source.filename,
+                    bytes=source.bytes,
+                    content_type=source.content_type,
+                    session_id=session,
+                    file_id=file_id,
+                    blob_key=source.blob_key or source.id,
+                    source_metadata=source.source_metadata,
+                )
+            shared.append({**block, "file_id": file_id})
+        return shared
+
+    async def _wake(self, app: Any, session: str) -> bool | str:
+        """Relaunch a stopped agent's runner on its host.
+
+        ``True`` when it relaunched (or its runner came back), ``False`` when there was
+        nothing to relaunch, and
+        the host's reason when it refused. A member stopped when idle, or whose host
+        restarted, keeps a binding to a runner that is gone, and its saved input waits
+        for that runner forever. A session whose startup is pending is still starting,
+        and a runner that is up is left alone, so waking twice relaunches once. The
+        last-seen stamp can't tell them apart: a clean tunnel close, as on a host
+        restart, clears it too.
         """
         from omnigent.host.frames import HARNESS_NOT_CONFIGURED_ERROR_CODE, classify_launch_refusal
         from omnigent.server.managed_hosts import is_move_claim
@@ -1110,7 +1198,9 @@ class RoomService:
         from omnigent.server.routes._sessions.helpers import _launch_runner_on_host
         from omnigent.server.routes._sessions.orchestration import _host_launch_failure_message
 
-        conv = await asyncio.to_thread(self.store.get_conversation, session, label_keys=())
+        conv = await asyncio.to_thread(
+            self.store.get_conversation, session, label_keys=(STARTUP_LABEL,)
+        )
         state = getattr(app, "state", None)
         hosts = getattr(state, "host_registry", None)
         tunnels = getattr(state, "tunnel_registry", None)
@@ -1118,14 +1208,14 @@ class RoomService:
             conv is None
             or conv.archived
             or conv.host_id is None
-            or conv.runner_last_seen is None
+            or conv.labels.get(STARTUP_LABEL) == "pending"
             or hosts is None
             or (conv.runner_id is not None and tunnels is not None and tunnels.get(conv.runner_id))
         ):
-            return None
+            return False
         connection = hosts.get(conv.host_id)
         if connection is None:
-            return None
+            return False
         # Like a person's message: a runner that is reconnecting gets a short grace.
         if (
             conv.runner_id is not None
@@ -1142,11 +1232,11 @@ class RoomService:
             )
             is not None
         ):
-            return None
+            return True
         attempt = await _launch_runner_on_host(conv, self.store, hosts, connection)
         # No runner is coming: the host refused, or a move took the session.
         if not (attempt.error or attempt.error_code or is_move_claim(attempt.runner_id)):
-            return None
+            return True
         _logger.warning(
             "room agent relaunch refused session=%s code=%s", session, attempt.error_code
         )
@@ -1380,7 +1470,33 @@ class RoomService:
 
         await self.post_zof(room, await zof_advice(self.store, room, actor, text, source))
 
-    async def combined_check(self, room: str, agents: Any) -> str | None:
+    async def _awake_snapshot(
+        self, app: Any, room: str, agent: RoomAgent
+    ) -> dict[str, Any] | None:
+        """Snapshot *agent*'s tree, first waking its runner if it stopped.
+
+        ``None`` only when no runner answers and none could be started, as when its
+        host is offline.
+        """
+        assert agent.session_id is not None
+        snap = await self.snapshot(room, agent)
+        if snap is not None:
+            return snap
+        woke = await self._wake(app, agent.session_id)
+        if isinstance(woke, str):
+            return {"error": f"{agent.name} didn't start: {woke}"}
+        if not woke:
+            return None
+        deadline = time.monotonic() + _LAUNCH_TIMEOUT_S
+        while (snap := await self.snapshot(room, agent)) is None:
+            if time.monotonic() > deadline:
+                return {"error": f"{agent.name} didn't start. Check that its computer is online."}
+            await asyncio.sleep(1)
+        if not agent.default:
+            self._schedule_idle_stop(app, agent)
+        return snap
+
+    async def combined_check(self, app: Any, room: str, agents: Any) -> str | None:
         """Combine every agent's change in a temporary worktree and verify that commit.
 
         Returns the check's outcome (``passed``, ``failed``, ``running`` or
@@ -1396,7 +1512,7 @@ class RoomService:
                 return None
             snaps = []
             for agent in [default, *[a for a in started if not a.default]]:
-                snap = await self.snapshot(room, agent)
+                snap = await self._awake_snapshot(app, room, agent)
                 if not snap or "commit" not in snap:
                     reason = (snap or {}).get(
                         "error"

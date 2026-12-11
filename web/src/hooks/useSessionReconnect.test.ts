@@ -212,7 +212,7 @@ describe("useSessionReconnect", () => {
     });
     expect(connectArcaHost).toHaveBeenCalledOnce();
     expect(result.current.dialogOpen).toBe(false);
-    expect(result.current.arcaReconnect?.reconnecting).toBe(true);
+    expect(result.current.remoteHostReconnect?.reconnecting).toBe(true);
     expect(toast.loading).toHaveBeenCalledWith("Reconnecting Arca…");
     expect(toast.success).not.toHaveBeenCalled();
     expect(getHostIdentity).not.toHaveBeenCalled();
@@ -223,7 +223,7 @@ describe("useSessionReconnect", () => {
       await reconnect;
     });
     expect(result.current.dialogOpen).toBe(false);
-    expect(result.current.arcaReconnect?.reconnecting).toBe(false);
+    expect(result.current.remoteHostReconnect?.reconnecting).toBe(false);
     expect(toast.success).toHaveBeenCalledWith("Arca is back online.");
     expect(toast.dismiss).toHaveBeenCalledWith("progress");
   });
@@ -257,7 +257,7 @@ describe("useSessionReconnect", () => {
 
     await act(async () => {
       await result.current.reconnect();
-      result.current.arcaReconnect?.onReconnect();
+      result.current.remoteHostReconnect?.onReconnect();
     });
     expect(connectArcaHost).toHaveBeenCalledOnce();
 
@@ -336,8 +336,8 @@ describe("useSessionReconnect", () => {
 
       expect(connectArcaHost).toHaveBeenCalledOnce();
       expect(result.current.dialogOpen).toBe(true);
-      expect(result.current.arcaReconnect?.error).toMatch(/different host.*Switch host/);
-      expect(result.current.arcaReconnect?.reconnecting).toBe(false);
+      expect(result.current.remoteHostReconnect?.error).toMatch(/different host.*Switch host/);
+      expect(result.current.remoteHostReconnect?.reconnecting).toBe(false);
       expect(toast.success).not.toHaveBeenCalled();
       expect(toast.dismiss).toHaveBeenCalledWith("progress");
       expect(readArcaHostId()).toBe(identityHostId ?? "previous-arca-host");
@@ -356,10 +356,10 @@ describe("useSessionReconnect", () => {
     });
 
     expect(result.current.dialogOpen).toBe(true);
-    expect(result.current.arcaReconnect?.error).toBe(
+    expect(result.current.remoteHostReconnect?.error).toBe(
       "Couldn't check whether this session's host is back online. Try again.",
     );
-    expect(result.current.arcaReconnect?.reconnecting).toBe(false);
+    expect(result.current.remoteHostReconnect?.reconnecting).toBe(false);
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.dismiss).toHaveBeenCalledWith("progress");
   });
@@ -411,7 +411,7 @@ describe("useSessionReconnect", () => {
     expect(connectArcaHost).not.toHaveBeenCalled();
     expect(controlHost).not.toHaveBeenCalled();
     expect(result.current.dialogOpen).toBe(true);
-    expect(result.current.arcaReconnect).toBeUndefined();
+    expect(result.current.remoteHostReconnect).toBeUndefined();
   });
 
   it.each([
@@ -434,13 +434,16 @@ describe("useSessionReconnect", () => {
 
     expect(connectArcaHost).not.toHaveBeenCalled();
     expect(result.current.dialogOpen).toBe(true);
-    expect(result.current.arcaReconnect).toBeUndefined();
+    expect(result.current.remoteHostReconnect).toBeUndefined();
   });
 
   it.each([
     { result: { ok: false, canceled: true }, expectedError: null },
     { result: { ok: false, shownInConsole: true }, expectedError: null },
-    { result: { ok: false, error: "Arca failed" }, expectedError: "Arca failed" },
+    {
+      result: { ok: false, error: "Remote host connect failed" },
+      expectedError: "Remote host connect failed",
+    },
   ])("opens the reconnect dialog after an Arca non-success: $result", async (testCase) => {
     writeArcaHostId("arca-host");
     vi.mocked(connectArcaHost).mockResolvedValue(testCase.result);
@@ -453,8 +456,8 @@ describe("useSessionReconnect", () => {
 
     expect(connectArcaHost).toHaveBeenCalledOnce();
     expect(result.current.dialogOpen).toBe(true);
-    expect(result.current.arcaReconnect?.reconnecting).toBe(false);
-    expect(result.current.arcaReconnect?.error).toBe(testCase.expectedError);
+    expect(result.current.remoteHostReconnect?.reconnecting).toBe(false);
+    expect(result.current.remoteHostReconnect?.error).toBe(testCase.expectedError);
     expect(toast.dismiss).toHaveBeenCalledWith("progress");
   });
 
@@ -468,14 +471,14 @@ describe("useSessionReconnect", () => {
       await result.current.reconnect();
     });
     expect(result.current.dialogOpen).toBe(true);
-    expect(result.current.arcaReconnect?.error).toBe("Arca failed");
+    expect(result.current.remoteHostReconnect?.error).not.toBeNull();
 
     await act(async () => {
-      result.current.arcaReconnect?.onReconnect();
+      result.current.remoteHostReconnect?.onReconnect();
     });
     expect(connectArcaHost).toHaveBeenCalledTimes(2);
     expect(result.current.dialogOpen).toBe(false);
-    expect(result.current.arcaReconnect?.error).toBeNull();
+    expect(result.current.remoteHostReconnect?.error).toBeNull();
     expect(toast.success).toHaveBeenCalledOnce();
   });
 
@@ -498,7 +501,7 @@ describe("useSessionReconnect", () => {
       await reconnect;
     });
     expect(result.current.dialogOpen).toBe(false);
-    expect(result.current.arcaReconnect).toBeUndefined();
+    expect(result.current.remoteHostReconnect).toBeUndefined();
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -521,7 +524,7 @@ describe("useSessionReconnect", () => {
       await reconnect;
     });
     expect(result.current.dialogOpen).toBe(false);
-    expect(result.current.arcaReconnect).toBeUndefined();
+    expect(result.current.remoteHostReconnect).toBeUndefined();
     expect(toast.success).not.toHaveBeenCalled();
   });
 

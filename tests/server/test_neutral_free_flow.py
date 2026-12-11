@@ -65,7 +65,7 @@ class _Flow(RoomService):
             self.after_turn()
         return None
 
-    async def combined_check(self, room, agents):
+    async def combined_check(self, app, room, agents):
         self.checks += 1
         return self.check
 
@@ -302,7 +302,7 @@ def test_stop_during_a_turn_interrupts_the_agent(store):
 
 def test_stop_during_the_check_posts_no_ship_link(store):
     class SlowCheck(_Flow):
-        async def combined_check(self, room, agents):
+        async def combined_check(self, app, room, agents):
             self.checks += 1
             await asyncio.Event().wait()
 

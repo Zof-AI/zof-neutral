@@ -23,6 +23,7 @@ from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
 from omnigent.runtime import pending_inputs
 from omnigent.server import zof_room_binding
 from omnigent.server.auth import LEVEL_EDIT, AuthProvider
+from omnigent.server.neutral_rooms import typed_message
 from omnigent.server.permissions import check_session_access
 from omnigent.server.routes._sessions.helpers import (
     _build_actor,
@@ -171,29 +172,37 @@ async def _room_typed_check_notice(
     return typed_check_notice(question, repo)
 
 
+def addresses_zof(text: str) -> bool:
+    """Whether *text* is a question for Zof's own reply.
+
+    "hi @zof" asks Zof as plainly as "@zof hi". A message that starts by tagging
+    another agent, as in "@codex ask @zof", stays with that agent.
+    """
+    if not ADDRESS.match(text) and (_tagged_agent(text) or not MENTION.search(text)):
+        return False
+    question = without_address(text)
+    # Posted checks and workspace-diff requests have separate evidence and host paths.
+    command = " ".join(question.partition("\n")[0].casefold().rstrip(".!?").split())
+    return bool(command) and command not in {"check this", "review this", "review this diff"}
+
+
+def zof_answers_here(harness: str | None) -> bool:
+    """Whether Zof can take a turn in a session whose agent runs *harness*."""
+    return bool(harness) and load_settings() is not None
+
+
 def direct_question(event: SessionEventInput, harness: str | None) -> str | None:
     if not harness or harness == "zof":
         return None
     if event.type != "message" or event.data.get("role") != "user" or event.data.get("is_meta"):
         return None
-    blocks = event.data.get("content")
-    if not isinstance(blocks, list) or len(blocks) != 1 or not isinstance(blocks[0], dict):
+    typed = typed_message(event.data.get("content"))
+    if typed is None:
         return None
-    text = blocks[0].get("text")
-    if blocks[0].get("type") != "input_text" or not isinstance(text, str):
-        return None
+    text = typed[0]
     if addressed_absent_agent(text, harness):
         return text
-    # "hi @zof" asks Zof as plainly as "@zof hi". A message that starts by tagging
-    # another agent, as in "@codex ask @zof", stays with that agent.
-    if not ADDRESS.match(text) and (_tagged_agent(text) or not MENTION.search(text)):
-        return None
-    question = without_address(text)
-    # Posted checks and workspace-diff requests have separate evidence and host paths.
-    command = " ".join(question.partition("\n")[0].casefold().rstrip(".!?").split())
-    if not command or command in {"check this", "review this", "review this diff"}:
-        return None
-    return text
+    return text if addresses_zof(text) else None
 
 
 def _room_transcript(store: ConversationStore, room: str, source: str) -> list[dict[str, str]]:

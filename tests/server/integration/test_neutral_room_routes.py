@@ -9,7 +9,12 @@ import httpx
 from omnigent.errors import ErrorCode, OmnigentError
 from omnigent.runtime import pending_inputs
 from omnigent.server.auth import LEVEL_READ
-from omnigent.server.neutral_rooms import ROOM_TURN_ORIGIN, RoomAgent, RoomService
+from omnigent.server.neutral_rooms import (
+    ROOM_TURN_ORIGIN,
+    ZOF_NOT_CONNECTED,
+    RoomAgent,
+    RoomService,
+)
 from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.polling import poll_until_async
 from tests.server.helpers import install_recording_runner
@@ -45,7 +50,7 @@ async def test_people_add_tag_and_remove_agents_in_a_room(accounts_app, db_uri, 
 
     runs = []
 
-    async def run(self, app, room, turns, actor, source, default, members):
+    async def run(self, app, room, turns, actor, source, default, members, files=None):
         runs.append((actor, turns, [m.session_id for m in members]))
 
     monkeypatch.setattr(RoomService, "_create_member", created)
@@ -172,7 +177,7 @@ async def test_free_flow_starts_stops_and_shows_in_members(accounts_app, db_uri,
             agent.key, agent.harness, agent.added_by, f"s-{agent.key}", added_at=agent.added_at
         )
 
-    async def run(self, app, room, turns, actor, source, default, members):
+    async def run(self, app, room, turns, actor, source, default, members, files=None):
         runs.append(turns)
 
     async def fake_run(service, app, room, actor, goal, agents):
@@ -301,3 +306,99 @@ async def test_free_flow_starts_stops_and_shows_in_members(accounts_app, db_uri,
         after = (await client.get(f"{base}/members", headers=cookies[reader])).json()
         assert [a["key"] for a in after["agents"]] == ["codex", "claude"]
         assert sid not in flow._stops
+
+
+async def test_a_tagged_message_with_a_screenshot_goes_to_the_tagged_agent(
+    accounts_app, db_uri, monkeypatch
+):
+    app = accounts_app.app
+    transport = httpx.ASGITransport(app=app)
+    leila = "leila@example.test"
+    native_inputs = []
+
+    async def on_native(request):
+        native_inputs.append(request)
+        return httpx.Response(202, json={"queued": True})
+
+    async def created(self, request, conv, agent):
+        return RoomAgent(
+            agent.key, agent.harness, leila, "member-session", added_at=agent.added_at
+        )
+
+    runs = []
+
+    async def run(self, app, room, turns, actor, source, default, members, files=None):
+        runs.append(([(turn.kind, turn.target) for turn in turns], files))
+
+    monkeypatch.setattr(RoomService, "_create_member", created)
+    monkeypatch.setattr(RoomService, "_run", run)
+    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    screenshot = {"type": "input_image", "file_id": "f" * 32, "filename": "failure.png"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        sid, cookies, _ = await _shared_advisory_room(client, db_uri, "claude-native", [leila])
+        base = f"/v1/sessions/{sid}"
+        async with install_recording_runner(monkeypatch, on_native).client:
+            added = await client.post(
+                f"{base}/agents", headers=cookies[leila], json={"harness": "codex-native"}
+            )
+            assert added.status_code == 201, added.text
+            event = message("@Codex, why does this fail?")
+            # The composer sends files ahead of the text.
+            event["data"]["content"].insert(0, screenshot)
+            sent = await client.post(f"{base}/events", headers=cookies[leila], json=event)
+            assert sent.status_code == 202, sent.text
+    assert runs == [([("agent", "codex")], [screenshot])]
+    # Claude Code, the room's own agent, didn't get Codex's message.
+    assert native_inputs == []
+
+
+async def _zof_lines(client, base, headers, count):
+    for _ in range(200):
+        items = (await client.get(f"{base}/items", headers=headers)).json()["data"]
+        lines = [
+            block["text"]
+            for item in items
+            if item.get("role") == "assistant" and item.get("model") == "zof"
+            for block in item["content"]
+        ]
+        if len(lines) >= count:
+            return lines
+        await asyncio.sleep(0.01)
+    return lines
+
+
+async def test_at_zof_without_zof_is_answered_by_neutral_not_the_agent(
+    accounts_app, db_uri, monkeypatch
+):
+    monkeypatch.delenv("ZOF_COPILOT_URL", raising=False)
+    app = accounts_app.app
+    transport = httpx.ASGITransport(app=app)
+    leila = "leila@example.test"
+    native_inputs = []
+
+    async def on_native(request):
+        native_inputs.append(request)
+        return httpx.Response(202, json={"queued": True})
+
+    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        sid, cookies, _ = await _shared_advisory_room(client, db_uri, "claude-native", [leila])
+        base = f"/v1/sessions/{sid}"
+        async with install_recording_runner(monkeypatch, on_native).client:
+            sent = await client.post(
+                f"{base}/events", headers=cookies[leila], json=message("@Zof test this change")
+            )
+            assert sent.status_code == 202, sent.text
+            assert await _zof_lines(client, base, cookies[leila], 1) == [ZOF_NOT_CONNECTED]
+            chained = await client.post(
+                f"{base}/events",
+                headers=cookies[leila],
+                json=message("@Zof, test this change. @Claude Code, fix what fails."),
+            )
+            assert chained.status_code == 202, chained.text
+            assert (await _zof_lines(client, base, cookies[leila], 3))[1:] == [
+                ZOF_NOT_CONNECTED,
+                "Claude Code's turn didn't run because Zof isn't connected in this room.",
+            ]
+    # The agent got neither message, so its reply can't pass for Zof's.
+    assert native_inputs == []

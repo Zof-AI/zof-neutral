@@ -136,6 +136,8 @@ from omnigent.server.neutral_rooms import (
     default_agent,
     plan_turns,
     room_members,
+    split_turns,
+    typed_message,
 )
 from omnigent.server.routes._agent_origin import is_agent_connection
 from omnigent.server.routes._auth_helpers import (
@@ -1169,8 +1171,15 @@ def register_events_routes(
         conv: Conversation,
         body: SessionEventInput,
         user_id: str | None,
+        harness: str | None,
     ) -> list[Turn] | None:
-        """The ordered turns of a person's tagged message in a room, if the room routes it."""
+        """The ordered turns of a person's tagged message in a room, if the room routes it.
+
+        A message that tags Zof first, where Zof can't take the turn, is routed too, so
+        Neutral says so instead of the room's agent answering in Zof's place.
+        """
+        from omnigent.server.zof_speaker import addresses_zof, zof_answers_here
+
         if (
             not isinstance(request, Request)
             or is_agent_connection(request)
@@ -1180,13 +1189,21 @@ def register_events_routes(
             or body.data.get("is_meta")
         ):
             return None
-        blocks = body.data.get("content")
-        if not isinstance(blocks, list) or len(blocks) != 1 or not isinstance(blocks[0], dict):
+        typed = typed_message(body.data.get("content"))
+        if typed is None:
             return None
-        text = blocks[0].get("text")
-        if blocks[0].get("type") != "input_text" or not isinstance(text, str):
-            return None
-        return plan_turns(text, default_agent(conv, None), room_members(conv.labels))
+        text = typed[0]
+        default, members = default_agent(conv, None), room_members(conv.labels)
+        turns = plan_turns(text, default, members)
+        if (
+            turns is not None
+            or harness == "zof"
+            or not addresses_zof(text)
+            or zof_answers_here(harness)
+        ):
+            return turns
+        tagged = split_turns(text, ([default] if default else []) + members)
+        return tagged if tagged and tagged[0].kind == "zof" else [Turn("zof", "zof", text)]
 
     async def _finish_native_zof_turn(
         conv: Conversation,
@@ -2045,7 +2062,7 @@ def register_events_routes(
 
         addressed_question = direct_question(body, native_harness) if zof_human_actor else None
         room_turns = (
-            _room_turns(request, conv, body, user_id)
+            _room_turns(request, conv, body, user_id, native_harness)
             if rooms is not None and human_input and body.type == "message"
             else None
         )

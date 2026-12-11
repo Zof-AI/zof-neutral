@@ -238,7 +238,9 @@ async def run_free_flow(
                 before = await asyncio.to_thread(service._latest_reply, room, speaker)
                 turn_text = turn_line(speaker)
                 finished, failed = await _unless_stopped(
-                    service.agent_turn(app, room, speaker, turn_text, actor, notice), stop, left
+                    service.agent_turn(app, room, speaker, turn_text, actor, notice=notice),
+                    stop,
+                    left,
                 )
                 if not finished:
                     # End the agent's turn too, not only the wait for it.
@@ -274,7 +276,9 @@ async def run_free_flow(
             present = await asyncio.to_thread(_member_keys, service, room)
             # The room's own agent is the base every change is combined on.
             checked = [a for a in everyone if a.default or (a.key in present and a.key in took)]
-            finished, status = await _unless_stopped(service.combined_check(room, checked), stop)
+            finished, status = await _unless_stopped(
+                service.combined_check(app, room, checked), stop
+            )
             if not finished:
                 return await halt()
             repo = (await service._room_repository(room))[0] if status == "passed" else None

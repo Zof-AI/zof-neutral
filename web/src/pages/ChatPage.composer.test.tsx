@@ -27,6 +27,7 @@ import type * as UseSessionLiveMcpServersModule from "@/hooks/useSessionLiveMcpS
 import type * as UseAgentsModule from "@/hooks/useAgents";
 import type { Agent } from "@/hooks/useAgents";
 import type * as RunnerHealthProviderModule from "@/hooks/RunnerHealthProvider";
+import type * as RoomMembersModule from "@/lib/roomMembers";
 import type * as AgentLabelsModule from "@/lib/agentLabels";
 import type * as GoalApiModule from "@/lib/goalApi";
 import type * as UseChildSessionsModule from "@/hooks/useChildSessions";
@@ -295,6 +296,12 @@ const { sessionAgentQueryMock } = vi.hoisted(() => ({
 vi.mock("@/hooks/useAgents", async (importOriginal) => ({
   ...(await importOriginal<typeof UseAgentsModule>()),
   useSessionAgent: sessionAgentQueryMock,
+}));
+// These sessions aren't shared rooms. A room's members are read by their own tests,
+// and a members request here would take the responses these tests give to fetch.
+vi.mock("@/lib/roomMembers", async (importOriginal) => ({
+  ...(await importOriginal<typeof RoomMembersModule>()),
+  useRoomMembers: () => null,
 }));
 vi.mock("@/hooks/RunnerHealthProvider", async (importOriginal) => ({
   ...(await importOriginal<typeof RunnerHealthProviderModule>()),
