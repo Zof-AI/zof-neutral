@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T12:59:26Z",
+  "updated_at": "2026-12-11T13:10:00Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -351,10 +351,10 @@
       ],
       "owner": "amin",
       "priority": "p1",
-      "status": "open",
+      "status": "answered",
       "area": "Local development",
       "created_at": "2026-12-11T12:59:26Z",
-      "updated_at": "2026-12-11T12:59:26Z",
+      "updated_at": "2026-12-11T13:10:00Z",
       "refs": [
         {
           "kind": "file",
@@ -373,7 +373,16 @@
           "ref": "zof-neutral:deploy/azure/README.md"
         }
       ],
-      "thread": []
+      "thread": [
+        {
+          "at": "2026-12-11T13:10:00Z",
+          "by": "amin",
+          "via": "agent:claude-code",
+          "kind": "answer",
+          "status_to": "answered",
+          "text": "Answered on the team board (DE-069), since it involves private setup. Short version: there is no shared dev Copilot; a local Neutral uses a small local Zof service, and I'll send you the setup and credentials privately. Commit verification waits on AM-002 for everyone."
+        }
+      ]
     }
   ]
 }
