@@ -163,7 +163,7 @@ def _print_ready_banner(provider: str, sandbox_id: str, server_url: str) -> None
 @click.group("sandbox")
 def sandbox() -> None:
     """
-    Run an Omnigent host inside a remote sandbox.
+    Run an Zof Neutral host inside a remote sandbox.
 
     \b
     Subcommands:

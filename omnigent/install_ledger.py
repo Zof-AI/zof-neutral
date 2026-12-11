@@ -21,7 +21,7 @@ LEDGER_NAME = "install_ledger.json"
 BACKFILL_LEDGER_NAME = "install_ledger.backfill.json"
 PROFILE_MARKER_BEGIN = "# >>> Omnigent installer >>>"
 PROFILE_MARKER_END = "# <<< Omnigent installer <<<"
-CONSOLE_SCRIPTS = ["omnigent", "omni"]
+CONSOLE_SCRIPTS = ["zof-neutral", "omnigent", "omni"]
 
 
 def utc_now() -> str:

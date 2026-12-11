@@ -59,3 +59,19 @@ def test_zof_neutral_entry_point_resolves_to_cli_main() -> None:
     scripts = tomllib.loads(pyproject.read_text())["project"]["scripts"]
     for name in ("zof-neutral", "omnigent", "omni"):
         assert scripts[name] == "omnigent.cli:main"
+
+
+def test_version_and_help_name_zof_neutral() -> None:
+    from click.testing import CliRunner
+
+    from omnigent.cli import _format_version, cli
+
+    assert _format_version().startswith("zof-neutral ")
+    assert "Zof Neutral CLI." in CliRunner().invoke(cli, ["--help"]).output
+
+
+def test_install_ledger_knows_the_zof_neutral_script() -> None:
+    from omnigent.install_ledger import CONSOLE_SCRIPTS
+
+    assert CONSOLE_SCRIPTS[0] == "zof-neutral"
+    assert {"omnigent", "omni"} <= set(CONSOLE_SCRIPTS)

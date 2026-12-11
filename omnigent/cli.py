@@ -1902,15 +1902,15 @@ def _format_version() -> str:
     version_str = VERSION
     info = _read_build_info()
     if info is None:
-        return f"omnigent {version_str}"
+        return f"{DEFAULT_CLI_NAME} {version_str}"
     epoch, sha = info
     when = datetime.datetime.fromtimestamp(epoch, tz=datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     if sha:
         # Short SHA (first 8 chars) — enough to disambiguate in bug
         # reports without making the line unwieldy.
-        return f"omnigent {version_str} ({sha[:8]}, built {when})"
+        return f"{DEFAULT_CLI_NAME} {version_str} ({sha[:8]}, built {when})"
     # _build_info exists but has no SHA (built without git available).
-    return f"omnigent {version_str} (built {when})"
+    return f"{DEFAULT_CLI_NAME} {version_str} (built {when})"
 
 
 def _print_version_callback(ctx: click.Context, _param: click.Parameter, value: bool) -> None:
@@ -2262,7 +2262,7 @@ def _extract_global_logging_flags(argv: list[str]) -> tuple[list[str], bool, boo
     is_eager=True,
     expose_value=False,
     callback=_set_debug_logging,
-    help="Enable verbose DEBUG logging for Omnigent processes.",
+    help="Enable verbose DEBUG logging for Zof Neutral processes.",
 )
 @click.option(
     "--log-to-stderr",
@@ -2281,7 +2281,7 @@ def _extract_global_logging_flags(argv: list[str]) -> tuple[list[str], bool, boo
     help="Show the version and exit.",
 )
 def cli() -> None:
-    """Omnigent CLI."""
+    """Zof Neutral CLI."""
 
 
 # Names of every subcommand the click group owns. Used by
@@ -4933,7 +4933,7 @@ def server(
     background: bool,
     base_path: str | None,
 ) -> None:
-    """Start the Omnigent server, or manage the background server.
+    """Start the Zof Neutral server, or manage the background server.
 
     Bare ``omnigent server`` runs the server in the FOREGROUND (Ctrl-C to
     stop) — for deploys / Docker. Pass ``--background`` to spawn it as a
@@ -5783,7 +5783,7 @@ def server_status(json_output: bool) -> None:
     ),
 )
 def start(server: str | None, no_open: bool, open_in_desktop: bool, non_interactive: bool) -> None:
-    """Start Omnigent on this machine, in the background.
+    """Start Zof Neutral on this machine, in the background.
 
     The on switch, and the counterpart of ``omnigent stop``: brings up the
     local server (web UI / history) and registers this machine as a host, then
@@ -5822,7 +5822,7 @@ def start(server: str | None, no_open: bool, open_in_desktop: bool, non_interact
     help="Continue past failures and SIGKILL daemons that do not exit on SIGTERM.",
 )
 def stop(force: bool) -> None:
-    """Stop everything Omnigent is running on this machine.
+    """Stop everything Zof Neutral is running on this machine.
 
     The off switch, and the counterpart of ``omnigent start``: stops every host
     daemon (local and remote-targeted) and the detached background server.
@@ -6139,7 +6139,7 @@ def uninstall(
     no_backup: bool,
     assume_inferred: bool,
 ) -> None:
-    """Uninstall Omnigent from this machine."""
+    """Uninstall Zof Neutral from this machine."""
     from omnigent.install_ledger import resolve_uninstall_ledger
 
     ledger = resolve_uninstall_ledger()
@@ -6568,6 +6568,30 @@ def _upgrade_to_nightly(
     )
 
 
+_SOURCE_UPDATE_STEPS = "    git pull\n    uv sync --extra all --group dev"
+_SOURCE_INSTALL_HINT = (
+    "Install Zof Neutral from source "
+    "(https://github.com/Zof-AI/zof-neutral#quick-start):\n\n"
+    "    git clone -b dev https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral\n"
+    "    uv sync --extra all --group dev"
+)
+
+
+def _upstream_upgrade_refusal(vcs_url: str | None, *, nightly: bool) -> str | None:
+    """Why ``upgrade`` must stop, or ``None`` for a Zof Neutral git install it may re-pull.
+
+    Zof Neutral is not published as a package, so a registry install or the
+    nightly channel (upstream tags) would install upstream Omnigent.
+    """
+    if not nightly and vcs_url is not None and "github.com/zof-ai/zof-neutral" in vcs_url.lower():
+        return None
+    return (
+        "This install isn't Zof Neutral from source, and Zof Neutral is not "
+        f"published as a package yet, so `{cli_invocation()} upgrade` would "
+        f"install upstream Omnigent. {_SOURCE_INSTALL_HINT}"
+    )
+
+
 @cli.command("upgrade")
 @click.option(
     "--check",
@@ -6621,7 +6645,7 @@ def upgrade(
     target_version: str | None,
     dry_run: bool,
 ) -> None:
-    """Upgrade Omnigent to the latest release.
+    """Update Zof Neutral.
 
     Detects how omnigent was installed (uv tool / pipx), checks the
     configured index for a newer release and — unless ``--check`` — drains
@@ -6683,19 +6707,22 @@ def upgrade(
     # swap in place; the correct update path is git, not a reinstall.
     if _find_repo_root() is not None:
         raise click.ClickException(
-            "This is a source checkout — update it with `git pull` (and reinstall "
-            f"dependencies), not `{cli_invocation()} upgrade`."
+            "This is a source checkout — update it from the checkout, not "
+            f"`{cli_invocation()} upgrade`:\n\n{_SOURCE_UPDATE_STEPS}"
         )
     info = _read_installed_wheel_info()
     if info is None:
         raise click.ClickException(
-            "Couldn't determine how omnigent is installed; upgrade it manually."
+            f"Couldn't determine how the CLI is installed. {_SOURCE_INSTALL_HINT}"
         )
     if info.is_editable:
         raise click.ClickException(
-            "This is an editable install — update it with `git pull`, "
-            f"not `{cli_invocation()} upgrade`."
+            "This is an editable install — update it from the checkout, not "
+            f"`{cli_invocation()} upgrade`:\n\n{_SOURCE_UPDATE_STEPS}"
         )
+    refusal = _upstream_upgrade_refusal(info.vcs_url, nightly=nightly)
+    if refusal is not None:
+        raise click.ClickException(refusal)
 
     # Nightly channel: resolved from git tags, not the index, and applies to
     # every install shape, so it dispatches before the VCS-vs-registry split
@@ -7393,7 +7420,7 @@ def debby(run_args: tuple[str, ...]) -> None:
 )
 @click.argument("run_args", nargs=-1, type=click.UNPROCESSED)
 def copilot(run_args: tuple[str, ...]) -> None:
-    """Launch GitHub Copilot with Omnigent.
+    """Launch GitHub Copilot with Zof Neutral.
 
     Shorthand for ``omnigent run --harness copilot``; every ``run`` option is forwarded."""
     _run_harness_shorthand("copilot", run_args)
@@ -7421,7 +7448,7 @@ def resume(
     #     ``"conv_abc123"``. None falls through to the picker.
     # :param server: Remote Omnigent server URL (optional in id mode;
     #     required in picker mode).
-    """Resume an Omnigent conversation, auto-dispatching by runtime.
+    """Resume an Zof Neutral conversation, auto-dispatching by runtime.
 
     \b
     With CONV_ID: looks up the conversation and dispatches to the
@@ -7875,7 +7902,7 @@ def _render_usage(report: dict[str, Any], limit: int) -> None:  # type: ignore[e
     help="Emit the raw usage report as JSON instead of the table.",
 )
 def usage(limit: int, server: str | None, as_json: bool) -> None:
-    """Show your Omnigent usage and costs.
+    """Show your Zof Neutral usage and costs.
 
     The summary is sourced from the per-user daily cost rollup, which
     attributes spend to the UTC calendar day it occurred on — so the
@@ -7927,7 +7954,7 @@ def usage(limit: int, server: str | None, as_json: bool) -> None:
 @cli.group("session", invoke_without_command=True)
 @click.pass_context
 def session(ctx: click.Context) -> None:
-    """Manage Omnigent sessions.
+    """Manage Zof Neutral sessions.
 
     \b
     Examples:
@@ -9734,7 +9761,7 @@ def run(
     debug_events: bool,
     register_host: bool,
 ) -> None:
-    """Start a session with an Omnigent agent.
+    """Start a session with an Zof Neutral agent.
 
     AGENT may be an agent YAML file or an agent directory. Without AGENT,
     pass ``--server`` to connect directly to a server, or pass
@@ -12729,7 +12756,7 @@ def _slack_daemon() -> IntegrationDaemon:
 @cli.group("integration", invoke_without_command=True)
 @click.pass_context
 def integration(ctx: click.Context) -> None:
-    """Run and manage Omnigent chat integrations.
+    """Run and manage Zof Neutral chat integrations.
 
     \b
     Available integrations:
@@ -12882,7 +12909,7 @@ def slack_logs(follow: bool) -> None:
 
 @cli.group("config", cls=_ConfigGroup)
 def config_grp() -> None:
-    """Get, set, and view Omnigent defaults and credentials.
+    """Get, set, and view Zof Neutral defaults and credentials.
 
     Defaults (auto_open_conversation, default_agent, harness, model,
     server) are used by ``omnigent run``. Project-level config
@@ -13027,7 +13054,7 @@ def config_unset(is_global: bool, keys: tuple[str, ...]) -> None:
 )
 def setup(internal_beta: bool) -> None:
     """
-    Launch the Omnigent first-time setup flow.
+    Launch the Zof Neutral first-time setup flow.
 
     By default this runs the standard model/credential picker — choose a
     provider for each harness and set your defaults, then start a session
@@ -14879,7 +14906,7 @@ def _remember_default_server(server: str) -> None:
 @cli.command("login")
 @click.argument("server_url")
 def login(server_url: str) -> None:
-    """Authenticate with a remote Omnigent server.
+    """Authenticate with a remote Zof Neutral server.
 
     Probes the server's auth mode and runs the matching flow:
 

@@ -211,7 +211,7 @@ def register_native_commands(cli: click.Group) -> None:
         # :param smart_routing: When True, arm Smart Routing for the session so
         #     the first typed message picks the model.
         # :param claude_args: Pass-through args for ``claude``.
-        """Launch Claude Code with Omnigent.
+        """Launch Claude Code with Zof Neutral.
 
         \b
         Examples:
@@ -389,7 +389,7 @@ def register_native_commands(cli: click.Group) -> None:
         # :param smart_routing: When True, arm Smart Routing for the session so
         #     the first typed message picks the model.
         # :param codex_args: Pass-through args for ``codex`` before ``resume``.
-        """Launch Codex with Omnigent.
+        """Launch Codex with Zof Neutral.
 
         \b
         Examples:
@@ -517,7 +517,7 @@ def register_native_commands(cli: click.Group) -> None:
         # (opencode-native resolves its binary on the runner side; if a spec/env
         # path to thread a client override through is added later, this stays
         # consistent with the other native commands' env/config override model.)
-        """Launch OpenCode with Omnigent.
+        """Launch OpenCode with Zof Neutral.
 
         \b
         Examples:
@@ -608,7 +608,7 @@ def register_native_commands(cli: click.Group) -> None:
         session_id: str | None,
         pi_args: tuple[str, ...],
     ) -> None:
-        """Launch Pi with Omnigent.
+        """Launch Pi with Zof Neutral.
 
         \b
         Examples:
@@ -717,7 +717,7 @@ def register_native_commands(cli: click.Group) -> None:
     ) -> None:
         # Param docs live in comments — Click uses the docstring for --help.
         # :param model: Cursor model id passed to cursor-agent as ``--model``.
-        """Launch Cursor with Omnigent.
+        """Launch Cursor with Zof Neutral.
 
         \b
         Examples:
@@ -857,7 +857,7 @@ def register_native_commands(cli: click.Group) -> None:
         prompt: str | None,
         devin_args: tuple[str, ...],
     ) -> None:
-        """Launch Devin with Omnigent.
+        """Launch Devin with Zof Neutral.
 
         \b
         Examples:
@@ -983,7 +983,7 @@ def register_native_commands(cli: click.Group) -> None:
         prompt: str | None,
         kiro_args: tuple[str, ...],
     ) -> None:
-        """Launch Kiro with Omnigent.
+        """Launch Kiro with Zof Neutral.
 
         \b
         Examples:
@@ -1083,7 +1083,7 @@ def register_native_commands(cli: click.Group) -> None:
         session_id: str | None,
         goose_args: tuple[str, ...],
     ) -> None:
-        """Launch Goose with Omnigent.
+        """Launch Goose with Zof Neutral.
 
         \b
         Examples:
@@ -1170,7 +1170,7 @@ def register_native_commands(cli: click.Group) -> None:
         session_id: str | None,
         hermes_args: tuple[str, ...],
     ) -> None:
-        """Launch Hermes with Omnigent.
+        """Launch Hermes with Zof Neutral.
 
         \b
         Examples:
@@ -1259,7 +1259,7 @@ def register_native_commands(cli: click.Group) -> None:
         model: str | None,
         antigravity_args: tuple[str, ...],
     ) -> None:
-        """Launch Antigravity (agy) with Omnigent.
+        """Launch Antigravity (agy) with Zof Neutral.
 
         \b
         Examples:
@@ -1361,7 +1361,7 @@ def register_native_commands(cli: click.Group) -> None:
         session_id: str | None,
         qwen_args: tuple[str, ...],
     ) -> None:
-        """Launch Qwen Code with Omnigent.
+        """Launch Qwen Code with Zof Neutral.
 
         \b
         Examples:
@@ -1448,7 +1448,7 @@ def register_native_commands(cli: click.Group) -> None:
         session_id: str | None,
         kimi_args: tuple[str, ...],
     ) -> None:
-        """Launch Kimi Code with Omnigent.
+        """Launch Kimi Code with Zof Neutral.
 
         Boots Moonshot AI's interactive ``kimi`` TUI
         (https://github.com/MoonshotAI/Kimi-Code) in a runner-owned terminal and
