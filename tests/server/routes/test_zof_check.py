@@ -17,7 +17,7 @@ from omnigent.entities import ConversationItem, MessageData, NewConversationItem
 from omnigent.entities.conversation import ZOF_VERIFICATION_EVENT, ResourceEventData
 from omnigent.errors import OmnigentError
 from omnigent.runtime import session_stream
-from omnigent.server import zof_room_binding
+from omnigent.server import zof_policy_verdict, zof_room_binding
 from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
 from omnigent.server.routes._sessions.helpers import (
     _build_new_item,
@@ -117,6 +117,30 @@ def test_historical_terminal_marker_identifies_its_original_companion() -> None:
     assert receipt.legacy_answer_item_id == routes_zof_check._item_key(key, "answer")
     with pytest.raises(OmnigentError, match="saved record"):
         routes_zof_check._read_marker(item, "b" * 32, "source", _REPO, _COMMIT)
+
+
+def test_a_saved_marker_never_carries_a_policy_verdict() -> None:
+    key = "a" * 32
+    verdict = {"verdict": "pass", "source": "control_plane", "decided_at": "2026-12-11T12:00:00Z"}
+    posted = routes_zof_check.PostedCheck(
+        source_item_id="source", repo=_REPO, commit=_COMMIT, run_id=_RUN, status="running"
+    )
+    marker = routes_zof_check._marker(key, posted.model_copy(update={"policy_verdict": verdict}))
+    assert isinstance(marker.data, ResourceEventData)
+    assert "policy_verdict" not in marker.data.resource
+    # A row that somehow holds one is read without it: verdicts are read per request.
+    tampered = ResourceEventData(
+        **{
+            **marker.data.model_dump(),
+            "resource": {**marker.data.resource, "policy_verdict": verdict},
+        }
+    )
+    item = ConversationItem(
+        id=key, type=marker.type, response_id=key, status="completed", data=tampered, created_at=1
+    )
+    assert (
+        routes_zof_check._read_marker(item, key, "source", _REPO, _COMMIT).policy_verdict is None
+    )
 
 
 async def test_authorized_check_is_recoverable_from_the_original_session(
@@ -885,3 +909,95 @@ async def test_room_without_a_known_repository_is_never_checked(
         assert message in response.text and "passed" not in response.text
     starter.assert_not_called()
     status.assert_not_called()
+
+
+async def test_policy_verdict_is_null_until_a_control_plane_decision_fills_it(
+    client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SqlAlchemyConversationStore(db_uri)
+    room = store.create_conversation(agent_id=_agent(db_uri))
+
+    def answer(asked: str) -> httpx.Response:
+        body = {"schema_version": 1, "room_id": asked, "company_id": "c", "repository": _REPO}
+        return httpx.Response(200, json=body)
+
+    _control_plane(monkeypatch, answer)
+    monkeypatch.setattr(ZofVerificationClient, "start", AsyncMock(return_value=_RUN))
+    receipt = VerificationReceipt(_RUN, "failed", _REPO, _COMMIT, reason="no evidence")
+    monkeypatch.setattr(ZofVerificationClient, "status", AsyncMock(return_value=receipt))
+    path = f"/v1/sessions/{room.id}/items/{_post_link(store, room.id, _REPO)}/zof-check"
+
+    # No decision source configured: the field is present and null.
+    started = await client.post(path)
+    assert started.status_code == 200, started.text
+    assert started.json()["status"] == "failed"
+    assert started.json()["policy_verdict"] is None
+
+    asked: list[zof_policy_verdict.CheckSubject] = []
+
+    class Decisions:
+        def __init__(self, status: int, body: object) -> None:
+            self.status, self.body = status, body
+
+        async def lookup(
+            self, subject: zof_policy_verdict.CheckSubject
+        ) -> zof_policy_verdict.VerdictAnswer:
+            asked.append(subject)
+            return zof_policy_verdict.parse_verdict(self.status, self.body, subject)
+
+    decision = {
+        "schema_version": 1,
+        "run_id": _RUN,
+        "commit": _COMMIT,
+        "verdict": "hold",
+        "decided_at": "2026-12-11T12:00:00Z",
+        "decision_id": "dec_1",
+    }
+    monkeypatch.setattr(zof_policy_verdict, "lookup_from_env", lambda: Decisions(200, decision))
+    filled = (await client.get(path)).json()
+    # The verdict sits beside the verifier's own result, which is unchanged.
+    assert filled["status"] == "failed" and filled["reason"] == "no evidence"
+    assert filled["policy_verdict"] == {
+        "verdict": "hold",
+        "source": "control_plane",
+        "decided_at": "2026-12-11T12:00:00Z",
+        "decision_id": "dec_1",
+    }
+    (subject,) = asked
+    assert (subject.room_id, subject.repo, subject.commit, subject.run_id, subject.status) == (
+        room.id,
+        _REPO,
+        _COMMIT,
+        _RUN,
+        "failed",
+    )
+    assert subject.workspace_id == current_workspace_id()
+    # The verdict is read per request, never saved with the check.
+    saved = store.get_item(room.id, filled["result_item_id"])
+    assert saved is not None and isinstance(saved.data, ResourceEventData)
+    assert "policy_verdict" not in saved.data.resource
+
+    # A decision on another run, a malformed answer or no decision: unknown, so null.
+    for status, body in [
+        (200, {**decision, "run_id": "arun_" + "B" * 26}),
+        (200, {**decision, "verdict": "approve"}),
+        (200, {**decision, "decided_at": "2026-12-11T12:00:00"}),
+        (404, {"code": "no_decision"}),
+        (503, {"code": "unavailable"}),
+    ]:
+        monkeypatch.setattr(
+            zof_policy_verdict, "lookup_from_env", lambda s=status, b=body: Decisions(s, b)
+        )
+        response = await client.get(path)
+        assert response.status_code == 200 and response.json()["policy_verdict"] is None, body
+
+    class Broken:
+        async def lookup(
+            self, subject: zof_policy_verdict.CheckSubject
+        ) -> zof_policy_verdict.VerdictAnswer:
+            raise httpx.ConnectError("control plane down")
+
+    monkeypatch.setattr(zof_policy_verdict, "lookup_from_env", Broken)
+    response = await client.get(path)
+    assert response.status_code == 200 and response.json()["status"] == "failed"
+    assert response.json()["policy_verdict"] is None

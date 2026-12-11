@@ -6,6 +6,14 @@ import { apiErrorFromResponse } from "./sessionsApi";
 
 export const ZOF_CHECK_COMMAND = "@Zof, check this";
 
+/** The Control Plane's policy decision on a check; Neutral never computes one. */
+export interface ZofPolicyVerdict {
+  verdict: "pass" | "hold" | "block";
+  source: "control_plane";
+  decided_at: string;
+  decision_id?: string | null;
+}
+
 export interface ZofCheck {
   source_item_id: string;
   result_item_id?: string | null;
@@ -21,6 +29,8 @@ export interface ZofCheck {
   bundle_sha256?: string | null;
   ledger_charges?: number | null;
   duplicate_charges?: number | null;
+  /** `null` until a Control Plane decision fills it; `status` stays the verifier's result. */
+  policy_verdict?: ZofPolicyVerdict | null;
 }
 
 /** Match the server's whole-link boundaries, including ordinary Markdown link destinations. */

@@ -17,7 +17,7 @@ from omnigent.entities.conversation import ZOF_VERIFICATION_EVENT
 from omnigent.entities.conversation import zof_check_item_key as _item_key
 from omnigent.errors import ErrorCode, OmnigentError
 from omnigent.runtime import session_stream
-from omnigent.server import zof_room_binding, zof_verification
+from omnigent.server import zof_policy_verdict, zof_room_binding, zof_verification
 from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, AuthProvider
 from omnigent.server.routes._auth_helpers import get_user_id, require_access
 from omnigent.server.schemas import OutputItemDoneEvent
@@ -58,6 +58,8 @@ class PostedCheck(BaseModel):
     order_id: str | None = None
     ledger_entries: tuple[zof_verification.LedgerEntry, ...] = ()
     reason: str | None = None
+    # The Control Plane's decision, read on each request and never saved with the check.
+    policy_verdict: zof_policy_verdict.PolicyVerdict | None = None
     evidence_validation: str | None = Field(default=None, exclude=True)
 
 
@@ -82,7 +84,7 @@ def _revision(item: ConversationItem, repository: str) -> str:
 
 
 def _marker(key: str, check: PostedCheck) -> NewConversationItem:
-    resource = check.model_dump(mode="json", exclude_none=True)
+    resource = check.model_dump(mode="json", exclude_none=True, exclude={"policy_verdict"})
     if check.evidence_validation is not None:
         resource["evidence_validation"] = check.evidence_validation
     return NewConversationItem(
@@ -125,6 +127,7 @@ def _read_marker(
                 legacy = terminal and "result_item_id" not in check.model_fields_set
                 return check.model_copy(
                     update={
+                        "policy_verdict": None,
                         "result_item_id": item.id if terminal else None,
                         "legacy_answer_item_id": _item_key(key, "answer") if legacy else None,
                     }
@@ -329,10 +332,22 @@ def register_zof_check_routes(
         check = await resolve_check(session_id, room_id, item_id, repo, start=start)
         check = await _revalidate_historical(check)
         await require_access(user_id, session_id, LEVEL_READ, permissions, store)
-        # The room may have been rebound while the check ran: disclose only its current repository.
+        verdict = await zof_policy_verdict.policy_verdict(
+            zof_policy_verdict.CheckSubject(
+                workspace_id=current_workspace_id(),
+                room_id=room_id,
+                repo=check.repo,
+                commit=check.commit,
+                run_id=check.run_id,
+                status=check.status,
+                verification_run_id=check.verification_run_id,
+            )
+        )
+        # The room may have been rebound while the check or the verdict lookup ran: disclose
+        # only its current repository.
         if (await room_repository(room_id, fresh=True)) != check.repo.lower():
             raise OmnigentError("Posted change not found.", code=ErrorCode.NOT_FOUND)
-        return check
+        return check.model_copy(update={"policy_verdict": verdict})
 
     async def resolve_check(
         session_id: str, room_id: str, item_id: str, repo: str, *, start: bool

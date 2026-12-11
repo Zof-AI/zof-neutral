@@ -6843,6 +6843,49 @@
         "title": "PolicySummary",
         "type": "object"
       },
+      "PolicyVerdict": {
+        "additionalProperties": false,
+        "description": "A Control Plane decision on one check, as Neutral reports it.",
+        "properties": {
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "source": {
+            "const": "control_plane",
+            "title": "Source",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "hold",
+              "block"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "source",
+          "decided_at"
+        ],
+        "title": "PolicyVerdict",
+        "type": "object"
+      },
       "PostedCheck": {
         "properties": {
           "bundle_sha256": {
@@ -6913,6 +6956,16 @@
               }
             ],
             "title": "Order Id"
+          },
+          "policy_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "reason": {
             "anyOf": [
