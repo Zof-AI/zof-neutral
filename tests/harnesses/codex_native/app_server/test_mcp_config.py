@@ -441,7 +441,12 @@ async def test_start_writes_fresh_mcp_config_without_leading_blanks(
     await server.close()
 
     rendered = (codex_home / "config.toml").read_text(encoding="utf-8")
-    assert rendered.startswith("[mcp_servers.omnigent]\n")
+    # Top-level keys such as the framework's developer_instructions precede
+    # the first table, so check for leading blanks rather than the first line.
+    assert rendered == rendered.lstrip()
+    assert rendered.startswith("[mcp_servers.omnigent]\n") or (
+        "\n\n[mcp_servers.omnigent]\n" in rendered
+    )
     assert stat.S_IMODE(codex_home.stat().st_mode) == 0o700
     assert stat.S_IMODE((codex_home / "config.toml").stat().st_mode) == 0o600
     parsed = tomllib.loads(rendered)
