@@ -33,6 +33,24 @@ export function addThirdEyeInvite(
   }));
 }
 
+/** Zof's card from the "@" menu: one per situation, re-shown if it was put away with Not now. */
+export function showThirdEyeMenuInvite(
+  sessionId: string,
+  situation: ThirdEyeSituation,
+  anchor: string | null = null,
+): void {
+  const open = useZofThirdEyeStore
+    .getState()
+    .invites[sessionId]?.find((invite) => invite.text === "" && invite.situation === situation);
+  if (!open) {
+    addThirdEyeInvite(sessionId, "", situation, anchor);
+    return;
+  }
+  updateInvites(sessionId, (invites) =>
+    invites.map((invite) => (invite.id === open.id ? { ...invite, collapsed: false } : invite)),
+  );
+}
+
 function updateInvites(
   sessionId: string,
   change: (invites: ThirdEyeInvite[]) => ThirdEyeInvite[],

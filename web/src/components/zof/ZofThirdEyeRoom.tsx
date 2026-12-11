@@ -44,14 +44,19 @@ export function ThirdEyeInviteBubble({
   if (!invite) return null;
   return (
     <div className="flex flex-col gap-4">
-      <Message from="user">
-        <MessageContent className="whitespace-pre-wrap">{invite.text}</MessageContent>
-      </Message>
+      {/* Picked from the "@" menu: nothing was sent, and the draft stays in the composer. */}
+      {invite.text && (
+        <Message from="user">
+          <MessageContent className="whitespace-pre-wrap">{invite.text}</MessageContent>
+        </Message>
+      )}
       <ThirdEyeInviteCard
         variant={thirdEyeVariant(invite.situation, isAdmin)}
         collapsed={invite.collapsed}
         onNotNow={() => collapseThirdEyeInvite(sessionId, inviteId)}
-        onSendAnyway={() => sendThirdEyeInviteToAgent(sessionId, inviteId)}
+        onSendAnyway={
+          invite.text ? () => sendThirdEyeInviteToAgent(sessionId, inviteId) : undefined
+        }
       />
     </div>
   );

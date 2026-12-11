@@ -152,7 +152,7 @@ import {
   usesNativeSideChatFork,
 } from "@/lib/sideChat";
 import { type ComposerSendOptions, shouldQueueSend } from "@/lib/messageQueue";
-import { useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
+import { useZofMentionInvite, useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
 import { formatLoopInterval, looksLikeCommand, parseLoopCommand } from "@/lib/loopCommand";
 import {
   cancelSessionTimer,
@@ -3544,7 +3544,12 @@ function ComposerImpl(
   // Sharing keeps this composer and the launcher from drifting. ``setText`` also flags the
   // draft dirty so attach/drill participate in draft persistence.
   const composerRoomMembers = useRoomMembers(conversationId);
-  const roomMentions = composerMentionTargets(composerRoomMembers, sessionHarness);
+  const zofInvite = useZofMentionInvite(conversationId ?? null);
+  const roomMentions = composerMentionTargets(
+    composerRoomMembers,
+    sessionHarness,
+    zofInvite.situation,
+  );
   const {
     mentionIndex,
     mentionOpen,
@@ -3575,6 +3580,7 @@ function ComposerImpl(
     mentionEntries,
     sessionEntries,
     roomMentions,
+    onZofInvite: zofInvite.openInvite,
     text: value,
     setText: (next) => {
       setValue(next);
