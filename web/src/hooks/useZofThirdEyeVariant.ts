@@ -17,7 +17,11 @@ import {
   zofThirdEyeSend,
 } from "@/lib/zofThirdEye";
 import { useChatStore } from "@/store/chatStore";
-import { addThirdEyeInvite, registerThirdEyeForward } from "@/store/zofThirdEyeStore";
+import {
+  addThirdEyeInvite,
+  registerThirdEyeForward,
+  showThirdEyeMenuInvite,
+} from "@/store/zofThirdEyeStore";
 
 const STATUS_KEY = ["zof-third-eye", "workspace-status"];
 
@@ -78,10 +82,9 @@ function roomOf(sessionId: string | null): string | null {
 }
 
 // Placed after the transcript's current last block, so it keeps its time.
-function openThirdEyeInvite(room: string, text: string, situation: ThirdEyeSituation): void {
+function inviteAnchor(room: string): string | null {
   const chat = useChatStore.getState();
-  const anchor = chat.conversationId === room ? thirdEyeAnchor(chat.blocks) : null;
-  addThirdEyeInvite(room, text, situation, anchor);
+  return chat.conversationId === room ? thirdEyeAnchor(chat.blocks) : null;
 }
 
 /** Why Zof can't answer for the composer's "@" menu, and how to show its invite card. */
@@ -93,7 +96,7 @@ export function useZofMentionInvite(sessionId: string | null): {
   const situation = useZofThirdEyeSituation(room);
   const openInvite = useCallback(
     (found: ThirdEyeSituation) => {
-      if (room) openThirdEyeInvite(room, "", found);
+      if (room) showThirdEyeMenuInvite(room, found, inviteAnchor(room));
     },
     [room],
   );
@@ -111,7 +114,7 @@ export function useZofThirdEyeSend(forward: ComposerSend, sessionId: string | nu
         forward,
         () => (room ? situation : null),
         (text, found) => {
-          if (room) openThirdEyeInvite(room, text, found);
+          if (room) addThirdEyeInvite(room, text, found, inviteAnchor(room));
         },
       ),
     [forward, room, situation],

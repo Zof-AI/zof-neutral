@@ -595,7 +595,10 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
       return;
     }
     // No tag would reach Zof, so drop the half-typed query and answer with the card instead.
-    if (!editDraft(textareaRef.current, mention.start, mention.end, "", mention.start)) return;
+    const current = liveText(textareaRef.current);
+    const spaced = /\s/.test(current[mention.start - 1] ?? "") && current[mention.end] === " ";
+    const end = mention.end + (spaced ? 1 : 0);
+    if (!editDraft(textareaRef.current, mention.start, end, "", mention.start)) return;
     setMention(null);
     setMentionIndex(-1);
     onZofInvite?.(member.invite);

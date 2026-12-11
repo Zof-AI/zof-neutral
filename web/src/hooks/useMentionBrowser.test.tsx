@@ -829,6 +829,26 @@ describe("useMentionBrowser room members", () => {
     expect(result.current.text).toBe("ship it ");
   });
 
+  it("leaves one space where a mid-sentence query is removed for the invite", () => {
+    const { result } = renderHook(() => {
+      const [text, setText] = useState("a @z b");
+      const [mention, setMention] = useState<MentionState | null>({ query: "z", start: 2, end: 4 });
+      const browser = useMentionBrowser({
+        mention,
+        setMention,
+        mentionEntries: [],
+        roomMentions: [...composerMentionTargets(null, "codex-native", "server")],
+        text,
+        setText,
+        textareaRef: { current: null },
+        onZofInvite: () => {},
+      });
+      return { text, browser };
+    });
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(result.current.text).toBe("a b");
+  });
+
   it("reaches the not-connected Zof row with the arrow keys", () => {
     const opened: string[] = [];
     const { result } = renderHook(() => {

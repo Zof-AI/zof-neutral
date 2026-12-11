@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
 import type { ComposerSend } from "@/lib/zofThirdEye";
 import { useChatStore } from "@/store/chatStore";
-import { useZofThirdEyeStore } from "@/store/zofThirdEyeStore";
+import { collapseThirdEyeInvite, useZofThirdEyeStore } from "@/store/zofThirdEyeStore";
 import {
   useZofMentionInvite,
   useZofThirdEyeSend,
@@ -166,6 +166,22 @@ describe("useZofMentionInvite", () => {
 
     expect(useZofThirdEyeStore.getState().invites[room]).toEqual([
       expect.objectContaining({ text: "", situation: "server" }),
+    ]);
+  });
+
+  it("keeps one card per situation: picking again re-shows it, even after Not now", () => {
+    useChatStore.setState({ conversationId: room, blocks: [] });
+    const { result } = renderHook(() => useZofMentionInvite(room), { wrapper });
+
+    act(() => result.current.openInvite("server"));
+    act(() => result.current.openInvite("server"));
+    expect(useZofThirdEyeStore.getState().invites[room]).toHaveLength(1);
+
+    const id = useZofThirdEyeStore.getState().invites[room]![0]!.id;
+    act(() => collapseThirdEyeInvite(room, id));
+    act(() => result.current.openInvite("server"));
+    expect(useZofThirdEyeStore.getState().invites[room]).toEqual([
+      expect.objectContaining({ id, text: "", collapsed: false }),
     ]);
   });
 
