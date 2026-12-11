@@ -27,6 +27,9 @@ import {
   zofCheckKey,
   zofCheckViewer,
 } from "@/lib/zofVerification";
+import { checkLabel, EvidenceTable, ZofResultCard } from "./ZofResultCard";
+
+export { checkLabel };
 
 interface Scope {
   sessionId: string;
@@ -189,12 +192,12 @@ export function useZofTranscriptBlocks(
 
 export function ZofResultMessage({ check }: { check: ZofCheck }) {
   return (
-    <section aria-label="Zof verification result" className="min-w-0 max-w-full space-y-2">
-      <h3 className="text-sm font-semibold">{checkLabel(check)}</h3>
-      <p className="text-sm">Payment retry after a lost response</p>
-      <ReceiptDetails check={check} />
-      <ZofReceiptLink itemId={check.source_item_id}>View verification receipt</ZofReceiptLink>
-    </section>
+    <ZofResultCard
+      check={check}
+      receiptLink={
+        <ZofReceiptLink itemId={check.source_item_id}>View verification receipt</ZofReceiptLink>
+      }
+    />
   );
 }
 
@@ -300,12 +303,6 @@ function PostedCheck({
   );
 }
 
-function checkLabel(check: ZofCheck): string {
-  return check.status === "running"
-    ? "Zof · Checking…"
-    : "Zof · " + check.status[0]!.toUpperCase() + check.status.slice(1);
-}
-
 function CheckReceipt({ check }: { check: ZofCheck }) {
   if (check.status === "running") return <span role="status">{checkLabel(check)}</span>;
   return (
@@ -317,41 +314,13 @@ function CheckReceipt({ check }: { check: ZofCheck }) {
 }
 
 function ReceiptDetails({ check }: { check: ZofCheck }) {
-  const totals = new Map<string, number>();
-  for (const entry of check.ledger_entries ?? []) {
-    totals.set(entry.currency, (totals.get(entry.currency) ?? 0) + entry.amount_cents);
-  }
   return (
     <div className="mb-1 min-w-0 space-y-1 break-words">
       <p className="break-all">
         <code>{check.repo}</code> at <code>{check.commit}</code>
       </p>
       {check.reason && <p>{check.reason}</p>}
-      {check.order_id && (
-        <p>
-          Order <code>{check.order_id}</code>
-        </p>
-      )}
-      {check.ledger_charges != null && check.duplicate_charges != null && (
-        <p>
-          Ledger charges: {check.ledger_charges}. Duplicate charges: {check.duplicate_charges}.
-        </p>
-      )}
-      {!!check.ledger_entries?.length && (
-        <ul aria-label="Charge ledger" className="space-y-1">
-          {check.ledger_entries.map((entry) => (
-            <li key={entry.charge_id}>
-              <code>{entry.charge_id}</code> · {entry.currency}{" "}
-              {(entry.amount_cents / 100).toFixed(2)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {Array.from(totals, ([currency, cents]) => (
-        <p key={currency}>
-          Total charged: {currency} {(cents / 100).toFixed(2)}
-        </p>
-      ))}
+      <EvidenceTable check={check} />
       <p>
         Run <code>{check.run_id}</code>
       </p>

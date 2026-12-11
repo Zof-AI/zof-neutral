@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import * as identity from "@/lib/identity";
 import { type ZofCheck, ZOF_CHECK_COMMAND, zofCheckKey } from "@/lib/zofVerification";
@@ -114,16 +114,13 @@ it.each(["passed", "failed"] as const)(
     const summary = await screen.findByText(status === "passed" ? "Zof · Passed" : "Zof · Failed");
     fireEvent.click(summary);
     expect(screen.getByText("order-1")).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Charge ledger" }).children).toHaveLength(
-      entries.length,
-    );
-    expect(screen.getByText("charge-1").parentElement).toHaveTextContent("USD 49.00");
+    const ledger = screen.getByRole("table", { name: "Charge ledger" });
+    expect(ledger.querySelectorAll("tbody tr")).toHaveLength(entries.length);
+    expect(screen.getByText("charge-1").closest("tr")).toHaveTextContent("USD 49.00");
     expect(screen.getByText(commit)).toBeTruthy();
     expect(
-      screen.getByText(
-        status === "passed" ? "Total charged: USD 49.00" : "Total charged: USD 98.00",
-      ),
-    ).toBeTruthy();
+      within(ledger).getByRole("rowheader", { name: "Total charged" }).nextSibling,
+    ).toHaveTextContent(status === "passed" ? "USD 49.00" : "USD 98.00");
     expect(screen.getByText("receipt-digest")).toBeTruthy();
     expect(screen.queryByText("charge-2") !== null).toBe(status === "failed");
   },
@@ -137,6 +134,7 @@ it("explains an inconclusive result without inventing ledger entries", async () 
   fireEvent.click(await screen.findByText("Zof · Inconclusive"));
   expect(screen.getByText("Evidence unavailable.")).toBeTruthy();
   expect(screen.queryByRole("list")).toBeNull();
+  expect(screen.queryByRole("table")).toBeNull();
 });
 
 it("updates an already-open reader when a different person starts and completes the check", async () => {
