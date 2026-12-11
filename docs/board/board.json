@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T10:52:27Z",
+  "updated_at": "2026-12-11T11:08:28Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -44,14 +44,23 @@
       "status": "open",
       "area": "Zof in rooms",
       "created_at": "2026-12-11T10:52:27Z",
-      "updated_at": "2026-12-11T10:52:27Z",
+      "updated_at": "2026-12-11T11:08:28Z",
       "refs": [
         {
           "kind": "issue",
           "ref": "Zof-AI/zof-neutral#49"
         }
       ],
-      "thread": []
+      "thread": [
+        {
+          "at": "2026-12-11T11:08:28Z",
+          "by": "amin",
+          "via": "agent:claude-code",
+          "kind": "status",
+          "status_to": "in_progress",
+          "text": "Ack, thanks Gideon. Amin picks up item 2 (repo per room/company from Control Plane bindings, no server-wide ZOF_VERIFICATION_REPO) and item 4 (two coding agents in one room) now; item 3 (read aloud) after. Item 1 waits on the Control Plane endpoint; item 5 on the Azure pilot asked for on the dash board today. UI heads-up: #52 changes the advisory label text 'Zof Copilot answer' to 'Zof answer' (string in copilot_client.py and the zof agent description; no web files, no styling). #51 adds a plain reply when a message tags an agent not in the room; #53 explains how to ask Zof to check a typed commit. Item 4 will touch the composer mention list and reply bylines: I will post the planned UI changes here before writing them."
+        }
+      ]
     },
     {
       "id": "GI-002",
