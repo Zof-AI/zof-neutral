@@ -112,6 +112,7 @@ import { useChatStore, withoutFailedInputs, type PendingUserMessage } from "@/st
 import { conversationRegistry } from "@/store/conversationRegistry";
 import { supersedePlanStop } from "@/store/planStops";
 import { ZofCheckAction, ZofResultMessage } from "./ZofCheckAction";
+import { ThirdEyeInviteBubble } from "@/components/zof/ZofThirdEyeRoom";
 import { useConversationEntryState } from "@/hooks/useConversationEntryState";
 import {
   ConversationScopeContext,
@@ -653,6 +654,7 @@ export function bubbleKey(bubble: Bubble): string {
   if (
     bubble.kind === "subagent_activity" ||
     bubble.kind === "private_workspace_answer" ||
+    bubble.kind === "zof_third_eye" ||
     bubble.kind === "room_agent_changes"
   ) {
     return `${bubble.kind}:${bubble.itemId}`;
@@ -1011,6 +1013,8 @@ export const BubbleView = memo(
     if (bubble.kind === "private_workspace_answer")
       return <PrivateWorkspaceAnswer roomId={bubble.roomId} reference={bubble.reference} />;
     if (bubble.kind === "zof_receipt") return <ZofResultMessage check={bubble.receipt} />;
+    if (bubble.kind === "zof_third_eye")
+      return <ThirdEyeInviteBubble sessionId={bubble.sessionId} inviteId={bubble.inviteId} />;
     if (bubble.kind === "room_agent_changes")
       return <RoomAgentChangesView changes={bubble.changes} />;
     if (bubble.kind === "compaction_loading") {
