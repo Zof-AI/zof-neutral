@@ -3535,7 +3535,7 @@ describe("grid cell @-mention picker", () => {
 
     typeText("@Fix");
     // The session search waits out the mention debounce before its rows show.
-    await waitFor(() => expect(screen.getByTitle("Tag session Fix CI")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTitle("Attach history of Fix CI")).toBeInTheDocument());
   });
 
   it("inserts a picked file's token, keeps the tag in the session draft, and sends its marker", () => {
@@ -3558,7 +3558,7 @@ describe("grid cell @-mention picker", () => {
   it("inserts a picked session's token and sends its marker with the tool hint", async () => {
     mountCell();
     typeText("@Fix");
-    fireEvent.click(await screen.findByTitle("Tag session Fix CI"));
+    fireEvent.click(await screen.findByTitle("Attach history of Fix CI"));
 
     expect(input()).toHaveValue("@Fix CI ");
     expect(getSessionDraft(childId)?.mentions).toEqual({
@@ -3825,7 +3825,7 @@ describe("grid cell @-mention picker", () => {
     mountCell();
     typeText("@Fix");
 
-    fireEvent.click(await screen.findByTitle("Tag session Fix CI"));
+    fireEvent.click(await screen.findByTitle("Attach history of Fix CI"));
     expect(input()).toHaveValue("@Fix CI ");
     expect(screen.queryByTitle("Open src")).toBeNull();
     expect(screen.queryByTitle("Attach readme.md")).toBeNull();

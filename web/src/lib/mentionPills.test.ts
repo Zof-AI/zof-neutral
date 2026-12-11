@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMentionPillTitle, roomTagMarkdown } from "./mentionPills";
+import { mentionPillMarkdown, parseMentionPillTitle, roomTagMarkdown } from "./mentionPills";
 
 const titleOf = (markdown: string) => /"([^"]*)"\)/.exec(markdown)?.[1];
 
@@ -22,5 +22,29 @@ describe("room tag pills", () => {
       zof: false,
       harness: "odd!'()*~h",
     });
+  });
+});
+
+describe("session pills", () => {
+  it("labels an attached session by its title alone, so it doesn't read as tagging an agent", () => {
+    const pill = mentionPillMarkdown({
+      kind: "session",
+      id: "s_room",
+      title: "Codex in Speaker identity room",
+      isSubagent: false,
+    });
+    expect(pill).toBe(
+      '[Codex in Speaker identity room](#mention "omnigent-mention:session:no:s_room")',
+    );
+  });
+
+  it("keeps the @ on a subagent, which the agent can message", () => {
+    const pill = mentionPillMarkdown({
+      kind: "session",
+      id: "s_c",
+      title: "auth",
+      isSubagent: true,
+    });
+    expect(pill).toBe('[@auth](#mention "omnigent-mention:session:yes:s_c")');
   });
 });

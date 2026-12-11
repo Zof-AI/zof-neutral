@@ -148,15 +148,18 @@ export function renderComposerHighlight(
   value: string,
   split: ComposerHighlightSplit | null,
   mentionTokens: readonly string[],
+  historyTokens: readonly string[] = [],
 ): ReactNode {
-  if (!split) return renderMentionTokens(value, mentionTokens);
+  if (!split) return renderMentionTokens(value, mentionTokens, historyTokens);
   return (
     <>
-      {split.kind === "address" ? renderMentionTokens(split.before, mentionTokens) : split.before}
+      {split.kind === "address"
+        ? renderMentionTokens(split.before, mentionTokens, historyTokens)
+        : split.before}
       <span className={split.kind === "address" ? MENTION_TOKEN_CLASS : COMMAND_TOKEN_CLASS}>
         {split.token}
       </span>
-      {renderMentionTokens(split.after, mentionTokens)}
+      {renderMentionTokens(split.after, mentionTokens, historyTokens)}
     </>
   );
 }
@@ -177,6 +180,8 @@ export interface UseComposerHighlightOptions {
   classifyValue?: string;
   /** Inline @mention tokens the mirror paints as pills; empty where none apply. */
   mentionTokens: readonly string[];
+  /** Tokens of attached sessions among ``mentionTokens``, painted with a history icon. */
+  historyMentionTokens?: readonly string[];
   /** The textarea the mirror is pinned to. */
   textareaRef: RefObject<ComposerTextTarget | null>;
   /** The input node, when an engine switch can replace it. */
@@ -218,6 +223,7 @@ export function useComposerHighlight({
   refusedNativeShell = null,
   classifyValue,
   mentionTokens,
+  historyMentionTokens = [],
   textareaRef,
   textareaNode = null,
   sendContext,
@@ -287,7 +293,7 @@ export function useComposerHighlight({
     cardClassName: shell ? "ring-1 ring-inset ring-brand-accent" : undefined,
     backdrop: mirrorActive && (
       <ComposerMirror ref={mirrorRef}>
-        {renderComposerHighlight(value, split, mentionTokens)}
+        {renderComposerHighlight(value, split, mentionTokens, historyMentionTokens)}
       </ComposerMirror>
     ),
     // The live region stays mounted so screen readers announce the text change.
