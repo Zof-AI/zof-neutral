@@ -4465,11 +4465,14 @@ class PermissionObject(BaseModel):
         ``"conv_abc123"``.
     :param level: Numeric permission level (1=read, 2=edit,
         3=manage).
+    :param display_name: The grantee's name from the permission store, e.g.
+        ``"Alice Example"``; ``None`` when the store knows no name for them.
     """
 
     user_id: str
     conversation_id: str
     level: int
+    display_name: str | None = None
 
 
 # ─────────────────────────────────────────────────────────────────────

@@ -1319,6 +1319,80 @@ async def test_list_permissions_shows_all_grants(
         )
 
 
+async def test_session_grants_carry_display_names_or_null(
+    auth_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Session grants name each grantee the store knows, and send ``null`` otherwise."""
+    agent = await create_test_agent(auth_client, user="bryan")
+    session_id = (await _create_session_as(auth_client, agent["id"], "user-a"))["id"]
+
+    # The default store echoes the ID, which is no name: null, never the ID.
+    granted = await _grant_permission(
+        auth_client, session_id, granter="user-a", target_user="bob@example.com", level=LEVEL_READ
+    )
+    assert granted.status_code == 200, granted.text
+    assert granted.json()["display_name"] is None
+    await _grant_permission(
+        auth_client,
+        session_id,
+        granter="user-a",
+        target_user="carol@example.com",
+        level=LEVEL_READ,
+    )
+    listed = await _list_permissions(auth_client, session_id, user="user-a")
+    assert {g["user_id"]: g["display_name"] for g in listed.json()["permissions"]} == {
+        "user-a": None,
+        "bob@example.com": None,
+        "carol@example.com": None,
+    }
+
+    looked_up: list[list[str]] = []
+    names: dict[str, object] = {
+        "bob@example.com": "  Bob Example ",
+        "carol@example.com": "carol@corp.example",
+        "user-a": "   ",
+    }
+
+    def display_names(self: SqlAlchemyPermissionStore, user_ids: list[str]) -> dict[str, object]:
+        looked_up.append(list(user_ids))
+        return {user_id: names.get(user_id, user_id) for user_id in user_ids}
+
+    monkeypatch.setattr(SqlAlchemyPermissionStore, "display_names", display_names)
+    listed = await _list_permissions(auth_client, session_id, user="user-a")
+    # A real name is sent trimmed; a blank name, an echoed ID and an email stay null.
+    assert {g["user_id"]: g["display_name"] for g in listed.json()["permissions"]} == {
+        "user-a": None,
+        "bob@example.com": "Bob Example",
+        "carol@example.com": None,
+    }
+    # One batch for the page.
+    assert len(looked_up) == 1
+    assert sorted(looked_up[0]) == sorted(["user-a", "bob@example.com", "carol@example.com"])
+    names["user-a"] = 7
+    listed = await _list_permissions(auth_client, session_id, user="user-a")
+    assert {g["user_id"]: g["display_name"] for g in listed.json()["permissions"]}[
+        "user-a"
+    ] is None
+    regranted = await _grant_permission(
+        auth_client, session_id, granter="user-a", target_user="bob@example.com", level=LEVEL_EDIT
+    )
+    assert regranted.json()["display_name"] == "Bob Example"
+
+    def unavailable(self: SqlAlchemyPermissionStore, user_ids: list[str]) -> dict[str, str]:
+        raise RuntimeError("directory unavailable")
+
+    monkeypatch.setattr(SqlAlchemyPermissionStore, "display_names", unavailable)
+    # A failed lookup still lists the grants, with no names.
+    listed = await _list_permissions(auth_client, session_id, user="user-a")
+    assert listed.status_code == 200, listed.text
+    assert [g["display_name"] for g in listed.json()["permissions"]] == [None, None, None]
+    regranted = await _grant_permission(
+        auth_client, session_id, granter="user-a", target_user="bob@example.com", level=LEVEL_READ
+    )
+    assert regranted.status_code == 200, regranted.text
+    assert regranted.json()["display_name"] is None
+
+
 # ── Single-user local runtime ─────────────────────────────────
 
 

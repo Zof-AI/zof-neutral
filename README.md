@@ -87,7 +87,7 @@ Then, in a room:
 
 Zof does two different things, and the room always shows which one you got.
 
-**Advice.** Start a message with `@Zof` to ask a question in a room. Zof reads the recent messages you can see and answers in the room. Every answer ends with "This is advice from Zof, not a recorded test result." Advice is never a verdict.
+**Advice.** Tag `@Zof` anywhere in a message, like `@Zof, how should I test this?` or `thanks @Zof`, to ask a question in a room. The reply always shows Zof's mark. Zof reads the recent messages you can see as background and answers the latest one. Zof's service is told that a commit ID typed in the room is a commit, not a run, and not to name a run or give a Console link that it hasn't looked up. Every answer ends with "This is advice from Zof, not a recorded test result." Advice is never a verdict.
 
 If you type a check request with a commit ID, like `@Zof verify this 1a2b3c4`, Zof does not guess. It tells you to post the full commit link and reply `@Zof, check this`, or that checks aren't set up on this server.
 
@@ -114,7 +114,7 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 **On `dev` today:**
 
 - Shared rooms for people and coding agents, with invites and edit access.
-- `@Zof` answers directly in a room, marked as advice.
+- `@Zof` anywhere in a message gets a direct answer in the room, marked as advice.
 - `@Zof, check this` on a posted commit, with the result and a receipt in the room.
 - Receipt privacy in Zof's view of room history.
 - Personal Zof workspace sign-ins, stored encrypted, including with Azure Key Vault.

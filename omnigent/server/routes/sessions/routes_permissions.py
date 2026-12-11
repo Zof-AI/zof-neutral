@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from typing import TypedDict
 
 from fastapi import (
@@ -89,6 +90,28 @@ class _PermissionListResponse(TypedDict):
     next_cursor: str | None
     # The caller's automation that overwrites this session's sharing on each run.
     managed_by_automation: _ManagingAutomation | None
+
+
+def _known_display_names(store: PermissionStore, user_ids: Sequence[str]) -> dict[str, str | None]:
+    """The store's name for each grantee, or ``None`` where it knows no name.
+
+    The default store echoes the ID back, and an ID is often an email, so an echoed
+    ID, an email or a failed lookup stays ``None`` and clients keep their own
+    fallback instead of showing an address as a name.
+    """
+    if not user_ids:
+        return {}
+    try:
+        names = store.display_names(user_ids)
+    except Exception:
+        _logger.exception("could not look up display names for %d grantees", len(user_ids))
+        return dict.fromkeys(user_ids)
+    known: dict[str, str | None] = {}
+    for user_id in user_ids:
+        name = names.get(user_id)
+        name = name.strip() if isinstance(name, str) else ""
+        known[user_id] = name if name and name != user_id and "@" not in name else None
+    return known
 
 
 def _session_workspace(conversation_store: ConversationStore, session_id: str) -> str | None:
@@ -185,10 +208,12 @@ def register_permissions_routes(
         # appears in their sidebar without a list poll.
         _announce_session_added(grantee, session_id)
         add_audit_attrs(target_user_id=grantee, level=perm.level)
+        names = await asyncio.to_thread(_known_display_names, permission_store, [perm.user_id])
         return PermissionObject(
             user_id=perm.user_id,
             conversation_id=perm.conversation_id,
             level=perm.level,
+            display_name=names.get(perm.user_id),
         )
 
     @router.delete(
@@ -359,12 +384,16 @@ def register_permissions_routes(
             # The marker only informs the share dialog; the grants list must still load.
             _logger.exception("could not find the automation managing session %s", session_id)
             managing = None
+        names = await asyncio.to_thread(
+            _known_display_names, permission_store, [g.user_id for g in grants]
+        )
         return {
             "permissions": [
                 PermissionObject(
                     user_id=g.user_id,
                     conversation_id=g.conversation_id,
                     level=g.level,
+                    display_name=names.get(g.user_id),
                 )
                 for g in grants
             ],

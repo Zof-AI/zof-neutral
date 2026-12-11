@@ -46,3 +46,28 @@ def test_other_messages_keep_their_route(text, harness):
 
 def test_untagged_message_still_reaches_room_agent():
     assert direct_question(_event("hello"), "codex-native") is None
+
+
+@pytest.mark.parametrize(
+    "text", ["@zof hello", "hi @zof", "hi @Zof!", "what do you think, @zof?", "thanks @zof."]
+)
+def test_zof_tag_anywhere_is_a_zof_request(text):
+    # A trailing tag used to reach the room's agent, which relayed ask_zof under its own name.
+    assert direct_question(_event(text), "codex-native") == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "@codex ask @zof about retries",
+        "mail me at amin@zof.ai",
+        "see @zof.ai for docs",
+        "@zofbot hello",
+        "check this @zof",
+        "check this, @zof",
+        "review this, @zof.",
+        "@zof, check this",
+    ],
+)
+def test_other_zof_text_keeps_its_route(text):
+    assert direct_question(_event(text), "codex-native") is None
