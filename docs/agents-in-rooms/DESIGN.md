@@ -1,6 +1,6 @@
 # Several coding agents and people in one room
 
-Issue #49, item 4. This is the design as built. Amin approved the decisions below. Gideon owns the UI, and the UI pieces follow the AM-001 list on the board.
+Issue #49, item 4. This is the design as built. The UI pieces follow the list in the UI section below.
 
 ## Decisions
 
@@ -83,7 +83,7 @@ On a Zof test turn in a room with members:
 
 Zof reports facts. The policy verdict ("Hold") belongs to the Control Plane (item 1).
 
-## UI (AM-001)
+## UI
 
 - **@ menu:** an "In this room" group with Zof and each agent.
 - **Header:** "N people · N agents", with avatars.
