@@ -7,7 +7,7 @@ import { AnimatedOmnigentPanel } from "@/components/onboarding/AnimatedOmnigentP
 import { BrandLogo } from "@/components/BrandLogo";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useAppName, useLogoUrl } from "@/lib/branding";
-import omnigentLogo from "@/assets/omnigent-starfish-icon.png";
+import { ZofMarkIcon } from "@/components/icons/ZofMarkIcon";
 
 const DEFAULT_PANEL_HEIGHT = 220;
 const MIN_PANEL_HEIGHT = 200;
@@ -35,14 +35,7 @@ export function AuthCardShell({
     return (
       <div className="flex min-h-screen flex-col items-center bg-background px-4" style={padding}>
         <div className="flex w-full max-w-sm flex-1 flex-col justify-center gap-6">
-          {logo ?? (
-            <img
-              src={omnigentLogo}
-              alt="Omnigent"
-              className="mx-auto size-14 object-contain"
-              aria-hidden="true"
-            />
-          )}
+          {logo ?? <ZofMarkIcon className="mx-auto size-14" />}
           {children}
         </div>
       </div>
