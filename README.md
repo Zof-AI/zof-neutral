@@ -133,7 +133,7 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 ## Contributing
 
 - Open pull requests against `dev`, not `main`.
-- The team coordinates on the board in [docs/board/](docs/board/). Read [BOARD.md](docs/board/BOARD.md) for how it works. The repo is public, so never put a secret, customer name or private link on the board.
+- The team coordinates on the team board (private).
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains setup, tests and checks. It comes from upstream Omnigent, so read its repository links as this repository.
 
 ## Credits and licence
