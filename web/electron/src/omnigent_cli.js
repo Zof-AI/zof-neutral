@@ -272,12 +272,9 @@ async function localServerHealthy(timeoutMs = 1500) {
 const CLI_NAMES = ["zof-neutral", "omnigent", "omni"];
 
 /**
- * Well-known install locations for the CLI binary, in priority order. For each
- * directory we list the `omnigent` name then the `omni` alias.
- * `uv tool install` (the documented installer) drops it in ~/.local/bin;
- * the rest cover Homebrew and source/cargo installs. Probing these matters
- * because a GUI-launched Electron app inherits a minimal PATH that usually
- * omits ~/.local/bin, so `command -v` alone is not enough.
+ * Well-known CLI locations, in priority order: `zof-neutral` in every folder
+ * (including the README's `~/zof-neutral` checkout venv) before the `omnigent`
+ * and `omni` aliases. A GUI-launched app's PATH usually omits these folders.
  *
  * @returns {string[]}
  */
@@ -289,7 +286,13 @@ function candidatePaths() {
     "/opt/homebrew/bin",
     "/usr/local/bin",
   ];
-  return dirs.flatMap((dir) => CLI_NAMES.map((name) => path.join(dir, name)));
+  const checkoutBin = path.join(home, "zof-neutral", ".venv", "bin");
+  return [
+    ...[checkoutBin, ...dirs].map((dir) => path.join(dir, "zof-neutral")),
+    ...CLI_NAMES.filter((name) => name !== "zof-neutral").flatMap((name) =>
+      dirs.map((dir) => path.join(dir, name)),
+    ),
+  ];
 }
 
 /**
@@ -602,11 +605,11 @@ async function getCliStatus(configuredPath) {
   }
   const res = await runCli(resolved.path, ["--version"], { timeoutMs: 5000 });
   const version = res.stdout.trim() || res.stderr.trim() || "";
-  // Must exit cleanly AND identify itself as omni — `omnigent --version` prints
-  // e.g. "omnigent 0.3.0.dev0 (…)". The exit-code alone isn't enough: an
+  // Must exit cleanly AND identify itself — `zof-neutral --version` prints
+  // e.g. "zof-neutral 0.3.0.dev0 (…)"; older builds print "omnigent …". The exit-code alone isn't enough: an
   // unrelated binary (e.g. /bin/echo) also exits 0 on `--version`, and we must
   // not accept it as the CLI (it would later fail to run a server / host).
-  const ok = res.code === 0 && /\bomni/i.test(version);
+  const ok = res.code === 0 && /\b(?:zof-neutral|omni)/i.test(version);
   return {
     installed: ok,
     path: ok ? resolved.path : null,

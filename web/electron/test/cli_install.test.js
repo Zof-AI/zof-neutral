@@ -29,14 +29,14 @@ describe("installCli", () => {
     const out = [];
     const res = await installCli({ onOutput: (t) => out.push(t) });
     assert.equal(res.ok, false);
-    assert.match(res.errorAction, /git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
+    assert.match(res.errorAction, /git clone -b dev https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
     assert.match(res.errorAction, /uv sync --extra all --group dev/);
     assert.doesNotMatch(res.error, /install_oss|omnigent\.ai|uv tool install/);
     assert.match(out.join(""), /zof-neutral/);
   });
 
   it("exposes the same command the CLI-missing text shows", () => {
-    assert.match(SOURCE_INSTALL_COMMAND, /^git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
+    assert.match(SOURCE_INSTALL_COMMAND, /^git clone -b dev https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
   });
 });
 

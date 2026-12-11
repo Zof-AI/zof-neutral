@@ -27,14 +27,13 @@ const path = require("node:path");
 const { lastLine, SAFE_URL_RE } = require("./arca");
 const { isDatabricksOAuthServerUrl } = require("./url");
 const { readArcaIdentity, IDENTITY_START, IDENTITY_END } = require("./arcaIdentity");
-const { UV_INSTALLER } = require("./cli_install");
+const { SOURCE_INSTALL_COMMAND, INSTALL_DOCS_URL } = require("./cli_install");
 const { createAskpass } = require("./ssh_askpass");
 
 /** Includes time for the user to type a password or trust a new host. */
 const OPEN_TIMEOUT_MS = 5 * 60 * 1000;
 const SIGN_IN_TIMEOUT_MS = 10 * 60 * 1000;
 const HOST_TIMEOUT_MS = 5 * 60 * 1000;
-const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 const CONTROL_TIMEOUT_MS = 15_000;
 const CLOSE_GRACE_MS = 2_000;
 const MAX_OUTPUT_BYTES = 256 * 1024;
@@ -109,8 +108,8 @@ function remoteCommand(script) {
   return `sh -c '${script}'`;
 }
 
-/** The installer puts omnigent in ~/.local/bin, which non-interactive shells often lack. */
-const REMOTE_PATH = 'PATH="$HOME/.local/bin:$PATH"; export PATH';
+/** The README source checkout's venv and ~/.local/bin, which non-interactive shells often lack. */
+const REMOTE_PATH = 'PATH="$HOME/zof-neutral/.venv/bin:$HOME/.local/bin:$PATH"; export PATH';
 
 /**
  * @param {string} serverUrl Already checked by {@link safeServerUrl}.
@@ -124,7 +123,7 @@ function loginScript(serverUrl) {
     REMOTE_PATH,
     "exec 3<&0",
     "group=; command -v setsid >/dev/null 2>&1 && group=setsid",
-    `BROWSER=none $group omnigent login "${serverUrl}" </dev/null & login=$!`,
+    `BROWSER=none $group zof-neutral login "${serverUrl}" </dev/null & login=$!`,
     "(read -r _ <&3; kill -s TERM -- -$login 2>/dev/null || { command -v pkill >/dev/null 2>&1 && pkill -TERM -P $login; kill -TERM $login 2>/dev/null; }) & watch=$!",
     "wait $login; status=$?; kill $watch 2>/dev/null; exit $status",
   ].join("; ");
@@ -139,17 +138,21 @@ function loginScript(serverUrl) {
 function hostScript(serverUrl) {
   return [
     REMOTE_PATH,
-    `omnigent host --server "${serverUrl}" --background --non-interactive && { echo; echo ${IDENTITY_START}; omnigent host status --server "${serverUrl}" --json; echo; echo ${IDENTITY_END}; }`,
+    `zof-neutral host --server "${serverUrl}" --background --non-interactive && { echo; echo ${IDENTITY_START}; zof-neutral host status --server "${serverUrl}" --json; echo; echo ${IDENTITY_END}; }`,
   ].join("; ");
 }
 
-/** Install uv if needed, then run the app's bundled installer, piped on stdin. */
-function installScript() {
-  return [
-    'PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"; export PATH',
-    `if ! command -v uv >/dev/null 2>&1; then ${UV_INSTALLER} || exit 1; fi`,
-    "sh -s -- --non-interactive",
-  ].join("; ");
+/**
+ * Why a connect stops when `zof-neutral` isn't on the remote PATH, with the README install.
+ *
+ * @param {string} destination
+ * @returns {string}
+ */
+function missingCliMessage(destination) {
+  return (
+    `Zof Neutral isn't installed on ${destination}. On ${destination}, run ` +
+    `\`cd ~ && ${SOURCE_INSTALL_COMMAND}\` (see ${INSTALL_DOCS_URL}), then connect again.`
+  );
 }
 
 /**
@@ -161,8 +164,8 @@ function installScript() {
  */
 function describeCommands(serverUrl, destination) {
   return [
-    `ssh ${destination} omnigent login '${serverUrl}'`,
-    `ssh ${destination} omnigent host --server '${serverUrl}' --background --non-interactive`,
+    `ssh ${destination} zof-neutral login '${serverUrl}'`,
+    `ssh ${destination} zof-neutral host --server '${serverUrl}' --background --non-interactive`,
   ];
 }
 
@@ -708,7 +711,7 @@ async function signIn(ctx) {
   if (notes.some((note) => /^Username\b/.test(note)) && notes.some((note) => /Abort/.test(note))) {
     return {
       ok: false,
-      error: `This server signs in with a username and password. Run \`omnigent login ${serverUrl}\` on ${destination} in a terminal, then connect again.`,
+      error: `This server signs in with a username and password. Run \`zof-neutral login ${serverUrl}\` on ${destination} in a terminal, then connect again.`,
     };
   }
   const detail = failureDetail(notes.join("\n"));
@@ -721,8 +724,8 @@ async function signIn(ctx) {
 }
 
 /**
- * The whole connect: sign in (installing omnigent first if the user agrees),
- * then start the host.
+ * The whole connect: sign in, then start the host. A missing CLI stops with the
+ * README install steps; nothing is installed remotely.
  *
  * @param {{
  *   serverUrl: string,
@@ -731,12 +734,10 @@ async function signIn(ctx) {
  *   openExternal: (url: string) => Promise<void> | void,
  *   onStatus: (status: { step: string, code?: string }) => void,
  *   onOutput: (text: string) => void,
- *   askInstall: () => Promise<boolean>,
- *   readInstallScript: () => string | null,
  *   isPortFree?: (port: number) => Promise<boolean>,
  *   isCanceled?: () => boolean,
  *   onIdentityUnavailable?: (reason: string) => void,
- *   timeouts?: { signIn?: number, host?: number, install?: number },
+ *   timeouts?: { signIn?: number, host?: number },
  * }} ctx
  * @returns {Promise<{ ok: boolean, error?: string, canceled?: boolean, alreadyRunning?: boolean, identity?: { serverUrl: string, hostId: string } }>}
  */
@@ -754,36 +755,9 @@ async function runSshConnect(ctx) {
   await session.open();
   try {
     let login = await signIn({ ...full, openExternal: openSafely });
-    if (!login.ok && login.missingCli) {
-      if (!(await full.askInstall())) {
-        return { ok: false, canceled: true, error: `Omnigent isn't installed on ${destination}.` };
-      }
-      if (full.isCanceled()) return canceledResult();
-      const installer = full.readInstallScript();
-      if (!installer)
-        return { ok: false, error: "This build doesn't include the Omnigent installer." };
-      onStatus({ step: "installing" });
-      const install = await session.exec(installScript(), {
-        stdin: installer,
-        timeoutMs: full.timeouts?.install ?? INSTALL_TIMEOUT_MS,
-        onStdout: onOutput,
-        onStderr: onOutput,
-      }).promise;
-      if (install.code !== 0) {
-        const detail = failureDetail(install.stderr || install.stdout);
-        return {
-          ok: false,
-          error: install.timedOut
-            ? `Installing Omnigent on ${destination} timed out.`
-            : `Installing Omnigent on ${destination} failed: ${detail || `exit code ${install.code}`}`,
-        };
-      }
-      login = await signIn({ ...full, openExternal: openSafely });
-    }
     if (!login.ok) {
-      return login.missingCli
-        ? { ok: false, error: `Omnigent still isn't on the PATH on ${destination}.` }
-        : login;
+      // Zof Neutral installs from source, so the app never installs it remotely.
+      return login.missingCli ? { ok: false, error: missingCliMessage(destination) } : login;
     }
 
     if (full.isCanceled()) return canceledResult();
@@ -824,10 +798,8 @@ async function runSshConnect(ctx) {
  *     onOutput: (text: string) => void,
  *     onStatus: (status: { step: string, code?: string }) => void,
  *     prompt: (request: { kind: string, text: string }) => Promise<string | null>,
- *     askInstall: () => Promise<boolean>,
  *   },
  *   openExternal: (url: string) => Promise<void> | void,
- *   readInstallScript: () => string | null,
  *   log?: (message: string) => void,
  *   makeTempDir?: () => string,
  *   createAskpass?: typeof createAskpass,
@@ -869,8 +841,6 @@ function startSshConnect(serverUrl, destination, deps) {
         openExternal: deps.openExternal,
         onStatus: hooks.onStatus,
         onOutput: hooks.onOutput,
-        askInstall: hooks.askInstall,
-        readInstallScript: deps.readInstallScript,
         isPortFree: deps.isPortFree ?? isPortFree,
         isCanceled: () => canceled,
         onIdentityUnavailable: (reason) => log(`ssh connect: host identity unavailable: ${reason}`),
@@ -907,7 +877,7 @@ module.exports = {
   describeCommands,
   describeSshFailure,
   hostScript,
-  installScript,
+  missingCliMessage,
   isPortFree,
   loginScript,
   parseSignInLink,

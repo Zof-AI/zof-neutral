@@ -589,10 +589,6 @@ const sshConnectFlow = createSshConnectFlow({
     sshConnect.startSshConnect(serverUrl, destination, {
       hooks,
       openExternal: (url) => shell.openExternal(url),
-      readInstallScript: () => {
-        const script = cliInstall.resolveInstallScript();
-        return script ? fs.readFileSync(script, "utf8") : null;
-      },
       log: (message) => console.log(`[omnigent] ${message}`),
     }),
   commandLines: (serverUrl, destination) => sshConnect.describeCommands(serverUrl, destination),
@@ -6441,7 +6437,7 @@ function registerIpc() {
     if (isLoopbackServerUrl(serverUrl)) {
       return {
         ok: false,
-        error: `${target} can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server ${target} can reach, or, if ${target} runs this server itself, run "omnigent host" there.`,
+        error: `${target} can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server ${target} can reach, or, if ${target} runs this server itself, run "zof-neutral host" there.`,
       };
     }
     const result = await sshConnectFlow.run(

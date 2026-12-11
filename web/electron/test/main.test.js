@@ -7795,7 +7795,7 @@ describe("SSH connect IPC", () => {
       if (!connects) {
         assert.equal(
           result.error,
-          `devbox can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server devbox can reach, or, if devbox runs this server itself, run "omnigent host" there.`,
+          `devbox can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server devbox can reach, or, if devbox runs this server itself, run "zof-neutral host" there.`,
         );
       }
     });
