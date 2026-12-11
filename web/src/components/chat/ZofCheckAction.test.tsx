@@ -6,7 +6,13 @@ import { type ZofCheck, ZOF_CHECK_COMMAND, zofCheckKey } from "@/lib/zofVerifica
 import { handleSessionEvent, initChatStore } from "@/store/chatStore";
 import { parseEvent } from "@/lib/sse";
 import { FilePathAwareMessageResponse } from "@/components/blocks/ChatMarkdown";
-import { useZofTranscriptBlocks, ZofCheckAction, ZofCheckScope } from "./ZofCheckAction";
+import { stopReadAloud } from "@/lib/readAloud";
+import {
+  useZofTranscriptBlocks,
+  ZofCheckAction,
+  ZofCheckScope,
+  ZofResultMessage,
+} from "./ZofCheckAction";
 import { BubbleView } from "./chatBubbleParts";
 import { itemsToBlocks } from "@/lib/itemsToBlocks";
 import { buildBubbles } from "@/lib/renderItems";
@@ -474,3 +480,27 @@ it.each([false, true])(
     }
   },
 );
+
+it("reads a finished result card aloud in its own words, and offers no reader while running", () => {
+  const speak = vi.fn();
+  vi.stubGlobal("speechSynthesis", { speak, cancel: vi.fn(), getVoices: () => [{}] });
+  vi.stubGlobal(
+    "SpeechSynthesisUtterance",
+    class {
+      text: string;
+      constructor(text: string) {
+        this.text = text;
+      }
+    },
+  );
+  const { rerender } = render(<ZofResultMessage check={base} />);
+  expect(screen.queryByRole("button", { name: "Read aloud" })).toBeNull();
+  rerender(<ZofResultMessage check={{ ...base, status: "failed", reason: "Charged twice." }} />);
+  const card = screen.getByRole("region", { name: "Zof verification result" });
+  fireEvent.click(within(card).getByRole("button", { name: "Read aloud" }));
+  expect((speak.mock.calls[0]![0] as { text: string }).text).toBe(
+    "Zof result: Failed. Change: demo/payments at aaaaaaa. Charged twice. Run: run-1.",
+  );
+  act(() => stopReadAloud());
+  vi.unstubAllGlobals();
+});

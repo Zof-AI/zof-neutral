@@ -1,4 +1,5 @@
 import { withBasePath } from "@/lib/basePath";
+import { stopReadAloud } from "@/lib/readAloud";
 import { handOffClaudeDraft } from "@/lib/claudeTerminalDraft";
 import { sessionIdAtPath } from "@/lib/sessionRoutes";
 import { useWarmSwitchConversationId } from "@/lib/warmSessionSwitch";
@@ -622,6 +623,8 @@ function AppShellImpl() {
   }>();
   const headerConversationId = useWarmSwitchConversationId(conversationId);
   const location = useLocation();
+  // Leaving a page silences whatever it was reading aloud.
+  useEffect(() => stopReadAloud(), [location.pathname]);
   const navigateTo = useNavigate();
   const rebasePath = useRebasePath();
   // Opens a session on its own page, such as a pull request's sub-agent from a list.

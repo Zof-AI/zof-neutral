@@ -20,7 +20,7 @@ export function checkLabel(check: ZofCheck): string {
 }
 
 // Any status outside the verifier's vocabulary reads as Inconclusive, so "hold" or "block" never shows.
-function resultWord(status: ZofCheck["status"]): "Passed" | "Failed" | "Inconclusive" {
+export function resultWord(status: ZofCheck["status"]): "Passed" | "Failed" | "Inconclusive" {
   return status === "passed" ? "Passed" : status === "failed" ? "Failed" : "Inconclusive";
 }
 
@@ -183,10 +183,13 @@ export function ZofResultCard({
   check,
   startedAt,
   receiptLink,
+  headerAction,
 }: {
   check: ZofCheck;
   startedAt?: number;
   receiptLink?: ReactNode;
+  /** Sits beside the result word, such as Read aloud; passed in so this card does not import speech. */
+  headerAction?: ReactNode;
 }) {
   const running = check.status === "running";
   const commit = shortCommit(check.commit);
@@ -196,17 +199,20 @@ export function ZofResultCard({
       aria-label="Zof verification result"
       className="min-w-0 max-w-[min(560px,100%)] space-y-2 rounded-md border border-border bg-card px-3 py-2.5 text-sm text-card-foreground"
     >
-      <h3 className="text-sm font-semibold">
-        Zof
-        {!running && (
-          <>
-            {" · "}
-            <span data-tone={tone} className={toneText[tone]}>
-              {resultWord(check.status)}
-            </span>
-          </>
-        )}
-      </h3>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">
+          Zof
+          {!running && (
+            <>
+              {" · "}
+              <span data-tone={tone} className={toneText[tone]}>
+                {resultWord(check.status)}
+              </span>
+            </>
+          )}
+        </h3>
+        {headerAction}
+      </div>
       {running ? (
         <CheckingRow check={check} startedAt={startedAt} />
       ) : (
