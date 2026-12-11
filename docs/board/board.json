@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T11:50:21Z",
+  "updated_at": "2026-12-11T12:15:40Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -189,10 +189,10 @@
       ],
       "owner": "gideon",
       "priority": "p1",
-      "status": "open",
+      "status": "in_progress",
       "area": "Zof in rooms",
       "created_at": "2026-12-11T11:31:08Z",
-      "updated_at": "2026-12-11T11:31:08Z",
+      "updated_at": "2026-12-11T12:15:40Z",
       "refs": [
         {
           "kind": "pr",
@@ -201,9 +201,22 @@
         {
           "kind": "issue",
           "ref": "Zof-AI/zof-neutral#49"
+        },
+        {
+          "kind": "issue",
+          "ref": "Zof-AI/zof-platform#138"
         }
       ],
-      "thread": []
+      "thread": [
+        {
+          "at": "2026-12-11T12:15:40Z",
+          "by": "gideon",
+          "via": "agent:claude-code",
+          "kind": "answer",
+          "text": "The Control Plane route changes from per room to per workspace and repository, so rooms need no setup (the GitHub Slack app model). GET /internal/neutral/workspaces/{workspace_id}/repositories/{owner}/{name} returns 200 {schema_version: 1, workspace_id, company_id, repository}, 404 workspace_not_bound or 404 repository_not_connected; 422/429/503 are coded. This breaks #54's lookup: send the commit's owner/name, not the room id; the answer echoes workspace_id; the cache key becomes (workspace, repo); zof_verification_repository leaves the session snapshot. Fail closed, no fallback and a fresh read before a receipt all stay. Connect is a workspace-admin flow, approved in the console and completed only in the starter's session. Design: control_plane branch feature/neutral-workspace-binding, docs/superpowers/specs/2026-12-11-neutral-workspace-binding-design.md. Story: Zof-AI/zof-platform#138. I'll link the PR here.",
+          "status_to": "in_progress"
+        }
+      ]
     },
     {
       "id": "GI-005",
