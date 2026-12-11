@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="120" height="120" role="img" aria-label="Zof">
+<style>.fg{fill:#0f0f0f}.bg{fill:#ffffff}@media (prefers-color-scheme: dark){.fg{fill:#f0f6fc}.bg{fill:#0d1117}}</style>
+<polygon class="fg" points="18,35 162,35 162,82 55,82"/>
+<polygon class="fg" points="18,97 125,97 162,145 18,145"/>
+<g>
+<ellipse class="bg" cx="96" cy="58" rx="14" ry="14"><animate attributeName="ry" values="14;14;1;14;14" keyTimes="0;0.46;0.48;0.5;1" dur="4s" repeatCount="indefinite"/></ellipse>
+<ellipse class="bg" cx="134" cy="58" rx="14" ry="14"><animate attributeName="ry" values="14;14;1;14;14" keyTimes="0;0.46;0.48;0.5;1" dur="4s" repeatCount="indefinite"/></ellipse>
+<g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;5 1;5 1;-5 1;-5 1;0 0" keyTimes="0;0.1;0.2;0.45;0.55;0.8;1" dur="8s" repeatCount="indefinite"/>
+<ellipse class="fg" cx="96" cy="58" rx="7" ry="7"><animate attributeName="ry" values="7;7;0.5;7;7" keyTimes="0;0.46;0.48;0.5;1" dur="4s" repeatCount="indefinite"/></ellipse>
+<ellipse class="fg" cx="134" cy="58" rx="7" ry="7"><animate attributeName="ry" values="7;7;0.5;7;7" keyTimes="0;0.46;0.48;0.5;1" dur="4s" repeatCount="indefinite"/></ellipse>
+</g></g>
+</svg>
