@@ -119,6 +119,30 @@ def test_historical_terminal_marker_identifies_its_original_companion() -> None:
         routes_zof_check._read_marker(item, "b" * 32, "source", _REPO, _COMMIT)
 
 
+def test_a_saved_marker_never_carries_a_policy_verdict() -> None:
+    key = "a" * 32
+    verdict = {"verdict": "pass", "source": "control_plane", "decided_at": "2026-12-11T12:00:00Z"}
+    posted = routes_zof_check.PostedCheck(
+        source_item_id="source", repo=_REPO, commit=_COMMIT, run_id=_RUN, status="running"
+    )
+    marker = routes_zof_check._marker(key, posted.model_copy(update={"policy_verdict": verdict}))
+    assert isinstance(marker.data, ResourceEventData)
+    assert "policy_verdict" not in marker.data.resource
+    # A row that somehow holds one is read without it: verdicts are read per request.
+    tampered = ResourceEventData(
+        **{
+            **marker.data.model_dump(),
+            "resource": {**marker.data.resource, "policy_verdict": verdict},
+        }
+    )
+    item = ConversationItem(
+        id=key, type=marker.type, response_id=key, status="completed", data=tampered, created_at=1
+    )
+    assert (
+        routes_zof_check._read_marker(item, key, "source", _REPO, _COMMIT).policy_verdict is None
+    )
+
+
 async def test_authorized_check_is_recoverable_from_the_original_session(
     auth_app: FastAPI,
     auth_client: httpx.AsyncClient,

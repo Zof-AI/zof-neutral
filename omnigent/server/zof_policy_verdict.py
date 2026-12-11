@@ -31,7 +31,7 @@ class PolicyVerdict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     verdict: Literal["pass", "hold", "block"]
-    source: Literal["control_plane"] = "control_plane"
+    source: Literal["control_plane"]
     decided_at: AwareDatetime
     decision_id: str | None = None
 
@@ -100,7 +100,11 @@ def parse_verdict(status: int, payload: object, subject: CheckSubject) -> Verdic
         return NoVerdict("invalid_answer")
     if when.tzinfo is None:
         return NoVerdict("invalid_answer")
-    return Decided(PolicyVerdict(verdict=verdict, decided_at=when, decision_id=decision_id))
+    return Decided(
+        PolicyVerdict(
+            verdict=verdict, source="control_plane", decided_at=when, decision_id=decision_id
+        )
+    )
 
 
 class NoPolicyDecisions:
@@ -119,8 +123,8 @@ async def policy_verdict(
     subject: CheckSubject, lookup: PolicyVerdictLookup | None = None
 ) -> PolicyVerdict | None:
     """The Control Plane's verdict on this check, or ``None`` when there is no usable one."""
-    lookup = lookup if lookup is not None else lookup_from_env()
     try:
+        lookup = lookup if lookup is not None else lookup_from_env()
         async with asyncio.timeout(_TIMEOUT_SECONDS):
             answer = await lookup.lookup(subject)
     except Exception:

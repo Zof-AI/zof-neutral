@@ -6853,7 +6853,6 @@
           },
           "source": {
             "const": "control_plane",
-            "default": "control_plane",
             "title": "Source",
             "type": "string"
           },
@@ -6869,6 +6868,7 @@
         },
         "required": [
           "verdict",
+          "source",
           "decided_at"
         ],
         "title": "PolicyVerdict",

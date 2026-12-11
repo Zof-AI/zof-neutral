@@ -37,7 +37,11 @@ _DECISION = {
 
 def test_a_decision_on_this_run_is_the_verdict() -> None:
     assert parse_verdict(200, _DECISION, _SUBJECT) == Decided(
-        PolicyVerdict(verdict="block", decided_at=datetime(2026, 12, 11, 12, tzinfo=UTC))
+        PolicyVerdict(
+            verdict="block",
+            source="control_plane",
+            decided_at=datetime(2026, 12, 11, 12, tzinfo=UTC),
+        )
     )
     with_id = parse_verdict(200, {**_DECISION, "decision_id": "dec_9"}, _SUBJECT)
     assert isinstance(with_id, Decided) and with_id.verdict.decision_id == "dec_9"
@@ -85,3 +89,11 @@ async def test_a_slow_or_failing_lookup_is_null(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(zof_policy_verdict, "_TIMEOUT_SECONDS", 0.01)
     assert await policy_verdict(_SUBJECT, Slow()) is None
     assert await policy_verdict(_SUBJECT, Failing()) is None
+
+
+async def test_a_failing_lookup_source_is_null(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unconfigurable() -> zof_policy_verdict.PolicyVerdictLookup:
+        raise RuntimeError("bad Control Plane settings")
+
+    monkeypatch.setattr(zof_policy_verdict, "lookup_from_env", unconfigurable)
+    assert await policy_verdict(_SUBJECT) is None

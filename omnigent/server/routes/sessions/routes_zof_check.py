@@ -332,9 +332,6 @@ def register_zof_check_routes(
         check = await resolve_check(session_id, room_id, item_id, repo, start=start)
         check = await _revalidate_historical(check)
         await require_access(user_id, session_id, LEVEL_READ, permissions, store)
-        # The room may have been rebound while the check ran: disclose only its current repository.
-        if (await room_repository(room_id, fresh=True)) != check.repo.lower():
-            raise OmnigentError("Posted change not found.", code=ErrorCode.NOT_FOUND)
         verdict = await zof_policy_verdict.policy_verdict(
             zof_policy_verdict.CheckSubject(
                 workspace_id=current_workspace_id(),
@@ -346,6 +343,10 @@ def register_zof_check_routes(
                 verification_run_id=check.verification_run_id,
             )
         )
+        # The room may have been rebound while the check or the verdict lookup ran: disclose
+        # only its current repository.
+        if (await room_repository(room_id, fresh=True)) != check.repo.lower():
+            raise OmnigentError("Posted change not found.", code=ErrorCode.NOT_FOUND)
         return check.model_copy(update={"policy_verdict": verdict})
 
     async def resolve_check(
