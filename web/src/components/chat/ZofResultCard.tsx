@@ -19,21 +19,38 @@ export function checkLabel(check: ZofCheck): string {
   return check.status === "running" ? "Zof · Checking…" : "Zof · " + resultWord(check.status);
 }
 
-function resultWord(status: ZofCheck["status"]): string {
-  return status[0]!.toUpperCase() + status.slice(1);
+// Any status outside the verifier's vocabulary reads as Inconclusive, so "hold" or "block" never shows.
+function resultWord(status: ZofCheck["status"]): "Passed" | "Failed" | "Inconclusive" {
+  return status === "passed" ? "Passed" : status === "failed" ? "Failed" : "Inconclusive";
+}
+
+type LedgerEntry = NonNullable<ZofCheck["ledger_entries"]>[number];
+
+function validAmount(entry: LedgerEntry): boolean {
+  return (
+    typeof entry.amount_cents === "number" &&
+    Number.isFinite(entry.amount_cents) &&
+    typeof entry.currency === "string" &&
+    entry.currency !== ""
+  );
 }
 
 export function formatAmount(cents: number, currency: string): string {
   return `${currency} ${(cents / 100).toFixed(2)}`;
 }
 
-function shortCommit(commit: string): string {
-  return commit.slice(0, 7);
+function entryAmount(entry: LedgerEntry): string | null {
+  return validAmount(entry) ? formatAmount(entry.amount_cents, entry.currency) : null;
+}
+
+function shortCommit(commit: string | null | undefined): string | null {
+  return typeof commit === "string" && commit ? commit.slice(0, 7) : null;
 }
 
 function totalsByCurrency(check: ZofCheck): [string, number][] {
   const totals = new Map<string, number>();
   for (const entry of check.ledger_entries ?? []) {
+    if (!validAmount(entry)) continue;
     totals.set(entry.currency, (totals.get(entry.currency) ?? 0) + entry.amount_cents);
   }
   return [...totals];
@@ -41,11 +58,12 @@ function totalsByCurrency(check: ZofCheck): [string, number][] {
 
 /** The card's facts as label/value pairs in reading order, so speech says what the card shows. */
 export function evidenceRows(check: ZofCheck): { label: string; value: string }[] {
-  const rows = [{ label: "Change", value: `${check.repo} at ${shortCommit(check.commit)}` }];
+  const commit = shortCommit(check.commit);
+  const rows = [{ label: "Change", value: commit ? `${check.repo} at ${commit}` : check.repo }];
   if (check.reason) rows.push({ label: "Reason", value: check.reason });
   if (check.order_id) rows.push({ label: "Order", value: check.order_id });
   for (const entry of check.ledger_entries ?? []) {
-    rows.push({ label: entry.charge_id, value: formatAmount(entry.amount_cents, entry.currency) });
+    rows.push({ label: entry.charge_id, value: entryAmount(entry) ?? "Amount unavailable" });
   }
   if (check.ledger_charges != null && check.duplicate_charges != null) {
     rows.push({ label: "Ledger charges", value: String(check.ledger_charges) });
@@ -88,7 +106,7 @@ export function EvidenceTable({ check }: { check: ZofCheck }) {
               <tr key={entry.charge_id} className="border-b border-border/60">
                 <td className="break-all py-1 pr-3 font-mono">{entry.charge_id}</td>
                 <td className="whitespace-nowrap py-1 text-right font-mono tabular-nums">
-                  {formatAmount(entry.amount_cents, entry.currency)}
+                  {entryAmount(entry) ?? "—"}
                 </td>
               </tr>
             ))}
@@ -133,8 +151,10 @@ function useElapsed(startedAt: number | undefined): string | null {
   return startedAt === undefined ? null : formatElapsed(now - startedAt);
 }
 
-function CheckingRow({ check, startedAt }: { check: ZofCheck; startedAt?: number }) {
+/** The live running row; elapsed time shows only when the caller knows when the check started. */
+export function CheckingRow({ check, startedAt }: { check: ZofCheck; startedAt?: number }) {
   const elapsed = useElapsed(startedAt);
+  const commit = shortCommit(check.commit);
   return (
     <div role="status" className="flex min-w-0 items-center gap-2">
       <span
@@ -142,7 +162,13 @@ function CheckingRow({ check, startedAt }: { check: ZofCheck; startedAt?: number
         className="size-1.5 shrink-0 rounded-full bg-muted-foreground motion-safe:animate-pulse"
       />
       <span className="min-w-0">
-        Checking commit <code className="font-mono">{shortCommit(check.commit)}</code>…
+        {commit ? (
+          <>
+            Checking commit <code className="font-mono">{commit}</code>…
+          </>
+        ) : (
+          "Checking the commit…"
+        )}
       </span>
       {elapsed && (
         <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
@@ -163,6 +189,7 @@ export function ZofResultCard({
   receiptLink?: ReactNode;
 }) {
   const running = check.status === "running";
+  const commit = shortCommit(check.commit);
   const tone = resultTone(check.status);
   return (
     <section
@@ -186,10 +213,15 @@ export function ZofResultCard({
         <>
           {check.reason && <p>{check.reason}</p>}
           <p className="break-all text-muted-foreground">
-            <code className="font-mono">{check.repo}</code> at{" "}
-            <code className="font-mono" title={check.commit}>
-              {shortCommit(check.commit)}
-            </code>
+            <code className="font-mono">{check.repo}</code>
+            {commit && (
+              <>
+                {" at "}
+                <code className="font-mono" title={check.commit}>
+                  {commit}
+                </code>
+              </>
+            )}
           </p>
           <EvidenceTable check={check} />
         </>

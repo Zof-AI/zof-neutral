@@ -27,7 +27,7 @@ import {
   zofCheckKey,
   zofCheckViewer,
 } from "@/lib/zofVerification";
-import { checkLabel, EvidenceTable, ZofResultCard } from "./ZofResultCard";
+import { CheckingRow, checkLabel, EvidenceTable, ZofResultCard } from "./ZofResultCard";
 
 export { checkLabel };
 
@@ -304,7 +304,8 @@ function PostedCheck({
 }
 
 function CheckReceipt({ check }: { check: ZofCheck }) {
-  if (check.status === "running") return <span role="status">{checkLabel(check)}</span>;
+  // ZofCheck carries no start time, so the live row shows no elapsed time rather than a guess.
+  if (check.status === "running") return <CheckingRow check={check} />;
   return (
     <details className="max-w-full text-left">
       <summary className="cursor-pointer select-none py-1">{checkLabel(check)}</summary>

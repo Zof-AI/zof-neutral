@@ -72,7 +72,7 @@ it("polls only the running request, recovers a terminal receipt, and stops", asy
   const button = screen.getByRole("button", { name: ZOF_CHECK_COMMAND });
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
-  await screen.findByText("Zof · Checking…");
+  expect(await screen.findByRole("status")).toHaveTextContent(/^Checking commit aaaaaaa…$/);
   await act(() => vi.advanceTimersByTimeAsync(4050));
   expect(await screen.findByText("Zof · Passed")).toBeTruthy();
   await act(() => vi.advanceTimersByTimeAsync(9000));
@@ -85,13 +85,13 @@ it("disabling verification stops polling, and the run is available on return", a
     .spyOn(identity, "authenticatedFetch")
     .mockImplementation(async () => Response.json(base));
   const update = view(repository, true);
-  await screen.findByText("Zof · Checking…");
+  expect(await screen.findByRole("status")).toHaveTextContent(/^Checking commit aaaaaaa…$/);
   update(null);
   await act(() => vi.advanceTimersByTimeAsync(9000));
   expect(fetch).toHaveBeenCalledTimes(1);
   update(repository);
-  expect(screen.queryByText("Zof · Checking…")).toBeNull();
-  expect(await screen.findByText("Zof · Checking…")).toBeTruthy();
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(await screen.findByRole("status")).toHaveTextContent(/^Checking commit aaaaaaa…$/);
 });
 
 it.each(["passed", "failed"] as const)(
@@ -160,7 +160,7 @@ it("updates an already-open reader when a different person starts and completes 
   act(() => handleSessionEvent(event!, "different-session"));
   expect(fetch).toHaveBeenCalledTimes(1);
   act(() => handleSessionEvent(event!, "s"));
-  expect(await screen.findByText("Zof · Checking…")).toBeTruthy();
+  expect(await screen.findByRole("status")).toHaveTextContent(/^Checking commit aaaaaaa…$/);
   act(() => handleSessionEvent(event!, "s"));
   expect(await screen.findByText("Zof · Passed")).toBeTruthy();
   expect(fetch.mock.calls.map(([, options]) => options?.method)).toEqual(["GET", "GET", "GET"]);

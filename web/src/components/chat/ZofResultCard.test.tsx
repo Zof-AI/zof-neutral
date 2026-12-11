@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ZofCheck } from "@/lib/zofVerification";
-import { evidenceRows, resultTone, ZofResultCard } from "./ZofResultCard";
+import { checkLabel, evidenceRows, resultTone, ZofResultCard } from "./ZofResultCard";
 
 const base: ZofCheck = {
   source_item_id: "posted-id",
@@ -136,4 +136,49 @@ it("gives only the recorded evidence rows when there is no ledger", () => {
     { label: "Change", value: "demo/payments at abc1234" },
     { label: "Run", value: "run-1" },
   ]);
+});
+
+it.each(["hold", "block", "error", "pass", "", undefined, 7])(
+  "reads an off-vocabulary status %j as Inconclusive without throwing",
+  (status) => {
+    const check = { ...base, status } as unknown as ZofCheck; // Malformed server data on purpose.
+    render(<ZofResultCard check={check} />);
+    expect(screen.getByRole("heading").textContent).toBe("Zof · Inconclusive");
+    expect(screen.getByText("Inconclusive")).toHaveAttribute("data-tone", "neutral");
+    expect(screen.queryByText(/hold|block|error|pass\b/i)).toBeNull();
+    expect(checkLabel(check)).toBe("Zof · Inconclusive");
+    expect(resultTone(check.status)).toBe("neutral");
+  },
+);
+
+it("never prints undefined or NaN for a ledger entry missing its amount or currency", () => {
+  const check = {
+    ...payment,
+    ledger_entries: [
+      { charge_id: "LED-001", amount_cents: 2500, currency: "USD" },
+      { charge_id: "LED-002", currency: "USD" },
+      { charge_id: "LED-003", amount_cents: 2500 },
+    ],
+  } as unknown as ZofCheck; // Malformed server data on purpose.
+  render(<ZofResultCard check={check} />);
+  const table = screen.getByRole("table", { name: "Charge ledger" });
+  expect(table.textContent).not.toMatch(/undefined|NaN/);
+  expect(screen.getByText("LED-002").closest("tr")).toHaveTextContent("—");
+  expect(
+    within(table).getByRole("rowheader", { name: "Total charged" }).nextSibling,
+  ).toHaveTextContent("USD 25.00");
+  const rows = evidenceRows(check);
+  expect(JSON.stringify(rows)).not.toMatch(/undefined|NaN/);
+  expect(rows).toContainEqual({ label: "LED-002", value: "Amount unavailable" });
+  expect(rows).toContainEqual({ label: "Total charged", value: "USD 25.00" });
+});
+
+it("omits the commit when the check has none", () => {
+  const check = { ...base, status: "passed", commit: undefined } as unknown as ZofCheck;
+  render(<ZofResultCard check={check} />);
+  expect(document.body.textContent).not.toMatch(/undefined| at $/);
+  expect(evidenceRows(check)[0]).toEqual({ label: "Change", value: "demo/payments" });
+  cleanup();
+  render(<ZofResultCard check={{ ...check, status: "running" }} />);
+  expect(screen.getByRole("status").textContent).toBe("Checking the commit…");
 });
