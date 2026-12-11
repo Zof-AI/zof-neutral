@@ -62,6 +62,7 @@ _CHECK_INTENT = re.compile(
     r"\b(?:re-?test(?:ing)?|tests?|testing|check|verify|charges?d? twice|double[- ]charge)\b",
     re.I,
 )
+_RETEST = re.compile(r"\bre-?test", re.I)
 _CONTEXT_MESSAGES = 20
 _CONTEXT_CHARS = 8000
 _LAUNCH_TIMEOUT_S = 180
@@ -842,12 +843,20 @@ class RoomService:
         members: list[RoomAgent],
     ) -> None:
         agents = {agent.key: agent for agent in ([default] if default else []) + members}
-        for turn in turns:
+        for index, turn in enumerate(turns):
             try:
                 if not await asyncio.to_thread(self._still_allowed, actor, room):
                     return
                 if turn.kind == "agent" and turn.target in agents:
-                    await self.agent_turn(app, room, agents[turn.target], turn.text, actor)
+                    stopped = await self.agent_turn(
+                        app, room, agents[turn.target], turn.text, actor
+                    )
+                    if stopped is not None:
+                        # Later steps build on this one, so they don't run on top of it.
+                        rest = turns[index + 1 :]
+                        if rest:
+                            await self.post_zof(room, skipped_notice(rest, agents, stopped))
+                        return
                 elif turn.kind == "zof" and wants_check(turn):
                     await self.combined_check(room, agents.values())
                 elif turn.kind == "zof":
@@ -902,7 +911,12 @@ class RoomService:
 
     async def agent_turn(
         self, app: Any, room: str, agent: RoomAgent, text: str, actor: str
-    ) -> None:
+    ) -> str | None:
+        """Run *agent*'s turn; ``None`` when it finished, else why it didn't, for a sentence.
+
+        The reason reads after "because", as in "Claude Code's turn failed".
+        """
+        from omnigent.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
         from omnigent.server.startup_inputs import session_inputs
 
         if agent.session_id is None:
@@ -917,13 +931,18 @@ class RoomService:
                     f"{agent.name} can't take this turn: the person who added it no longer "
                     "has access to this room.",
                 )
-                return
+                return f"{agent.name} couldn't take its turn"
         session = agent.session_id
         self._cancel_idle(session)
         self._working[(room, agent.key)] = self._working.get((room, agent.key), 0) + 1
         _publish_status(room, agent, "working")
         try:
             cursor = await asyncio.to_thread(self._latest_item, session)
+            failed_before = await asyncio.to_thread(
+                self.store.get_labels, session, (_LAST_TASK_ERROR_AT_LABEL_KEY,)
+            )
+            # The tree as the turn finds it, so the chip shows only what this turn changes.
+            before = await self.snapshot(room, agent)
             startup = session_inputs(app)
             if startup is None:
                 raise OmnigentError("Messages can't be delivered here.", code=ErrorCode.CONFLICT)
@@ -953,10 +972,17 @@ class RoomService:
                     f"{agent.name} is still working after {_TURN_TIMEOUT_S // 60} minutes. "
                     "Its reply will stay in its own session.",
                 )
-                return
+                return f"{agent.name} is still working"
             if not agent.default:
                 await self._mirror_reply(room, agent, items)
-            await self._post_changes(room, agent)
+            await self._post_changes(room, agent, before)
+            failed_after = await asyncio.to_thread(
+                self.store.get_labels, session, (_LAST_TASK_ERROR_AT_LABEL_KEY,)
+            )
+            failed_at = failed_after.get(_LAST_TASK_ERROR_AT_LABEL_KEY)
+            if failed_at and failed_at != failed_before.get(_LAST_TASK_ERROR_AT_LABEL_KEY):
+                return f"{agent.name}'s turn failed"
+            return None
         finally:
             left = self._working.get((room, agent.key), 1) - 1
             if left:
@@ -1093,8 +1119,14 @@ class RoomService:
             {"ref": f"refs/neutral/{room}/{agent.key}", "base": ""},
         )
 
-    async def _post_changes(self, room: str, agent: RoomAgent) -> None:
-        """Post the files this turn changed as a chip under the agent's reply."""
+    async def _post_changes(
+        self, room: str, agent: RoomAgent, start: dict[str, Any] | None = None
+    ) -> None:
+        """Post the files this turn changed as a chip under the agent's reply.
+
+        *start* is the snapshot taken as the turn began. Without one (a member whose
+        runner wasn't up yet), the turn is diffed from the agent's last snapshot.
+        """
         assert agent.session_id is not None
         snap = await self.snapshot(room, agent)
         if not snap or "commit" not in snap:
@@ -1102,7 +1134,11 @@ class RoomService:
         labels = await asyncio.to_thread(
             self.store.get_labels, agent.session_id, (SNAPSHOT_LABEL,)
         )
-        before = labels.get(SNAPSHOT_LABEL) or snap.get("base") or snap["head"]
+        before = (
+            start["commit"]
+            if start and isinstance(start.get("commit"), str)
+            else labels.get(SNAPSHOT_LABEL) or snap.get("base") or snap["head"]
+        )
         await asyncio.to_thread(
             self.store.set_labels, agent.session_id, {SNAPSHOT_LABEL: snap["commit"]}
         )
@@ -1306,6 +1342,23 @@ class RoomService:
         for task in list(self._tasks):
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
+
+
+def _step_name(turn: Turn, agents: dict[str, RoomAgent]) -> str:
+    if turn.kind == "agent" and turn.target in agents:
+        return f"{agents[turn.target].name}'s turn"
+    if turn.kind == "zof":
+        if not wants_check(turn):
+            return "Zof's reply"
+        return "Zof's retest" if _RETEST.search(turn.text) else "Zof's check"
+    return f"the message to {turn.target}"
+
+
+def skipped_notice(rest: list[Turn], agents: dict[str, RoomAgent], reason: str) -> str:
+    """Say which later steps of a message didn't run, and why."""
+    names = list(dict.fromkeys(_step_name(turn, agents) for turn in rest))
+    listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    return f"{listed[0].upper()}{listed[1:]} didn't run because {reason}."
 
 
 def _ledger_sentence(check: Any) -> str:

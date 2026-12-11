@@ -48,6 +48,7 @@ This happens in `routes_events.py`, at the same point as the #45 Zof branch.
   - **An agent turn** is delivered to the member session as its adder, through the saved-input queue, so a member that is still starting gets it when its runner connects. When the turn ends, the server mirrors the agent's last non-commentary reply into the room. The reply carries the agent's name, so the #48 logo shows. The server then posts a file chip.
   - **A Zof turn** with a test request ("test", "retest", "check", "charge twice", …) runs the combined check. Any other Zof turn gets #45 advice.
   - **An absent agent** gets the #51 notice, which now says to add the agent from the agent list.
+- **A step that fails stops the message.** Later steps build on earlier ones, so when an agent's turn fails, times out or can't start, the rest don't run, and Zof says which and why: "Zof's retest didn't run because Claude Code's turn failed."
 - **Access is checked again** before each turn. If the sender lost edit access mid-message, the remaining turns don't run.
 - **Clients can't post** under `room_agent_`, as with `zof_speaker_`.
 
@@ -64,7 +65,7 @@ That context never becomes the person's text. In the prototype, Codex echoed pre
 
 ## File chips
 
-After each turn, the runner snapshots the agent's tree as a commit. It does this without touching the worktree, through a temporary index and a `refs/neutral/...` ref. It then diffs against the previous snapshot, or against the merge base for the first turn.
+Before and after each turn, the runner snapshots the agent's tree as a commit. It does this without touching the worktree, through a temporary index and a `refs/neutral/...` ref. The chip is the diff between the two, so edits left uncommitted before the turn never show as the turn's own. When the agent's runner isn't up before the turn, the diff starts from its last snapshot, or from HEAD on its first turn.
 
 The room gets a `neutral.room_agent.changes` resource event under the agent's reply, holding `{agent_key, agent_name, files: [{path, status, added, removed, patch, truncated}]}`. There are at most 40 files, and each patch is capped at 4,000 characters. The web shows one chip per file (path, `+N −M`), which expands to the patch.
 

@@ -192,7 +192,9 @@ def test_room_context_joins_a_member_message_only_on_delivery(store):
     stable_id = sent.data["stable_id"]
     block = take_room_context(member.id, stable_id)
     assert block is not None and block["type"] == FRAMEWORK_NOTICE_BLOCK_TYPE
-    assert "Codex: Receipt change is ready." in block["source_metadata"]["room_context"]
+    metadata = block["source_metadata"]
+    assert isinstance(metadata, dict)
+    assert "Codex: Receipt change is ready." in metadata["room_context"]
     assert take_room_context(member.id, stable_id) is None
     again = asyncio.run(RoomService(store, None).with_room_context(member, body))
     assert again is body
@@ -222,7 +224,7 @@ class _Recorder(RoomService):
     async def combined_check(self, room, agents):
         self.events.append("zof check " + ",".join(sorted(a.key for a in agents)))
 
-    async def post_zof(self, room, text):
+    async def post_zof(self, room, text):  # type: ignore[override]
         self.events.append("zof: " + text)
         return SimpleNamespace(id="x")
 
@@ -234,6 +236,7 @@ def test_turns_run_in_order_and_zof_waits_for_the_agent(store):
     turns = plan_turns(
         "@Claude Code, reuse the payment ID. @Zof, retest. @Cursor, look.", CODEX, [claude]
     )
+    assert turns is not None
 
     async def scenario():
         run = asyncio.create_task(service._run(None, room, turns, "leila", "src", CODEX, [claude]))
@@ -477,7 +480,7 @@ def test_room_events_are_valid_stream_events():
     sent = []
     adapter = TypeAdapter(ServerStreamEvent)
     original = session_stream.publish
-    session_stream.publish = lambda room, event: sent.append(event) or 1
+    session_stream.publish = lambda room, event: sent.append(event) or 1  # type: ignore[assignment]
     try:
         _publish_status("room", CODEX, "working")
         publish_members_changed("room")
@@ -487,3 +490,107 @@ def test_room_events_are_valid_stream_events():
         "room.agent_status",
         "room.members_changed",
     ]
+
+
+class _Startup:
+    async def enqueue(self, session, event, **kwargs):
+        return SimpleNamespace(id="sent")
+
+    async def deliver_pending(self, app, session):
+        return True
+
+
+class _TurnRoom(_CheckRoom):
+    """A room whose agent turns end at once; *during* runs while the agent works."""
+
+    def __init__(self, store, runner, during=None):
+        super().__init__(store, runner, [])
+        self.during = during or (lambda session: None)
+        self.checks = 0
+
+    async def _wait_turn(self, session, cursor, sent=None):
+        self.during(session)
+        return []
+
+    async def combined_check(self, room, agents):
+        self.checks += 1
+
+
+def _snapshots(*commits, files=()):
+    """A runner whose tree is *commits* in turn, on top of an older HEAD."""
+    queue = list(commits)
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": queue.pop(0) if len(queue) > 1 else queue[0], "head": "0" * 40}
+        return {"files": list(files)}
+
+    return runner
+
+
+def test_a_turn_that_changes_nothing_posts_no_chip_over_older_edits(store, monkeypatch):
+    # The tree already differs from HEAD before the turn (an earlier edit nobody
+    # committed). "@Codex hi" changes nothing, so no chip may show that old edit.
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    room = store.create_conversation(title="Payment retries").id
+    old_edit = "c" * 40
+    service = _TurnRoom(store, _snapshots(old_edit, old_edit, files=[{"path": "fixture.py"}]))
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    assert asyncio.run(service.agent_turn(None, room, codex, "@Codex hi", "leila")) is None
+    assert [step for _, step, _ in service.calls] == ["snapshot", "snapshot"]
+    assert [item.type for item in store.list_items(room).data] == []
+
+
+def test_a_chip_shows_only_what_the_turn_changed(store, monkeypatch):
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    room = store.create_conversation(title="Payment retries").id
+    files = [{"path": "README.md", "status": "modified", "added": 1, "removed": 0}]
+    service = _TurnRoom(store, _snapshots("c" * 40, "d" * 40, files=files))
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    asyncio.run(service.agent_turn(None, room, codex, "@Codex, add a line", "leila"))
+    (diff,) = [payload for _, step, payload in service.calls if step == "diff"]
+    assert diff == {"from": "c" * 40, "to": "d" * 40}
+    (chip,) = store.list_items(room).data
+    assert chip.to_api_dict()["resource"]["files"] == files
+
+
+def test_a_failed_turn_says_the_later_steps_did_not_run(store, monkeypatch):
+    from omnigent.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
+
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    room = store.create_conversation(title="Payment retries").id
+    member = store.create_conversation(title="Claude").id
+    store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    # An error from an earlier turn must not count against this one.
+    store.set_labels(member, {_LAST_TASK_ERROR_AT_LABEL_KEY: "1"})
+
+    def fail(session):
+        store.set_labels(session, {_LAST_TASK_ERROR_AT_LABEL_KEY: "2"})
+
+    service = _TurnRoom(store, _snapshots("a" * 40), during=fail)
+    claude = RoomAgent("claude", "claude-native", "theo", member)
+    turns = plan_turns(
+        "@Claude Code, add a README line. @Zof, retest. @Codex, review it.", CODEX, [claude]
+    )
+    assert turns is not None
+    asyncio.run(service._run(None, room, turns, "leila", "src", CODEX, [claude]))
+    assert service.checks == 0
+    assert _room_texts(store, room)[-1] == (
+        "Zof's retest and Codex's turn didn't run because Claude Code's turn failed."
+    )
+
+
+def test_a_turn_that_succeeds_after_an_old_failure_lets_zof_check(store, monkeypatch):
+    from omnigent.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
+
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    room = store.create_conversation(title="Payment retries").id
+    member = store.create_conversation(title="Claude").id
+    store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    store.set_labels(member, {_LAST_TASK_ERROR_AT_LABEL_KEY: "1"})
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    claude = RoomAgent("claude", "claude-native", "theo", member)
+    turns = plan_turns("@Claude Code, add a README line. @Zof, retest.", CODEX, [claude])
+    assert turns is not None
+    asyncio.run(service._run(None, room, turns, "leila", "src", CODEX, [claude]))
+    assert service.checks == 1
