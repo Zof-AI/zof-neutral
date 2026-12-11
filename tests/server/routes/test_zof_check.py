@@ -17,6 +17,7 @@ from omnigent.entities import ConversationItem, MessageData, NewConversationItem
 from omnigent.entities.conversation import ZOF_VERIFICATION_EVENT, ResourceEventData
 from omnigent.errors import OmnigentError
 from omnigent.runtime import session_stream
+from omnigent.server import zof_room_binding
 from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
 from omnigent.server.routes._sessions.helpers import (
     _build_new_item,
@@ -160,7 +161,7 @@ async def test_authorized_check_is_recoverable_from_the_original_session(
     ) is None
     monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
     monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", _REPO)
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", _REPO)
     starter = AsyncMock(return_value=_RUN)
     status = AsyncMock(return_value=VerificationReceipt(_RUN, "running", _REPO, _COMMIT))
     monkeypatch.setattr(ZofVerificationClient, "start", starter)
@@ -312,7 +313,10 @@ async def test_historical_receipt_uses_current_evidence_for_its_original_run(
             ),
         }[request.url.path]
 
-    monkeypatch.setattr(ZofVerificationClient, "from_env", lambda: evidence.client(read))
+    monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
+    monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", evidence.REPO)
+    monkeypatch.setattr(ZofVerificationClient, "from_env", lambda repo: evidence.client(read))
     store = SqlAlchemyConversationStore(db_uri)
     room = store.create_conversation()
     grants = SqlAlchemyPermissionStore(db_uri)
@@ -499,7 +503,7 @@ async def test_receipt_requires_read_access_at_disclosure(
 ) -> None:
     monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
     monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", _REPO)
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", _REPO)
     store = SqlAlchemyConversationStore(db_uri)
     grants = SqlAlchemyPermissionStore(db_uri)
     room = store.create_conversation()
@@ -568,7 +572,7 @@ async def test_receipt_requires_read_access_at_disclosure(
 
 @pytest.mark.parametrize(
     ("current_repo", "expected_status"),
-    [(None, 404), ("example/another", 404), (_REPO.upper(), 200)],
+    [(None, 409), ("example/another", 404), (_REPO.upper(), 200)],
     ids=["disabled", "changed", "same-repository"],
 )
 async def test_pending_receipt_requires_current_repository_at_disclosure(
@@ -580,7 +584,7 @@ async def test_pending_receipt_requires_current_repository_at_disclosure(
 ) -> None:
     monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
     monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", _REPO)
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", _REPO)
     store = SqlAlchemyConversationStore(db_uri)
     room = store.create_conversation()
     message = MessageData(role="user", content=[{"type": "input_text", "text": _LINK}])
@@ -595,9 +599,9 @@ async def test_pending_receipt_requires_current_repository_at_disclosure(
 
     def finish(repo: str, commit: str, run_id: str) -> VerificationReceipt:
         if current_repo is None:
-            monkeypatch.delenv("ZOF_VERIFICATION_REPO")
+            monkeypatch.delenv("ZOF_DEV_ONLY_VERIFICATION_REPO")
         else:
-            monkeypatch.setenv("ZOF_VERIFICATION_REPO", current_repo)
+            monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", current_repo)
         return VerificationReceipt(
             run_id,
             "passed",
@@ -614,7 +618,7 @@ async def test_pending_receipt_requires_current_repository_at_disclosure(
         assert response.json()["order_id"] == "recorded-order"
     else:
         assert "recorded-order" not in response.text and "recorded-charge" not in response.text
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", _REPO)
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", _REPO)
     restored = await client.get(path)
     assert restored.status_code == 200 and restored.json()["ledger_entries"] == [
         {"charge_id": "recorded-charge", "amount_cents": 107, "currency": "USD"}
@@ -627,9 +631,14 @@ async def test_posts_after_viewers_leave_in_original_workspace(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", _REPO)
-    monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
-    monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
+    # Workspace 17 is multi-tenant: its room's repository comes from the Control Plane.
+    _control_plane(
+        monkeypatch,
+        lambda room: httpx.Response(
+            200,
+            json={"schema_version": 1, "room_id": room, "company_id": "c", "repository": _REPO},
+        ),
+    )
     monkeypatch.setattr(routes_zof_check, "_POLL_INTERVAL_SECONDS", 0.02)
     monkeypatch.setattr(routes_zof_check, "_MAX_COLLECTORS", 1)
     start = AsyncMock(return_value=_RUN)
@@ -694,3 +703,185 @@ async def test_posts_after_viewers_leave_in_original_workspace(
     assert disconnected_attempts == 2 and set(workspace_ids) == {room_workspace}
     assert not store.list_items(room.id).data
     start.assert_awaited_once()
+
+
+def _control_plane(monkeypatch: pytest.MonkeyPatch, answer) -> list[str]:
+    """A Control Plane that answers room binding lookups with `answer(room_id)`."""
+    asked: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Authorization"] == "Bearer test-only"
+        workspace, room = request.url.path.split("/")[4:7:2]
+        assert workspace == str(current_workspace_id())
+        asked.append(room)
+        return answer(room)
+
+    def lookup() -> zof_room_binding.ControlPlaneRoomRepositories:
+        return zof_room_binding.ControlPlaneRoomRepositories(
+            "https://control-plane.example.test",
+            "test-only",
+            transport=httpx.MockTransport(handle),
+        )
+
+    zof_room_binding.clear_cache()
+    monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
+    monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", "example/dev-only")
+    monkeypatch.setenv("ZOF_CONTROL_PLANE_URL", "https://control-plane.example.test")
+    monkeypatch.setattr(zof_room_binding, "lookup_from_env", lookup)
+    return asked
+
+
+def _agent(db_uri: str) -> str:
+    agent_id = generate_agent_id()
+    SqlAlchemyAgentStore(db_uri).create(agent_id, name="helper", bundle_location="test:///bundle")
+    return agent_id
+
+
+def _post_link(store: SqlAlchemyConversationStore, room_id: str, repo: str) -> str:
+    text = f"https://github.com/{repo}/commit/{_COMMIT}"
+    (source,) = store.append(
+        room_id,
+        [
+            NewConversationItem(
+                type="message",
+                response_id=room_id,
+                data=MessageData(role="user", content=[{"type": "input_text", "text": text}]),
+            )
+        ],
+    )
+    return source.id
+
+
+async def test_rooms_of_two_companies_check_their_own_repositories(
+    client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SqlAlchemyConversationStore(db_uri)
+    agent_id = _agent(db_uri)
+    first = store.create_conversation(agent_id=agent_id)
+    second = store.create_conversation(agent_id=agent_id)
+    sub_agent = store.create_conversation(
+        agent_id=agent_id, kind="sub_agent", parent_conversation_id=first.id
+    )
+    side_chat = store.fork_conversation(second.id, side_chat_parent_id=second.id)
+    nested_side_chat = store.fork_conversation(side_chat.id, side_chat_parent_id=side_chat.id)
+    bindings = {first.id: ("company-a", "company-a/checkout"), second.id: ("company-b", "b/store")}
+
+    def answer(room: str) -> httpx.Response:
+        company, repo = bindings[room]
+        body = {"schema_version": 1, "room_id": room, "company_id": company, "repository": repo}
+        return httpx.Response(200, json=body)
+
+    asked = _control_plane(monkeypatch, answer)
+    starter = AsyncMock(return_value=_RUN)
+    monkeypatch.setattr(ZofVerificationClient, "start", starter)
+    monkeypatch.setattr(
+        ZofVerificationClient,
+        "status",
+        AsyncMock(return_value=VerificationReceipt(_RUN, "running", _REPO, _COMMIT)),
+    )
+    for room, (_, repo) in bindings.items():
+        snapshot = (await client.get(f"/v1/sessions/{room}")).json()
+        assert snapshot["zof_verification_repository"] == repo
+        assert snapshot.get("zof_verification_unavailable") is None
+        other_repo = next(r for key, (_, r) in bindings.items() if key != room)
+        # A commit from the other company's repository is not this room's to check.
+        refused = await client.post(
+            f"/v1/sessions/{room}/items/{_post_link(store, room, other_repo)}/zof-check"
+        )
+        assert refused.status_code == 400 and "connected repository" in refused.text
+        started = await client.post(
+            f"/v1/sessions/{room}/items/{_post_link(store, room, repo)}/zof-check"
+        )
+        assert started.status_code == 200 and started.json()["repo"] == repo.lower()
+        assert starter.await_args is not None
+        assert starter.await_args.args == (repo.lower(), _COMMIT)
+    # A sub-agent and a side chat (even one forked from a side chat) belong to their room.
+    for child, repo in [
+        (sub_agent, "company-a/checkout"),
+        (side_chat, "b/store"),
+        (nested_side_chat, "b/store"),
+    ]:
+        snapshot = (await client.get(f"/v1/sessions/{child.id}")).json()
+        assert snapshot["zof_verification_repository"] == repo
+    assert set(asked) == {first.id, second.id}
+    assert "example/dev-only" not in str(starter.await_args_list)
+
+
+async def test_rebound_room_discloses_nothing_from_its_old_repository(
+    client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SqlAlchemyConversationStore(db_uri)
+    room = store.create_conversation(agent_id=_agent(db_uri))
+    current = {"repo": _REPO}
+
+    def answer(asked: str) -> httpx.Response:
+        body = {
+            "schema_version": 1,
+            "room_id": asked,
+            "company_id": "c",
+            "repository": current["repo"],
+        }
+        return httpx.Response(200, json=body)
+
+    _control_plane(monkeypatch, answer)
+    monkeypatch.setattr(ZofVerificationClient, "start", AsyncMock(return_value=_RUN))
+    status = AsyncMock(return_value=VerificationReceipt(_RUN, "running", _REPO, _COMMIT))
+    monkeypatch.setattr(ZofVerificationClient, "status", status)
+    path = f"/v1/sessions/{room.id}/items/{_post_link(store, room.id, _REPO)}/zof-check"
+    assert (await client.post(path)).json()["status"] == "running"
+
+    def rebind(repo: str, commit: str, run_id: str) -> VerificationReceipt:
+        current["repo"] = "example/another"  # rebound inside the 30 s cache window
+        return VerificationReceipt(run_id, "passed", repo, commit, order_id="old-order")
+
+    status.side_effect = rebind
+    response = await client.get(path)
+    assert response.status_code == 404 and "old-order" not in response.text
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected_status", "message"),
+    [
+        (
+            lambda room: httpx.Response(404, json={"code": "room_not_bound", "detail": "x"}),
+            409,
+            "Zof can't check this room yet: no repository connected.",
+        ),
+        (
+            lambda room: httpx.Response(503, json={"code": "unavailable"}),
+            503,
+            "Zof can't check this room right now",
+        ),
+        (
+            lambda room: httpx.Response(200, json={"repository": "a/b"}),
+            503,
+            "Zof can't check this room right now",
+        ),
+    ],
+    ids=["unbound", "control-plane-error", "malformed-answer"],
+)
+async def test_room_without_a_known_repository_is_never_checked(
+    answer,
+    expected_status: int,
+    message: str,
+    client: httpx.AsyncClient,
+    db_uri: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _control_plane(monkeypatch, answer)
+    starter = AsyncMock(return_value=_RUN)
+    status = AsyncMock(return_value=VerificationReceipt(_RUN, "passed", _REPO, _COMMIT))
+    monkeypatch.setattr(ZofVerificationClient, "start", starter)
+    monkeypatch.setattr(ZofVerificationClient, "status", status)
+    store = SqlAlchemyConversationStore(db_uri)
+    room = store.create_conversation(agent_id=_agent(db_uri))
+    snapshot = (await client.get(f"/v1/sessions/{room.id}")).json()
+    assert snapshot["zof_verification_repository"] is None
+    assert snapshot["zof_verification_unavailable"].startswith(message)
+    path = f"/v1/sessions/{room.id}/items/{_post_link(store, room.id, _REPO)}/zof-check"
+    for response in (await client.post(path), await client.get(path)):
+        assert response.status_code == expected_status
+        assert message in response.text and "passed" not in response.text
+    starter.assert_not_called()
+    status.assert_not_called()

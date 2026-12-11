@@ -1,4 +1,4 @@
-"""Server-side client for a payment retry check on a configured repository."""
+"""Server-side client for a payment retry check on a room's connected repository."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ _AGENT = "idempotency-testing-agent"
 _RUNS = "/v1/standalone-runs"
 _SHA = re.compile(r"[0-9a-f]{40}")
 _RUN_ID = re.compile(r"arun_[0-9A-Z]{26}")
-_REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 _LEDGER_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
 
 
@@ -97,12 +97,17 @@ def _valid_origin(value: str) -> bool:
         return False
 
 
-def verification_repository() -> str | None:
-    """Return the single repository available to this server without contacting Zof."""
-    try:
-        return ZofVerificationClient.from_env().repo
-    except ZofVerificationError:
+def verification_configured() -> bool:
+    """Whether this server can reach Zof Verification. Which repository is the room's."""
+    return _service_settings() is not None
+
+
+def _service_settings() -> tuple[str, str] | None:
+    origin = os.environ.get("ZOF_VERIFICATION_URL", "").rstrip("/")
+    token = os.environ.get("ZOF_VERIFICATION_TOKEN", "")
+    if not _valid_origin(origin) or not token:
         return None
+    return origin, token
 
 
 def _records(value: Any) -> list[dict]:
@@ -130,7 +135,9 @@ def _digest(data: bytes) -> str:
 
 def _same_repo(value: Any, repo: str) -> bool:
     return (
-        isinstance(value, str) and bool(_REPO.fullmatch(value)) and value.lower() == repo.lower()
+        isinstance(value, str)
+        and bool(REPOSITORY.fullmatch(value))
+        and value.lower() == repo.lower()
     )
 
 
@@ -142,17 +149,18 @@ class ZofVerificationClient:
     transport: httpx.AsyncBaseTransport | None = field(default=None, repr=False)
 
     @classmethod
-    def from_env(cls) -> ZofVerificationClient:
-        origin = os.environ.get("ZOF_VERIFICATION_URL", "").rstrip("/")
-        token = os.environ.get("ZOF_VERIFICATION_TOKEN", "")
-        repo = os.environ.get("ZOF_VERIFICATION_REPO", "")
-        if not _valid_origin(origin) or not token or not _REPO.fullmatch(repo):
+    def from_env(cls, repo: str) -> ZofVerificationClient:
+        """A client for the room's repository, as its Control Plane binding names it."""
+        settings = _service_settings()
+        if settings is None or not REPOSITORY.fullmatch(repo):
             raise ZofVerificationError("Payment verification is not configured.")
-        return cls(origin, token, repo)
+        return cls(*settings, repo)
 
     def _revision(self, repo: str, commit: str) -> str:
         if not _same_repo(repo, self.repo) or not _SHA.fullmatch(commit.lower()):
-            raise ZofVerificationError("Select a full commit from the configured repository.")
+            raise ZofVerificationError(
+                "Select a full commit from the room's connected repository."
+            )
         return commit.lower()
 
     @asynccontextmanager
