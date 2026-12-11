@@ -91,6 +91,7 @@ from omnigent.inner.native_attachments import (
     codex_resize_metadata_path,
     materialize_attachment,
     parse_data_uri,
+    room_context_notice,
     unresolved_attachment_marker,
     uses_filesystem_delivery,
 )
@@ -1711,12 +1712,14 @@ def _content_to_input_items(content: object, bridge_dir: Path) -> list[dict[str,
     if isinstance(content, list):
         items: list[dict[str, object]] = []
         file_blocks: list[tuple[int, dict[str, object]]] = []
+        room_context: str | None = None
         for raw_block in content:
             block = _json_object(raw_block)
             if block is None:
                 continue
             block_type = block.get("type")
             if block_type == FRAMEWORK_NOTICE_BLOCK_TYPE:
+                room_context = room_context_notice(block.get("source_metadata")) or room_context
                 _apply_resize_notice_to_latest_image(items, block.get("source_metadata"))
                 continue
             if block_type in {"input_text", "text"}:
@@ -1753,6 +1756,9 @@ def _content_to_input_items(content: object, bridge_dir: Path) -> list[dict[str,
                 file_item = _file_block_to_input_item(block, bridge_dir, inline_text=False)
                 if file_item is not None:
                     items[index] = file_item
+        if room_context is not None and items:
+            # Its own leading item: the forwarder drops it from the userMessage echo.
+            items.insert(0, {"type": "text", "text": room_context})
         return items
     if content is None:
         return []

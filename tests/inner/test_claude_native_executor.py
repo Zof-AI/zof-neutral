@@ -822,6 +822,46 @@ async def test_resize_notice_uses_hidden_hook_context(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("live", [False, True], ids=["turn", "live-injection"])
+async def test_room_context_uses_hidden_hook_context(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    live: bool,
+) -> None:
+    """Room context reaches Claude through the hook; the typed text is the person's only."""
+    from omnigent.inner.native_attachments import framework_notices, room_context_block
+    from omnigent.runtime.harnesses._executor_adapter import (
+        _extract_injection_content,
+        _translate_input_to_messages,
+    )
+
+    sent: list[dict[str, Any]] = []
+    monkeypatch.setattr(claude_native_executor, "inject_user_message", _stub_inject(sent))
+    executor = ClaudeNativeExecutor(tmp_path)
+    notice = room_context_block("Ama: the build is red on main")
+    # The adapter is what hands this executor its content on both paths.
+    request_input = [
+        {
+            "type": "message",
+            "role": "user",
+            "content": [{"type": "input_text", "text": "can you fix it?"}, notice],
+        }
+    ]
+    preserve = executor.preserves_message_content_blocks()
+    if live:
+        content = _extract_injection_content(request_input, preserve_content_blocks=preserve)
+        assert await executor.enqueue_session_message("session-key", content)
+    else:
+        messages = _translate_input_to_messages(request_input, preserve_content_blocks=preserve)
+        async for _ in executor.run_turn(messages, [], ""):
+            pass
+
+    assert [call["content"] for call in sent] == ["can you fix it?"]
+    (expected,) = framework_notices([notice])
+    assert (tmp_path / "pending_framework_context.txt").read_text() == expected
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "error", [RuntimeError("injection failed"), ClaudePromptTimeout("timeout")]
 )

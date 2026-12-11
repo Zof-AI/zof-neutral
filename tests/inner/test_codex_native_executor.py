@@ -2441,6 +2441,68 @@ def test_resize_notice_is_encoded_in_model_visible_image_path(
     assert len(start["input"]) == 2
 
 
+def test_room_context_is_a_separate_leading_codex_input_item(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """turn/start sends room context as its own first item, before the person's text."""
+    from omnigent.inner.native_attachments import framework_notices, room_context_block
+
+    _FakeCodexNativeClient.requests = []
+    _FakeCodexNativeClient.next_turn = 1
+    monkeypatch.setattr(
+        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient",
+        _FakeCodexNativeClient,
+    )
+    _start_state(tmp_path)
+    executor = CodexNativeExecutor(bridge_dir=tmp_path)
+    notice = room_context_block("Ama: the build is red on main")
+
+    async def run() -> None:
+        async for _ in executor.run_turn(
+            [{"role": "user", "content": [{"type": "input_text", "text": "fix it"}, notice]}],
+            [],
+            "",
+        ):
+            pass
+
+    asyncio.run(run())
+
+    start = next(
+        params for method, params in _FakeCodexNativeClient.requests if method == "turn/start"
+    )
+    assert start["input"] == [
+        {"type": "text", "text": framework_notices([notice])[0]},
+        {"type": "text", "text": "fix it"},
+    ]
+
+
+def test_room_context_leads_steered_input_and_is_never_sent_alone(tmp_path: Path) -> None:
+    """Live steering builds the same items; context with nothing to say sends nothing."""
+    from omnigent.inner.codex_native_executor import _content_to_input_items
+    from omnigent.inner.native_attachments import (
+        ROOM_CONTEXT_HEADER,
+        framework_notice_block,
+        room_context_block,
+    )
+
+    items = _content_to_input_items(
+        [
+            {"type": "input_image", "image_url": _PNG_DATA_URI},
+            framework_notice_block({"width": 4600, "height": 3400}),
+            {"type": "input_text", "text": "and this?"},
+            room_context_block("room facts"),
+        ],
+        tmp_path,
+    )
+    assert items[0]["type"] == "text"
+    assert str(items[0]["text"]).startswith(ROOM_CONTEXT_HEADER)
+    assert items[1]["type"] == "localImage"
+    assert "downscaled-from-4600x3400" in str(items[1]["path"])
+    assert items[2:] == [{"type": "text", "text": "and this?"}]
+    assert _content_to_input_items([room_context_block("room facts")], tmp_path) == []
+
+
 def test_resize_paths_preserve_multiple_images_and_cached_originals(tmp_path: Path) -> None:
     from omnigent.inner.codex_native_executor import _content_to_input_items
     from omnigent.inner.native_attachments import framework_notice_block
