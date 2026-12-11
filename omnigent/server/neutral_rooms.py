@@ -53,6 +53,8 @@ CHANGES_EVENT = "neutral.room_agent.changes"
 CHANGES_RESOURCE = "room_agent_changes"
 STATUS_EVENT = "room.agent_status"
 MEMBERS_EVENT = "room.members_changed"
+# The origin of a turn the room starts itself, e.g. Free Flow's; no person typed it.
+ROOM_TURN_ORIGIN = "neutral_room"
 
 # Agents a person can add, with the names the room shows (the #48 logos use them).
 ROOM_AGENT_NAMES = {"claude-native": "Claude Code", "codex-native": "Codex"}
@@ -325,11 +327,13 @@ def unseen_context(
     key: str,
     *,
     exclude: set[str] | None = None,
+    limit: int = _CONTEXT_CHARS,
 ) -> tuple[str | None, str | None]:
     """The room messages agent *key* hasn't seen, oldest first, and the newest item id.
 
     Read through the same projection as ``GET /items``, so receipt details stay
-    masked. Private workspace answers and pending inputs are left out.
+    masked. Private workspace answers, pending inputs and the room's own turn
+    lines are left out. The context fits in *limit* characters, newest kept.
     """
     labels = store.get_labels(room, (SEEN_LABEL_PREFIX + key,))
     seen = labels.get(SEEN_LABEL_PREFIX + key)
@@ -346,6 +350,7 @@ def unseen_context(
             or not isinstance(data, MessageData)
             or data.is_meta
             or data.phase == "commentary"
+            or data.origin == ROOM_TURN_ORIGIN
         ):
             continue
         picked.append(item)
@@ -359,13 +364,13 @@ def unseen_context(
             lines.append(f"{_speaker(item, names)}: {text}")
     if not lines:
         return None, newest
-    body = "\n".join(lines)[-_CONTEXT_CHARS:]
-    return (
+    intro = (
         "You are one of several coding agents and people in a shared Neutral room. "
         "These room messages arrived since your last turn, oldest first. Use them as "
-        "context; answer only the message addressed to you.\n" + body,
-        newest,
+        "context; answer only the message addressed to you.\n"
     )
+    body = "\n".join(lines)
+    return intro + body[max(len(body) - max(limit - len(intro), 0), 0) :], newest
 
 
 def mark_seen(store: ConversationStore, room: str, key: str, item_id: str | None) -> None:
@@ -429,6 +434,12 @@ def _publish_item(room: str, item: ConversationItem) -> None:
 _HELD_CONTEXT_MAX = 512
 # custom-lint: disable-next=workspace-scoped-cache -- keyed by globally unique session id
 _held_context: dict[tuple[str, str], str] = {}
+
+
+def _hold_context(session_id: str, stable_id: str, context: str) -> None:
+    _held_context[(session_id, stable_id)] = context
+    while len(_held_context) > _HELD_CONTEXT_MAX:
+        _held_context.pop(next(iter(_held_context)))
 
 
 def take_room_context(session_id: str, stable_id: object) -> dict[str, object] | None:
@@ -643,8 +654,12 @@ class RoomService:
             return body
         if not isinstance(body.data.get("content"), list):
             return body
+        # A turn the room started holds its own notice already (see agent_turn).
+        given = body.data.get("stable_id")
+        held = _held_context.get((conv.id, given)) if isinstance(given, str) else None
+        limit = _CONTEXT_CHARS - len(held) - 2 if held else _CONTEXT_CHARS
         context, newest = await asyncio.to_thread(
-            unseen_context, self.store, self.permissions, room, key
+            unseen_context, self.store, self.permissions, room, key, limit=limit
         )
         await asyncio.to_thread(mark_seen, self.store, room, key, newest)
         if context is None:
@@ -653,9 +668,7 @@ class RoomService:
         if not isinstance(stable_id, str) or not re.fullmatch(r"[0-9a-f]{32}", stable_id):
             stable_id = uuid4().hex
             body = body.model_copy(update={"data": {**body.data, "stable_id": stable_id}})
-        _held_context[(conv.id, stable_id)] = context
-        while len(_held_context) > _HELD_CONTEXT_MAX:
-            _held_context.pop(next(iter(_held_context)))
+        _hold_context(conv.id, stable_id, f"{held}\n\n{context}" if held else context)
         return body
 
     async def watch_default_turn(self, conv: Conversation) -> None:
@@ -964,11 +977,19 @@ class RoomService:
             _logger.exception("Could not withdraw room turn input %s in %s", input_id, session)
 
     async def agent_turn(
-        self, app: Any, room: str, agent: RoomAgent, text: str, actor: str
+        self,
+        app: Any,
+        room: str,
+        agent: RoomAgent,
+        text: str,
+        actor: str,
+        notice: str | None = None,
     ) -> str | None:
         """Run *agent*'s turn; ``None`` when it finished, else why it didn't, for a sentence.
 
-        The reason reads after "because", as in "Claude Code's turn failed".
+        The reason reads after "because", as in "Claude Code's turn failed". A *notice*
+        reaches only the agent, as hidden context joined on delivery (see
+        :meth:`with_room_context`); *text* is then marked as the room's, not *actor*'s.
         """
         from omnigent.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
         from omnigent.server.startup_inputs import session_inputs
@@ -991,6 +1012,7 @@ class RoomService:
         self._working[(room, agent.key)] = self._working.get((room, agent.key), 0) + 1
         _publish_status(room, agent, "working")
         unsent: str | None = None
+        held: str | None = None
         try:
             cursor = await asyncio.to_thread(self._latest_item, session)
             failed_before = await asyncio.to_thread(
@@ -1000,10 +1022,15 @@ class RoomService:
             startup = session_inputs(app)
             if startup is None:
                 raise OmnigentError("Messages can't be delivered here.", code=ErrorCode.CONFLICT)
-            event = SessionEventInput(
-                type="message",
-                data={"role": "user", "content": [{"type": "input_text", "text": text}]},
-            )
+            data: dict[str, Any] = {
+                "role": "user",
+                "content": [{"type": "input_text", "text": text}],
+            }
+            if notice is not None:
+                held = uuid4().hex
+                data |= {"stable_id": held, "origin": ROOM_TURN_ORIGIN}
+                _hold_context(session, held, notice)
+            event = SessionEventInput(type="message", data=data)
             # The default agent's own session gets the turn as the person who sent it;
             # a member runs as the person who added it, on their host.
             sender = actor if agent.default else agent.added_by
@@ -1058,6 +1085,8 @@ class RoomService:
             if unsent is not None:
                 # A turn that ended or was stopped before delivery mustn't arrive later.
                 await self._withdraw(session, unsent)
+                if held is not None:
+                    _held_context.pop((session, held), None)
 
     async def _wake(self, app: Any, session: str) -> str | None:
         """Relaunch a stopped agent's runner on its host; the reason if it can't start.

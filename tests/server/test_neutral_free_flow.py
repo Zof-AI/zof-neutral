@@ -18,6 +18,7 @@ from omnigent.server.neutral_free_flow import (
     reported_done,
     run_free_flow,
     stop_free_flow,
+    turn_line,
 )
 from omnigent.server.neutral_rooms import RoomAgent, RoomService, encode_member, member_label
 from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
@@ -45,14 +46,16 @@ class _Flow(RoomService):
         self.fail_on = fail_on
         self.order: list[str] = []
         self.texts: list[str] = []
+        self.notices: list[str | None] = []
         self.checks = 0
         self.zof: list[str] = []
         self.stops: list[tuple[str, str]] = []
         self.after_turn = None
 
-    async def agent_turn(self, app, room, agent, text, actor):
+    async def agent_turn(self, app, room, agent, text, actor, notice=None):
         self.order.append(agent.key)
         self.texts.append(text)
+        self.notices.append(notice)
         if len(self.order) in self.fail_on:
             return f"{agent.name}'s turn failed"
         reply = self.replies.pop(0) if self.replies else "Still going.\nStatus: working"
@@ -167,10 +170,12 @@ def test_flow_runs_until_every_agent_is_done_then_checks(store):
 def test_only_an_agents_first_turn_gets_the_brief(store):
     service = _Flow(store, ["Plan.\nStatus: working", "UI.\nStatus: done", "API.\nStatus: done"])
     _run(service, store)
-    first, second, third = service.texts
+    first, second, third = service.notices
     assert "Add payment retries" in first and "Add payment retries" in second
-    # The room's own agent's turn shows in the room, so it mustn't repeat the brief.
     assert third == NEXT_TURN
+    # The instructions ride hidden; a turn's visible text is one short line.
+    assert service.texts == [turn_line(CLAUDE), turn_line(CODEX), turn_line(CLAUDE)]
+    assert all(len(text) < 100 and "Goal" not in text for text in service.texts)
 
 
 def test_goal_is_quoted_in_zofs_start_message(store):
@@ -268,11 +273,11 @@ class _Hangs(_Flow):
         super().__init__(store, replies, **kwargs)
         self.hang_on = hang_on
 
-    async def agent_turn(self, app, room, agent, text, actor):
+    async def agent_turn(self, app, room, agent, text, actor, notice=None):
         if len(self.order) + 1 == self.hang_on:
             self.order.append(agent.key)
             await asyncio.Event().wait()
-        return await super().agent_turn(app, room, agent, text, actor)
+        return await super().agent_turn(app, room, agent, text, actor, notice)
 
 
 def test_stop_during_a_turn_interrupts_the_agent(store):
@@ -351,7 +356,7 @@ def test_cancelled_run_does_not_stay_running(store):
 
 def test_failing_error_handler_does_not_leave_running(store):
     class Broken(_Flow):
-        async def agent_turn(self, app, room, agent, text, actor):
+        async def agent_turn(self, app, room, agent, text, actor, notice=None):
             raise RuntimeError("boom")
 
         async def post_zof(self, room, text):

@@ -72,6 +72,11 @@ NEXT_TURN = (
 )
 
 
+def turn_line(agent: RoomAgent) -> str:
+    """The short line that starts *agent*'s turn; the brief or NEXT_TURN rides hidden."""
+    return f"Free Flow: {agent.name}'s turn. Your instructions are in the room context."
+
+
 def reported_done(text: str) -> bool:
     """Whether the reply's last non-empty line is ``Status: done``, markdown aside."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -221,11 +226,13 @@ async def run_free_flow(
                     continue
                 others = [agent for agent in agents if agent is not speaker]
                 first = speaker.key not in briefed
-                text = free_flow_brief(goal, speaker, others) if first else NEXT_TURN
+                # Only the agent reads its instructions; the room shows the short line.
+                notice = free_flow_brief(goal, speaker, others) if first else NEXT_TURN
                 briefed.add(speaker.key)
                 before = await asyncio.to_thread(service._latest_reply, room, speaker)
+                turn_text = turn_line(speaker)
                 finished, failed = await _unless_stopped(
-                    service.agent_turn(app, room, speaker, text, actor), stop, left
+                    service.agent_turn(app, room, speaker, turn_text, actor, notice), stop, left
                 )
                 if not finished:
                     # End the agent's turn too, not only the wait for it.

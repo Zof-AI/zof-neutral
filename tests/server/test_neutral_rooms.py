@@ -10,6 +10,7 @@ from omnigent.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
 from omnigent.server.neutral_rooms import (
     MEMBER_KEY_LABEL,
     MEMBER_ROOM_LABEL,
+    ROOM_TURN_ORIGIN,
     RoomAgent,
     RoomService,
     Turn,
@@ -541,6 +542,70 @@ def test_a_turn_that_changes_nothing_posts_no_chip_over_older_edits(store, monke
     assert asyncio.run(service.agent_turn(None, room, codex, "@Codex hi", "leila")) is None
     assert [step for _, step, _ in service.calls] == ["snapshot", "snapshot"]
     assert [item.type for item in store.list_items(room).data] == []
+
+
+class _Delivers(_Startup):
+    """Delivers like a native agent: the held context joins on the way, the text echoes back."""
+
+    def __init__(self, service, store):
+        self.service, self.store = service, store
+        self.event = None
+        self.notices: list[str] = []
+
+    async def enqueue(self, session, event, **kwargs):
+        self.event = event
+        return SimpleNamespace(id="sent")
+
+    async def deliver_pending(self, app, session):
+        from omnigent.server.routes._sessions.helpers import _build_new_item
+
+        conv = self.store.get_conversation(session)
+        body = await self.service.with_room_context(conv, self.event)
+        block = take_room_context(session, body.data["stable_id"])
+        assert block is not None
+        self.notices.append(block["source_metadata"]["room_context"])
+        echo = {key: body.data[key] for key in ("role", "content", "origin")}
+        item = _build_new_item(SessionEventInput(type="message", data=echo), "resp_turn")
+        self.store.append(session, [item])
+        return True
+
+
+def test_a_turn_notice_reaches_only_the_agent(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    for notice in ("Free Flow. Goal: add retries.", "Your turn in Free Flow."):
+        turn = service.agent_turn(None, room, codex, "Codex's turn.", "leila", notice)
+        assert asyncio.run(turn) is None
+        assert startup.notices[-1] == notice
+    # The room shows the short line, marked as the room's; the notices never land.
+    assert _room_texts(store, room) == ["Codex's turn.", "Codex's turn."]
+    assert {item.data.origin for item in store.list_items(room).data} == {ROOM_TURN_ORIGIN}
+    # Other agents aren't told about the room's own turn lines either.
+    assert unseen_context(store, None, room, "claude")[0] is None
+
+
+def test_a_members_turn_notice_joins_its_room_context(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    _say(store, room, "assistant", "x" * 9000, agent="codex-native-ui")
+    _say(store, room, "assistant", "Receipt change is ready.", agent="codex-native-ui")
+    member = store.create_conversation(title="Claude Code in Payment retries").id
+    store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    claude = RoomAgent("claude", "claude-native", "theo", member)
+    store.set_labels(room, {member_label("claude"): encode_member(claude)})
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    brief = "Free Flow. Goal: add retries."
+    assert asyncio.run(service.agent_turn(None, room, claude, "Your turn.", "theo", brief)) is None
+    (notice,) = startup.notices
+    # The brief comes whole, then the room's newest messages, all within the notice's limit.
+    assert notice.startswith(brief + "\n\n")
+    assert notice.endswith("Codex: Receipt change is ready.")
+    assert len(notice) <= 8000
+    assert brief not in "".join(_room_texts(store, room))
 
 
 def test_a_chip_shows_only_what_the_turn_changed(store, monkeypatch):
