@@ -14,7 +14,7 @@ import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO, type ServerInfo } from "@/lib/capabilities";
 import { CLAUDE_NATIVE_MODELS } from "@/lib/claudeNativeModels";
 import { SANDBOX_REPO_LABEL_KEY } from "./NewChatDialog";
-import { ForkSessionDialog, ForkSessionForm } from "./ForkSessionDialog";
+import { ForkSessionDialog, ForkSessionForm, HostLabel } from "./ForkSessionDialog";
 import { beginClone, cloneKey, pendingClones } from "./cloneRequests";
 import { fetchSessionRepositoryBranches, forkSession, launchRunner } from "@/lib/sessionsApi";
 import type * as SandboxProfilesModule from "@/lib/sandboxProfilesApi";
@@ -3415,5 +3415,15 @@ describe("ForkSessionDialog", () => {
         );
       });
     });
+  });
+});
+
+describe("HostLabel (fork picker)", () => {
+  it("shows the host name in the UI font with a sentence-case status", () => {
+    render(
+      <HostLabel host={{ host_id: "h1", name: "mac-laptop", owner: "alice", status: "online" }} />,
+    );
+    expect(screen.getByText("mac-laptop")).not.toHaveClass("font-mono");
+    expect(screen.getByText("Online")).toHaveClass("text-success");
   });
 });

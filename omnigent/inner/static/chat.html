@@ -178,7 +178,6 @@ header { flex-shrink: 0; border-bottom: 1px solid var(--border); background: var
 .btn-send:disabled { opacity: .4; cursor: not-allowed; }
 .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .5s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.powered { text-align: center; font-size: 10px; color: var(--muted-fg); padding: 4px 0; }
 </style>
 </head>
 <body>
@@ -218,7 +217,6 @@ header { flex-shrink: 0; border-bottom: 1px solid var(--border); background: var
     <textarea id="msg-input" rows="1" placeholder="Type a message..." onkeydown="handleKey(event)"></textarea>
     <button class="btn-send" id="send-btn" onclick="sendMessage()">Send</button>
   </div>
-  <div class="powered">Powered by Omnigent</div>
 </div>
 
 <script>
