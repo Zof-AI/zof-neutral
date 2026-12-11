@@ -185,6 +185,27 @@ describe("desktop_updater — pure helpers", () => {
     assert.match(devConfig.url, /^https:\/\//);
   });
 
+  it("checks for desktop updates only on Zof's feed, never upstream", () => {
+    const packageConfig = require("../package.json");
+    const devConfig = yaml.load(
+      fs.readFileSync(path.join(__dirname, "../dev-app-update.yml"), "utf8"),
+    );
+    const feeds = [
+      packageConfig.build.publish,
+      packageConfig.build.mac?.publish,
+      packageConfig.build.win?.publish,
+      packageConfig.build.linux?.publish,
+    ]
+      .filter(Boolean)
+      .flat()
+      .map((entry) => entry.url);
+
+    assert.ok(feeds.length >= 1);
+    for (const url of [...feeds, devConfig.url]) {
+      assert.equal(url, "https://updates.zof.ai/desktop/");
+    }
+  });
+
   it("classifies signing/integrity errors as security errors", () => {
     assert.equal(isUpdateSecurityError("sha512 mismatch"), true);
     assert.equal(isUpdateSecurityError("app is not signed"), true);
@@ -311,6 +332,23 @@ describe("desktop_updater — check errors", () => {
     const h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "start" } });
     h.autoUpdater.checkForUpdates = () => {
       const err = new Error("background feed unavailable");
+      h.autoUpdater.emit("checking-for-update");
+      h.autoUpdater.emit("error", err);
+      return Promise.reject(err);
+    };
+
+    h.updater.init();
+    await Promise.resolve();
+
+    assert.deepEqual(plain(h.updater.getStatus()), { state: "idle" });
+  });
+
+  it("keeps a background check quiet when the feed host does not resolve", async () => {
+    const h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "start" } });
+    h.autoUpdater.checkForUpdates = () => {
+      const err = Object.assign(new Error("getaddrinfo ENOTFOUND updates.zof.ai"), {
+        code: "ENOTFOUND",
+      });
       h.autoUpdater.emit("checking-for-update");
       h.autoUpdater.emit("error", err);
       return Promise.reject(err);

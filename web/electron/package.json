@@ -55,7 +55,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://omnigent.ai/_desktop/updates/"
+        "url": "https://updates.zof.ai/desktop/"
       }
     ],
     "electronFuses": {
@@ -132,7 +132,7 @@
       "publish": [
         {
           "provider": "generic",
-          "url": "https://omnigent.ai/_desktop/updates/"
+          "url": "https://updates.zof.ai/desktop/"
         }
       ]
     },
@@ -168,7 +168,7 @@
       "publish": [
         {
           "provider": "generic",
-          "url": "https://omnigent.ai/_desktop/updates/"
+          "url": "https://updates.zof.ai/desktop/"
         }
       ]
     },
@@ -180,7 +180,7 @@
       "publish": [
         {
           "provider": "generic",
-          "url": "https://omnigent.ai/_desktop/updates/"
+          "url": "https://updates.zof.ai/desktop/"
         }
       ]
     }

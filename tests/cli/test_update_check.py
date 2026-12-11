@@ -1875,6 +1875,7 @@ def test_refresh_update_cache_writes_latest_and_preserves_notified(
     monkeypatch.setattr("omnigent.update_check._get_distribution", lambda: dist)
     monkeypatch.setattr("omnigent.update_check._find_repo_root", lambda: None)
     monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda: "0.2.0")
+    monkeypatch.setenv("OMNIGENT_INDEX_URL", "https://corp.example/simple")
 
     from omnigent.update_check import refresh_update_cache
 
@@ -1885,6 +1886,30 @@ def test_refresh_update_cache_writes_latest_and_preserves_notified(
     assert refreshed.kind == "wheel"
     assert refreshed.latest_version == "0.2.0"
     assert refreshed.last_notified_version == "0.2.0"
+
+
+def test_refresh_update_cache_skips_unconfigured_public_index(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no index configured, the background refresh never contacts pypi.org."""
+    monkeypatch.delenv("OMNIGENT_NO_UPDATE_CHECK", raising=False)
+    _point_cache_at(tmp_path, monkeypatch)
+    _clear_index_env(monkeypatch)
+    dist = _write_fake_dist_info(tmp_path, installer="uv")
+    monkeypatch.setattr("omnigent.update_check._get_distribution", lambda: dist)
+    monkeypatch.setattr("omnigent.update_check._find_repo_root", lambda: None)
+
+    fetches: list[str] = []
+    monkeypatch.setattr(
+        "omnigent.update_check.fetch_latest_version", lambda: fetches.append("x") or "9.9.9"
+    )
+
+    from omnigent.update_check import refresh_update_cache
+
+    refresh_update_cache()
+
+    assert fetches == [] and _read_cache() is None
 
 
 def test_refresh_update_cache_noop_for_clone(
