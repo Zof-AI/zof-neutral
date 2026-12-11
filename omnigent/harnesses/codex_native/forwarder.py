@@ -72,6 +72,7 @@ from omnigent.harnesses.codex_native.elicitation import (
     is_codex_request_id as _is_codex_request_id,
 )
 from omnigent.inner.databricks_executor import DatabricksAuthError
+from omnigent.inner.native_attachments import ROOM_CONTEXT_HEADER
 from omnigent.native._native_forwarder_health import (
     note_post_success as note_native_post_success,
 )
@@ -11356,10 +11357,13 @@ def _user_message_text(item: _JsonObject) -> str:
     if not isinstance(content, list):
         return ""
     parts: list[str] = []
-    for block in content:
+    for index, block in enumerate(content):
         if not isinstance(block, dict):
             continue
         text = block.get("text")
+        if index == 0 and isinstance(text, str) and text.startswith(ROOM_CONTEXT_HEADER):
+            # Hidden room context the executor sent as the leading input item.
+            continue
         if isinstance(text, str) and text:
             parts.append(text)
     return "\n\n".join(parts)

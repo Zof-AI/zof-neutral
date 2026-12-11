@@ -28,8 +28,10 @@ import {
 } from "@/lib/composerMentions";
 import { composerAttachmentKey } from "@/store/chatStore";
 import type { WorkspaceFile } from "@/hooks/useWorkspaceChangedFiles";
+import type { RoomMention } from "@/lib/roomMembers";
 
 const NO_FILE_ENTRIES: WorkspaceFile[] = [];
+const NO_ROOM_ROWS: readonly RoomMention[] = [];
 const NO_TAGS: LiveMentions = { files: [], sessions: [] };
 
 function sessionTagToken(session: SessionMention): string {
@@ -95,6 +97,8 @@ export interface MentionBrowserParams {
   mentionEntries: WorkspaceFile[];
   /** Every matching session, uncapped; the browser decides how many to show. */
   sessionEntries?: readonly SessionMention[];
+  /** Zof, agents and people in a shared room, listed first and inserted as plain ``@Name`` text. */
+  roomMentions?: readonly RoomMention[];
   /** The textarea value and a setter (which may also flag the draft dirty). */
   text: string;
   setText: (next: string) => void;
@@ -145,6 +149,10 @@ export interface SessionMenuView {
 export interface MentionBrowser {
   mentionIndex: number;
   mentionOpen: boolean;
+  /** The room's members matching the typed text, indexed before everything else. */
+  roomRows: readonly RoomMention[];
+  /** Replace the typed ``@query`` with the member's name as plain text. */
+  attachRoomMember: (member: RoomMention) => void;
   sessionMenu: SessionMenuView;
   mentionedItems: MentionItem[];
   setMentionedItems: React.Dispatch<React.SetStateAction<MentionItem[]>>;
@@ -207,6 +215,7 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
     setMention,
     mentionEntries,
     sessionEntries = NO_SESSION_MENTIONS,
+    roomMentions = NO_ROOM_ROWS,
     text,
     setText,
     textareaRef,
@@ -259,8 +268,14 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
     sessionRows = sessionEntries.slice(0, SESSION_MENTION_CAP);
   }
   const fileRows = level === null ? mentionEntries : NO_FILE_ENTRIES;
-  // Rows: the category row (if shown), then sessions, then files.
-  const sessionOffset = category ? 1 : 0;
+  const roomQuery = mention?.query.toLowerCase() ?? "";
+  const roomRows =
+    level === null && mention
+      ? roomMentions.filter((member) => member.name.toLowerCase().includes(roomQuery))
+      : NO_ROOM_ROWS;
+  // Rows: room members, the category row (if shown), then sessions, then files.
+  const categoryIndex = roomRows.length;
+  const sessionOffset = categoryIndex + (category ? 1 : 0);
   const fileOffset = sessionOffset + sessionRows.length;
   const rowCount = fileOffset + fileRows.length;
   const mentionOpen = rowCount > 0 || level !== null;
@@ -271,6 +286,7 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
   // "store-previous-props" pattern — mirrors the slash menu's reset.)
   const prevMentionMatchesRef = useRef<string[]>([]);
   const mentionEntryKeys = [
+    ...roomRows.map((member) => `room:${member.id}`),
     ...(category ? [`category:${category}`] : []),
     ...sessionRows.map((session) => `session:${session.id}`),
     ...fileRows.map((e) => `${e.type}:${e.path}`),
@@ -563,6 +579,10 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
     else setMentionedSessions((prev) => [...prev, { ...session, token }]);
   };
 
+  const attachRoomMember = (member: RoomMention) => {
+    if (mention) insertToken(mention, `@${member.name}`);
+  };
+
   const handleTokenBackspace = (e: ComposerKeyboardEvent): boolean => {
     if (e.key !== "Backspace" || e.altKey || e.metaKey || e.ctrlKey) return false;
     const ta = e.currentTarget;
@@ -664,7 +684,8 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
       return true;
     }
     if (rowCount === 0) return false;
-    const onCategory = category !== null && mentionIndex === 0;
+    const onCategory = category !== null && mentionIndex === categoryIndex;
+    const activeRoomMember = roomRows[mentionIndex];
     const activeSession =
       mentionIndex >= sessionOffset && mentionIndex < fileOffset
         ? sessionRows[mentionIndex - sessionOffset]
@@ -678,6 +699,11 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
     if (e.key === "ArrowUp") {
       e.preventDefault();
       setMentionIndex((i) => (i <= 0 ? rowCount - 1 : i - 1));
+      return true;
+    }
+    if (activeRoomMember && (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey && !isMobile))) {
+      e.preventDefault();
+      attachRoomMember(activeRoomMember);
       return true;
     }
     if (
@@ -717,6 +743,8 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
   return {
     mentionIndex,
     mentionOpen,
+    roomRows,
+    attachRoomMember,
     sessionMenu: { rows: sessionRows, category, level, openCategory, goBack },
     mentionedItems,
     setMentionedItems,

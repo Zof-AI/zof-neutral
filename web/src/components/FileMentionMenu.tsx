@@ -14,6 +14,8 @@ import { MobileMenuGlassSurface } from "./MobileMenuGlassSurface";
 import type { WorkspaceFile } from "@/hooks/useWorkspaceChangedFiles";
 import type { SessionMenuView } from "@/hooks/useMentionBrowser";
 import type { SessionMention } from "@/lib/composerMentions";
+import type { RoomMention } from "@/lib/roomMembers";
+import { RoomAgentMark, RoomPersonInitials } from "./RoomMembers";
 
 interface FileMentionMenuProps {
   /** Directory currently being browsed ("" = workspace root). */
@@ -42,7 +44,13 @@ interface FileMentionMenuProps {
   sessionMenu?: SessionMenuView;
   /** Tag a session. Required when ``sessionMenu`` has rows. */
   onAttachSession?: (session: SessionMention) => void;
+  /** Zof, agents and people in a shared room, listed first under "In this room". */
+  roomMembers?: readonly RoomMention[];
+  /** Name a room member. Required when ``roomMembers`` has rows. */
+  onPickRoomMember?: (member: RoomMention) => void;
 }
+
+const NO_ROOM_MEMBERS: readonly RoomMention[] = [];
 
 const ROW_CLASS =
   "flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-ui text-foreground";
@@ -87,6 +95,8 @@ export function FileMentionMenu({
   onAttach,
   sessionMenu,
   onAttachSession,
+  roomMembers = NO_ROOM_MEMBERS,
+  onPickRoomMember,
 }: FileMentionMenuProps) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -96,8 +106,17 @@ export function FileMentionMenu({
   const sessions = sessionMenu?.rows ?? [];
   const category = sessionMenu?.category ?? null;
   const level = sessionMenu?.level ?? null;
-  if (entries.length === 0 && sessions.length === 0 && !category && !level && !loading) return null;
-  const sessionOffset = category ? 1 : 0;
+  if (
+    entries.length === 0 &&
+    sessions.length === 0 &&
+    roomMembers.length === 0 &&
+    !category &&
+    !level &&
+    !loading
+  )
+    return null;
+  const categoryIndex = roomMembers.length;
+  const sessionOffset = categoryIndex + (category ? 1 : 0);
   const fileOffset = sessionOffset + sessions.length;
   const showFiles = level === null && (entries.length > 0 || loading);
 
@@ -133,16 +152,50 @@ export function FileMentionMenu({
               <kbd className="shrink-0 rounded border border-border px-1 text-[10px]">Esc</kbd>
             </button>
           )}
+          {roomMembers.length > 0 && (
+            <>
+              <div className="px-1.5 py-1 text-sm font-medium text-muted-foreground">
+                In this room
+              </div>
+              {roomMembers.map((member, i) => (
+                <button
+                  key={`room:${member.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={i === activeIndex}
+                  data-testid={`room-mention-item-${i}`}
+                  data-active={i === activeIndex ? "true" : undefined}
+                  // preventDefault keeps the textarea focused while clicking.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => onPickRoomMember?.(member)}
+                  className={cn(ROW_CLASS, i === activeIndex && ACTIVE_ROW_CLASS)}
+                >
+                  {member.personId !== undefined ? (
+                    <RoomPersonInitials id={member.personId} name={member.name} />
+                  ) : (
+                    <RoomAgentMark
+                      harness={member.harness}
+                      zof={member.kind === "zof"}
+                      className="size-3.5 shrink-0"
+                    />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">
+                    <MatchHighlight text={member.name} query={query} />
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
           {category && (
             <button
               type="button"
               role="option"
-              aria-selected={activeIndex === 0}
+              aria-selected={activeIndex === categoryIndex}
               data-testid={`session-mention-category-${category}`}
-              data-active={activeIndex === 0 ? "true" : undefined}
+              data-active={activeIndex === categoryIndex ? "true" : undefined}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => sessionMenu?.openCategory()}
-              className={cn(ROW_CLASS, activeIndex === 0 && ACTIVE_ROW_CLASS)}
+              className={cn(ROW_CLASS, activeIndex === categoryIndex && ACTIVE_ROW_CLASS)}
             >
               {category === "subagents" ? (
                 <BotIcon className={ROW_ICON_CLASS} />

@@ -3,6 +3,7 @@ import type { ApprovalSendFailure } from "./approvalSendFailure";
 import type {
   AssistantMessagePhase,
   ReplySpeaker,
+  RoomAgentChanges,
   TerminalCommandSubmission,
 } from "./conversationItems";
 import type { NativePermissionDelivery } from "./nativePermissionDelivery";
@@ -791,6 +792,7 @@ export type AnyBlock =
   | ToolResultBlock
   | NativeToolBlock
   | { type: "private_workspace_answer"; ctx: BlockContext; reference: string; roomId: string }
+  | { type: "room_agent_changes"; ctx: BlockContext; changes: RoomAgentChanges }
   | SlashCommandBlock
   | RoutingDecisionBlock
   | TerminalCommandBlock

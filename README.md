@@ -121,13 +121,13 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 - Official logos beside Claude and Codex replies.
 - A plain reply when you tag an agent that isn't in the room.
 - A plain reply that explains how to check a commit when you type its ID.
+- Several coding agents and people in one room: add Claude Code or Codex from the agent list, tag them in order in one message, and ask `@Zof` to test their combined change. See [docs/agents-in-rooms/DESIGN.md](docs/agents-in-rooms/DESIGN.md).
 
 **Next** (tracked in [issue #49](https://github.com/Zof-AI/zof-neutral/issues/49)):
 
 - The room's verdict comes from the company's policy in the Zof Control Plane, with the receipt as evidence.
 - A repository per room or company, instead of one per server.
 - Read the receipt aloud.
-- Two coding agents in one room.
 - The hosted pilot.
 
 ## Contributing

@@ -117,6 +117,7 @@ import { provesNotDelivered } from "@/lib/sendRefusal";
 import { awaitReconnectDelay } from "@/lib/reconnectBackoff";
 import { describeSendFailure } from "@/lib/sendFailure";
 import { zofCheckItemKey } from "@/lib/zofVerification";
+import { applyRoomAgentStatus, roomMembersKey } from "@/lib/roomMembers";
 import { isRetryableRequestError, queryRetryDelay } from "@/lib/queryRetry";
 import { conversationRegistry, type ConversationEntry } from "./conversationRegistry";
 import {
@@ -10024,6 +10025,14 @@ export function handleSessionEvent(event: StreamEvent, streamConversationId?: st
       applyToNamedConversation(event.conversationId, {
         codexApprovalMode: event.approvalMode,
       });
+      return;
+    case "room_agent_status":
+      if (event.conversationId === sourceConversationId && queryClient)
+        applyRoomAgentStatus(queryClient, event.conversationId, event.agentKey, event.status);
+      return;
+    case "room_members_changed":
+      if (event.conversationId === sourceConversationId && queryClient)
+        void queryClient.invalidateQueries({ queryKey: roomMembersKey(event.conversationId) });
       return;
     case "session_presence":
       // Full-state replacement — every presence event carries the

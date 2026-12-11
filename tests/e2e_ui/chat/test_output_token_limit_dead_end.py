@@ -269,7 +269,7 @@ def test_output_token_limit_turn_is_not_a_raw_dead_end(
         problems.append(
             "the turn dead-ended on the raw CLI constant — "
             f"{where}. Setting CLAUDE_CODE_MAX_OUTPUT_TOKENS on the running CLI is "
-            "not available from the Omnigent web chat."
+            "not available from the web app."
         )
     elif status != "failed":
         # Claude Code fails a max_tokens turn; an idle end means the scripted stop
