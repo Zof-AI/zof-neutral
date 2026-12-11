@@ -18,11 +18,13 @@ A session has one runner, one harness and one folder. A second coding agent can'
 - **The room** is the session people open and share. Its own agent is the **default agent**. A room with one agent works as it always has.
 - **A member agent** is an ordinary session that the server creates for the person who added it:
   - It runs on that person's host. That is the room's host when they own it, otherwise their first live host.
-  - It works in the room's folder, on its own branch `neutral/<room8>/<key>` in a new git worktree.
+  - It works in the room's folder, on its own branch `neutral/<room>/<key>` in a new git worktree.
   - It carries labels `neutral.room` and `neutral.room_agent`, which point back to the room.
 - **The room lists its members** in one label per agent, `neutral.agent.<key>`, holding `{h: harness, by: adder, s: session, at: added, m: model}`. One label per agent keeps each value under the 256-character label limit.
 
 Only the adder can read a member session directly. Everyone else sees its replies in the room.
+
+Clients can't set `neutral.*` labels. Before the server uses a member, it checks three things: the member's session points back to the room, the session belongs to the adder, and the adder can still edit the room. Adding, starting and removing agents happen one at a time per room. So do routed turns.
 
 ## API
 
@@ -73,7 +75,7 @@ On a Zof test turn in a room with members:
 1. Read the room's repository binding. If the room has none, Zof says so.
 2. Snapshot the default agent's tree and every started member's tree.
 3. On the room's runner, add a temporary detached worktree at the first snapshot, then merge the others in order with `--no-ff`. On a conflict, abort, remove the worktree, and post the conflicting paths.
-4. Push the result to `neutral/<room8>/combined` on `origin`.
+4. Push the result to `neutral/<room>/combined` on `origin`.
 5. Zof posts "Testing the combined change from X and Y" with the commit link. It runs the #44 posted check on that message, so the receipt shows as usual, and then posts the result in words:
    - "Retest passed. One debit for one payment after the retry."
    - "The combined change failed the check. The retry charged the customer 2 times for one payment."
@@ -97,7 +99,9 @@ The bubble shape, composer layout and branding are unchanged.
 - **Agents on another computer.** The combine runs on the room's computer. An agent whose worktree is on another machine must push its branch first. Zof says so when it can't find a commit.
 - **Folder per person.** A member uses the room's folder path. That works when the adder's host has the same checkout. A folder picker for the adder comes next.
 - **A tagged default agent inside a multi-turn message.** It gets its turn through the saved-input queue, so the room may show that message twice.
-- **Member sessions in the adder's sidebar.** The adder sees them as ordinary sessions. Hiding them is a separate change.
+- **Member sessions in the adder's sidebar.** The adder sees each one as "<agent> in <room>". Hiding them is a separate change.
+- **Room context is lost if the server restarts** between a message being saved and its delivery. The context is held in memory, and the agent's seen marker has already moved on.
+- **Codex's own terminal** still shows the room context as part of the input. Only the room transcript is cleaned.
 - **Several replicas.** Status, the idle timers and the held context live in the server process. Several replicas need sticky rooms or a shared store.
 - **A live checklist of several tests.** There is one payment test today. The #44 receipt shows its progress.
 - **Out of scope here:** read aloud (item 3) and Control Plane verdicts (item 1). The combined check posts a normal #44 check message, so a Control Plane verdict can attach to it later.
