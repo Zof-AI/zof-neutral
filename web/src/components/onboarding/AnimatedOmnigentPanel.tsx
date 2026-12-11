@@ -1,4 +1,4 @@
-// The onboarding card + animated blob panel + centered starfish logo.
+// The onboarding card + animated blob panel + centered Zof mascot.
 //
 // Ported from the design handoff, with `motion` replaced by CSS transitions
 // (see AnimatedOmnigentPanel.css) so we add no animation-library dependency —
@@ -10,13 +10,12 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import BlobGraphic from "./BlobGraphic";
-import omnigentLogo from "@/assets/omnigent-starfish-icon.png";
+import { ZofEyes } from "@/components/ZofEyes";
 import "./AnimatedOmnigentPanel.css";
 
-// Fixed card width + logo size — the flow only varies height/panelHeight per
-// step, so these never needed to be props.
+// Fixed card width (the 56px logo is size-14) — the flow only varies
+// height/panelHeight per step, so these never needed to be props.
 const CARD_WIDTH = 500;
-const LOGO_SIZE = 56;
 
 export interface AnimatedOmnigentPanelProps {
   /** Fixed outer card height in px. Ignored when `autoHeight` is set. */
@@ -27,6 +26,8 @@ export interface AnimatedOmnigentPanelProps {
   autoHeight?: boolean;
   /** Center the logo in the panel instead of pinning it near the top. */
   centeredLogo?: boolean;
+  /** Use this server's name and optional artwork on its auth pages. */
+  branding?: { name: string; logo: ReactNode };
   /** Collapsed flavor: content centered in the band, replacing the logo (e.g. a
    *  harness-icon row). When set, the logo is not rendered. */
   bandContent?: ReactNode;
@@ -42,10 +43,12 @@ export function AnimatedOmnigentPanel({
   panelHeight = 308,
   autoHeight = false,
   centeredLogo = false,
+  branding,
   bandContent,
   contracted = false,
   children,
 }: AnimatedOmnigentPanelProps) {
+  const panelContent = bandContent ?? branding?.logo;
   // Top-anchored fade to transparent for the contracted (server-list) panel.
   const maskStyle: CSSProperties = contracted
     ? { maskImage: "linear-gradient(black 0px, black 4px, transparent 100%)" }
@@ -54,19 +57,16 @@ export function AnimatedOmnigentPanel({
     <section
       className={`omnigent-card${autoHeight ? " omnigent-card--auto" : ""}`}
       style={{ width: CARD_WIDTH, ...(autoHeight ? {} : { height }) }}
-      aria-label="Omnigent onboarding"
+      aria-label={`${branding?.name ?? "Omnigent"} onboarding`}
     >
       <div className="omnigent-animated-panel" style={{ height: panelHeight, ...maskStyle }}>
-        <BlobGraphic />
+        {!branding?.logo && <BlobGraphic />}
 
-        {bandContent != null ? (
-          <div className="omnigent-panel-band-content">{bandContent}</div>
+        {panelContent != null ? (
+          <div className="omnigent-panel-band-content">{panelContent}</div>
         ) : (
-          <img
-            src={omnigentLogo}
-            alt="Omnigent"
-            className={`omnigent-panel-logo${centeredLogo ? " omnigent-panel-logo--centered" : ""}`}
-            style={{ width: LOGO_SIZE, height: LOGO_SIZE }}
+          <ZofEyes
+            className={`omnigent-panel-logo size-14${centeredLogo ? " omnigent-panel-logo--centered" : ""}`}
           />
         )}
       </div>

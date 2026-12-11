@@ -152,6 +152,8 @@ export type ComposerInputEngine = "textarea" | "codemirror";
 export interface ComposerTokenAt {
   token: string;
   start: number;
+  /** Paint it as a mention pill rather than a command tint, as for a leading @Zof. */
+  kind?: "mention";
 }
 
 /** What every input engine accepts: the subset of textarea props the composer uses. */

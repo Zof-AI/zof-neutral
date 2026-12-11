@@ -1,5 +1,11 @@
+import type { ZofCheck } from "./zofVerification";
 import type { ApprovalSendFailure } from "./approvalSendFailure";
-import type { AssistantMessagePhase, TerminalCommandSubmission } from "./conversationItems";
+import type {
+  AssistantMessagePhase,
+  ReplySpeaker,
+  RoomAgentChanges,
+  TerminalCommandSubmission,
+} from "./conversationItems";
 import type { NativePermissionDelivery } from "./nativePermissionDelivery";
 // Mirrors sdks/python-client/omnigent_client/_blocks.py.
 //
@@ -405,6 +411,7 @@ export interface TextDone {
   ctx: BlockContext;
   fullText: string;
   hasCodeBlocks: boolean;
+  speaker?: ReplySpeaker;
   /** True when this persisted assistant text came from an interrupted turn. */
   interrupted?: boolean;
   /** Harness label for the message, when the harness reports one (Codex). */
@@ -769,12 +776,25 @@ export interface ElicitationBlock {
 }
 
 /** Union of all block types. */
+export interface ZofReceiptBlock {
+  type: "zof_receipt";
+  ctx: BlockContext;
+  sourceItemId: string;
+  /** Set only from the authenticated room receipt before rendering. */
+  receipt?: ZofCheck;
+}
+
 export type AnyBlock =
+  | ZofReceiptBlock
   | ResponseStartBlock
   | UserMessageBlock
   | ToolGroup
   | ToolResultBlock
   | NativeToolBlock
+  | { type: "private_workspace_answer"; ctx: BlockContext; reference: string; roomId: string }
+  /** An unsent @Zof message and Neutral's invite card; local to this tab, never from the server. */
+  | { type: "zof_third_eye"; ctx: BlockContext; sessionId: string; inviteId: string }
+  | { type: "room_agent_changes"; ctx: BlockContext; changes: RoomAgentChanges }
   | SlashCommandBlock
   | RoutingDecisionBlock
   | TerminalCommandBlock

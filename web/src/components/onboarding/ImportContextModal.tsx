@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import { ArrowRight, Check, XIcon } from "lucide-react";
-import omnigentLogo from "@/assets/omnigent-starfish-icon.png";
+import { ZofMarkIcon } from "@/components/icons/ZofMarkIcon";
 import BlobGraphic from "@/components/onboarding/BlobGraphic";
 import {
   BRAND_HARNESSES,
@@ -36,7 +36,7 @@ import { Link } from "@/lib/routing";
 export type ImportHarness = BrandHarness;
 export type ImportContext = HarnessInventoryContext;
 
-/** Harness icons → Omnigent starfish, over the onboarding blob graphic. */
+/** Harness icons → the Zof mark, over the onboarding blob graphic. */
 function ImportBand() {
   return (
     <div className="relative h-[200px] max-h-[25vh] shrink-0 overflow-hidden">
@@ -51,7 +51,7 @@ function ImportBand() {
         </div>
         <ArrowRight className="size-4 text-muted-foreground" />
         <HarnessIconTile>
-          <img src={omnigentLogo} alt="" className="size-8 object-contain" />
+          <ZofMarkIcon className="size-8" />
         </HarnessIconTile>
       </div>
     </div>
@@ -261,7 +261,7 @@ export function ImportContextModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[640px] max-h-[85vh] flex-col gap-0 overflow-hidden rounded-[20px] p-0 sm:max-w-[560px]"
+        className="flex h-[640px] max-h-[85vh] flex-col gap-0 overflow-hidden rounded-[12px] p-0 sm:max-w-[560px]"
       >
         <ImportContextBody
           {...body}

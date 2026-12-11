@@ -129,6 +129,15 @@ describe("ImportContextModal – harness tabs", () => {
   });
 });
 
+describe("ImportContextModal – import band", () => {
+  it("points the harness icons at the decorative Zof mark", () => {
+    renderModal();
+    const mark = document.querySelector("svg[data-mascot='zof']");
+    expect(mark).toHaveAttribute("aria-hidden", "true");
+    expect(document.querySelector("img[src*='starfish']")).toBeNull();
+  });
+});
+
 describe("ImportContextModal – host and status", () => {
   it("names the host when given one", () => {
     renderModal(MOCK_IMPORT_CONTEXT, { hostName: "dev-laptop" });

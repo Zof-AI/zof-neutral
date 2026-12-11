@@ -195,7 +195,7 @@ import {
   sandboxProfilesEnabled,
 } from "@/lib/capabilities";
 import { isBootFallbackInfo } from "@/lib/bootCapabilities";
-import { useHeading, usePoweredBy } from "@/lib/branding";
+import { useHeading } from "@/lib/branding";
 import {
   isSlashCommandText,
   matchSlashCommandInvocation,
@@ -432,7 +432,6 @@ import {
   rankMentionEntries,
 } from "@/lib/composerMentions";
 import { BrandLogo } from "@/components/BrandLogo";
-import { PoweredByOmnigent } from "@/components/PoweredByOmnigent";
 import { SkillPills } from "@/components/SkillPills";
 import { ComposerMicButton } from "@/components/ComposerMicButton";
 import type { CostControlMode } from "@/components/CostRoutingControl";
@@ -1587,6 +1586,7 @@ export function AgentHarnessPicker({
         label={agent.display_name}
         summary={summary}
         description={blurb}
+        connectionNote={agent.connectionNote}
         active={active}
         editable={editable && !unavailable}
         isMobile={isMobile}
@@ -2436,7 +2436,6 @@ function NewChatLandingContent({
   // submit the form and would otherwise bypass the Button entirely.
   const { trackClick } = useOmnigentAnalytics();
   const heading = useHeading();
-  const poweredBy = usePoweredBy();
   const serverUrl = getCliServerUrl();
 
   // Project driving this visit: the project home's, or the `?project=` param the
@@ -7435,7 +7434,7 @@ function NewChatLandingContent({
               side={isMobileViewport ? "top" : "bottom"}
               sideOffset={4}
               collisionPadding={isMobileViewport ? 16 : undefined}
-              className="w-[31rem] max-w-[calc(100vw-2rem)] gap-1 p-1.5 max-md:w-[calc(100vw-2rem)] max-md:rounded-[16px]"
+              className="w-[31rem] max-w-[calc(100vw-2rem)] gap-1 p-1.5 max-md:w-[calc(100vw-2rem)]"
             >
               {recent.length > 0 && (
                 <>
@@ -7740,13 +7739,16 @@ function NewChatLandingContent({
                 }
               />
             ) : (
-              <BrandLogo variant="eyes" className="h-14 w-auto shrink-0" />
+              <BrandLogo
+                variant={heading ? "eyes" : "icon"}
+                className={cn("h-14 w-auto shrink-0", !heading && "opacity-40")}
+              />
             )}
-            {siblingSourceId || isMobileViewport || selectedProject || heading ? (
+            {siblingSourceId || selectedProject || heading ? (
               <h1 className="min-w-0 break-words text-center text-[28px] md:text-[2.15em] font-normal tracking-[-0.05em] text-foreground line-clamp-2 sm:text-left">
                 {siblingSourceId
                   ? "Add nested agent"
-                  : isMobileViewport
+                  : isMobileViewport && heading
                     ? "Start a new session in"
                     : selectedProject || heading}
               </h1>
@@ -8776,14 +8778,6 @@ function NewChatLandingContent({
           </div>
         ) : null}
       </div>
-
-      {poweredBy ? (
-        <footer className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
-          <div className="pointer-events-auto">
-            <PoweredByOmnigent />
-          </div>
-        </footer>
-      ) : null}
 
       {/* Connect-host instructions, reachable from the host dropdown even when
           no hosts are online — the zero-host escape hatch. */}

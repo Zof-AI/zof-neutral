@@ -923,6 +923,7 @@ def create_sessions_router(
     from omnigent.server.routes.sessions.routes_permissions import register_permissions_routes
     from omnigent.server.routes.sessions.routes_resources import register_resources_routes
     from omnigent.server.routes.sessions.routes_ui import register_ui_routes
+    from omnigent.server.routes.sessions.routes_zof_check import register_zof_check_routes
 
     if pull_request_refresher is None:
         pull_request_refresher = PullRequestRefresher()
@@ -957,6 +958,20 @@ def create_sessions_router(
         permission_store=permission_store,
         agent_cache=agent_cache,
     )
+
+    start_posted_check = register_zof_check_routes(
+        router, conversation_store, auth_provider, permission_store
+    )
+    from omnigent.server.neutral_rooms import RoomService
+    from omnigent.server.routes.sessions.routes_room import register_room_routes
+
+    rooms = RoomService(
+        conversation_store,
+        permission_store,
+        start_posted_check=start_posted_check,
+        file_store=file_store,
+    )
+    register_room_routes(router, conversation_store, auth_provider, permission_store, rooms)
 
     register_items_routes(
         router,
@@ -1023,6 +1038,7 @@ def create_sessions_router(
         register_runner_ingest=register_runner_ingest,
         register_startup_dispatch=register_startup_dispatch,
         clear_session_into_fresh_session=clear_session_into_fresh_session,
+        rooms=rooms,
     )
 
     register_permissions_routes(
@@ -1032,6 +1048,19 @@ def create_sessions_router(
         auth_provider=auth_provider,
         permission_store=permission_store,
         agent_cache=agent_cache,
+    )
+
+    from omnigent.server.zof_direct import register_direct_zof_route
+    from omnigent.server.zof_workspace_answers import register_workspace_answer_route
+
+    register_workspace_answer_route(router, conversation_store, permission_store, auth_provider)
+    register_direct_zof_route(
+        router,
+        conversation_store=conversation_store,
+        permission_store=permission_store,
+        agent_store=agent_store,
+        agent_cache=agent_cache,
+        auth_provider=auth_provider,
     )
 
     register_agent_routes(

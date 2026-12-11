@@ -187,8 +187,8 @@ export function isSessionSharedWithOthers(
 export interface ShareGrant {
   user_id: string;
   level: number;
-  /** The grantee's name; automations' grants carry it, sessions' do not. */
-  display_name?: string;
+  /** The grantee's name; a session's grant sends `null` when the server knows no name. */
+  display_name?: string | null;
 }
 
 export interface Permission extends ShareGrant {

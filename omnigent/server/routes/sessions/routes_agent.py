@@ -96,6 +96,7 @@ from omnigent.server.routes._sessions.helpers import (
     _handle_mcp_tools_list,
     _mcp_error_response,
     _mcp_ok_response,
+    _resolve_harness,
 )
 from omnigent.server.routes._sessions.orchestration import (
     _handle_mcp_tools_call,
@@ -694,8 +695,6 @@ def register_agent_routes(
             )
             registry = getattr(request.app.state, "mcp_registry", None)
             if registry is not None and not params.get("_omnigent_skip_registry"):
-                import json
-
                 from omnigent.server.registry_gateway import registry_tools
                 from omnigent.server.routes._sessions.helpers import _load_agent_spec_for_session
 
@@ -741,6 +740,189 @@ def register_agent_routes(
 
             conv = await asyncio.to_thread(conversation_store.get_conversation, session_id)
             actor = mcp_policy_actor(request, conv, user_id) if conv else _build_actor(user_id)
+            if tool_name == "ask_zof":
+                from pydantic import ValidationError
+
+                from omnigent.server.mcp_validation import validate_tool_call
+                from omnigent.server.zof_turn import require_zof_turn_actor, require_zof_turn_input
+                from omnigent.server.zof_workspace_answers import (
+                    ADDRESS,
+                    GENERIC_NOTICE,
+                    NO_ACCESS,
+                    WorkspaceReply,
+                    generic_request,
+                    publish_workspace_reference,
+                    reference_is_current,
+                    saved_text,
+                    workspace_turn,
+                )
+                from omnigent.zof.ask_zof import AskZofArguments, ask_zof, format_advisory_request
+                from omnigent.zof.copilot_client import (
+                    ADVISORY_NOTICE,
+                    MAX_MESSAGE_CHARS,
+                    ZofCopilotError,
+                    load_settings,
+                    message_units,
+                )
+                from omnigent.zof.workspace_review import (
+                    DIFF_ERRORS,
+                    DIFF_HEADER,
+                    is_saved_workspace_review,
+                )
+
+                invalid = validate_tool_call(params, rpc_id)
+                if invalid is not None:
+                    return invalid
+                if load_settings() is None:
+                    return _mcp_error_response(
+                        rpc_id, -32000, ZofCopilotError("not_configured").user_message
+                    )
+                input_item_id = request.headers.get("X-Omnigent-Input-Item-Id", "")
+
+                async def current_actor() -> str:
+                    return await require_zof_turn_actor(
+                        request,
+                        session_id,
+                        input_item_id,
+                        conversation_store=conversation_store,
+                        permission_store=permission_store,
+                    )
+
+                turn_actor, source_id = await require_zof_turn_input(
+                    request,
+                    session_id,
+                    input_item_id,
+                    conversation_store=conversation_store,
+                    permission_store=permission_store,
+                )
+
+                # Native authority has just verified a delivery attempt whose handle is a
+                # pending input. Only ordinary grants carry a persisted message item ID.
+                native_delivery = bool(request.headers.get("X-Omnigent-Zof-Delivery-Attempt"))
+                diff_state = None if native_delivery else request.headers.get(DIFF_HEADER)
+                item = await asyncio.to_thread(conversation_store.get_item, session_id, source_id)
+                workspace_request = False
+                if not native_delivery and diff_state in (None, "offered"):
+                    if is_saved_workspace_review(item):
+                        harness = await asyncio.to_thread(
+                            _resolve_harness, conv, agent_store=agent_store
+                        )
+                        if harness is None:
+                            # Without a known harness, do not accept a model's claimed workspace patch.
+                            diff_state = None
+                        workspace_request = harness in (None, "claude-sdk")
+
+                async def request_workspace_diff() -> Response:
+                    if load_settings() is None:
+                        return _mcp_error_response(
+                            rpc_id, -32000, ZofCopilotError("not_configured").user_message
+                        )
+                    if await current_actor() != turn_actor:
+                        raise HTTPException(403, "The Zof turn actor changed")
+                    reply = _mcp_error_response(rpc_id, -32000, DIFF_ERRORS["unavailable"])
+                    if diff_state == "offered":
+                        reply.headers[DIFF_HEADER] = "read"
+                    return reply
+
+                # Another editor may have queued input while this turn was still active.
+                actor = {**(actor or {}), "run_as": turn_actor}
+                question = saved_text(item, turn_actor)
+                private_candidate = bool(
+                    question
+                    and ADDRESS.match(question)
+                    and not generic_request(question)
+                    and diff_state is None
+                )
+                if (
+                    private_candidate
+                    and getattr(request.app.state, "zof_console_connection", None) is not None
+                ):
+                    # TOOL_CALL must review the exact outgoing payload, including redaction/approval.
+                    params = {**params, "arguments": {"request": question}}
+                private_reply: WorkspaceReply | None = None
+
+                async def recheck() -> None:
+                    if await current_actor() != turn_actor:
+                        raise HTTPException(403, "The Zof turn actor changed")
+
+                async def execute_zof(arguments: dict[str, Any]) -> dict[str, Any]:
+                    nonlocal private_reply
+                    # Policies may transform the arguments or wait for a human approval.
+                    await recheck()
+                    try:
+                        args = AskZofArguments.model_validate(arguments)
+                    except ValidationError:
+                        return {"isError": True, "result": {"output": "Invalid ask_zof arguments"}}
+                    if diff_state == "ready":
+                        message = format_advisory_request(args.request, args.diff, args.files)
+                        if not args.diff or message_units(message) > MAX_MESSAGE_CHARS:
+                            reason = "too_large" if args.diff else "unavailable"
+                            return {"isError": True, "result": {"output": DIFF_ERRORS[reason]}}
+                    if diff_state is not None and diff_state in DIFF_ERRORS:
+                        return {"isError": True, "result": {"output": DIFF_ERRORS[diff_state]}}
+                    if private_candidate and question is not None:
+                        if getattr(
+                            request.app.state, "zof_console_connection", None
+                        ) is not None and (args.request != question or args.diff or args.files):
+                            # A policy transformation cannot authorize sending the original.
+                            return {"isError": True, "result": {"output": NO_ACCESS}}
+                        private_reply = await workspace_turn(
+                            request,
+                            auth_provider,
+                            session_id,
+                            turn_actor,
+                            source_id,
+                            question,
+                            recheck,
+                        )
+                        if private_reply is not None:
+                            return {
+                                "result": {"output": private_reply.text + "\n\n" + ADVISORY_NOTICE}
+                            }
+                    answer = await ask_zof(
+                        args.request,
+                        args.diff,
+                        args.files,
+                        session_id=session_id,
+                        actor_id=turn_actor,
+                    )
+                    if not args.diff and answer.endswith(ADVISORY_NOTICE):
+                        answer = (
+                            answer.removesuffix(ADVISORY_NOTICE)
+                            + GENERIC_NOTICE
+                            + "\n\n"
+                            + ADVISORY_NOTICE
+                        )
+                    return {"result": {"output": answer}}
+
+                response = await _handle_mcp_tools_call(
+                    rpc_id,
+                    session_id,
+                    params,
+                    conversation_store,
+                    agent_store,
+                    None,
+                    actor=actor,
+                    credential_user=user_id,
+                    request=request,
+                    execute_tool=execute_zof,
+                    prepare_input=request_workspace_diff if workspace_request else None,
+                )
+                if await current_actor() != turn_actor:
+                    raise HTTPException(403, "The Zof turn actor changed")
+                if private_reply is not None and private_reply.ref is not None:
+                    content = json.loads(bytes(response.body)).get("result", {}).get("content")
+                    expected = private_reply.text + "\n\n" + ADVISORY_NOTICE
+                    if content == [{"type": "text", "text": expected}]:
+                        if not await reference_is_current(
+                            request, auth_provider, session_id, turn_actor, private_reply.ref
+                        ):
+                            return _mcp_error_response(rpc_id, -32000, NO_ACCESS)
+                        await recheck()
+                        await publish_workspace_reference(
+                            conversation_store, session_id, source_id, private_reply.ref
+                        )
+                return response
             return await _handle_mcp_tools_call(
                 rpc_id,
                 session_id,

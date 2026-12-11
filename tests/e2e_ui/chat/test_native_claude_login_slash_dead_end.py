@@ -167,7 +167,7 @@ def test_login_slash_is_not_silently_spent_on_the_model(
     error = response.json()["error"]
     assert error["code"] == "invalid_input"
     assert "require its terminal" in error["message"]
-    assert "Run omni setup on the host" in error["message"]
+    assert "Run omnigent setup on the host" in error["message"]
     expect(page.get_by_placeholder(_COMPOSER)).to_have_value("/login")
     expect(page.locator(_USER, has_text="/login")).to_have_count(0)
 

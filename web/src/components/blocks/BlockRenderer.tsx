@@ -19,6 +19,7 @@
 //    folds narration too (Codex commentary, else all but the last message).
 
 import type { ReactNode } from "react";
+import { ZofCheckAction } from "@/components/chat/ZofCheckAction";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { LIVE_ITEM_PREFIX } from "@/lib/blocks";
@@ -35,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { FilePathAwareMessageResponse } from "./ChatMarkdown";
 import { ElicitationCard } from "./ApprovalCard";
 import { ReasoningView } from "./ReasoningView";
+import { ReplySpeakerHeader } from "./ReplySpeakerLogo";
 import { OutboundSessionMessageCard } from "./SessionMessageCard";
 import { SlashCommandCard } from "./SlashCommandCard";
 import { SmartRoutingCard } from "./SmartRoutingCard";
@@ -953,8 +955,12 @@ function renderItem(
         <div
           key={key}
           data-testid="assistant-text-section"
+          data-reply-source=""
+          role={item.speaker ? "group" : undefined}
+          aria-label={item.speaker ? `Reply from ${item.speaker}` : undefined}
           className={cn("min-w-0", followsText && "mt-2")}
         >
+          {item.speaker && <ReplySpeakerHeader speaker={item.speaker} working={isTextStreaming} />}
           <FilePathAwareMessageResponse
             className="chat-markdown text-message"
             allowWorkspaceImages
@@ -969,6 +975,9 @@ function renderItem(
           >
             {item.text}
           </FilePathAwareMessageResponse>
+          {item.final && item.itemId && !item.itemId.startsWith(LIVE_ITEM_PREFIX) && (
+            <ZofCheckAction itemId={item.itemId} text={item.text} />
+          )}
           {item.previewInterrupted && item.itemId?.startsWith("live:") && (
             <div
               role="status"

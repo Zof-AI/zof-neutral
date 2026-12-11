@@ -10,6 +10,7 @@ import type * as UseSessionLiveMcpServersModule from "@/hooks/useSessionLiveMcpS
 import type * as UseAgentsModule from "@/hooks/useAgents";
 import type * as UseConversationsModule from "@/hooks/useConversations";
 import type * as UseSidebarDataModule from "@/hooks/useSidebarData";
+import type * as RoomMembersModule from "@/lib/roomMembers";
 
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { createRef, type ComponentRef, type ReactElement } from "react";
@@ -167,7 +168,19 @@ vi.mock("@/lib/agentLabels", async (importOriginal) => ({
   useFileMentionHarnesses: () => declaredMentions.harnesses,
 }));
 
+// The file and session tests below predate Zof's rows; they keep the "@" menu as it was.
+const roomRows = vi.hoisted(() => ({ shown: false }));
+vi.mock("@/lib/roomMembers", async (importOriginal) => {
+  const actual = await importOriginal<typeof RoomMembersModule>();
+  return {
+    ...actual,
+    composerMentionTargets: (...args: Parameters<typeof actual.composerMentionTargets>) =>
+      roomRows.shown ? actual.composerMentionTargets(...args) : [],
+  };
+});
+
 import { Composer, detectMentionAt, mentionMarkerFor } from "./ChatPage";
+import { ZOF_ADDRESS } from "@/lib/roomTags";
 import { SESSION_MENTION_CAP, SESSION_MENTION_HINT } from "@/lib/composerMentions";
 import * as CodeMirrorModule from "@/components/composer/engine/CodeMirrorComposerInput";
 import { resetCodeMirrorComposerLoadForTests } from "@/components/composer/engine/codeMirrorComposerLoader";
@@ -1942,5 +1955,73 @@ describe("Composer pasted chips", () => {
     paste({ text: log });
     expect(textarea().value).toBe(log);
     expect(screen.queryByText("pasted-text.txt")).toBeNull();
+  });
+});
+
+describe("Composer @Zof", () => {
+  let zofSeq = 0;
+  beforeEach(() => {
+    roomRows.shown = true;
+    localStorage.clear();
+    useChatStore.setState({
+      conversationId: `conv_zof_${++zofSeq}`,
+      sessionHarness: "codex-native",
+      pendingComposerAttachments: [],
+    });
+  });
+  afterEach(() => {
+    roomRows.shown = false;
+    cleanup();
+  });
+
+  it("offers Zof first at the start of a message and inserts a tag the server routes", () => {
+    renderWithTooltips(<Composer {...composerProps()} />);
+    type("@");
+    const zof = screen.getByRole("option", { name: "Zof, Check this change" });
+    expect(zof).toHaveAttribute("data-active", "true");
+    // The session's own agent follows Zof.
+    expect(screen.getByTestId("room-mention-item-1")).toHaveTextContent("Codex");
+    fireEvent.keyDown(textarea(), { key: "Enter" });
+    expect(textarea().value).toBe("@Zof ");
+    expect(ZOF_ADDRESS.test(textarea().value)).toBe(true);
+  });
+
+  it("offers Zof mid-sentence, but not after a leading agent tag", () => {
+    renderWithTooltips(<Composer {...composerProps()} />);
+    type("Please ask @");
+    expect(screen.getByRole("option", { name: "Zof, Check this change" })).toBeInTheDocument();
+    type("@codex please ask @");
+    expect(screen.queryByRole("option", { name: "Zof, Check this change" })).toBeNull();
+    expect(screen.getByTestId("room-mention-item-0")).toHaveTextContent("Codex");
+  });
+
+  it("closes the menu on Escape without inserting anything", () => {
+    renderWithTooltips(<Composer {...composerProps()} />);
+    type("@");
+    fireEvent.keyDown(textarea(), { key: "Escape" });
+    expect(screen.queryByTestId("file-mention-menu")).toBeNull();
+    expect(textarea().value).toBe("@");
+  });
+
+  it("picks Zof with Enter on the CodeMirror engine instead of sending", async () => {
+    resetCodeMirrorComposerLoadForTests(async () => CodeMirrorModule);
+    onTestFinished(() => resetCodeMirrorComposerLoadForTests());
+    const onSend = vi.fn();
+    renderWithTooltips(
+      <CapabilitiesProvider
+        info={{ ...FALLBACK_SERVER_INFO, features: { chat_composer_codemirror: true } }}
+      >
+        <Composer {...composerProps({ onSend })} />
+      </CapabilitiesProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Message the agent")).toHaveClass("cm-content"),
+    );
+    const editor = screen.getByLabelText("Message the agent");
+    act(() => insertComposerText(composerTargetOf(editor)!, "@"));
+    expect(screen.getByRole("option", { name: "Zof, Check this change" })).toBeInTheDocument();
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend).not.toHaveBeenCalled();
+    expect(composerTargetOf(editor)!.value).toBe("@Zof ");
   });
 });

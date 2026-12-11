@@ -72,6 +72,7 @@ from omnigent.harnesses.codex_native.elicitation import (
     is_codex_request_id as _is_codex_request_id,
 )
 from omnigent.inner.databricks_executor import DatabricksAuthError
+from omnigent.inner.native_attachments import ROOM_CONTEXT_HEADER
 from omnigent.native._native_forwarder_health import (
     note_post_success as note_native_post_success,
 )
@@ -8914,6 +8915,20 @@ async def _post_user_message(
             session_id,
             _source_id(params, item),
         )
+    # turn/start and turn/steer attach the delivery attempt as clientUserMessageId.
+    # Only a native userMessage with its own ids and echoed clientId proves that submission.
+    client_id = item.get("clientId")
+    native_receipt = (
+        client_id
+        if isinstance(client_id, str)
+        and re.fullmatch(r"[0-9a-f]{32}", client_id)
+        and _thread_id_from_params(params)
+        and isinstance(params.get("turnId"), str)
+        and params["turnId"]
+        and isinstance(item.get("id"), str)
+        and item["id"]
+        else None
+    )
     return await _post_external_item(
         client,
         session_id,
@@ -8921,6 +8936,7 @@ async def _post_user_message(
         item_data=item_data,
         response_id=_response_id(params),
         source_id=source_id or _source_id(params, item),
+        native_client_id=native_receipt,
     )
 
 
@@ -9552,6 +9568,7 @@ async def _post_external_item(
     response_id: str,
     message_id: str | None = None,
     source_id: str | None = None,
+    native_client_id: str | None = None,
 ) -> bool:
     """
     Post one external conversation item to AP.
@@ -9574,6 +9591,9 @@ async def _post_external_item(
         "item_data": item_data,
         "response_id": response_id,
     }
+    if native_client_id is not None:
+        # Delivery metadata is outside item_data and never becomes transcript content.
+        data["native_client_id"] = native_client_id
     if message_id is not None:
         data["message_id"] = message_id
     if source_id is not None:
@@ -11337,10 +11357,13 @@ def _user_message_text(item: _JsonObject) -> str:
     if not isinstance(content, list):
         return ""
     parts: list[str] = []
-    for block in content:
+    for index, block in enumerate(content):
         if not isinstance(block, dict):
             continue
         text = block.get("text")
+        if index == 0 and isinstance(text, str) and text.startswith(ROOM_CONTEXT_HEADER):
+            # Hidden room context the executor sent as the leading input item.
+            continue
         if isinstance(text, str) and text:
             parts.append(text)
     return "\n\n".join(parts)

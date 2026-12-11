@@ -595,7 +595,7 @@ def test_fetch_remote_config_respects_rollout_percentage_boundaries(
 
     config = {
         "omnigent_version": _mod.VERSION,
-        "ingestion_url": "https://telemetry.example.test",
+        "ingestion_url": "https://ingest.telemetry.zof.ai",
         "rollout_percentage": rollout,
     }
     with (
@@ -616,7 +616,7 @@ def test_fetch_remote_config_accepts_default_version() -> None:
 
     config = {
         "omnigent_version": "default",
-        "ingestion_url": "https://telemetry.example.test",
+        "ingestion_url": "https://ingest.telemetry.zof.ai",
         "rollout_percentage": 100,
     }
     with patch("urllib.request.urlopen") as urlopen:

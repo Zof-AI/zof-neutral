@@ -1,0 +1,307 @@
+"""Git steps a Neutral room asks of an agent's host: snapshot, per-turn diff, and combine.
+
+Each coding agent in a room works in its own worktree on its own branch. The server
+asks the agent's runner to record the working tree as a commit (without touching the
+worktree, its index or its branch), to list what a turn changed, and asks the room's
+runner to merge every agent's snapshot in a temporary worktree so Zof can verify the
+combined change. Snapshots live under ``refs/neutral/`` so they stay reachable from
+every worktree of the repository.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+_SHA = re.compile(r"[0-9a-f]{40}")
+_REF = re.compile(r"refs/neutral/[A-Za-z0-9._/-]{1,160}")
+_BRANCH = re.compile(r"neutral/[A-Za-z0-9._/-]{1,160}")
+_BASE = re.compile(r"[A-Za-z0-9._/-]{1,200}")
+_TIMEOUT_S = 60.0
+# A turn's chip shows at most this much of each file's patch, and this many files.
+MAX_PATCH_CHARS = 4000
+MAX_FILES = 40
+_MAX_DIFF_BYTES = 2 * 1024 * 1024
+_IDENTITY = {
+    "GIT_AUTHOR_NAME": "Zof Neutral",
+    "GIT_AUTHOR_EMAIL": "neutral@zof.invalid",
+    "GIT_COMMITTER_NAME": "Zof Neutral",
+    "GIT_COMMITTER_EMAIL": "neutral@zof.invalid",
+}
+# No hooks, pager, external diff or editor may run for these commands.
+_SAFE_CONFIG = (
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "core.pager=cat",
+    "-c",
+    "diff.external=",
+    "-c",
+    "core.editor=true",
+)
+
+
+class RoomGitError(Exception):
+    """A user-safe reason a room Git step could not finish."""
+
+
+@dataclass(frozen=True)
+class _Result:
+    code: int
+    stdout: str
+    stderr: str
+
+
+def _git_sync(
+    args: list[str], cwd: Path, *, env: dict[str, str] | None = None, timeout: float = _TIMEOUT_S
+) -> _Result:
+    environment = {**os.environ, **_IDENTITY, "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    environment.update(env or {})
+    try:
+        done = subprocess.run(
+            ["git", *_SAFE_CONFIG, *args],
+            cwd=cwd,
+            env=environment,
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+            timeout=timeout,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RoomGitError("Git could not run on the agent's host.") from exc
+    return _Result(
+        done.returncode,
+        done.stdout[:_MAX_DIFF_BYTES].decode("utf-8", "replace"),
+        done.stderr.decode("utf-8", "replace"),
+    )
+
+
+async def _git(args: list[str], cwd: Path, *, env: dict[str, str] | None = None) -> str:
+    result = await asyncio.to_thread(_git_sync, args, cwd, env=env)
+    if result.code != 0:
+        raise RoomGitError(f"git {args[0]} failed")
+    return result.stdout
+
+
+async def _top_level(workspace: Path) -> Path:
+    if not workspace.is_dir():
+        raise RoomGitError("The agent's workspace is not available on its host.")
+    return Path((await _git(["rev-parse", "--show-toplevel"], workspace)).strip())
+
+
+async def snapshot(workspace: Path, ref: str) -> dict[str, str]:
+    """Record the working tree, untracked files included, as a commit under *ref*."""
+    if not _REF.fullmatch(ref) or ".." in ref:
+        raise RoomGitError("Invalid snapshot name.")
+    top = await _top_level(workspace)
+    head = (await _git(["rev-parse", "--verify", "HEAD^{commit}"], top)).strip()
+    with tempfile.TemporaryDirectory(prefix="neutral-index-") as scratch:
+        index = {"GIT_INDEX_FILE": str(Path(scratch) / "index")}
+        await _git(["read-tree", head], top, env=index)
+        await _git(["add", "--all", "--", "."], top, env=index)
+        tree = (await _git(["write-tree"], top, env=index)).strip()
+    head_tree = (await _git(["rev-parse", f"{head}^{{tree}}"], top)).strip()
+    commit = head
+    if tree != head_tree:
+        commit = (
+            await _git(["commit-tree", tree, "-p", head, "-m", "Neutral room snapshot"], top)
+        ).strip()
+    await _git(["update-ref", ref, commit], top)
+    return {"commit": commit, "head": head}
+
+
+async def merge_base(workspace: Path, base: str = "") -> str:
+    """The commit the agent's branch started from: its fork from *base* or the default branch.
+
+    Falls back to HEAD when no candidate branch exists here.
+    """
+    if base and (not _BASE.fullmatch(base) or base.startswith("-")):
+        raise RoomGitError("Invalid base branch.")
+    top = await _top_level(workspace)
+    for candidate in [base] if base else ["origin/HEAD", "main", "master"]:
+        result = await asyncio.to_thread(_git_sync, ["merge-base", "HEAD", candidate], top)
+        if result.code == 0 and _SHA.fullmatch(result.stdout.strip()):
+            return result.stdout.strip()
+    return (await _git(["rev-parse", "--verify", "HEAD^{commit}"], top)).strip()
+
+
+def _split_patch(patch: str) -> list[dict[str, Any]]:
+    files: list[dict[str, Any]] = []
+    for chunk in re.split(r"(?m)^(?=diff --git )", patch):
+        if not chunk.startswith("diff --git "):
+            continue
+        header, _, body = chunk.partition("\n@@")
+        match = re.search(r"(?m)^\+\+\+ b/(.+)$", header) or re.search(r"(?m)^--- a/(.+)$", header)
+        if match is None:
+            continue
+        status = (
+            "added"
+            if "\nnew file mode" in header
+            else "deleted"
+            if "\ndeleted file mode" in header
+            else "modified"
+        )
+        hunks = "@@" + body if body else ""
+        lines = hunks.splitlines()
+        added = sum(1 for line in lines if line.startswith("+"))
+        removed = sum(1 for line in lines if line.startswith("-"))
+        truncated = len(hunks) > MAX_PATCH_CHARS
+        files.append(
+            {
+                "path": match.group(1),
+                "status": status,
+                "added": added,
+                "removed": removed,
+                "patch": hunks[:MAX_PATCH_CHARS],
+                "truncated": truncated,
+            }
+        )
+    return files
+
+
+async def diff(workspace: Path, before: str, after: str) -> list[dict[str, Any]]:
+    """The files *after* changed relative to *before*, each with a bounded patch."""
+    if not (_SHA.fullmatch(before) and _SHA.fullmatch(after)):
+        raise RoomGitError("Invalid revision.")
+    top = await _top_level(workspace)
+    patch = await _git(
+        ["diff", "--no-color", "--no-renames", "--no-ext-diff", "-U2", before, after, "--"], top
+    )
+    return _split_patch(patch)[:MAX_FILES]
+
+
+async def combine(
+    workspace: Path, commits: list[str], *, branch: str | None = None
+) -> dict[str, Any]:
+    """Merge *commits* in a temporary worktree; push the result to *branch* if asked.
+
+    The first commit is the base of the merge. A conflict leaves nothing behind and
+    names the conflicting paths.
+    """
+    if not commits or not all(_SHA.fullmatch(commit) for commit in commits):
+        raise RoomGitError("Invalid revision.")
+    if branch is not None and (not _BRANCH.fullmatch(branch) or ".." in branch):
+        raise RoomGitError("Invalid branch name.")
+    top = await _top_level(workspace)
+    for commit in commits:
+        result = await asyncio.to_thread(
+            _git_sync, ["cat-file", "-e", f"{commit}^{{commit}}"], top
+        )
+        if result.code != 0:
+            raise RoomGitError(
+                "An agent's change is not in this repository. Agents on another computer "
+                "must push their branch first."
+            )
+    scratch = Path(tempfile.mkdtemp(prefix="neutral-combine-"))
+    tree = scratch / "tree"
+    try:
+        await _git(["worktree", "add", "--detach", str(tree), commits[0]], top)
+        conflicts: list[str] = []
+        for commit in commits[1:]:
+            merged = await asyncio.to_thread(
+                _git_sync,
+                ["merge", "--no-edit", "--no-ff", "-m", "Combine room agents", commit],
+                tree,
+            )
+            if merged.code != 0:
+                unmerged = await asyncio.to_thread(
+                    _git_sync, ["diff", "--name-only", "--diff-filter=U"], tree
+                )
+                conflicts = [line for line in unmerged.stdout.splitlines() if line][:MAX_FILES]
+                await asyncio.to_thread(_git_sync, ["merge", "--abort"], tree)
+                break
+        combined = (await _git(["rev-parse", "HEAD"], tree)).strip()
+    finally:
+        await asyncio.to_thread(_git_sync, ["worktree", "remove", "--force", str(tree)], top)
+        await asyncio.to_thread(_git_sync, ["worktree", "prune"], top)
+        await asyncio.to_thread(_remove_tree, scratch)
+    if conflicts:
+        return {"commit": None, "conflicts": conflicts, "pushed": False}
+    pushed = False
+    if branch is not None:
+        remotes = (await _git(["remote"], top)).split()
+        if "origin" in remotes:
+            result = await asyncio.to_thread(
+                _git_sync, ["push", "--force", "origin", f"{combined}:refs/heads/{branch}"], top
+            )
+            pushed = result.code == 0
+    return {"commit": combined, "conflicts": [], "pushed": pushed}
+
+
+def _remove_tree(path: Path) -> None:
+    import shutil
+
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def register_neutral_room_routes(app: FastAPI, workspace_for: Any) -> None:
+    """Serve the room Git steps for a session's own workspace on this runner.
+
+    :param workspace_for: ``async (session_id) -> str | None``, the session's workspace.
+    """
+
+    async def workspace(session_id: str) -> Path:
+        value = await workspace_for(session_id)
+        if not value:
+            raise RoomGitError("The agent's workspace is not known on its host.")
+        return Path(value).expanduser().resolve()
+
+    async def body(request: Request) -> dict[str, Any]:
+        try:
+            data = await request.json()
+        except ValueError:
+            data = None
+        return data if isinstance(data, dict) else {}
+
+    def failed(exc: RoomGitError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"error": "room_git", "detail": str(exc)})
+
+    @app.post("/v1/sessions/{session_id}/neutral/snapshot")
+    async def neutral_snapshot(session_id: str, request: Request) -> JSONResponse:
+        data = await body(request)
+        try:
+            path = await workspace(session_id)
+            result = await snapshot(path, str(data.get("ref", "")))
+            base = data.get("base")
+            if isinstance(base, str):
+                result["base"] = await merge_base(path, base)
+        except RoomGitError as exc:
+            return failed(exc)
+        return JSONResponse(result)
+
+    @app.post("/v1/sessions/{session_id}/neutral/diff")
+    async def neutral_diff(session_id: str, request: Request) -> JSONResponse:
+        data = await body(request)
+        try:
+            files = await diff(
+                await workspace(session_id), str(data.get("from", "")), str(data.get("to", ""))
+            )
+        except RoomGitError as exc:
+            return failed(exc)
+        return JSONResponse({"files": files})
+
+    @app.post("/v1/sessions/{session_id}/neutral/combine")
+    async def neutral_combine(session_id: str, request: Request) -> JSONResponse:
+        data = await body(request)
+        commits = data.get("commits")
+        branch = data.get("branch")
+        try:
+            if not isinstance(commits, list) or not all(isinstance(c, str) for c in commits):
+                raise RoomGitError("Invalid revision.")
+            result = await combine(
+                await workspace(session_id),
+                commits,
+                branch=branch if isinstance(branch, str) else None,
+            )
+        except RoomGitError as exc:
+            return failed(exc)
+        return JSONResponse(result)

@@ -58,6 +58,33 @@
         "title": "AddCommentRequest",
         "type": "object"
       },
+      "AddRoomAgent": {
+        "additionalProperties": false,
+        "properties": {
+          "harness": {
+            "title": "Harness",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "required": [
+          "harness"
+        ],
+        "title": "AddRoomAgent",
+        "type": "object"
+      },
       "AgentConfigObject": {
         "description": "Owner-only configuration read and PATCH result.",
         "properties": {
@@ -970,6 +997,7 @@
             "$ref": "#/components/schemas/BrandingLogosInfo"
           },
           "powered_by": {
+            "description": "Kept for older operator configs; the web UI no longer shows a Powered-by line (the credit lives in README and NOTICE).",
             "title": "Powered By",
             "type": "boolean"
           }
@@ -3345,6 +3373,12 @@
         "title": "ElicitationResolvedEvent",
         "type": "object"
       },
+      "EmptyBody": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "EmptyBody",
+        "type": "object"
+      },
       "ErrorData": {
         "description": "Data for a persisted error banner item.\n\nThese items mirror `response.error` events so clients can render\nthe same error banner after reconnect / refresh. They are listed in\n`NON_CONTENT_ITEM_TYPES` because they are operator-visible\ntranscript metadata, not content the next agent turn should receive.",
         "properties": {
@@ -5032,6 +5066,30 @@
         "title": "LaunchRunnerRequest",
         "type": "object"
       },
+      "LedgerEntry": {
+        "properties": {
+          "amount_cents": {
+            "format": "int64",
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "charge_id": {
+            "title": "Charge Id",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "charge_id",
+          "amount_cents",
+          "currency"
+        ],
+        "title": "LedgerEntry",
+        "type": "object"
+      },
       "LiveMCPServerStatus": {
         "description": "One MCP server's connection inside a session's running harness.",
         "properties": {
@@ -6497,6 +6555,18 @@
             "title": "Conversation Id",
             "type": "string"
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The grantee's name from the permission store, e.g. `\"Alice Example\"`; `None` when the store knows no name for them.",
+            "title": "Display Name"
+          },
           "level": {
             "description": "Numeric permission level (1=read, 2=edit, 3=manage).",
             "format": "int64",
@@ -6799,6 +6869,196 @@
           "on"
         ],
         "title": "PolicySummary",
+        "type": "object"
+      },
+      "PolicyVerdict": {
+        "additionalProperties": false,
+        "description": "A Control Plane decision on one check, as Neutral reports it.",
+        "properties": {
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "source": {
+            "const": "control_plane",
+            "title": "Source",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "hold",
+              "block"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "source",
+          "decided_at"
+        ],
+        "title": "PolicyVerdict",
+        "type": "object"
+      },
+      "PostedCheck": {
+        "properties": {
+          "bundle_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Sha256"
+          },
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          },
+          "duplicate_charges": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Charges"
+          },
+          "ledger_charges": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Charges"
+          },
+          "ledger_entries": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntry"
+            },
+            "title": "Ledger Entries",
+            "type": "array"
+          },
+          "legacy_answer_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Answer Item Id"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "policy_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "repo": {
+            "title": "Repo",
+            "type": "string"
+          },
+          "result_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Item Id"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "source_item_id": {
+            "title": "Source Item Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "passed",
+              "failed",
+              "inconclusive"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "verification_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Run Id"
+          }
+        },
+        "required": [
+          "source_item_id",
+          "repo",
+          "commit",
+          "run_id",
+          "status"
+        ],
+        "title": "PostedCheck",
         "type": "object"
       },
       "PresenceViewer": {
@@ -8081,6 +8341,98 @@
         "title": "RetryEvent",
         "type": "object"
       },
+      "RoomAgentStatusEvent": {
+        "description": "A coding agent in a shared room started or finished a turn.",
+        "properties": {
+          "agent_key": {
+            "description": "The agent's key in the room, e.g. `\"claude\"`.",
+            "title": "Agent Key",
+            "type": "string"
+          },
+          "agent_name": {
+            "description": "Its display name, e.g. `\"Claude Code\"`.",
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "conversation_id": {
+            "description": "The room, e.g. `\"conv_abc123\"`.",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "sequence_number": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequence Number"
+          },
+          "status": {
+            "description": "`\"working\"` or `\"idle\"`.",
+            "enum": [
+              "working",
+              "idle"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "const": "room.agent_status",
+            "description": "Always `\"room.agent_status\"`.",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "conversation_id",
+          "agent_key",
+          "agent_name",
+          "status"
+        ],
+        "title": "RoomAgentStatusEvent",
+        "type": "object"
+      },
+      "RoomMembersChangedEvent": {
+        "description": "An agent joined or left a shared room; clients read its members again.",
+        "properties": {
+          "conversation_id": {
+            "description": "The room, e.g. `\"conv_abc123\"`.",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "sequence_number": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequence Number"
+          },
+          "type": {
+            "const": "room.members_changed",
+            "description": "Always `\"room.members_changed\"`.",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "conversation_id"
+        ],
+        "title": "RoomMembersChangedEvent",
+        "type": "object"
+      },
       "RoutingDecisionData": {
         "description": "Data payload for an intelligent model-router decision item.\n\nEmitted by the server-side smart routing path at the START of an\nadvised turn and persisted\nas a display-only transcript item so the model the router chose shows\nin the conversation flow the moment the turn begins. Listed in\n`NON_CONTENT_ITEM_TYPES` so the agent loop's history filter\nskips it \u2014 the brain never sees (or answers) its own router note. The\nrunner's harness-input builder also drops every non\nmessage/function_call type, a second guarantee it stays out of the\nmodel's context.",
         "properties": {
@@ -9217,6 +9569,8 @@
             "response.reasoning_summary_text.delta": "#/components/schemas/ReasoningSummaryTextDeltaEvent",
             "response.reasoning_text.delta": "#/components/schemas/ReasoningTextDeltaEvent",
             "response.retry": "#/components/schemas/RetryEvent",
+            "room.agent_status": "#/components/schemas/RoomAgentStatusEvent",
+            "room.members_changed": "#/components/schemas/RoomMembersChangedEvent",
             "session.agent_changed": "#/components/schemas/SessionAgentChangedEvent",
             "session.background_tasks": "#/components/schemas/SessionBackgroundTasksEvent",
             "session.btw_sidechat": "#/components/schemas/SessionBtwSidechatEvent",
@@ -9316,6 +9670,12 @@
           },
           {
             "$ref": "#/components/schemas/SessionPresenceEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RoomAgentStatusEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RoomMembersChangedEvent"
           },
           {
             "$ref": "#/components/schemas/SessionResourceCreatedEvent"
@@ -14259,6 +14619,28 @@
             ],
             "description": "Absolute path on disk where the runner cd's, e.g. `\"/Users/corey/universe/src/foo\"`. Set when the session was bound to a host workspace at create-time, or when the CLI captured `os.getcwd()` at session-create. Always `None` when not yet validated against a host. When a git worktree was created for the session, this is the worktree directory path.",
             "title": "Workspace"
+          },
+          "zof_verification_repository": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zof Verification Repository"
+          },
+          "zof_verification_unavailable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zof Verification Unavailable"
           }
         },
         "required": [
@@ -19091,6 +19473,162 @@
           }
         },
         "summary": "Branding Logo"
+      }
+    },
+    "/v1/connections/zof/connect": {
+      "post": {
+        "operationId": "connect_v1_connections_zof_connect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Connect V1 Connections Zof Connect Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/v1/connections/zof/disconnect": {
+      "post": {
+        "operationId": "disconnect_v1_connections_zof_disconnect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Disconnect V1 Connections Zof Disconnect Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/v1/connections/zof/poll": {
+      "post": {
+        "operationId": "poll_v1_connections_zof_poll_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Poll V1 Connections Zof Poll Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Poll",
+        "tags": [
+          "integrations"
+        ]
+      }
+    },
+    "/v1/connections/zof/status": {
+      "get": {
+        "operationId": "status_v1_connections_zof_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Status V1 Connections Zof Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "integrations"
+        ]
       }
     },
     "/v1/extensions": {
@@ -24673,6 +25211,104 @@
         ]
       }
     },
+    "/v1/sessions/{session_id}/agents": {
+      "post": {
+        "operationId": "add_room_agent_v1_sessions__session_id__agents_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRoomAgent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Add Room Agent V1 Sessions  Session Id  Agents Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Room Agent",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/v1/sessions/{session_id}/agents/{key}": {
+      "delete": {
+        "operationId": "remove_room_agent_v1_sessions__session_id__agents__key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Room Agent",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/v1/sessions/{session_id}/auto-title": {
       "post": {
         "description": "Replace the deterministic first-message title when still current.",
@@ -25617,6 +26253,106 @@
         ]
       }
     },
+    "/v1/sessions/{session_id}/items/{item_id}/zof-check": {
+      "get": {
+        "operationId": "read_zof_check_v1_sessions__session_id__items__item_id__zof_check_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostedCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Zof Check",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "post": {
+        "operationId": "start_zof_check_v1_sessions__session_id__items__item_id__zof_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostedCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Zof Check",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/v1/sessions/{session_id}/journal": {
       "get": {
         "description": "One page of the session's journal by position; requires read access.\n\n`after` continues in the sort order and `before` goes against it,\nboth taking entry IDs, as for conversation items.",
@@ -26051,6 +26787,50 @@
           }
         },
         "summary": "Move Session To Managed Host",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/v1/sessions/{session_id}/members": {
+      "get": {
+        "operationId": "room_members_v1_sessions__session_id__members_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Room Members V1 Sessions  Session Id  Members Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Room Members",
         "tags": [
           "sessions"
         ]

@@ -174,6 +174,35 @@ describe("useComposerHighlight CodeMirror token", () => {
   it("hands over nothing for prose", () => {
     expect(tokenFor("fix it")).toBeNull();
   });
+
+  it("places the @Zof the server would route at its offset", () => {
+    const solo = { zof: true, native: true, agents: [] };
+    const zofTokenFor = (value: string, zofTags: typeof solo | null = solo) =>
+      renderHook(() =>
+        useComposerHighlight({
+          value,
+          commandNames: KNOWN,
+          enabled: true,
+          nativeShell: null,
+          mentionTokens: [],
+          textareaRef: { current: null },
+          zofTags,
+        }),
+      ).result.current.input;
+    expect(zofTokenFor("  @zof, check this").commandToken).toEqual({
+      token: "@zof",
+      start: 2,
+      kind: "mention",
+    });
+    expect(zofTokenFor("  @zof, check this")["data-slash-command"]).toBeUndefined();
+    expect(zofTokenFor("hi @Zof").commandToken).toEqual({
+      token: "@Zof",
+      start: 3,
+      kind: "mention",
+    });
+    expect(zofTokenFor("@codex ask @Zof").commandToken).toBeNull();
+    expect(zofTokenFor("@Zof hi", null).commandToken).toBeNull();
+  });
 });
 
 describe("useComposerHighlight refusal", () => {
@@ -278,6 +307,32 @@ describe("useComposerHighlight mirror", () => {
     textarea.scrollTop = 240;
     fireEvent.scroll(textarea);
     expect(overlay.scrollTop).toBe(240);
+  });
+
+  it("tints a leading @Zof in the mirror", () => {
+    function ZofMirror({ value }: { value: string }) {
+      const textareaRef = useRef<HTMLTextAreaElement>(null);
+      const { backdrop, input } = useComposerHighlight({
+        value,
+        commandNames: KNOWN,
+        enabled: true,
+        nativeShell: null,
+        mentionTokens: [],
+        textareaRef,
+        zofTags: { zof: true, native: true, agents: [] },
+      });
+      return createElement(
+        "div",
+        null,
+        createElement("textarea", { ref: textareaRef, value, readOnly: true, ...input }),
+        backdrop,
+      );
+    }
+    render(createElement(ZofMirror, { value: "@Zof check this" }));
+    const overlay = screen.getByTestId("composer-highlight-overlay");
+    expect(overlay).toHaveTextContent("@Zof check this");
+    expect(overlay.querySelector(".text-brand-accent")?.textContent).toBe("@Zof");
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("data-slash-command");
   });
 
   it("mounts no mirror for prose without mentions", () => {

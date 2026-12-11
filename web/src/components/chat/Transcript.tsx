@@ -1,3 +1,5 @@
+import { useZofTranscriptBlocks } from "./ZofCheckAction";
+import { useThirdEyeBlocks, ZofThirdEyeRoom } from "@/components/zof/ZofThirdEyeRoom";
 import {
   memo,
   startTransition,
@@ -254,7 +256,7 @@ function TranscriptImpl({
   sandboxLaunching,
   spacerMeasureRef,
 }: TranscriptProps) {
-  const blocks = useChatStore((s) => s.blocks);
+  const storedBlocks = useChatStore((s) => s.blocks);
   const loadedItemIds = useChatStore((s) => s.loadedItemIds);
   const pendingUserMessages = useChatStore((s) => s.pendingUserMessages);
   const failedUploads = useChatStore((s) => s.failedUploads);
@@ -266,6 +268,11 @@ function TranscriptImpl({
   const subagentRoutingOverride = useChatStore((s) => s.subagentRoutingOverride);
   const mcpStartupActive = useChatStore((s) => s.mcpStartup !== null);
   const conversationId = useChatStore((s) => s.conversationId);
+  // Unsent @Zof invites sit among the blocks at the point they were sent.
+  const blocks = useThirdEyeBlocks(
+    useZofTranscriptBlocks(storedBlocks, conversationId),
+    conversationId,
+  );
   const loadingConversation = useChatStore((s) => s.loadingConversation);
   const tasks = useSessionTasks(conversationId ?? undefined, true);
   const tasksToolbarHost = useChatPaneTasksHost(conversationId);
@@ -569,6 +576,12 @@ function TranscriptImpl({
                     </MessageContent>
                   </Message>
                 ))}
+                {/* The once-per-room nudge under the first reply that changed files. */}
+                <ZofThirdEyeRoom
+                  conversationId={display.conversationId}
+                  blocks={blocks}
+                  showsWorking={display.showsWorking}
+                />
                 {/* Working… shimmer, lit for the whole busy turn. */}
                 <WorkingIndicatorRow
                   key={display.conversationId ?? "landing"}

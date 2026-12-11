@@ -1,4 +1,5 @@
 import type { SentMention } from "@/lib/composerMentions";
+import { chipSpans, type RoomTags } from "@/lib/roomTags";
 
 // A markdown link whose title starts with this renders as a mention pill.
 const MENTION_TITLE_PREFIX = "omnigent-mention:";
@@ -17,16 +18,39 @@ export function mentionPillMarkdown(mention: SentMention): string {
   return `[${label}](#mention "${MENTION_TITLE_PREFIX}file:${encodeURIComponent(mention.path)}")`;
 }
 
+/** ``text`` with each tag the server routes as a chip link; the text itself is unchanged. */
+export function roomTagMarkdown(text: string, tags: RoomTags): string {
+  let out = "";
+  let at = 0;
+  for (const span of chipSpans(text, tags)) {
+    const label = text.slice(span.start, span.end).replace(MARKDOWN_SPECIAL_RE, "\\$&");
+    const target = span.kind === "zof" ? "zof" : `agent:${encodeURIComponent(span.harness ?? "")}`;
+    out += `${text.slice(at, span.start)}[${label}](#mention "${MENTION_TITLE_PREFIX}room:${target}")`;
+    at = span.end;
+  }
+  return out + text.slice(at);
+}
+
 /** What a mention link's title encodes, or ``null`` for an ordinary link. */
 export type MentionPillTarget =
   | { kind: "session"; id: string; isSubagent: boolean }
-  | { kind: "file"; path: string; isDir: boolean; lineSpan?: string };
+  | { kind: "file"; path: string; isDir: boolean; lineSpan?: string }
+  | { kind: "room"; zof: boolean; harness?: string };
 
 export function parseMentionPillTitle(title: unknown): MentionPillTarget | null {
   if (typeof title !== "string" || !title.startsWith(MENTION_TITLE_PREFIX)) return null;
   const rest = title.slice(MENTION_TITLE_PREFIX.length);
   const session = /^session:(yes|no):([A-Za-z0-9_:-]+)$/.exec(rest);
   if (session) return { kind: "session", id: session[2], isSubagent: session[1] === "yes" };
+  if (rest === "room:zof") return { kind: "room", zof: true };
+  const agent = /^room:agent:([^\s"]*)$/.exec(rest);
+  if (agent) {
+    try {
+      return { kind: "room", zof: false, harness: decodeURIComponent(agent[1]!) };
+    } catch {
+      return null;
+    }
+  }
   if (!rest.startsWith("file:")) return null;
   let raw: string;
   try {

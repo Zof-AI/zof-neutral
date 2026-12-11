@@ -33,9 +33,10 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { LOOP_TIMER_ORIGIN } from "@/lib/sessionTimersApi";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { userColor, userColorTint, userInitials } from "@/lib/userBadge";
+import { RoomPersonInitials } from "@/components/RoomMembers";
+import { useRoomMembers } from "@/lib/roomMembers";
+import { userColorTint } from "@/lib/userBadge";
 import {
   Message,
   MessageActions,
@@ -65,6 +66,8 @@ import {
   RoutingDecisionCard,
 } from "@/components/blocks/StatusBlocks";
 import { SystemMessageView } from "@/components/blocks/SystemMessage";
+import { PrivateWorkspaceAnswer } from "@/components/blocks/PrivateWorkspaceAnswer";
+import { RoomAgentChangesView } from "@/components/blocks/RoomAgentChanges";
 import { ActivityNotice } from "@/components/blocks/TaskActivityMessage";
 import { TicketUpdatePreview } from "./TicketUpdateCards";
 import { parseTicketUpdateMessage } from "@/lib/ticketUpdateMessage";
@@ -84,7 +87,8 @@ import {
   usePublishedComposerCommands,
 } from "@/components/composer/composerHighlight";
 import { readableSentText, replaceSentMentions } from "@/lib/composerMentions";
-import { mentionPillMarkdown } from "@/lib/mentionPills";
+import { mentionPillMarkdown, roomTagMarkdown } from "@/lib/mentionPills";
+import type { RoomTags } from "@/lib/roomTags";
 import { splitSessionMessageOrigin, type SessionMessageOrigin } from "@/lib/sessionMessageOrigin";
 import type { AnyBlock, ImageContentBlock, MessageContentBlock } from "@/lib/blocks";
 import {
@@ -109,6 +113,8 @@ import { ApiError, continueFailedTurn, retrySession } from "@/lib/sessionsApi";
 import { useChatStore, withoutFailedInputs, type PendingUserMessage } from "@/store/chatStore";
 import { conversationRegistry } from "@/store/conversationRegistry";
 import { supersedePlanStop } from "@/store/planStops";
+import { ZofCheckAction, ZofResultMessage } from "./ZofCheckAction";
+import { ThirdEyeInviteBubble } from "@/components/zof/ZofThirdEyeRoom";
 import { useConversationEntryState } from "@/hooks/useConversationEntryState";
 import {
   ConversationScopeContext,
@@ -127,6 +133,8 @@ import { EditSentMessageContext } from "@/components/chat/editSentMessage";
 import { buildMessageDeepLink } from "@/lib/messageDeepLink";
 import { copyText } from "@/lib/clipboard";
 import { copyMarkdown } from "@/lib/copyMarkdown";
+import { markdownSpeechText } from "@/lib/readAloud";
+import { ReadAloudButton } from "@/components/ReadAloudButton";
 import { codexAsyncQuestionReplyText } from "@/lib/codexAsyncQuestionReply";
 import { showToast } from "@/components/ui/toast";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
@@ -150,6 +158,9 @@ function sliceByCodePoint(str: string, limit: number): string {
 // Author labels render only in a shared session; ChatPage provides the
 // value and UserBubble reads it, so the gate lives in one place.
 export const SessionSharedContext = createContext(false);
+
+/** What the session routes tags to, so sent tags render as chips; null where the page doesn't know. */
+export const RoomTagsContext = createContext<RoomTags | null>(null);
 
 /** A user message's raw text, minus runtime context and any sender prefix. */
 function userMessageBody(content: MessageContentBlock[]): string {
@@ -175,8 +186,13 @@ export function userBubbleCopyText(bubble: Extract<Bubble, { kind: "user" }>): s
 }
 
 /** A user message's text for rendering: mention markers become inline pills. */
-function userMarkdownText(content: MessageContentBlock[]): string {
-  return replaceSentMentions(userMessageBody(content), mentionPillMarkdown).trimEnd();
+function userMarkdownText(content: MessageContentBlock[], tags: RoomTags | null): string {
+  const body = userMessageBody(content);
+  // The server routes tags only in a lone text block, read as sent.
+  const only = content.length === 1 ? content[0] : undefined;
+  const routable = tags && only?.type === "input_text" && only.text === body;
+  const tagged = routable ? roomTagMarkdown(body, tags) : body;
+  return replaceSentMentions(tagged, mentionPillMarkdown).trimEnd();
 }
 
 /** "From @<sender>" above a message another session sent with ``sys_session_message``. */
@@ -620,6 +636,28 @@ export function stripGatedSubagentRoutingChips(
   return shown.length === bubbles.length ? bubbles : shown;
 }
 
+/** Initials and name above another person's message; the room's member name wins over the email. */
+function MessageAuthorHeader({
+  author,
+  sessionId,
+}: {
+  author: string;
+  sessionId: string | null | undefined;
+}) {
+  // Same query as the room header, so the name costs no extra request.
+  const members = useRoomMembers(sessionId);
+  const name = members?.people.find((person) => person.id === author)?.name ?? author;
+  return (
+    <div
+      data-testid="message-author"
+      className="mb-1 flex min-w-0 max-w-full items-center gap-1.5 pe-1 text-[11px] leading-5 text-muted-foreground"
+    >
+      <RoomPersonInitials id={author} name={name} className="size-5 text-[10px] font-semibold" />
+      <span className="min-w-0 truncate">{name}</span>
+    </div>
+  );
+}
+
 // Whether a user bubble should carry the author's avatar badge (and the
 // author-tinted background): only in a shared session, only when a human
 // author is attached, and NEVER on the viewer's own messages.
@@ -643,8 +681,16 @@ export function bubbleKey(bubble: Bubble): string {
   if (bubble.kind === "user") return `user:${bubble.stableKey ?? bubble.itemId}`;
   if (bubble.kind === "compaction_loading") return `compaction_loading:${bubble.itemId}`;
   if (bubble.kind === "compaction") return `compaction:${bubble.itemId}`;
+  if (bubble.kind === "zof_receipt") return `zof_receipt:${bubble.itemId}`;
   if (bubble.kind === "routing_decision") return `routing_decision:${bubble.itemId}`;
-  if (bubble.kind === "subagent_activity") return `subagent_activity:${bubble.itemId}`;
+  if (
+    bubble.kind === "subagent_activity" ||
+    bubble.kind === "private_workspace_answer" ||
+    bubble.kind === "zof_third_eye" ||
+    bubble.kind === "room_agent_changes"
+  ) {
+    return `${bubble.kind}:${bubble.itemId}`;
+  }
   return `assistant:${bubble.stableId}`;
 }
 
@@ -996,6 +1042,13 @@ export const BubbleView = memo(
     recoveryDisabled?: boolean;
   }) {
     if (bubble.kind === "user") return <UserBubble bubble={bubble} />;
+    if (bubble.kind === "private_workspace_answer")
+      return <PrivateWorkspaceAnswer roomId={bubble.roomId} reference={bubble.reference} />;
+    if (bubble.kind === "zof_receipt") return <ZofResultMessage check={bubble.receipt} />;
+    if (bubble.kind === "zof_third_eye")
+      return <ThirdEyeInviteBubble sessionId={bubble.sessionId} inviteId={bubble.inviteId} />;
+    if (bubble.kind === "room_agent_changes")
+      return <RoomAgentChangesView changes={bubble.changes} />;
     if (bubble.kind === "compaction_loading") {
       return <CompactionLoadingIndicator createdAtS={bubble.createdAtS} />;
     }
@@ -1186,7 +1239,7 @@ function useMessageActionVisibility(persistentOnMobile = false, persistentOnDesk
       ? (event: ReactMouseEvent<HTMLDivElement>) => {
           if (
             event.target instanceof Element &&
-            event.target.closest("a, button, input, textarea, select, [role=button]")
+            event.target.closest("a, button, summary, input, textarea, select, [role=button]")
           )
             return;
           toggleVisibility();
@@ -1249,7 +1302,8 @@ function UserBubble({
       : null;
   // "@"-tagged files and sessions ride in as text markers; render them as
   // inline pills where they sit in the sentence.
-  const renderedText = isShellCommand ? text : userMarkdownText(bubble.content);
+  const roomTags = useContext(RoomTagsContext);
+  const renderedText = isShellCommand ? text : userMarkdownText(bubble.content, roomTags);
   // Equality selector so Zustand only re-renders the matching bubble.
   const flashing = useChatStore((s) => s.flashItemId === bubble.itemId);
   const { isCopied, handleCopy } = useCopyMessage(() => text);
@@ -1327,11 +1381,12 @@ function UserBubble({
       data-role="user"
       data-user-message-id={bubble.itemId}
       data-message-id={bubble.itemId}
+      data-reply-source=""
       className={cn("max-w-[640px]", bubble.pending && "animate-user-message-enter")}
       onClick={toggleActions}
     >
       <div className="ml-auto flex w-fit max-w-full flex-col items-end">
-        {/* Keep the avatar beside the attachments and text as one aligned message. */}
+        {showAuthorBadge && author && <MessageAuthorHeader author={author} sessionId={sessionId} />}
         <div
           data-testid="user-message-body"
           className={cn(
@@ -1351,26 +1406,6 @@ function UserBubble({
                 </span>
               </TooltipTrigger>
               <TooltipContent>Sent by /loop</TooltipContent>
-            </Tooltip>
-          )}
-          {showAuthorBadge && author && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Avatar
-                  size="sm"
-                  data-testid="message-author"
-                  aria-label={author}
-                  className="shrink-0"
-                >
-                  <AvatarFallback
-                    className="font-medium text-white"
-                    style={{ backgroundColor: userColor(author) }}
-                  >
-                    {userInitials(author)}
-                  </AvatarFallback>
-                </Avatar>
-              </TooltipTrigger>
-              <TooltipContent>{author}</TooltipContent>
             </Tooltip>
           )}
           <div className="flex min-w-0 max-w-full flex-col items-end gap-1.5">
@@ -1437,7 +1472,10 @@ function UserBubble({
             {(text || fileChips.length > 0) && (
               <MessageContent
                 data-testid="user-message-content"
-                className={flashing ? "animate-message-highlight" : undefined}
+                className={cn(
+                  "max-w-[min(560px,100%)] border border-border group-[.is-user]:bg-card group-[.is-user]:px-3.5 group-[.is-user]:py-2.5 group-[.is-user]:ring-0",
+                  flashing && "animate-message-highlight",
+                )}
                 // Another contributor's bubble takes their avatar color at low
                 // alpha instead of the default bg-muted.
                 style={
@@ -1582,6 +1620,9 @@ function UserBubble({
               </span>
             )}
             <MessageActions className="shrink-0">
+              {!bubble.pending && !bubble.undelivered && !isShellCommand && (
+                <ZofCheckAction itemId={bubble.itemId} text={text} />
+              )}
               {text && (
                 <MessageAction
                   tooltip="Copy"
@@ -1846,6 +1887,12 @@ function AssistantBubble({
                   >
                     {isCopied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
                   </MessageAction>
+                )}
+                {markdownText && (
+                  <ReadAloudButton
+                    id={`reply:${bubble.stableId}`}
+                    text={() => markdownSpeechText(collectBubbleMarkdown(bubble.items))}
+                  />
                 )}
                 {/* Fork from this response: clone the session with history
                     truncated after this turn. Hidden while streaming and when

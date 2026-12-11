@@ -4,8 +4,10 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { AnimatedOmnigentPanel } from "@/components/onboarding/AnimatedOmnigentPanel";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
-import omnigentLogo from "@/assets/omnigent-starfish-icon.png";
+import { useAppName, useLogoUrl } from "@/lib/branding";
+import { ZofMarkIcon } from "@/components/icons/ZofMarkIcon";
 
 const DEFAULT_PANEL_HEIGHT = 220;
 const MIN_PANEL_HEIGHT = 200;
@@ -18,6 +20,10 @@ export function AuthCardShell({
   children: ReactNode;
 }) {
   const isMobile = useIsMobileViewport();
+  const appName = useAppName();
+  const logo = useLogoUrl("main") ? (
+    <BrandLogo className="mx-auto h-14 max-w-full object-contain" />
+  ) : null;
 
   if (isMobile) {
     // Base padding folded into the safe-area inset (an inline padding would
@@ -29,12 +35,7 @@ export function AuthCardShell({
     return (
       <div className="flex min-h-screen flex-col items-center bg-background px-4" style={padding}>
         <div className="flex w-full max-w-sm flex-1 flex-col justify-center gap-6">
-          <img
-            src={omnigentLogo}
-            alt="Omnigent"
-            className="mx-auto size-14 object-contain"
-            aria-hidden="true"
-          />
+          {logo ?? <ZofMarkIcon className="mx-auto size-14" />}
           {children}
         </div>
       </div>
@@ -53,6 +54,7 @@ export function AuthCardShell({
       style={safeArea}
     >
       <AnimatedOmnigentPanel
+        branding={{ name: appName, logo }}
         panelHeight={Math.max(panelHeight, MIN_PANEL_HEIGHT)}
         autoHeight
         centeredLogo

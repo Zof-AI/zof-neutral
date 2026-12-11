@@ -1,7 +1,7 @@
 import type { Branding } from "./capabilities";
 import { useServerInfo } from "./CapabilitiesContext";
 
-export const DEFAULT_APP_NAME = "Omnigent";
+export const DEFAULT_APP_NAME = "Zof Neutral";
 export const DEFAULT_HEADING = "What should we build?";
 
 const EMPTY_BRANDING: Branding = {
@@ -31,11 +31,4 @@ export function useHeading(): string {
 export function useLogoUrl(variant: "main" | "loading"): string | null {
   const { logos } = useBranding();
   return variant === "loading" ? (logos.loading ?? logos.main) : logos.main;
-}
-
-/** Show "Powered by Omnigent" only when custom branding is set and not disabled. */
-export function usePoweredBy(): boolean {
-  const info = useServerInfo();
-  const branding = info !== "loading" ? info.branding : null;
-  return branding != null && branding.powered_by;
 }

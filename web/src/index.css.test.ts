@@ -268,10 +268,10 @@ describe("palette-aware surface composition", () => {
   });
 
   it("keeps primary CTA colors independent from palette accents", () => {
-    expect(lightTokens).toContain("--primary-cta: #11171c");
+    expect(lightTokens).toContain("--primary-cta: #171717");
     expect(lightTokens).toContain("--primary-cta-foreground: #fff");
-    expect(darkTokens).toContain("--primary-cta: #e8ecf0");
-    expect(darkTokens).toContain("--primary-cta-foreground: #11171c");
+    expect(darkTokens).toContain("--primary-cta: #fafafa");
+    expect(darkTokens).toContain("--primary-cta-foreground: #0a0a0a");
     expect(generatedPaletteCssSource).not.toContain("--primary-cta");
   });
 
@@ -1226,7 +1226,7 @@ describe("index.css body text tokens", () => {
   const mobileMap = cssSource.match(
     new RegExp(String.raw`${layoutVariantRule(":root", "max-md")}[^}]*\}`),
   )?.[0];
-  const BODY_LINE_HEIGHT_RATIO = 1.6;
+  const BODY_LINE_HEIGHT_RATIO = 1.5;
   const CAPTION_LINE_HEIGHT_RATIO = 1.3;
 
   it("derives the caption step from the body step on desktop", () => {

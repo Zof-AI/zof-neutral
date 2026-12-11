@@ -71,6 +71,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { setEmbedRoot } from "@/lib/host";
+import { getSpeakingId, speakAloud, stopReadAloud } from "@/lib/readAloud";
 import { EmbeddedProvider } from "@/lib/embedded";
 import { RoutingProvider, reactRouterRouting, type RoutingApi } from "@/lib/routing";
 import { FileViewerContext, useFileViewer } from "./FileViewerContext";
@@ -2833,6 +2834,33 @@ describe("Workspace rail maximize", () => {
     // Back out: the collapsed state the user chose is restored.
     fireEvent.click(screen.getByTestId("nav-home"));
     expect(screen.getByTestId("sidebar")).toHaveAttribute("data-open", "false");
+  });
+
+  it("stops reading aloud when the route changes", () => {
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak: vi.fn(), cancel, getVoices: () => [{}] });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+    try {
+      mockConversations([{ id: "conv_abc", permission_level: null }]);
+      renderShell("/c/conv_abc");
+      act(() => speakAloud("reply:1", "Hello."));
+      expect(getSpeakingId()).toBe("reply:1");
+      cancel.mockClear();
+      fireEvent.click(screen.getByTestId("nav-settings"));
+      expect(getSpeakingId()).toBeNull();
+      expect(cancel).toHaveBeenCalled();
+    } finally {
+      act(() => stopReadAloud());
+      vi.unstubAllGlobals();
+    }
   });
 
   it("restores an open sidebar after leaving /settings", () => {

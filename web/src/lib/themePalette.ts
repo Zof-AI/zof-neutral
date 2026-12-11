@@ -4,7 +4,7 @@
 //
 //   1. MODE  — light / dark / system, owned by next-themes (toggles the
 //      `.dark` class on <html>; see components/theme/ThemeProvider.tsx).
-//   2. PALETTE — the color scheme (Omni pink, GitHub, Vercel, …), owned here.
+//   2. PALETTE — the color scheme (Zof Mono, GitHub, Vercel, …), owned here.
 //
 // A palette is applied as a `data-theme` attribute on <html>, so it composes
 // with the mode class: `:root:not(.dark)[data-theme="github"]` is GitHub-light
@@ -43,7 +43,7 @@ export type ThemePalette = (typeof themePalettes)[number];
 export const themeSelections = [...themePalettes, "custom"] as const;
 export type ThemeSelection = (typeof themeSelections)[number];
 
-/** Default palette: the Omni brand tokens already defined in `:root` / `.dark`. */
+/** Default palette: the default brand tokens already defined in `:root` / `.dark`. */
 export const DEFAULT_PALETTE: ThemePalette = "omni";
 
 /** A few representative colors used to render a palette's preview swatch. */
@@ -220,81 +220,66 @@ export interface PaletteMeta {
 export const PALETTES: readonly PaletteMeta[] = [
   {
     id: "omni",
-    label: "Omnigent",
-    blurb: "The signature pink brand look.",
+    label: "Zof Mono",
+    blurb: "Near-black ink and neutral surfaces.",
     light: {
-      bg: "#fdf7fb",
-      card: "#ffffff",
-      accent: "#df3c85",
-      border: "#e8ecf0",
-      text: "#11171c",
+      bg: "#ffffff",
+      card: "#f7f7f7",
+      accent: "#0f0f0f",
+      border: "#dcdcdc",
+      text: "#0f0f0f",
     },
-    dark: { bg: "#160e24", card: "#28223a", accent: "#df3c85", border: "#2a2440", text: "#f4f5f7" },
+    dark: { bg: "#141414", card: "#1b1b1b", accent: "#ffffff", border: "#343434", text: "#f7f7f7" },
     tokens: {
+      // Zof Mono's monochrome ramp. brandAccent keeps its old value: avatar colours use it.
       light: paletteTokens({
         background: "#ffffff",
-        foreground: "#27272a",
-        card: "#ffffff",
-        cardSolid: "#ffffff",
-        popoverForeground: "#11171c",
-        primary: "#df3c85",
-        link: "#c42f70",
+        foreground: "#0f0f0f",
+        card: "#f7f7f7",
+        cardSolid: "#f7f7f7",
+        popover: "#ffffff",
+        primary: "#0f0f0f",
         primaryForeground: "#ffffff",
-        selectionBackground: "rgba(223, 60, 133, 0.1)",
-        codeSelection: "rgba(223, 60, 133, 0.2)",
-        selectionForeground: "#651249",
-        secondary: "#eceef1",
-        muted: "#0000000f",
-        mutedForeground: "#71717a",
-        codeBackground: "#0000000f",
-        accent: "#f2f1f2",
-        accentForeground: "#27272a",
-        border: "#e4e4e7",
-        borderStrong: "#a1a1aa",
-        buttonBorder: "#d6d6d6",
-        ring: "#11171c",
-        brandAccent: "#df3c85",
-        sidebar: "#f9f9f9",
+        selectionBackground: "rgba(15, 15, 15, 0.15)",
+        codeSelection: "rgba(15, 15, 15, 0.2)",
+        secondary: "#efefef",
+        muted: "#efefef",
+        mutedForeground: "#4a4a4a",
+        codeBackground: "#efefef",
+        accent: "#efefef",
+        accentForeground: "#0f0f0f",
+        border: "#dcdcdc",
+        borderStrong: "#a3a3a3",
+        buttonBorder: "#d4d4d4",
+        ring: "#0f0f0f",
+        brandAccent: "#171717",
+        sidebar: "#f7f7f7",
         sidebarPrimary: "var(--link)",
-        sidebarRing: "var(--ring)",
         shellBackground: "var(--background)",
       }),
       dark: paletteTokens({
-        background: "#0e0b19",
-        foreground: "#f5f5f4",
-        card: "rgba(31, 39, 45, 0.6)",
-        cardSolid: "#181f25",
-        popover: "rgba(26, 33, 41, 0.8)",
-        primary: "#df3c85",
-        link: "#e65a9c",
-        primaryForeground: "#11171c",
-        // pink-300 rather than the sidebar's pink-400 so selected text stays
-        // >= 4.5:1 over the tinted code and muted surfaces.
-        selectionBackground: "rgba(223, 60, 133, 0.15)",
-        codeSelection: "rgba(223, 60, 133, 0.25)",
-        selectionForeground: "#f9a8d4",
-        secondary: "#1f272d",
-        secondaryForeground: "#e8ecf0",
-        muted: "rgb(255 255 255 / 12%)",
-        mutedForeground: "rgb(245 245 244 / 56%)",
-        codeBackground: "oklch(0.38 0.005 240)",
-        accent: "#28262e",
-        accentForeground: "#f5f5f4",
-        border: "oklch(0.28 0.005 240)",
-        borderStrong: "#a1a1aa",
-        buttonBorder: "#d6d6d6",
+        background: "#141414",
+        foreground: "#f7f7f7",
+        card: "#1b1b1b",
+        cardSolid: "#1b1b1b",
+        popover: "#2a2a2a",
+        primary: "#ffffff",
+        primaryForeground: "#0f0f0f",
+        selectionBackground: "rgba(255, 255, 255, 0.15)",
+        codeSelection: "rgba(255, 255, 255, 0.16)",
+        secondary: "#222222",
+        muted: "#222222",
+        mutedForeground: "#c0c0c0",
+        codeBackground: "#222222",
+        accent: "#222222",
+        accentForeground: "#f7f7f7",
+        border: "#343434",
+        borderStrong: "#4a4a4a",
         input: "rgb(255 255 255 / 15%)",
-        ring: "#e8ecf0",
-        brandAccent: "#df3c85",
-        sidebar: "#0e0b19",
+        ring: "#ffffff",
+        brandAccent: "#fafafa",
+        sidebar: "#141414",
         sidebarPrimary: "var(--link)",
-        sidebarPrimaryForeground: "oklch(0.12 0.004 240)",
-        sidebarAccent: "oklch(0.245 0.005 240)",
-        sidebarAccentForeground: "oklch(0.965 0.003 240)",
-        sidebarBorder: "oklch(0.28 0.005 240)",
-        sidebarRing: "oklch(0.92 0.003 240 / 0.4)",
-        sidebarBackground:
-          "linear-gradient(transparent 35%, rgba(92, 48, 108, 0.2)), linear-gradient(135deg, rgba(255, 255, 255, 0.04), transparent 60%)",
         shellBackground: "var(--background)",
       }),
     },

@@ -2,8 +2,28 @@
 @plugin "@tailwindcss/typography";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist-mono";
 @import "./themePalettes.generated.css";
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 
 /* Streamdown ships utility classes pre-compiled in its dist; this @source
  * pragma tells Tailwind v4 to scan those files so the classes survive the
@@ -35,6 +55,15 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+
+/* The server publishes one main logo. The Zof pilot has a matching white wordmark for dark mode. */
+.dark img[data-zof-logo="eyes"] {
+  content: url("/zof-wordmark-dark.png") / attr(alt);
+}
+
+.dark img[data-zof-logo="icon"] {
+  filter: invert(1);
+}
 /* Touch UI for the mobile layout, whatever the input device. */
 @custom-variant mobile-app {
   @variant max-md {
@@ -55,13 +84,8 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  /* Native system UI font stack — defers to whatever the OS ships
-     * (San Francisco on Apple, Segoe UI on Windows, Roboto on Android),
-     * matching Tailwind's default sans so the app reads as native chrome. */
-  --font-sans:
-    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-    "Noto Color Emoji";
-  --font-mono: "Geist Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   /* Hero/title step — overrides Tailwind's default text-3xl (30/36)
      * with a slightly larger 32px face on the same 36px line. */
   --text-3xl: 32px;
@@ -99,7 +123,7 @@
      * (launching/idle/done) — distinct from the shared amber --warning (still
      * used by the "Needs response" badge). */
   --color-session-active: var(--session-active);
-  /* Brand pink — reserved for brand moments, not status. */
+  /* Brand accent — reserved for brand moments, not status. */
   --color-brand-accent: var(--brand-accent);
   /* Pink tag surface (translucent) — generates `bg-tag-pink`. */
   --color-tag-pink: var(--tag-pink);
@@ -123,6 +147,7 @@
   --color-primary: var(--primary);
   --color-primary-cta-foreground: var(--primary-cta-foreground);
   --color-primary-cta: var(--primary-cta);
+  --color-primary-hover: var(--primary-hover);
   --color-link: var(--link);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
@@ -169,7 +194,7 @@
   /* App-default interface/body text — every control, label, and menu item. */
   --font-weight-normal: 450;
   --text-ui: 1rem;
-  --text-ui--line-height: 1.6;
+  --text-ui--line-height: 1.5;
   --text-message: var(--text-ui);
   --text-message--line-height: var(--text-ui--line-height);
   /* Captions, descriptions, and sub/group titles stay 1px below body text
@@ -182,9 +207,22 @@
    * vendor markup (streamdown's image-fallback) on the caption tier too. */
   --text-xs: var(--text-sm);
   --text-xs--line-height: var(--text-sm--line-height);
+  /* Zof Mono motion: durations and the ease-out its transitions share. */
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
+  /* Agent identity hues, used only beside the agent's name (AA on every surface, see ReplySpeakerLogo.test.tsx). */
+  --agent-claude: #a84d2b;
+  --agent-codex: #3560c0;
+  --agent-hue-1: #7a4fc4;
+  --agent-hue-2: #0f7568;
+  --agent-hue-3: #6b6b12;
+  --agent-hue-4: #b0306e;
   /* User-controlled UI font size (see Appearance settings /
    * lib/uiFontPreferences.ts). Stored as a discrete px value and overridden at
    * runtime on documentElement. It feeds typography tokens only. */
@@ -201,12 +239,13 @@
   /* The shadow-lg recipe, per theme, for both hover and typing. */
   --composer-shadow: 0 6px 20px -8px rgb(0 0 0 / 12%);
   --composer-header-bg: color-mix(in srgb, var(--background) 94%, black);
-  --primary-cta: #11171c;
+  --primary-cta: #171717;
+  --primary-hover: #404040;
   --primary-cta-foreground: #fff;
 
   /* User-controlled UI font family (see Appearance settings /
    * lib/uiFontPreferences.ts). Deliberately left unset here so the `html` rule's
-   * `var(--ui-font-family, var(--font-sans))` falls back to the system stack;
+   * `var(--ui-font-family, var(--font-sans))` falls back to the bundled Inter stack;
    * the Appearance setting sets it at runtime on documentElement. */
 
   /* ---- Inset system -------------------------------------------------------
@@ -339,14 +378,21 @@
 .dark {
   --app-shell-bg: var(--background);
   --session-composer-mask-bg: var(--app-shell-bg);
+  --agent-claude: #d97757;
+  --agent-codex: #7aa2f7;
+  --agent-hue-1: #b69cf0;
+  --agent-hue-2: #4fc7b5;
+  --agent-hue-3: #c2c25a;
+  --agent-hue-4: #ee8ac0;
   --foreground-tertiary: rgb(245 245 244 / 24%);
   --sidebar-surface-image:
     linear-gradient(transparent 35%, rgb(255 255 255 / 6%)),
     linear-gradient(135deg, rgb(255 255 255 / 4%), transparent 60%);
   --composer-header-bg: color-mix(in srgb, var(--app-shell-bg) 97%, white);
   --composer-surface-bg: color-mix(in srgb, var(--app-shell-bg) 95%, white);
-  --primary-cta: #e8ecf0;
-  --primary-cta-foreground: #11171c;
+  --primary-cta: #fafafa;
+  --primary-hover: #d4d4d4;
+  --primary-cta-foreground: #0a0a0a;
   --menu-surface-bg: var(--composer-surface-bg);
   --card-surface-bg: color-mix(
     in srgb,
@@ -398,6 +444,27 @@
   --chart-4: oklch(0.75 0.16 70);
   --chart-5: oklch(0.65 0.008 240);
   --tooltip-bg: #2a2440;
+}
+
+/* Zof Mono brand tokens for the default palette only; every other palette keeps the
+   shared :root/.dark values above. */
+:root:not(.dark):not([data-theme]) {
+  --primary-cta: #0f0f0f;
+  --primary-hover: #333333;
+  --foreground-tertiary: #676767;
+  --destructive: #c23236;
+  --success: #26744a;
+  --warning: #8a6100;
+}
+
+.dark:not([data-theme]) {
+  --primary-cta: #ffffff;
+  --primary-hover: #d4d4d4;
+  --primary-cta-foreground: #0f0f0f;
+  --foreground-tertiary: #999999;
+  --destructive: #ff8a82;
+  --success: #5cc78e;
+  --warning: #e0b25a;
 }
 
 /* Main-sidebar item labels use the same text-ui semantic step as Appearance
@@ -2156,35 +2223,14 @@ html[data-electron-mac] .breadcrumb-folder {
   }
 }
 
-/* Share button — glassy pink effect (both modes). The vertical
- * gradient alone does the embossed work (lighter top = light catch,
- * darker bottom = shadow, simulating a convex surface lit from above);
- * no border or inset shine. Light mode: gentler gradient, no shadow —
- * the full emboss + dark depth shadow reads too heavy on the light
- * canvas. Dark mode: stronger emboss plus the grounding shadow. */
 .share-button-glassy {
-  background: linear-gradient(to bottom, #fa3d99 0%, #f22286 40%, #d51d74 100%);
   border: none;
-  box-shadow: none;
-  color: #ffffff;
+  background: var(--primary-cta);
+  color: var(--primary-cta-foreground);
 }
 
 .share-button-glassy:hover {
-  /* Darken the gradient slightly on hover */
-  background: linear-gradient(to bottom, #ec3790 0%, #e51b7d 40%, #c41a6b 100%);
-}
-
-.dark .share-button-glassy {
-  background: linear-gradient(150deg, #ff4da6 0%, #f22286 40%, #b8185f 100%);
-  border: none;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.5),
-    0 1px 3px rgba(0, 0, 0, 0.4);
-  color: #ffffff;
-}
-
-.dark .share-button-glassy:hover {
-  background: linear-gradient(150deg, #f0408f 0%, #e51b7d 40%, #a51455 100%);
+  background: var(--primary-hover);
 }
 
 @layer base {
@@ -2329,7 +2375,7 @@ body {
   }
 }
 
-/* Geist Mono renders wider than Geist Sans at the same point size, making
+/* Monospaced type renders wider than body text at the same point size, making
  * streamdown's default text-sm inline code and code blocks look larger than
  * the surrounding prose. Scale both down to ~87.5 % of the parent font size
  * so they match the relative sizing used in the Lexical markdown editor.
@@ -2576,6 +2622,13 @@ body {
   max-width: var(--chat-prose-width, 80ch);
 }
 
+/* Agent prose sits half a pixel under body text (13.5px at the default 14px) with
+   looser leading, and still follows the Appearance font size. */
+.chat-markdown {
+  font-size: calc(var(--text-ui) - 0.5px);
+  line-height: 1.65;
+}
+
 /* Streamdown puts list markers inside the text, so a wrapped line starts under the
    marker. Chat messages and step descriptions hang their items instead. */
 :is(.chat-markdown, .step-description) :is(ul, ol) {
@@ -2753,7 +2806,7 @@ body {
   opacity: 0;
   transform: scale(0.55) rotate(40deg);
 }
-/* Lit state: brand pink so on/off reads unmistakably at a glance. */
+/* Lit state: brand accent so on/off reads unmistakably at a glance. */
 .imc-toggle[data-mode="on"] {
   color: var(--brand-accent);
 }
@@ -2860,7 +2913,7 @@ body {
   animation: shimmer-sweep var(--shimmer-duration, 2s) linear infinite;
 }
 
-/* Otto working indicator: periodic blink (see OttoIcon.tsx).
+/* Mascot working indicator: periodic blink (see ZofMarkIcon.tsx).
  * Opt-in via .otto-working so the mascot can also render static. The global
  * reduced-motion gate below freezes the blink. */
 @keyframes otto-blink {
@@ -2875,11 +2928,67 @@ body {
   }
 }
 
-.otto-working .otto-eye {
+.otto-working .zof-eyes {
   /* fill-box puts the origin at each eye's own center so the blink collapses in place. */
   transform-box: fill-box;
   transform-origin: center;
   animation: otto-blink 3.4s ease-in-out infinite;
+}
+
+/* Avatar initials: black or white by the avatar colour's lightness (0.5636 is where both reach
+ * the same contrast; userBadgeContrast.test.ts checks every colour token). Browsers without
+ * relative colours keep text-white. */
+@supports (color: oklch(from red l c h)) {
+  .avatar-initials {
+    color: oklch(from var(--avatar-bg) clamp(0, calc((0.5636 - l) * 1000), 1) 0 0);
+  }
+}
+
+/* Zof's scanner avatar sweeps its visor while Zof works (ZofScannerIcon.tsx). */
+@keyframes zof-scan {
+  0%,
+  100% {
+    transform: translateX(-34px);
+  }
+  50% {
+    transform: translateX(34px);
+  }
+}
+[data-scanning="true"] .zof-scan-dot {
+  animation: zof-scan 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-scanning="true"] .zof-scan-dot {
+    animation: none;
+  }
+}
+
+@keyframes zof-lens-wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20%,
+  60% {
+    transform: rotate(-22deg);
+  }
+  40%,
+  80% {
+    transform: rotate(14deg);
+  }
+}
+
+/* The Lens's right arm pivots at its shoulder (148,84 in its viewBox) and waves once. */
+[data-lens-arm] {
+  transform-origin: 148px 84px;
+}
+[data-lens-arm][data-waving="true"] {
+  animation: zof-lens-wave 1.3s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lens-arm][data-waving="true"] {
+    animation: none;
+  }
 }
 
 @keyframes compaction-slide {

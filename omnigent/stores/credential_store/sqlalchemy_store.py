@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from sqlalchemy import delete, select
 from sqlalchemy.engine import CursorResult
@@ -30,6 +30,7 @@ from omnigent.db.utils import (
     run_write_transaction,
 )
 from omnigent.entities import ProviderConnection
+from omnigent.stores.credential_store.azure_cipher import check_azure_replacement
 from omnigent.stores.credential_store.secret_cipher import SecretCipher, SecretTooLargeError
 
 _logger = logging.getLogger(__name__)
@@ -74,6 +75,10 @@ def _safe_json_obj(raw: str | None) -> dict[str, Any] | None:
     except ValueError:
         return None
     return value if isinstance(value, dict) else None
+
+
+class CredentialChanged(Exception):
+    """A newer connection operation replaced the caller's observed row."""
 
 
 class CredentialStore:
@@ -134,6 +139,7 @@ class CredentialStore:
         secret: dict[str, Any],
         metadata: dict[str, Any],
         account_id: str = "",
+        expected: ProviderConnection | Literal["any"] | None = "any",
     ) -> ProviderConnection:
         """Create or replace a user's connection for *provider*.
 
@@ -141,7 +147,9 @@ class CredentialStore:
         overwrites the secret and metadata in place, preserving ``created_at``.
         Concurrency-safe — two simultaneous connects (a double-clicked
         "Connect") don't 500 on a primary-key violation; the loser retries as an
-        update.
+        update. To bind a write to a previous read, pass that entity as
+        ``expected`` (or ``None`` for a missing row). A metadata change
+        under the account lock raises ``CredentialChanged``.
         """
         now = now_epoch()
         workspace_id = current_workspace_id()
@@ -152,6 +160,17 @@ class CredentialStore:
         metadata_json = json.dumps(metadata)
 
         def _apply(session: Session, row: SqlConnection | None) -> SqlConnection:
+            # The active account is locked before its connection. A one-time device
+            # grant may be installed only while the observed attempt is still current.
+            if expected != "any" and (
+                (expected is None) != (row is None)
+                or (
+                    row is not None
+                    and expected is not None
+                    and _safe_json_obj(row.metadata_json) != expected.metadata
+                )
+            ):
+                raise CredentialChanged
             if row is None:
                 row = SqlConnection(
                     user_id=user_id,
@@ -164,6 +183,8 @@ class CredentialStore:
                 )
                 session.add(row)
             else:
+                # Reconnect can replace a row after reading only its metadata.
+                check_azure_replacement(row.secret_enc, secret_enc)
                 row.secret_enc = secret_enc
                 row.metadata_json = metadata_json
                 row.updated_at = now
@@ -219,6 +240,7 @@ class CredentialStore:
             row = session.get(SqlConnection, (workspace_id, user_id, provider, account_id))
             if row is None:
                 return False
+            check_azure_replacement(row.secret_enc, secret_enc)
             row.secret_enc = secret_enc
             if metadata_json is not None:
                 row.metadata_json = metadata_json

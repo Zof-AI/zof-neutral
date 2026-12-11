@@ -39,8 +39,13 @@ Remote config
 ~~~~~~~~~~~~~
 On startup a daemon thread fetches a JSON config from a versioned URL::
 
-    https://config.omnigent-telemetry.io/{version}.json          (prod)
-    https://config-staging.omnigent-telemetry.io/{version}.json  (dev/pre-release)
+    https://telemetry.zof.ai/{version}.json          (prod)
+    https://telemetry.zof.ai/staging/{version}.json  (dev/pre-release)
+
+Zof Neutral sends usage data only to Zof, never to upstream Omnigent. No
+Zof collection service runs yet, so the fetch fails and telemetry stays
+off. Without the ``OMNIGENT_TELEMETRY_CONFIG_URL`` override, an
+``ingestion_url`` that is not ``https`` on ``zof.ai`` disables telemetry.
 
 The config shape::
 
@@ -54,7 +59,8 @@ The config shape::
     }
 
 If the config fetch fails or the config disables telemetry, the client
-stops itself and drops all pending events.
+stops itself and drops all pending events. Nothing is sent before the
+config resolves: the consumer thread waits for it before any POST.
 """
 
 from __future__ import annotations
@@ -89,9 +95,10 @@ _MAX_QUEUE_SIZE = 512
 _SCHEMA_VERSION = 1
 _CONFIG_FETCH_TIMEOUT_S = 2.0
 
-# Remote config base URLs. Dev/pre-release versions use staging.
-_CONFIG_URL_PROD = "https://config.omnigent-telemetry.io"
-_CONFIG_URL_STAGING = "https://config-staging.omnigent-telemetry.io"
+# Remote config base URLs: Zof only, never upstream Omnigent. Dev/pre-release use staging.
+_CONFIG_URL_PROD = "https://telemetry.zof.ai"
+_CONFIG_URL_STAGING = "https://telemetry.zof.ai/staging"
+_ZOF_DOMAIN = "zof.ai"
 
 
 # Cached result of is_disabled() — computed once on first call, then reused.
@@ -150,6 +157,24 @@ def _config_url() -> str:
     return f"{_CONFIG_URL_PROD}/{VERSION}.json"
 
 
+def _is_allowed_ingestion_url(url: str) -> bool:
+    """Return ``True`` when *url* may receive usage data.
+
+    Data leaves a Zof Neutral install only for Zof, so the remote config can
+    only name an ``https`` host on ``zof.ai``. The local-testing override lifts this.
+    """
+    if os.environ.get("OMNIGENT_TELEMETRY_CONFIG_URL", "").strip():
+        return True
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    host = (parts.hostname or "").lower()
+    return parts.scheme == "https" and (host == _ZOF_DOMAIN or host.endswith(f".{_ZOF_DOMAIN}"))
+
+
 def _fetch_remote_config() -> TelemetryConfig | None:
     """Fetch and validate the remote telemetry config.
 
@@ -179,6 +204,9 @@ def _fetch_remote_config() -> TelemetryConfig | None:
         ingestion_url = cfg.get("ingestion_url")
         if not isinstance(ingestion_url, str) or not ingestion_url:
             _logger.debug("Telemetry config missing ingestion_url; disabling telemetry")
+            return None
+        if not _is_allowed_ingestion_url(ingestion_url):
+            _logger.debug("Telemetry ingestion_url is not on zof.ai; disabling telemetry")
             return None
         disable_os_value = cfg.get("disable_os", [])
         disable_os = (

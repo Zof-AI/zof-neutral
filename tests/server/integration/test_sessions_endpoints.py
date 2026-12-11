@@ -975,7 +975,7 @@ async def test_native_message_repeat_with_same_stable_id_forwards_once(
             if rejected_auth:
                 assert first.status_code == 400, first.text
                 assert first.json()["error"]["code"] == "invalid_input"
-                assert "omni setup" in first.json()["error"]["message"]
+                assert "omnigent setup" in first.json()["error"]["message"]
                 assert message_forwards() == 0
                 assert pending_inputs.snapshot_for(session_id) == []
                 after = (await client.get(f"/v1/sessions/{session_id}")).json()

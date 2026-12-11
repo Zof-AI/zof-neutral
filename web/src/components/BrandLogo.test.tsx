@@ -14,11 +14,11 @@ vi.mock("@/lib/host", () => ({
 vi.mock("@/lib/identity", () => ({
   authenticatedFetch: (path: string) => authenticatedFetch(path),
 }));
-vi.mock("@/components/OttoEyes", () => ({
-  OttoEyes: () => <span data-testid="otto-eyes" />,
+vi.mock("@/components/ZofEyes", () => ({
+  ZofEyes: () => <span data-testid="zof-eyes" />,
 }));
-vi.mock("@/components/icons/OttoIcon", () => ({
-  OttoIcon: () => <span data-testid="otto-icon" />,
+vi.mock("@/components/icons/ZofMarkIcon", () => ({
+  ZofMarkIcon: () => <span data-testid="zof-mark" />,
 }));
 
 import type { BrandLogo as BrandLogoComponent } from "./BrandLogo";
@@ -27,6 +27,8 @@ let BrandLogo: typeof BrandLogoComponent;
 let CapabilitiesContext: typeof CapabilitiesContextType;
 let createObjectURL: ReturnType<typeof vi.fn>;
 let revokeObjectURL: ReturnType<typeof vi.fn>;
+
+const UNBRANDED = { branding: null } as ServerInfo;
 
 function serverInfo(path: string): ServerInfo {
   return {
@@ -72,6 +74,19 @@ function logoTree(info: ServerInfo) {
 }
 
 describe("BrandLogo", () => {
+  it.each([
+    ["eyes", "zof-eyes"],
+    ["icon", "zof-mark"],
+  ] as const)("shows the Zof mascot (%s) when no operator logo is set", (variant, testId) => {
+    getOmnigentHostConfig.mockReturnValue({ fetcher: undefined });
+    render(
+      <CapabilitiesContext.Provider value={UNBRANDED}>
+        <BrandLogo variant={variant} />
+      </CapabilitiesContext.Provider>,
+    );
+    expect(screen.getByTestId(testId)).toBeInTheDocument();
+  });
+
   it("uses the direct route in standalone deployments", () => {
     getOmnigentHostConfig.mockReturnValue({ fetcher: undefined });
 
@@ -82,15 +97,23 @@ describe("BrandLogo", () => {
       "/v1/branding/logo/standalone",
     );
     expect(authenticatedFetch).not.toHaveBeenCalled();
+    expect(screen.getByRole("img")).not.toHaveAttribute("data-zof-logo");
   });
 
-  it("falls back to Otto when a standalone image fails to load", () => {
+  it("uses the dark Zof wordmark only for the configured pilot brand", () => {
+    getOmnigentHostConfig.mockReturnValue({ fetcher: undefined });
+    const info = serverInfo("/v1/branding/logo/main");
+    render(logoTree({ ...info, branding: { ...info.branding!, app_name: "Zof" } }));
+    expect(screen.getByRole("img", { name: "Zof" })).toHaveAttribute("data-zof-logo", "eyes");
+  });
+
+  it("falls back to the Zof mascot when a standalone image fails to load", () => {
     getOmnigentHostConfig.mockReturnValue({ fetcher: undefined });
     render(logoTree(serverInfo("/v1/branding/logo/missing")));
 
     fireEvent.error(screen.getByRole("img", { name: "Acme Agent" }));
 
-    expect(screen.getByTestId("otto-eyes")).toBeInTheDocument();
+    expect(screen.getByTestId("zof-eyes")).toBeInTheDocument();
   });
 
   it("uses the host transport and an object URL in embedded deployments", async () => {
@@ -100,7 +123,7 @@ describe("BrandLogo", () => {
 
     render(logoTree(serverInfo("/v1/branding/logo/embed")));
 
-    expect(screen.getByTestId("otto-eyes")).toBeInTheDocument();
+    expect(screen.getByTestId("zof-eyes")).toBeInTheDocument();
     expect(await screen.findByRole("img", { name: "Acme Agent" })).toHaveAttribute(
       "src",
       "blob:brand-logo",
@@ -116,7 +139,7 @@ describe("BrandLogo", () => {
     render(logoTree(serverInfo("/v1/branding/logo/missing")));
 
     await waitFor(() => expect(authenticatedFetch).toHaveBeenCalledOnce());
-    expect(screen.getByTestId("otto-eyes")).toBeInTheDocument();
+    expect(screen.getByTestId("zof-eyes")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: "Acme Agent" })).not.toBeInTheDocument();
   });
 
@@ -131,7 +154,7 @@ describe("BrandLogo", () => {
 
     fireEvent.error(image);
 
-    expect(screen.getByTestId("otto-eyes")).toBeInTheDocument();
+    expect(screen.getByTestId("zof-eyes")).toBeInTheDocument();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:brand-logo");
   });
 

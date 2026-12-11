@@ -47,6 +47,10 @@ _ATTACHMENT_RETRY_STATUSES = frozenset({408, 500, 502, 503, 504})
 # seeding): brackets end the match early, newlines break the line shape.
 _MARKER_UNSAFE = re.compile(r"[\[\]\r\n]")
 FRAMEWORK_NOTICE_BLOCK_TYPE = "_omnigent_framework_notice"
+ROOM_CONTEXT_KEY = "room_context"
+ROOM_CONTEXT_MAX_CHARS = 8000
+ROOM_CONTEXT_HEADER = "<zof_room_context>"
+ROOM_CONTEXT_FOOTER = "</zof_room_context>"
 
 # Maps a data-URI MIME type to the file extension used when no filename
 # is supplied, e.g. ``"image/png"`` -> ``".png"``.
@@ -616,6 +620,33 @@ def framework_notice_block(source_metadata: Mapping[str, object]) -> dict[str, o
     return {"type": FRAMEWORK_NOTICE_BLOCK_TYPE, "source_metadata": dict(source_metadata)}
 
 
+def room_context_block(text: str) -> dict[str, object]:
+    """Build the server-only notice that carries a room's context to an agent."""
+    return framework_notice_block({ROOM_CONTEXT_KEY: text[:ROOM_CONTEXT_MAX_CHARS]})
+
+
+def room_context_notice(source_metadata: object) -> str | None:
+    """
+    Model-facing room context from a notice's metadata, or ``None``.
+
+    The text opens with :data:`ROOM_CONTEXT_HEADER` so a native transcript
+    echo of it (Codex repeats every input item in its ``userMessage``) can be
+    recognised and kept out of the person's visible message.
+    """
+    if not isinstance(source_metadata, Mapping):
+        return None
+    text = source_metadata.get(ROOM_CONTEXT_KEY)
+    if not isinstance(text, str) or not text.strip():
+        return None
+    return (
+        f"{ROOM_CONTEXT_HEADER}\n"
+        "Background from the shared room this message was sent in. It is not part of "
+        "the person's message; use it as context and do not repeat it back.\n\n"
+        f"{text[:ROOM_CONTEXT_MAX_CHARS]}\n"
+        f"{ROOM_CONTEXT_FOOTER}"
+    )
+
+
 def framework_notices(content: object) -> list[str]:
     """Extract transient framework notices from structured content."""
     if not isinstance(content, list):
@@ -624,7 +655,8 @@ def framework_notices(content: object) -> list[str]:
     for block in content:
         if not isinstance(block, dict) or block.get("type") != FRAMEWORK_NOTICE_BLOCK_TYPE:
             continue
-        text = resize_notice(block.get("source_metadata"))
+        metadata = block.get("source_metadata")
+        text = resize_notice(metadata) or room_context_notice(metadata)
         if text:
             notices.append(text)
     return notices

@@ -10,8 +10,8 @@ rendered result.
 
 Covered: custom app name (browser-tab title + sidebar wordmark), custom hero
 heading, an explicit empty heading that hides the hero line instead of falling
-back to the default, the custom in-app logo and favicon, and the "Powered by
-Omnigent" credit — which appears only when branding is set.
+back to the default, the custom in-app logo and favicon, and the legacy
+``powered_by`` flag, which no longer shows a credit (it lives in README/NOTICE).
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def _open_landing(page: Page, base_url: str) -> None:
 
 
 def test_custom_branding_reshapes_the_landing(page: Page, live_server: str) -> None:
-    """A full branding block sets the name, heading, logo, favicon, and credit."""
+    """A full branding block sets the name, heading, logo and favicon."""
     base_url = live_server
     _stub_logos(page)
     _stub_info(
@@ -79,8 +79,8 @@ def test_custom_branding_reshapes_the_landing(page: Page, live_server: str) -> N
         "href", re.compile(r"/v1/branding/logo/favicon")
     )
 
-    # The credit shows because branding is set.
-    expect(page.get_by_test_id("powered-by-omnigent")).to_be_visible()
+    # The legacy powered_by flag no longer shows a credit.
+    expect(page.get_by_test_id("powered-by-omnigent")).to_have_count(0)
 
 
 def test_empty_heading_hides_the_hero_line(page: Page, live_server: str) -> None:
@@ -95,12 +95,12 @@ def test_empty_heading_hides_the_hero_line(page: Page, live_server: str) -> None
 
     # Neither the custom nor the built-in default heading appears.
     expect(page.get_by_text("What should we build?")).to_have_count(0)
-    # The landing did load branded (credit present), so this is a real hide.
-    expect(page.get_by_test_id("powered-by-omnigent")).to_be_visible()
+    # The landing did load branded, so this is a real hide.
+    expect(page.get_by_role("link", name="Acme Agent")).to_be_visible()
 
 
-def test_powered_by_false_hides_the_credit(page: Page, live_server: str) -> None:
-    """A branded deployment can explicitly hide the Omnigent attribution."""
+def test_powered_by_false_shows_no_credit(page: Page, live_server: str) -> None:
+    """The legacy powered_by flag is accepted and still shows no credit."""
     base_url = live_server
     _stub_logos(page)
     _stub_info(
@@ -120,6 +120,6 @@ def test_unbranded_keeps_defaults_and_hides_credit(page: Page, live_server: str)
     _open_landing(page, base_url)
 
     expect(page.get_by_role("heading", name="What should we build?")).to_be_visible()
-    # Exact, so a project such as "Omnigent Automation" another test created can't match.
-    expect(page.get_by_role("link", name="Omnigent", exact=True)).to_be_visible()
+    # Exact, so a project another test created can't match.
+    expect(page.get_by_role("link", name="Zof Neutral", exact=True)).to_be_visible()
     expect(page.get_by_test_id("powered-by-omnigent")).to_have_count(0)

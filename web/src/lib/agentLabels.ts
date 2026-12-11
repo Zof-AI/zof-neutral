@@ -72,6 +72,8 @@ export interface HarnessCatalog {
   effortFamilies: Record<string, string>;
   /** ids the server declares ``workspace_file_mentions`` for. */
   fileMentionHarnesses: ReadonlySet<string>;
+  /** Whether ``zof`` is listed (dropped while Zof isn't configured); null with no list. */
+  zofListed: boolean | null;
 }
 
 /** Pull each row's declared effort family; rows without one are skipped. */
@@ -109,6 +111,7 @@ export async function fetchHarnessCatalog(): Promise<HarnessCatalog> {
     acpHarnesses,
     effortFamilies: effortFamiliesFromCatalog(body.data ?? []),
     fileMentionHarnesses,
+    zofListed: Array.isArray(body.data) ? body.data.some((row) => row.id === "zof") : null,
   };
 }
 
@@ -172,6 +175,11 @@ export function useBrainHarnessLabels(smartRoutingEnabled = false): Record<strin
   if (!smartRoutingEnabled) return base;
   // Prepend the "auto" sentinel so it appears first in the picker.
   return { [AUTO_HARNESS_ID]: SMART_ROUTING_LABEL, ...base };
+}
+
+/** Whether the server lists the Zof harness; null until the catalog has loaded. */
+export function useZofHarnessListed(): boolean | null {
+  return useHarnessCatalog<boolean | null>((c) => c.zofListed, null);
 }
 
 const NO_SETUP_STEPS: Record<string, SetupStepWire[]> = {};

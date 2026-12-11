@@ -356,6 +356,7 @@ from omnigent.util.session_lifecycle import (
 )
 from omnigent.util.uuid import normalize_uuid, uuid_to_bytes
 from omnigent.version import VERSION
+from omnigent.zof.human_input import browser_chat_actor
 
 # Harnesses whose sessions offer ``/rewind``.
 _REWIND_HARNESSES = frozenset({"claude-sdk", "claude-native"})
@@ -892,6 +893,8 @@ def register_core_routes(
         event: SessionEventInput | None,
         user_id: str | None,
         *,
+        browser_input: bool,
+        harness: str | None = None,
         first: bool = True,
     ) -> None:
         """Save a checked first input; a create runs this under its undo guard."""
@@ -929,8 +932,40 @@ def register_core_routes(
                     }
                 }
             )
+        from omnigent.server.startup_inputs import initial_input_id
+        from omnigent.server.zof_speaker import direct_question
+
+        human_input = (
+            browser_input
+            and await browser_chat_actor(
+                request, user_id, event, auth_provider, conversation_store, session_id
+            )
+            is not None
+        )
+        if (
+            human_input
+            and direct_question(event, harness) is not None
+            and startup.dispatch is not None
+        ):
+            # A direct reply can use the usual authenticated event route before
+            # the coding host is ready. Keep the create's durable first-input ID.
+            if first:
+                event = event.model_copy(
+                    update={"data": {**event.data, "stable_id": initial_input_id(session_id)}}
+                )
+            ack = await startup.dispatch(request, session_id, event)
+            if ack.get("denied"):
+                raise OmnigentError(
+                    str(ack.get("reason", "Input denied")), code=ErrorCode.FORBIDDEN
+                )
+            return
         await startup.enqueue(
-            session_id, event, user_id=user_id, headers=request.headers, first=first
+            session_id,
+            event,
+            user_id=user_id,
+            headers=request.headers,
+            first=first,
+            zof_human_input=human_input,
         )
         if not first:
             await startup.deliver_pending(request.app, session_id)
@@ -2084,6 +2119,9 @@ def register_core_routes(
             launching_task=launching_task,
             running_task=running_task,
             continuation=continuation,
+            browser_input=body.parent_session_id is None
+            and body.workflow_id is None
+            and continuation is None,
         )
         if body.parent_session_id is not None:
             # A runner reconciles and retries its own timed-out child create, so
@@ -2121,6 +2159,7 @@ def register_core_routes(
         source: Conversation | None,
         orchestration_source: str | None,
         launching_task: ScheduledTask | None,
+        browser_input: bool = False,
         running_task: ScheduledTask | None = None,
         identity_source: str | None = None,
         continuation: Conversation | None = None,
@@ -2299,7 +2338,14 @@ def register_core_routes(
                         app_state=request.app.state,
                         host_registry=getattr(request.app.state, "host_registry", None),
                     )
-                await _accept_initial_input(request, resp.id, body.initial_input, user_id)
+                await _accept_initial_input(
+                    request,
+                    resp.id,
+                    body.initial_input,
+                    user_id,
+                    browser_input=browser_input,
+                    harness=resp.harness,
+                )
                 if (
                     role_session is None
                     and conv is not None
@@ -2340,7 +2386,12 @@ def register_core_routes(
 
         except IdentitySessionTaken as taken:
             await _accept_initial_input(
-                request, taken.winner_id, body.initial_input, user_id, first=False
+                request,
+                taken.winner_id,
+                body.initial_input,
+                user_id,
+                browser_input=browser_input,
+                first=False,
             )
             if propagate_identity_race:
                 from omnigent.factory.runtime import IdentitySessionLive
@@ -2877,7 +2928,12 @@ def register_core_routes(
                             permission_store.grant, user_id, result.session_id, LEVEL_OWNER
                         )
                 await _accept_initial_input(
-                    request, result.session_id, parsed_metadata.initial_input, user_id
+                    request,
+                    result.session_id,
+                    parsed_metadata.initial_input,
+                    user_id,
+                    browser_input=parsed_metadata.parent_session_id is None,
+                    harness=spec_harness(spec),
                 )
             _announce_session_added(user_id, result.session_id)
             # Managed bundle create: provision a sandbox host for the

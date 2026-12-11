@@ -32,6 +32,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { ZofCheckScope } from "@/components/chat/ZofCheckAction";
+import { startZofCheck, zofCommandTarget } from "@/lib/zofVerification";
 import { create } from "zustand";
 import { isKeyOwningOverlayOpen } from "@/lib/hotkeys";
 import { isImeCompositionKeyEvent } from "@/lib/ime";
@@ -149,6 +152,7 @@ import {
   usesNativeSideChatFork,
 } from "@/lib/sideChat";
 import { type ComposerSendOptions, shouldQueueSend } from "@/lib/messageQueue";
+import { useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
 import { formatLoopInterval, looksLikeCommand, parseLoopCommand } from "@/lib/loopCommand";
 import {
   cancelSessionTimer,
@@ -233,6 +237,7 @@ export {
 export type { ConversationScroller } from "@/components/chat/chatBubbleParts";
 import {
   type ConversationScroller,
+  RoomTagsContext,
   SessionSharedContext,
   computeIsTurnActive,
   computeIsWorking,
@@ -302,6 +307,8 @@ import {
   SlashCommandMenu,
 } from "@/components/SlashCommandMenu";
 import { FileMentionMenu } from "@/components/FileMentionMenu";
+import { RoomTypingIndicator } from "@/components/RoomMembers";
+import { composerMentionTargets, roomTagsOf, useRoomMembers } from "@/lib/roomMembers";
 import { FileDropOverlay } from "@/components/FileDropOverlay";
 import { FilePathAwareMessageResponse } from "@/components/blocks/ChatMarkdown";
 import { ComposerMicButton } from "@/components/ComposerMicButton";
@@ -843,6 +850,11 @@ export function ChatPage() {
     viewerOwnsSession && sessionConvId ? { kind: "session", id: sessionConvId } : null,
   );
   const isSessionShared = isSessionSharedWithOthers(sessionOwner, viewerId, ownerGrants);
+  // Sent tags render as chips only where the server routes them; display-only. The store's
+  // conversation keys the composer's members query too, so this adds no request.
+  const roomMembers = useRoomMembers(useChatStore((s) => s.conversationId));
+  const chatHarness = useChatStore((s) => s.sessionHarness);
+  const roomTags = useMemo(() => roomTagsOf(roomMembers, chatHarness), [roomMembers, chatHarness]);
 
   // The open session's derived liveness — the single signal the chat
   // surface switches on to pick the right affordance (normal chat, a
@@ -995,7 +1007,7 @@ export function ChatPage() {
     dialogOpen,
     setDialogOpen,
     localReconnect,
-    arcaReconnect,
+    remoteHostReconnect,
   } = useSessionReconnect({
     sessionId: effectiveConvId ?? null,
     hostId: reconnectHostId,
@@ -1008,7 +1020,7 @@ export function ChatPage() {
   // in the queue until the host is back.
   const sendReconnectsArca = isUnreachable && liveness.kind === "host_offline" && reconnectsArca;
 
-  const onSend = useCallback(
+  const forwardSend = useCallback(
     (
       text: string,
       files?: File[],
@@ -1092,6 +1104,8 @@ export function ChatPage() {
       navigate,
     ],
   );
+  // An @Zof message Zof can't take is answered here with an invite card and never reaches the agent.
+  const onSend = useZofThirdEyeSend(forwardSend, effectiveConvId ?? null);
 
   const onSendSlashCommand = useCallback(
     (name: string, args: string) => {
@@ -1333,44 +1347,56 @@ export function ChatPage() {
 
   return (
     <SessionSharedContext.Provider value={isSessionShared}>
-      <SessionLayout mainAgent={mainAgent} />
-      <ReconnectSessionDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        localReconnect={localReconnect}
-        arcaReconnect={arcaReconnect}
-        conversationId={effectiveConvId}
-        serverUrl={getCliServerUrl()}
-        wrapper={activeConv?.labels?.["omnigent.wrapper"]}
-        harness={activeSession?.harness}
-        state={reconnectState}
-        isOwner={reconnectIsOwner}
-        // Source prefill for the Clone tab's fork form. Mirrors AppShell's
-        // ForkSessionDialog wiring; the title additionally falls back to the
-        // sidebar row, which ChatPage has at hand.
-        sourceTitle={activeConv?.title ?? activeSession?.title}
-        sourceWorkspace={activeSession?.workspace}
-        sourceHostId={activeSession?.hostId}
-        sourceGitBranch={activeSession?.gitBranch}
-      />
-      {((isUnboundFork && forkSourceId) || canResumeOnLocalHost) && (
-        <ResumeWithDirectoryDialog
-          open={resumeDirDialogOpen}
-          onOpenChange={setResumeDirDialogOpen}
+      <RoomTagsContext.Provider value={roomTags}>
+        <ZofCheckScope
           sessionId={effectiveConvId}
-          // Fork clone prefills from its source; a host-less session has none
-          // and prefills from its own recorded host/workspace/branch instead.
-          sourceSessionId={isUnboundFork ? forkSourceId : null}
-          prefill={{
-            hostId: activeSession?.hostId ?? null,
-            workspace: activeSession?.workspace ?? null,
-            gitBranch: activeSession?.gitBranch ?? null,
-          }}
+          repository={activeSession?.zofVerificationRepository}
+          canStart={
+            !permissionPending &&
+            isEditorLevel(permissionLevel) &&
+            !isComposerReadOnly(permissionLevel, readOnlyReason, sendDisabledReason)
+          }
+        >
+          <SessionLayout mainAgent={mainAgent} />
+        </ZofCheckScope>
+        <ReconnectSessionDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          localReconnect={localReconnect}
+          remoteHostReconnect={remoteHostReconnect}
+          conversationId={effectiveConvId}
           serverUrl={getCliServerUrl()}
           wrapper={activeConv?.labels?.["omnigent.wrapper"]}
           harness={activeSession?.harness}
+          state={reconnectState}
+          isOwner={reconnectIsOwner}
+          // Source prefill for the Clone tab's fork form. Mirrors AppShell's
+          // ForkSessionDialog wiring; the title additionally falls back to the
+          // sidebar row, which ChatPage has at hand.
+          sourceTitle={activeConv?.title ?? activeSession?.title}
+          sourceWorkspace={activeSession?.workspace}
+          sourceHostId={activeSession?.hostId}
+          sourceGitBranch={activeSession?.gitBranch}
         />
-      )}
+        {((isUnboundFork && forkSourceId) || canResumeOnLocalHost) && (
+          <ResumeWithDirectoryDialog
+            open={resumeDirDialogOpen}
+            onOpenChange={setResumeDirDialogOpen}
+            sessionId={effectiveConvId}
+            // Fork clone prefills from its source; a host-less session has none
+            // and prefills from its own recorded host/workspace/branch instead.
+            sourceSessionId={isUnboundFork ? forkSourceId : null}
+            prefill={{
+              hostId: activeSession?.hostId ?? null,
+              workspace: activeSession?.workspace ?? null,
+              gitBranch: activeSession?.gitBranch ?? null,
+            }}
+            serverUrl={getCliServerUrl()}
+            wrapper={activeConv?.labels?.["omnigent.wrapper"]}
+            harness={activeSession?.harness}
+          />
+        )}
+      </RoomTagsContext.Provider>
     </SessionSharedContext.Provider>
   );
 }
@@ -1991,7 +2017,9 @@ const MainAgentSurface = memo(function MainAgentSurfaceImpl({
             <SelectionPopup
               key={`selection:${sessionUiKey}`}
               containerRef={conversationRef}
-              onReply={(text) => composerRef.current?.appendReplyQuote(text)}
+              onReply={(text, sourceItemId) =>
+                composerRef.current?.appendReplyQuote(text, sourceItemId)
+              }
               onAskInSideChat={
                 supportsSideChat(selectionSessionHarness, canStartSideChat)
                   ? (text) => composerRef.current?.startSideChat(text)
@@ -2150,7 +2178,7 @@ export function takeSpaceComposerQuote(
 
 interface ComposerHandle {
   /** Whether the quote went in; a blocked composer refuses it. */
-  appendReplyQuote: (text: string) => boolean;
+  appendReplyQuote: (text: string, sourceItemId?: string) => boolean;
   /** Whether a quote added now stays: this session's saved draft has been restored. */
   canTakeQuote: () => boolean;
   /** Load a sent message into the composer, confirming before replacing a draft. */
@@ -2852,6 +2880,7 @@ function ComposerImpl(
   // A send held while the host was offline goes out once the host is back.
   useReleaseHostHeldSends(composerSessionId);
   const { session: composerSession } = useSession(composerSessionId);
+  const queryClient = useQueryClient();
   const mcpPanelRequested = composerSessionId !== null && value.trim() === "/mcp";
   const inheritedHostId = useSyncExternalStore(subscribeSessionHostChanges, () =>
     composerSessionId === null ? null : getSessionHost(composerSessionId),
@@ -3514,9 +3543,13 @@ function ComposerImpl(
   // Shared selection/chip/keyboard glue (see useMentionBrowser); the token state stays here.
   // Sharing keeps this composer and the launcher from drifting. ``setText`` also flags the
   // draft dirty so attach/drill participate in draft persistence.
+  const composerRoomMembers = useRoomMembers(conversationId);
+  const roomMentions = composerMentionTargets(composerRoomMembers, sessionHarness);
   const {
     mentionIndex,
     mentionOpen,
+    roomRows,
+    attachRoomMember,
     sessionMenu,
     mentionedItems,
     setMentionedItems,
@@ -3541,6 +3574,7 @@ function ComposerImpl(
     setMention,
     mentionEntries,
     sessionEntries,
+    roomMentions,
     text: value,
     setText: (next) => {
       setValue(next);
@@ -3594,6 +3628,7 @@ function ComposerImpl(
       : ownerOnlyShellHarness(sessionHarness, permissionLevel),
     classifyValue: outgoingClassifyText,
     mentionTokens: draft.quotes.length === 0 ? mentionTokens : [],
+    zofTags: roomTagsOf(composerRoomMembers, sessionHarness),
     textareaRef: tailTextareaRef,
     textareaNode: tailTextareaNode,
     sendContext: { ...sendContext, quotes: draft.quotes },
@@ -4363,10 +4398,10 @@ function ComposerImpl(
       // The saved draft must be restored first, or it would replace the quote.
       return settledConversationId === conversationId && !composerLockedByBtw;
     },
-    appendReplyQuote(text) {
+    appendReplyQuote(text, sourceItemId) {
       const blocked = disabled || isReadOnly;
       if (blocked || composerLockedByBtw || !text.trim()) return false;
-      appendQuote(text);
+      appendQuote(text, sourceItemId);
       textareaRef.current = tailTextareaRef.current;
       dirtyRef.current = true;
       replyQuoteInsertedRef.current = true;
@@ -4471,6 +4506,40 @@ function ComposerImpl(
       return;
     }
 
+    const check = zofCommandTarget(
+      draft.text,
+      draft.quotes,
+      composerSession?.zofVerificationRepository,
+      files.length > 0 || hasMentions || localReviewComments.length > 0,
+    );
+    if (check) {
+      if ("error" in check) {
+        setCommandError(check.error);
+        return;
+      }
+      if (!composerSessionId || isReadOnly || permissionPending || !isEditorLevel(permissionLevel))
+        return;
+      const sourceSession = composerSessionId;
+      setCommandError(null);
+      void startZofCheck(queryClient, sourceSession, check.itemId, check.repository).then(
+        () => {
+          if (
+            useChatStore.getState().conversationId !== sourceSession ||
+            valueRef.current !== fullText
+          )
+            return;
+          dirtyRef.current = true;
+          clearComposerAfterSend(resetNativeInputSession);
+        },
+        (error: unknown) => {
+          if (useChatStore.getState().conversationId === sourceSession)
+            setCommandError(
+              error instanceof Error ? error.message : "Could not start the Zof check.",
+            );
+        },
+      );
+      return;
+    }
     const skill = onSendSlashCommand
       ? matchSlashCommandInvocation(trimmed, slashCommandNames)
       : null;
@@ -4895,11 +4964,10 @@ function ComposerImpl(
     if (attachmentError !== null) clearError();
     // Sessions are taggable in every harness; files only in native ones.
     setMention(
-      detectMentionAt(
-        input.value,
-        input.selectionStart ?? input.value.length,
-        sessionEntries.map((session) => session.title),
-      ),
+      detectMentionAt(input.value, input.selectionStart ?? input.value.length, [
+        ...roomMentions.map((member) => member.name),
+        ...sessionEntries.map((session) => session.title),
+      ]),
     );
     recallingRef.current = false;
     resetCursor();
@@ -5073,6 +5141,7 @@ function ComposerImpl(
           bottom corners when the surface below is at least as wide,
           otherwise page background shows and the tray floats detached. */}
       <div className={cn("mx-auto", COMPOSER_COLUMN_WIDTH)}>
+        <RoomTypingIndicator sessionId={conversationId} />
         {/* Design tool requests still on their way to this session. */}
         <DesignOutboxStrip conversationId={conversationId} widthClassName="mx-3 w-auto" />
         {/* Queued messages — peeks above the workspace bar like the
@@ -5329,6 +5398,8 @@ function ComposerImpl(
                   onAttach={attachMention}
                   sessionMenu={sessionMenu}
                   onAttachSession={attachSession}
+                  roomMembers={roomRows}
+                  onPickRoomMember={attachRoomMember}
                 />
               )}
               {/* /btw side-chat overlay — transient question+answer panel,

@@ -24,6 +24,27 @@ export interface BaseItem {
   created_at?: number;
 }
 
+/** Only the opaque reference is suitable for the shared transcript. */
+export function workspaceAnswerReference(item: Record<string, unknown>): string | null {
+  if (
+    item.type !== "resource_event" ||
+    item.event_type !== "session.resource.created" ||
+    item.resource_type !== "zof_workspace_answer" ||
+    typeof item.resource_id !== "string" ||
+    !item.resource_id ||
+    typeof item.id !== "string" ||
+    !item.id ||
+    typeof item.response_id !== "string" ||
+    !item.response_id
+  )
+    return null;
+  const resource = item.resource;
+  if (resource === null || typeof resource !== "object" || !("ref" in resource)) return null;
+  return typeof resource.ref === "string" && /^[A-Za-z0-9_-]{40,1024}$/.test(resource.ref)
+    ? resource.ref
+    : null;
+}
+
 export interface MessageItem extends BaseItem {
   type: "message";
   role: "user" | "assistant";
@@ -45,6 +66,34 @@ export interface MessageItem extends BaseItem {
   stream_message_id?: string;
   /** Assistant-only harness label as stored, e.g. Codex `commentary`; may be newer than this client. */
   phase?: string;
+}
+
+/** Turn id of a message routed to, or answered by, one agent in a shared room. */
+export const ROOM_AGENT_TURN = /^room_agent_[0-9a-f]{32}$/;
+
+/** Speaker names shown on individual assistant replies. */
+export type ReplySpeaker = "Claude Code" | "Claude Agent SDK" | "Codex" | "Zof";
+
+export function replySpeaker(item: {
+  role?: unknown;
+  model?: unknown;
+  response_id?: unknown;
+}): ReplySpeaker | undefined {
+  if (item.role !== "assistant") return undefined;
+  if (item.model === "codex-native-ui") return "Codex";
+  if (typeof item.response_id !== "string") return undefined;
+  // Match the registered agent and its turn format. Model slugs and room
+  // defaults can also appear in imported or proxied conversations.
+  // A room member agent's reply is mirrored into the room under a room turn id.
+  if (
+    item.model === "claude-native-ui" &&
+    (/^resp_claude_[0-9a-f]{32}$/.test(item.response_id) || ROOM_AGENT_TURN.test(item.response_id))
+  )
+    return "Claude Code";
+  if (item.model === "claude-advisory" && /^resp_[0-9a-f]{24}$/.test(item.response_id))
+    return "Claude Agent SDK";
+  if (item.model === "zof" && /^zof_speaker_[0-9a-f]{32}$/.test(item.response_id)) return "Zof";
+  return undefined;
 }
 
 /** Codex `MessagePhase`: progress narration vs. (partial or final) answer text. */
@@ -218,6 +267,84 @@ export type ConversationItem =
   | RoutingDecisionItem
   | TerminalCommandItem
   | (BaseItem & Record<string, unknown>);
+
+/** A marker points to a room-scoped check. Its claimed ledger and verdict are never display data. */
+export function zofCheckMarker(
+  item: Record<string, unknown>,
+): { sourceItemId: string; resultItemId?: string } | null {
+  if (
+    item.type !== "resource_event" ||
+    item.event_type !== "zof.verification" ||
+    item.resource_type !== "zof_check" ||
+    typeof item.resource_id !== "string" ||
+    !item.resource_id
+  )
+    return null;
+  const resource = item.resource;
+  const status =
+    resource && typeof resource === "object" && "status" in resource ? resource.status : undefined;
+  const terminal =
+    resource && typeof resource === "object" && "terminal" in resource
+      ? resource.terminal === true
+      : status === "passed" || status === "failed" || status === "inconclusive";
+  return {
+    sourceItemId: item.resource_id,
+    ...(terminal && typeof item.id === "string" && item.id ? { resultItemId: item.id } : {}),
+  };
+}
+
+export interface RoomAgentFileChange {
+  path: string;
+  added: number;
+  removed: number;
+  patch: string;
+  truncated: boolean;
+}
+
+/** The files a room member agent changed for one reply. */
+export interface RoomAgentChanges {
+  agentName: string | null;
+  files: RoomAgentFileChange[];
+}
+
+const lineCount = (value: unknown) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0;
+
+export function roomAgentChanges(item: Record<string, unknown>): RoomAgentChanges | null {
+  if (
+    item.type !== "resource_event" ||
+    item.event_type !== "neutral.room_agent.changes" ||
+    item.resource_type !== "room_agent_changes" ||
+    typeof item.id !== "string" ||
+    !item.id ||
+    typeof item.response_id !== "string" ||
+    !item.response_id
+  )
+    return null;
+  const resource = item.resource;
+  if (resource === null || typeof resource !== "object" || !("files" in resource)) return null;
+  if (!Array.isArray(resource.files)) return null;
+  const files = resource.files.flatMap((raw: unknown): RoomAgentFileChange[] => {
+    if (raw === null || typeof raw !== "object") return [];
+    const file = raw as Record<string, unknown>;
+    if (typeof file.path !== "string" || !file.path) return [];
+    return [
+      {
+        path: file.path,
+        added: lineCount(file.added),
+        removed: lineCount(file.removed),
+        patch: typeof file.patch === "string" ? file.patch : "",
+        truncated: file.truncated === true,
+      },
+    ];
+  });
+  if (files.length === 0) return null;
+  const agentName =
+    "agent_name" in resource && typeof resource.agent_name === "string" && resource.agent_name
+      ? resource.agent_name
+      : null;
+  return { agentName, files };
+}
 
 export function isMessageItem(item: ConversationItem): item is MessageItem {
   return item.type === "message";

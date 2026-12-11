@@ -10,16 +10,18 @@ import type {
 } from "@/components/composer/engine/composerInput";
 import {
   ComposerMirror,
+  MENTION_TOKEN_CLASS,
   MIRRORED_TEXTAREA_CLASS,
   renderMentionTokens,
   useComposerMirrorAlignment,
 } from "@/components/composer/MentionTokenOverlay";
 import { findMentionTokens } from "@/lib/composerMentions";
+import { routedTagSpans, type RoomTags } from "@/lib/roomTags";
 import { supportsNativeShellInput } from "@/lib/harnessSetup";
 import { isOwnerLevel } from "@/lib/permissionsApi";
 
 export interface ComposerHighlightSplit {
-  kind: "command" | "shell";
+  kind: "command" | "shell" | "address";
   before: string;
   token: string;
   after: string;
@@ -150,8 +152,10 @@ export function renderComposerHighlight(
   if (!split) return renderMentionTokens(value, mentionTokens);
   return (
     <>
-      {split.before}
-      <span className={COMMAND_TOKEN_CLASS}>{split.token}</span>
+      {split.kind === "address" ? renderMentionTokens(split.before, mentionTokens) : split.before}
+      <span className={split.kind === "address" ? MENTION_TOKEN_CLASS : COMMAND_TOKEN_CLASS}>
+        {split.token}
+      </span>
       {renderMentionTokens(split.after, mentionTokens)}
     </>
   );
@@ -179,6 +183,8 @@ export interface UseComposerHighlightOptions {
   textareaNode?: ComposerTextTarget | null;
   /** What the send carries besides its text, which can make a `!` send impossible. */
   sendContext?: ShellSendContext;
+  /** Paint the @Zof the server would route, as `routedTagSpans` finds it; display-only. */
+  zofTags?: RoomTags | null;
 }
 
 export interface ComposerHighlight {
@@ -215,6 +221,7 @@ export function useComposerHighlight({
   textareaRef,
   textareaNode = null,
   sendContext,
+  zofTags = null,
 }: UseComposerHighlightOptions): ComposerHighlight {
   const mirrorRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
@@ -233,7 +240,20 @@ export function useComposerHighlight({
         anyCaseCommandNames,
       )
     : null;
-  const split = shell && painted?.kind !== "shell" ? null : painted;
+  const address =
+    enabled && zofTags && !shell && !painted
+      ? routedTagSpans(value, zofTags).find((span) => span.kind === "zof")
+      : undefined;
+  const split = address
+    ? {
+        kind: "address" as const,
+        before: value.slice(0, address.start),
+        token: value.slice(address.start, address.end),
+        after: value.slice(address.end),
+      }
+    : shell && painted?.kind !== "shell"
+      ? null
+      : painted;
   const refusal = !shell
     ? null
     : nativeShell === null
@@ -252,8 +272,10 @@ export function useComposerHighlight({
       // A command keeps the editor's own leading-word check; `!` needs its exact offset.
       commandToken:
         split?.kind === "shell"
-          ? { token: "!", start: split.before.length }
-          : (split?.token ?? null),
+          ? { token: split.token, start: split.before.length }
+          : split?.kind === "address"
+            ? { token: split.token, start: split.before.length, kind: "mention" }
+            : (split?.token ?? null),
       onScroll: (event) => {
         if (mirrorRef.current) mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
       },

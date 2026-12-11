@@ -80,7 +80,11 @@ export function latestActivityErrorWindow(
       case "routing_decision":
       case "elicitation":
         return { state: resolvedFailure(), boundaryResolved: true };
+      case "private_workspace_answer":
+      case "zof_third_eye":
+      case "room_agent_changes":
       case "retry":
+      case "zof_receipt":
       case "compaction_loading":
       case "compaction":
         break;

@@ -466,6 +466,7 @@ from omnigent.server.subagent_activity import (
     record_subagent_activity,
 )
 from omnigent.session_event_batch import MAX_SESSION_EVENT_REQUEST_BYTES
+from omnigent.session_level_cap import ZOF_TURNS_LABEL
 from omnigent.spec.types import (
     AgentSpec,
     Phase,
@@ -1360,6 +1361,7 @@ def _labels_for_viewer(labels: dict[str, str], user_id: str | None) -> dict[str,
     :returns: A copy with the pin and sandbox-repo families collapsed to their
         canonical bare keys.
     """
+    from omnigent.session_level_cap import is_zof_turn_label
     from omnigent.stores.conversation_store import (
         FAMILY_PIN_LABEL_PREFIX,
         LOOP_TIMER_LABEL_PREFIX,
@@ -1375,6 +1377,7 @@ def _labels_for_viewer(labels: dict[str, str], user_id: str | None) -> dict[str,
         if not k.startswith(FAMILY_PIN_LABEL_PREFIX)
         # Server-owned and per user: a client copying its labels must never carry one.
         and not k.startswith(LOOP_TIMER_LABEL_PREFIX)
+        and not is_zof_turn_label(k)
         and not k.startswith(PROFILE_LABEL_PREFIX)
         and k != PINNED_LABEL_KEY
         and not k.startswith(f"{PINNED_LABEL_KEY}.")
@@ -1876,7 +1879,7 @@ def _build_session_response(
         host_online=host_online,
         host_resumable=host_resumable,
         reasoning_effort=conv.reasoning_effort,
-        items=items,
+        items=[item.for_room_api() for item in items],
         permission_level=permission_level,
         sub_agent_name=conv.sub_agent_name,
         kind=conv.kind,
@@ -3547,6 +3550,7 @@ async def _persist_external_conversation_item(
     enabled: bool = True,
     on_direct_input: Callable[[], Awaitable[None]] | None = None,
     on_input_receipt: Callable[[str], Awaitable[None]] | None = None,
+    bound_zof_mirror: bool = False,
 ) -> str:
     """
     Persist and broadcast a conversation item produced outside AP.
@@ -3573,6 +3577,7 @@ async def _persist_external_conversation_item(
             enabled=enabled,
             on_direct_input=on_direct_input,
             on_input_receipt=on_input_receipt,
+            bound_zof_mirror=bound_zof_mirror,
         )
     )
     try:
@@ -3612,6 +3617,7 @@ async def _persist_external_conversation_item_serialized(
     enabled: bool = True,
     on_direct_input: Callable[[], Awaitable[None]] | None = None,
     on_input_receipt: Callable[[str], Awaitable[None]] | None = None,
+    bound_zof_mirror: bool = False,
 ) -> str:
     """
     Run :func:`_persist_external_conversation_item_unlocked` under the mirror lock.
@@ -3629,6 +3635,7 @@ async def _persist_external_conversation_item_serialized(
             enabled=enabled,
             on_direct_input=on_direct_input,
             on_input_receipt=on_input_receipt,
+            bound_zof_mirror=bound_zof_mirror,
         )
 
 
@@ -3642,6 +3649,7 @@ async def _persist_external_conversation_item_unlocked(
     enabled: bool = True,
     on_direct_input: Callable[[], Awaitable[None]] | None = None,
     on_input_receipt: Callable[[str], Awaitable[None]] | None = None,
+    bound_zof_mirror: bool = False,
 ) -> str:
     """
     Persist and broadcast a conversation item produced outside AP.
@@ -3667,6 +3675,9 @@ async def _persist_external_conversation_item_unlocked(
         no label is stamped in that case.
     :returns: Store-assigned conversation item id.
     """
+    from omnigent.server.zof_turn import ZOF_TURNS_LABEL
+
+    zof_pending = conv.runner_id and conv.labels.get(ZOF_TURNS_LABEL)
     item = _new_external_conversation_item(session_id, body)
     source_id = body.data.get("source_id")
     is_peer_wake_marker = (
@@ -3727,7 +3738,7 @@ async def _persist_external_conversation_item_unlocked(
             text,
             hold=True,
             claude_commands=native_agent is not None and native_agent.harness == "claude-native",
-            **({"report_ambiguity": True} if on_input_receipt is not None else {}),
+            **({"report_ambiguity": True} if on_input_receipt is not None or zof_pending else {}),
         )
         drained = matched.matched
         match_method = matched.match_method
@@ -3880,6 +3891,46 @@ async def _persist_external_conversation_item_unlocked(
                 "Direct native input follow-up failed",
                 exc_info=True,
                 extra={"session_id": session_id},
+            )
+    if zof_pending and conv.runner_id and drains_pending_inputs:
+        from omnigent.server.zof_native_turn import confirm_native_zof_turn
+        from omnigent.server.zof_turn import discard_zof_turns
+
+        native_agent = _native_coding_agent_for_session(conv)
+        client_id = body.data.get("native_client_id")
+        if (
+            bound_zof_mirror
+            and native_agent is not None
+            and native_agent.harness == "codex-native"
+            and isinstance(client_id, str)
+            and isinstance(source_id, str)
+            and source_id
+            and drained is not None
+            and drained.created_by
+            and client_id == drained.delivery_attempt_id
+            and match_method == "normalized_text"
+            and isinstance(persisted.data, MessageData)
+            and all(block.get("type") == "input_text" for block in drained.content)
+            and drained.content == persisted.data.content
+            and not persisted.data.is_meta
+            and not drained.interrupted
+        ):
+            confirmed = await asyncio.to_thread(
+                confirm_native_zof_turn,
+                conversation_store,
+                session_id,
+                drained.pending_id,
+                client_id,
+                drained.created_by,
+                persisted.id,
+                stable_id=drained.stable_id,
+                runner_id=conv.runner_id,
+            )
+        else:
+            confirmed = False
+        if not confirmed:
+            await asyncio.to_thread(
+                discard_zof_turns, conversation_store, session_id, runner_id=conv.runner_id
             )
     if item.replaces_pending_id is not None and conv.host_id is not None:
         # A saved startup input's receipt frees the next one queued behind it.
@@ -5123,6 +5174,8 @@ async def _mark_runner_sessions_offline_once(
     interrupted_at: int | None = None,
 ) -> list[Conversation]:
     """Reconcile each session once and return the ones blocked by metadata errors."""
+    from omnigent.server.zof_turn import ZOF_TURNS_LABEL, discard_zof_turns
+
     retry: list[Conversation] = []
     for conv in convs:
         handle = _runner_relay_tasks.get(conv.id)
@@ -5151,7 +5204,12 @@ async def _mark_runner_sessions_offline_once(
                 _intentional_stop_sessions.pop(conv.id, None)
         # The relay consumes stop intent; the sweep settles sessions without
         # a local relay so they cannot remain running after an expected exit.
+        had_zof_turns = bool(conv.runner_id and conv.labels.get(ZOF_TURNS_LABEL))
         if stopped_runner_id is not None and stopped_runner_id == conv.runner_id:
+            if had_zof_turns:
+                await asyncio.to_thread(
+                    discard_zof_turns, conversation_store, conv.id, runner_id=stopped_runner_id
+                )
             if handle is None or handle.task.done():
                 if _session_status_cache.get(conv.id, conv.live_status) in _MID_TURN_STATUSES:
                     # Order the conditional settlement after earlier live-state writes.
@@ -5184,17 +5242,18 @@ async def _mark_runner_sessions_offline_once(
             continue
         turn_id = _session_active_response_cache.get(conv.id)
         decision_stop_runner_id = _intentional_stop_sessions.get(conv.id)
-        if not await _runner_disconnect_requires_failure(
+        requires_failure = await _runner_disconnect_requires_failure(
             conv.id,
             conversation_store,
             origin="runner_offline_sweep",
             snapshot=conv,
             fail_idle_top_level=fail_idle_top_level,
             error_code=error.code,
-        ):
+        )
+        if not requires_failure and not had_zof_turns:
             continue
         recovery = None
-        if host_session_recoverer is not None:
+        if requires_failure and host_session_recoverer is not None:
             await asyncio.to_thread(
                 host_session_recoverer.record_interruption, conv, interrupted_at=interrupted_at
             )
@@ -5238,6 +5297,12 @@ async def _mark_runner_sessions_offline_once(
                 conv.runner_id,
                 conv.id,
             )
+            continue
+        if had_zof_turns and conv.runner_id:
+            await asyncio.to_thread(
+                discard_zof_turns, conversation_store, conv.id, runner_id=conv.runner_id
+            )
+        if not requires_failure:
             continue
         if (
             recovery is not None
@@ -8004,6 +8069,7 @@ async def _forward_native_terminal_message(
     agent_revision: str | None = None,
     native_shell_authorized: bool = False,
     factory_capped_input: bool = False,
+    ask_zof_available: bool = False,
 ) -> str | None:
     """
     Forward one Omnigent web-chat message to the native terminal harness.
@@ -8044,6 +8110,13 @@ async def _forward_native_terminal_message(
     )
     if factory_capped_input:
         event["factory_capped_input"] = True
+    if ask_zof_available:
+        event["ask_zof_available"] = True
+    from omnigent.server.neutral_rooms import take_room_context
+
+    if (room_context := take_room_context(session_id, event.get("stable_id"))) is not None:
+        # Leads the turn so a harness reads it before the person's words.
+        event["content"] = [room_context, *event["content"]]
     log_input_event(
         _logger,
         "native_input_forward_started",
@@ -8648,6 +8721,7 @@ async def _forward_event_to_runner(
     created_by: str | None = None,
     host_store: HostStore | None = None,
     agent_revision: str | None = None,
+    zof_human_actor: str | None = None,
     startup_input_id: str | None = None,
 ) -> str:
     """
@@ -9144,16 +9218,63 @@ async def _forward_event_to_runner(
         persisted_items = await persist_input()
     # A cold runner replaces this stored, unresolved input with the resolved body by ID.
     runner_body["persisted_item_id"] = persisted_items[0].id
+    # Only the server knows the service credentials. Refresh availability every human turn.
+    from omnigent.server.zof_turn import finish_zof_turn, register_zof_turn
+    from omnigent.zof.copilot_client import load_settings
+
+    runner_body.pop("ask_zof_available", None)
+    zof_runner = conv.runner_id
+    zof_item = persisted_items[0]
+    if (
+        zof_human_actor
+        and zof_human_actor == created_by == zof_item.created_by
+        and zof_runner
+        and not zof_item.deduplicated
+        and load_settings() is not None
+        and await asyncio.to_thread(
+            register_zof_turn,
+            conversation_store,
+            session_id,
+            zof_item.id,
+            zof_human_actor,
+            runner_id=zof_runner,
+        )
+    ):
+        global _zof_grants_observed
+        _zof_grants_observed = True
+        runner_body["ask_zof_available"] = True
 
     # The runner's sessions-native POST returns 202 immediately
     # and starts the turn as a background task. No streaming
     # response to drain — events flow through GET /stream.
     try:
-        _forward_resp = await runner_client.post(
-            f"/v1/sessions/{session_id}/events",
-            json=runner_body,
-            timeout=_RUNNER_FORWARD_TIMEOUT,
-        )
+        _forward_resp = None
+        try:
+            _forward_resp = await runner_client.post(
+                f"/v1/sessions/{session_id}/events",
+                json=runner_body,
+                timeout=_RUNNER_FORWARD_TIMEOUT,
+            )
+        finally:
+            if (
+                runner_body.get("ask_zof_available")
+                and zof_runner
+                and (
+                    _forward_resp is None
+                    or _forward_resp.status_code != 202
+                    or getattr(_forward_resp, "headers", {}).get("X-Omnigent-Zof-Accepted-Input")
+                    != zof_item.id
+                )
+            ):
+                # Older runners can still chat. Without an exact lifecycle acknowledgement
+                # an interrupted, rejected or ambiguous dispatch retains no advisory grant.
+                await asyncio.to_thread(
+                    finish_zof_turn,
+                    conversation_store,
+                    session_id,
+                    zof_item.id,
+                    runner_id=zof_runner,
+                )
         # httpx only raises on transport errors, so a rejection (e.g. a 400 on a
         # malformed body, or a 501 from a runner with no process manager) would
         # otherwise read as a started turn: input.consumed would tell the client
@@ -9594,6 +9715,7 @@ async def _dispatch_session_event_to_runner_impl(
     artifact_store: ArtifactStore | None,
     has_mcp_servers: bool = False,
     created_by: str | None = None,
+    zof_human_actor: str | None = None,
     native_shell_authorized: bool = False,
     runner_router: RunnerRouter | None = None,
     native_terminal_ready: bool = False,
@@ -9953,6 +10075,9 @@ async def _dispatch_session_event_to_runner_impl(
         # at spawn, so the in-band switch is what makes routing take on an
         # already-running pane.
         forwarded = False
+        reserved_pending = None
+        accepted_attempt = None
+        attempt = input_delivery.get("delivery_attempt_id")
         try:
             # Native initialization or model routing may outlast the run shown by the UI.
             await require_current_workflow_run(
@@ -9960,6 +10085,29 @@ async def _dispatch_session_event_to_runner_impl(
             )
             if pending_id is not None:
                 pending_inputs.mark_delivery_stage(session_id, pending_id, "forward_requested")
+            if (
+                native_harness == "codex-native"
+                and zof_human_actor
+                and pending_id
+                and isinstance(attempt, str)
+                and conv.runner_id
+            ):
+                from omnigent.server.zof_native_turn import reserve_native_zof_turn
+                from omnigent.zof.copilot_client import load_settings
+
+                if load_settings() is not None and await asyncio.to_thread(
+                    reserve_native_zof_turn,
+                    conversation_store,
+                    session_id,
+                    pending_id,
+                    attempt,
+                    zof_human_actor,
+                    startup_input_id=startup_input.input_id if startup_input else None,
+                    runner_id=conv.runner_id,
+                ):
+                    global _zof_grants_observed
+                    _zof_grants_observed = True
+                    reserved_pending = pending_id
             accepted_attempt = await _forward_native_terminal_message(
                 runner_client,
                 session_id,
@@ -9975,6 +10123,7 @@ async def _dispatch_session_event_to_runner_impl(
                 input_delivery=input_delivery,
                 agent_revision=agent_revision,
                 native_shell_authorized=native_shell_authorized,
+                ask_zof_available=reserved_pending is not None,
                 factory_capped_input=(
                     startup_input is not None
                     and startup_input.factory_level_cap is not None
@@ -10016,6 +10165,24 @@ async def _dispatch_session_event_to_runner_impl(
             )
             raise
         finally:
+            if (
+                reserved_pending
+                and isinstance(attempt, str)
+                and conv.runner_id
+                and (
+                    not forwarded or (accepted_attempt is not None and accepted_attempt != attempt)
+                )
+            ):
+                from omnigent.server.zof_native_turn import revoke_native_zof_turn
+
+                await asyncio.to_thread(
+                    revoke_native_zof_turn,
+                    conversation_store,
+                    session_id,
+                    reserved_pending,
+                    attempt,
+                    runner_id=conv.runner_id,
+                )
             if not forwarded and pending_id is not None:
                 pending_inputs.resolve(session_id, pending_id)
         # Emit the routing chip AFTER forwarding the message to the
@@ -10064,6 +10231,7 @@ async def _dispatch_session_event_to_runner_impl(
         artifact_store=artifact_store,
         has_mcp_servers=has_mcp_servers,
         created_by=created_by,
+        zof_human_actor=zof_human_actor,
         host_store=host_store,
         agent_revision=agent_revision,
         startup_input_id=startup_input.input_id if startup_input is not None else None,
@@ -10077,6 +10245,10 @@ async def _dispatch_session_event_to_runner_impl(
 RUNNER_DISCONNECT_GRACE_S: float = float(RUNNER_LIVENESS_TTL_S)
 # Delay between relay stream reconnect attempts inside the grace window.
 _RELAY_RETRY_INTERVAL_S: float = 0.5
+
+# A live disable does not retire grants already admitted or observed by this server.
+_zof_grants_observed = False
+
 # Version marker for the bounded relay recovery event contract. Keep this on
 # every connected/ready row so rollout queries can separate old and new shapes.
 _RELAY_TELEMETRY_SCHEMA = "runner_stream_recovery.v1"
@@ -10662,6 +10834,15 @@ async def _relay_runner_stream(
             return
         except _RelayTransportLost as lost:
             now = loop.time()
+            if outage_id is None and runner_id is not None and conversation_store is not None:
+                from omnigent.server.zof_turn import discard_zof_turns
+                from omnigent.zof.copilot_client import load_settings
+
+                if _zof_grants_observed or load_settings() is not None:
+                    # The no-replay stream may have lost the turn's only completion receipt.
+                    await asyncio.to_thread(
+                        discard_zof_turns, conversation_store, session_id, runner_id=runner_id
+                    )
             # A ready heartbeat confirms recovery, even on a brief connection.
             # Its next disconnect starts a new outage with a full grace window.
             if deadline is None or lost.stream_ready or now - started > RUNNER_DISCONNECT_GRACE_S:
@@ -10993,6 +11174,26 @@ async def _relay_runner_stream_once(
                             ready.set()
                         continue
 
+                    zof_item = event.pop("zof_finished_item", None)
+                    if (
+                        runner_id
+                        and isinstance(zof_item, str)
+                        and (
+                            evt_type in _TERMINAL_RESPONSE_EVENT_TYPES
+                            or evt_type == "input.zof_finished"
+                        )
+                    ):
+                        from omnigent.server.zof_turn import finish_zof_turn
+
+                        await asyncio.to_thread(
+                            finish_zof_turn,
+                            conversation_store,
+                            session_id,
+                            zof_item,
+                            runner_id=runner_id,
+                        )
+                    if evt_type == "input.zof_finished":
+                        continue
                     _record_native_input_lifecycle(session_id, event)
                     if _relay_input_terminal_hook is not None and evt_type in {
                         "response.completed",
@@ -11839,6 +12040,9 @@ def _ensure_runner_relay(
             extra={"session_id": session_id},
         )
         return None
+    if conversation is not None and conversation.labels.get(ZOF_TURNS_LABEL):
+        global _zof_grants_observed
+        _zof_grants_observed = True
     stopped_runner_id = _intentional_stop_sessions.get(session_id)
     if stopped_runner_id is not None and stopped_runner_id != runner_id:
         _intentional_stop_sessions.pop(session_id, None)
@@ -12062,12 +12266,16 @@ async def _evaluate_policy_with_fresh_engine(
     conversation_store: ConversationStore,
     conv: Conversation,
     ctx: EvaluationContext,
+    *,
+    read_only: bool = False,
 ) -> tuple[PolicyEngine, PolicyResult]:
     """Build and evaluate atomically against persisted policy state."""
     async with _policy_evaluation_lock(session_id):
         engine = await asyncio.to_thread(
             _build_policy_engine_from_spec, spec, session_id, conversation_store, conv
         )
+        if read_only:
+            return engine, await engine.evaluate(ctx, read_only=True)
         return engine, await engine.evaluate(ctx)
 
 
@@ -15057,6 +15265,7 @@ async def _handle_mcp_tools_call(
     request: Request | None = None,
     execute_tool: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None,
     credential_user: str | None = None,
+    prepare_input: Callable[[], Awaitable[Response]] | None = None,
 ) -> Response:
     """
     Handle a ``tools/call`` JSON-RPC request for the MCP proxy endpoint.
@@ -15095,6 +15304,9 @@ async def _handle_mcp_tools_call(
         the session's runner. ``None`` returns an error response.
     :param actor: Policy principal: initiating user for a verified runner,
         authenticated caller for direct calls, or ``None`` when unknown.
+    :param prepare_input: Optional control response requesting input from the bound runner.
+        Preview the call policy before reading that input. Apply its writes and evaluate
+        the actual result only on the subsequent call carrying the collected input.
     :param credential_user: Authenticated caller whose registry grant is used;
         independent of the initiating policy actor.
     :returns: A JSON-RPC 2.0 response carrying the tool result as MCP
@@ -15151,6 +15363,7 @@ async def _handle_mcp_tools_call(
     if spec is None:
         return _mcp_error_response(rpc_id, -32000, f"Agent not found: {conv.agent_id!r}")
 
+    preview = {"read_only": True} if prepare_input is not None else {}
     if is_retry:
         # ── Retry path: user has responded to the elicitation ────────
         # Verify the opaque requestState.
@@ -15189,7 +15402,7 @@ async def _handle_mcp_tools_call(
             actor=actor,
         )
         engine, retry_result = await _evaluate_policy_with_fresh_engine(
-            session_id, spec, conversation_store, conv, retry_ctx
+            session_id, spec, conversation_store, conv, retry_ctx, **preview
         )
 
         _logger.debug(
@@ -15214,7 +15427,7 @@ async def _handle_mcp_tools_call(
         # Approval never overrides transforms required by the current policy.
         if retry_result.data is not None:
             arguments = cast("dict[str, object]", retry_result.data)
-        if retry_result.action == PolicyAction.ASK:
+        if retry_result.action == PolicyAction.ASK and prepare_input is None:
             # Apply the deciding policy's deferred writes now that the user
             # approved (POLICIES.md §7.2: only on accept).
             if pending.set_labels:
@@ -15234,7 +15447,7 @@ async def _handle_mcp_tools_call(
             actor=actor,
         )
         engine, call_result = await _evaluate_policy_with_fresh_engine(
-            session_id, spec, conversation_store, conv, call_ctx
+            session_id, spec, conversation_store, conv, call_ctx, **preview
         )
 
         _logger.debug(
@@ -15247,7 +15460,7 @@ async def _handle_mcp_tools_call(
         )
 
         if call_result.action == PolicyAction.DENY:
-            if call_result.set_labels:
+            if call_result.set_labels and prepare_input is None:
                 await asyncio.to_thread(engine.apply_label_writes, call_result.set_labels)
             return _mcp_error_response(
                 rpc_id,
@@ -15293,12 +15506,15 @@ async def _handle_mcp_tools_call(
                 session_id=session_id,
             )
         # ALLOW — apply labels now that we know the action is not ASK.
-        if call_result.set_labels:
+        if call_result.set_labels and prepare_input is None:
             await asyncio.to_thread(engine.apply_label_writes, call_result.set_labels)
         # If the policy returned transformed arguments (e.g.
         # PII-redacted args), use them instead of the originals.
         if call_result.data is not None:
             arguments = cast("dict[str, object]", call_result.data)
+
+    if prepare_input is not None:
+        return await prepare_input()
 
     # ── Server-side sys_advise_models intercept ──────────────────────────
     # After policy evaluation (DENY/ASK handled above); arguments may have
@@ -16352,12 +16568,36 @@ async def _get_session_snapshot(
     response.inference_configured = inference_configured
     response.inference_error = inference_error
     response.usage_included = include_usage
+    await _set_zof_verification_room(response, conv, conv_store)
     startup = session_inputs(request.app) if request is not None else None
     if startup is not None and STARTUP_LABEL in conv.labels:
         queued, response.failed_inputs = await startup.snapshot(session_id)
         known = {item["pending_id"] for item in response.pending_inputs}
         response.pending_inputs.extend(item for item in queued if item["pending_id"] not in known)
     return response
+
+
+async def _set_zof_verification_room(
+    response: SessionResponse, conv: Conversation, conv_store: ConversationStore
+) -> None:
+    """The room's repository from its Control Plane binding, or why Zof can't check it."""
+    from omnigent.server import zof_room_binding
+    from omnigent.server.zof_verification import verification_configured
+
+    if not verification_configured():
+        return
+    room_id = await asyncio.to_thread(
+        zof_room_binding.room_id_of, conv, conv_store.get_conversation
+    )
+    binding = (
+        await zof_room_binding.room_binding(room_id)
+        if room_id is not None
+        else zof_room_binding.Unbound()
+    )
+    if isinstance(binding, zof_room_binding.Bound):
+        response.zof_verification_repository = binding.repo
+    else:
+        response.zof_verification_unavailable = binding.message
 
 
 def _read_session_snapshot_inputs(

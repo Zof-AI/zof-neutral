@@ -1,3 +1,4 @@
+import type { ZofCheck } from "./zofVerification";
 import type { ApprovalSendFailure } from "./approvalSendFailure";
 import type { NativePermissionDelivery } from "./nativePermissionDelivery";
 // Block walker — converts a flat `AnyBlock[]` into a list of bubble
@@ -36,7 +37,7 @@ import {
   isSessionScopedDecision,
   routingExtras,
 } from "./routingDecision";
-import type { AssistantMessagePhase } from "./conversationItems";
+import type { AssistantMessagePhase, ReplySpeaker, RoomAgentChanges } from "./conversationItems";
 import { isSystemUserContent } from "./systemMessage";
 import { readTaskActivity, repeatsTaskMarker } from "./taskActivity";
 import type { AgyPermission, CodexPersistMode, FileEditRequest, RememberScope } from "./types";
@@ -74,6 +75,7 @@ export interface RelatedRenderError extends RenderErrorDetails {
 export type RenderItem =
   | {
       kind: "text";
+      speaker?: ReplySpeaker;
       itemId: string | null;
       text: string;
       final: boolean;
@@ -269,7 +271,11 @@ export type Bubble =
     }
   | { kind: "compaction_loading"; itemId: string; createdAtS?: number }
   | { kind: "compaction"; itemId: string }
+  | { kind: "zof_receipt"; itemId: string; receipt: ZofCheck }
   | { kind: "subagent_activity"; itemId: string; data: Record<string, unknown> }
+  | { kind: "private_workspace_answer"; itemId: string; reference: string; roomId: string }
+  | { kind: "zof_third_eye"; itemId: string; sessionId: string; inviteId: string }
+  | { kind: "room_agent_changes"; itemId: string; changes: RoomAgentChanges }
   | {
       kind: "routing_decision";
       itemId: string;
@@ -376,11 +382,54 @@ function newestAssistantTurnId(blocks: AnyBlock[]): string | null {
     ) {
       return null;
     }
-    if (isNonRenderingBlock(b) || b.type === "tool_result" || isSubagentActivityBlock(b)) continue;
+    if (
+      isNonRenderingBlock(b) ||
+      b.type === "tool_result" ||
+      b.type === "private_workspace_answer" ||
+      b.type === "zof_third_eye" ||
+      b.type === "room_agent_changes" ||
+      isSubagentActivityBlock(b)
+    )
+      continue;
     if (isAnonymousRid(b.ctx.responseId)) continue;
     return b.ctx.responseId;
   }
   return null;
+}
+
+/** Keep an independent receipt beside a turn without splitting its streamed deltas from its final text. */
+function insertZofReceipts(bubbles: Bubble[], blocks: AnyBlock[]): Bubble[] {
+  const byItem = new Map<string, number>();
+  const byResponse = new Map<string, number>();
+  bubbles.forEach((bubble, i) => {
+    if (bubble.kind === "assistant") {
+      byResponse.set(bubble.responseId, i);
+      for (const id of bubble.itemIds ?? []) byItem.set(id, i);
+    } else {
+      byItem.set(bubble.itemId, i);
+    }
+  });
+  const after = new Map<number, Bubble[]>();
+  let anchor = -1;
+  for (const block of blocks) {
+    if (block.type === "zof_receipt") {
+      if (block.ctx.itemId && block.receipt) {
+        const siblings = after.get(anchor) ?? [];
+        siblings.push({ kind: "zof_receipt", itemId: block.ctx.itemId, receipt: block.receipt });
+        after.set(anchor, siblings);
+      }
+    } else {
+      const index =
+        (block.ctx.itemId ? byItem.get(block.ctx.itemId) : undefined) ??
+        byResponse.get(block.ctx.responseId);
+      if (index !== undefined) anchor = Math.max(anchor, index);
+    }
+  }
+  if (!after.size) return bubbles;
+  return [
+    ...(after.get(-1) ?? []),
+    ...bubbles.flatMap((bubble, i) => [bubble, ...(after.get(i) ?? [])]),
+  ];
 }
 
 /**
@@ -416,6 +465,17 @@ export function buildBubbles(
   interruptedResponseIds: readonly string[] = EMPTY_INTERRUPTED_RESPONSE_IDS,
   sessionRunning = false,
 ): Bubble[] {
+  if (blocks.some((block) => block.type === "zof_receipt")) {
+    const agentBlocks = blocks.filter((block) => block.type !== "zof_receipt");
+    const ordinary = buildBubbles(
+      agentBlocks,
+      activeResponse,
+      cache,
+      interruptedResponseIds,
+      sessionRunning,
+    );
+    return insertZofReceipts(ordinary, blocks);
+  }
   const interruptedResponses = new Set(interruptedResponseIds);
   // The newest turn spins its trailing tools only while the session runs; an
   // already-streaming `activeResponse` covers the in-process harnesses without
@@ -890,6 +950,45 @@ function walkBubbles(
       continue;
     }
 
+    if (b.type === "zof_third_eye") {
+      lastBubbleStart = i;
+      lastBubbleCount = 1;
+      bubbles.push({
+        kind: b.type,
+        itemId: b.inviteId,
+        sessionId: b.sessionId,
+        inviteId: b.inviteId,
+      });
+      i += 1;
+      continue;
+    }
+
+    if (b.type === "private_workspace_answer") {
+      if (b.ctx.itemId) {
+        lastBubbleStart = i;
+        lastBubbleCount = 1;
+        bubbles.push({
+          kind: b.type,
+          itemId: b.ctx.itemId,
+          reference: b.reference,
+          roomId: b.roomId,
+        });
+      }
+      i += 1;
+      continue;
+    }
+
+    // A room agent's changed files sit under its reply, outside the work fold.
+    if (b.type === "room_agent_changes") {
+      if (b.ctx.itemId) {
+        lastBubbleStart = i;
+        lastBubbleCount = 1;
+        bubbles.push({ kind: b.type, itemId: b.ctx.itemId, changes: b.changes });
+      }
+      i += 1;
+      continue;
+    }
+
     // A sub-agent notice joins the assistant work beside it so it folds with
     // that work. With no work after it yet it stands alone, and the run is one
     // re-walk region so all of it can join the work that arrives next.
@@ -1060,6 +1159,7 @@ function walkBubbles(
     // A question/plan card is the user's own answer point, so it takes a
     // bubble of its own even under the turn's response id.
     const groupOpenedOnUserInput = isUserInputElicitationBlock(b);
+    const directReply = b.type === "text_done" && b.speaker === "Zof";
     while (i < blocks.length) {
       const cur = blocks[i]!;
       // Break on boundaries that start a new top-level bubble. Include
@@ -1072,8 +1172,13 @@ function walkBubbles(
         isTerminalCommandInput(cur) ||
         cur.type === "compaction" ||
         cur.type === "compaction_loading" ||
-        cur.type === "routing_decision"
+        cur.type === "routing_decision" ||
+        cur.type === "private_workspace_answer" ||
+        cur.type === "zof_third_eye" ||
+        cur.type === "room_agent_changes"
       )
+        break;
+      if (i > groupStart && (directReply || (cur.type === "text_done" && cur.speaker === "Zof")))
         break;
       if (isNonRenderingBlock(cur)) {
         i += 1;
@@ -1627,6 +1732,9 @@ function isAssistantSideBlock(b: AnyBlock): boolean {
     b.type !== "compaction_loading" &&
     // routing_decision is a standalone top-level chip, not an assistant item.
     b.type !== "routing_decision" &&
+    b.type !== "private_workspace_answer" &&
+    b.type !== "zof_third_eye" &&
+    b.type !== "room_agent_changes" &&
     b.type !== "response_start" &&
     b.type !== "response_end" &&
     // FileBlock is currently deferred from rendering; skip silently.
@@ -1947,6 +2055,7 @@ function textItem(run: AnyBlock[], ordinal: number): RenderItem {
         ...streamed,
         ...(b.previewInterrupted ? { previewInterrupted: true } : {}),
         ...(b.phase !== undefined ? { phase: b.phase } : {}),
+        ...(b.speaker && { speaker: b.speaker }),
       };
     }
   }
@@ -2098,9 +2207,20 @@ export function bubblesEqual(a: Bubble, b: Bubble): boolean {
   ) {
     return a.itemId === b.itemId;
   }
+  if (a.kind === "zof_receipt" && b.kind === "zof_receipt")
+    return a.itemId === b.itemId && a.receipt === b.receipt;
   if (a.kind === "routing_decision" && b.kind === "routing_decision") {
     // Verdict fields are immutable per item, so the id alone identifies it.
     return a.itemId === b.itemId;
+  }
+  if (a.kind === "private_workspace_answer" && b.kind === "private_workspace_answer") {
+    return a.itemId === b.itemId && a.roomId === b.roomId && a.reference === b.reference;
+  }
+  if (a.kind === "zof_third_eye" && b.kind === "zof_third_eye") {
+    return a.inviteId === b.inviteId && a.sessionId === b.sessionId;
+  }
+  if (a.kind === "room_agent_changes" && b.kind === "room_agent_changes") {
+    return a.itemId === b.itemId && a.changes === b.changes;
   }
   if (a.kind === "subagent_activity" && b.kind === "subagent_activity") {
     return a.itemId === b.itemId && a.data === b.data;

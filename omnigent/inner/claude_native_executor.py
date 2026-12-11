@@ -69,12 +69,12 @@ _logger = logging.getLogger(__name__)
 
 _AUTH_COMMAND_GUIDANCE = (
     "Claude Code's sign-in runs in its own terminal, so /login and /logout do "
-    "nothing from the web chat. Run omni setup on the host to sign in again — "
+    "nothing from the web app. Run omnigent setup on the host to sign in again — "
     "or to sign out — then retry."
 )
 _AUTH_COMMAND_GUIDANCE_MANAGED_SANDBOX = (
     "Claude Code's sign-in runs in its own terminal, so /login and /logout do "
-    "nothing from the web chat. " + MANAGED_SANDBOX_SIGN_IN_REMEDY
+    "nothing from the web app. " + MANAGED_SANDBOX_SIGN_IN_REMEDY
 )
 _STALE_SESSION_MESSAGE = (
     "Claude native session is no longer active after /clear; "

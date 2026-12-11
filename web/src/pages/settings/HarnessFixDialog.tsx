@@ -608,7 +608,7 @@ export function HarnessFixDialog(props: HarnessFixDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        className="gap-0 overflow-hidden rounded-[20px] bg-background p-0 text-foreground sm:max-w-[440px]"
+        className="gap-0 overflow-hidden rounded-[12px] bg-background p-0 text-foreground sm:max-w-[440px]"
         {...parts.overlay()}
       >
         <DialogHeader className="px-6 pt-6 pb-4">

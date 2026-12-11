@@ -6,11 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ELICITATION_RESPONSE_PREFIX,
   type ElicitationBlock,
+  type MessageContentBlock,
   orderedTranscriptItemIds,
 } from "@/lib/blocks";
 import { buildBubbles, type Bubble } from "@/lib/renderItems";
+import { BlockStream } from "@/lib/blockStream";
+import { parseEvent } from "@/lib/sse";
+import { stopReadAloud } from "@/lib/readAloud";
 import { itemsToBlocks } from "@/lib/itemsToBlocks";
 import type { ConversationItem } from "@/lib/conversationItems";
+import type { RoomTags } from "@/lib/roomTags";
 import type { PendingInput } from "@/lib/types";
 import { SESSION_MENTION_HINT } from "@/lib/composerMentions";
 import { PEER_SESSION_MESSAGES_STORAGE_KEY } from "@/lib/peerSessionMessagePreferences";
@@ -32,11 +37,13 @@ import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
 import {
   BubbleView,
+  bubbleKey,
   buildUndeliveredBubbles,
   ConversationScrollRefBridge,
   containsMermaidDiagram,
   placeUndeliveredBubbles,
   reorderCommittedRequestElicitations,
+  RoomTagsContext,
   withUncommittedUserBubbles,
 } from "./chatBubbleParts";
 
@@ -503,6 +510,74 @@ afterEach(() => {
   usePlanStops.setState({ requests: {}, settledStops: {} });
 });
 
+it.each(["live", "history"] as const)(
+  "shows the recorded speakers' logos on %s render",
+  (source) => {
+    const target = "zof_speaker_" + "a".repeat(32);
+    const records = (
+      [
+        ["codex-before", "codex-native-ui", "I can ask @Zof."],
+        [target, "zof", "One debit is recorded."],
+        ["codex-after", "codex-native-ui", "I updated checkout."],
+        ["resp_claude_" + "b".repeat(32), "claude-native-ui", "I fixed the retry."],
+        ["resp_" + "c".repeat(24), "claude-advisory", "I reviewed the change."],
+        ["ordinary", "zof", "Unattributed imported text."],
+      ] as const
+    ).map(([responseId, model, text]) => ({
+      id: `reply-${responseId}`,
+      response_id: responseId,
+      type: "message" as const,
+      role: "assistant" as const,
+      status: "completed",
+      model,
+      content: [{ type: "output_text" as const, text }],
+    }));
+    const blocks =
+      source === "history"
+        ? itemsToBlocks(records)
+        : new BlockStream().reduceSync(
+            records.flatMap((item) => parseEvent("response.output_item.done", { item }) ?? []),
+          );
+    const bubbles = buildBubbles(blocks, null);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {bubbles.map((bubble) => (
+          <BubbleView key={bubbleKey(bubble)} bubble={bubble} />
+        ))}
+      </QueryClientProvider>,
+    );
+    const groups = screen.getAllByRole("group", { name: /^Reply from/ });
+    const expected = [
+      ["Codex", /\/agent-logos\/codex(?:-dark)?\.png$/],
+      ["Zof", null],
+      ["Codex", /\/agent-logos\/codex(?:-dark)?\.png$/],
+      ["Claude Code", /\/agent-logos\/claude\.png$/],
+      ["Claude Agent SDK", /\/agent-logos\/claude\.png$/],
+    ] as const;
+    expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual(
+      expected.map(([speaker]) => `Reply from ${speaker}`),
+    );
+    for (const [index, [speaker, file]] of expected.entries()) {
+      const reply = within(groups[index]!);
+      expect(reply.getByText(speaker)).toBeVisible();
+      if (file === null) {
+        // Zof's avatar is the scanner mark, drawn inline so it can scan while Zof works.
+        expect(groups[index]!.querySelector('svg[data-mascot="zof-scanner"]')).not.toBeNull();
+        continue;
+      }
+      const logo = reply.getByTitle(speaker);
+      expect(logo).toHaveAttribute("src", expect.stringMatching(file));
+      expect(logo).toHaveAttribute("alt", "");
+    }
+    expect(within(groups[0]!).getByText("I can ask @Zof.")).toBeVisible();
+    expect(within(groups[1]!).getByText("One debit is recorded.")).toBeVisible();
+    expect(within(groups[2]!).getByText("I updated checkout.")).toBeVisible();
+    expect(
+      screen.getByText("Unattributed imported text.").closest('[aria-label="Reply from Zof"]'),
+    ).toBeNull();
+  },
+);
+
 describe("Mermaid diagram width", () => {
   it("uses the full chat column for a Mermaid fence", () => {
     const items = [
@@ -685,6 +760,75 @@ describe("UserBubble inline mentions", () => {
       "Ask @auth to compare @src/a.ts with @Alpha *planning*.",
     );
     expect(screen.queryByText(/Tagged sessions/)).not.toBeInTheDocument();
+  });
+});
+
+describe("UserBubble room tags", () => {
+  const room: RoomTags = {
+    zof: true,
+    native: true,
+    agents: [
+      { key: "codex", name: "Codex", harness: "codex-native", isDefault: true },
+      { key: "claude", name: "Claude Code", harness: "claude-native" },
+    ],
+  };
+  const solo: RoomTags = { ...room, agents: [room.agents[0]!] };
+  function renderTagged(
+    text: string,
+    tags: RoomTags | null = room,
+    extra: MessageContentBlock[] = [],
+  ) {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RoomTagsContext.Provider value={tags}>
+          <BubbleView
+            bubble={{
+              kind: "user",
+              itemId: "user_tags",
+              content: [{ type: "input_text", text }, ...extra],
+            }}
+            isLastAssistant={false}
+          />
+        </RoomTagsContext.Provider>
+      </QueryClientProvider>,
+    );
+  }
+  const chipText = () => screen.queryAllByTestId("room-tag-chip").map((chip) => chip.textContent);
+
+  it("shows the tags the room routes as chips and keeps the text as sent", () => {
+    renderTagged("@Claude fix the test. @zof check this");
+    expect(chipText()).toEqual(["@Claude", "@zof"]);
+    const chips = screen.getAllByTestId("room-tag-chip");
+    expect(chips[1]!.querySelector('svg[data-mascot="zof"]')).not.toBeNull();
+    expect(chips[0]!.closest("p")?.textContent).toBe("@Claude fix the test. @zof check this");
+  });
+
+  it("shows a mid-sentence @Zof as a chip, as the server answers it", () => {
+    renderTagged("Could you ask @Zof about it?", solo);
+    expect(chipText()).toEqual(["@Zof"]);
+  });
+
+  it("shows no agent chip in a session without added agents", () => {
+    renderTagged("@Codex fix it. @Claude look", solo);
+    expect(chipText()).toEqual([]);
+  });
+
+  it("keeps a session pill whole when its title holds a tag", () => {
+    renderTagged(
+      `@Claude look at [Session: "Fix. @Codex now" id=s_fix subagent=no]\n\n${SESSION_MENTION_HINT}`,
+    );
+    expect(chipText()).toEqual(["@Claude"]);
+    expect(screen.getByTestId("mention-pill")).toHaveTextContent("@Fix. @Codex now");
+  });
+
+  it("shows no chips on a message with more than one block", () => {
+    renderTagged("@Zof check this", solo, [{ type: "input_text", text: "more" }]);
+    expect(chipText()).toEqual([]);
+  });
+
+  it("shows no chips outside a page that knows the room", () => {
+    renderTagged("@Zof check this", null);
+    expect(chipText()).toEqual([]);
   });
 });
 
@@ -1528,6 +1672,48 @@ describe("AssistantBubble copy", () => {
     expect(await item.items["text/html"].text()).toBe(
       "<h2>Findings</h2>\n<p>A <strong>bold</strong> claim and <code>code</code>.</p>",
     );
+  });
+});
+
+describe("AssistantBubble read aloud", () => {
+  it("reads the reply's plain text beside Copy, only when clicked", () => {
+    const speak = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel: vi.fn(), getVoices: () => [{}] });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+    const bubble: Bubble = {
+      kind: "assistant",
+      responseId: "resp_read",
+      stableId: "read_assistant",
+      lifecycle: "completed",
+      error: null,
+      items: [
+        {
+          kind: "text",
+          itemId: "read_text",
+          text: "## Findings\n\nA **bold** claim.",
+          final: true,
+        },
+      ],
+      createdAtS: 1_700_000_000,
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BubbleView bubble={bubble} isLastAssistant={false} />
+      </QueryClientProvider>,
+    );
+    expect(speak).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
+    expect((speak.mock.calls[0]![0] as { text: string }).text).toBe("Findings A bold claim.");
+    act(() => stopReadAloud());
+    vi.unstubAllGlobals();
   });
 });
 

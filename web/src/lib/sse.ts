@@ -9,7 +9,14 @@ import { parseNativePermissionDelivery } from "./nativePermissionDelivery";
 // reducer never seeing certain events, which the reducer's tests can't
 // catch — please add an SSE-parser test when you touch this.
 
-import { assistantMessagePhase, terminalCommandSubmission } from "./conversationItems";
+import {
+  assistantMessagePhase,
+  replySpeaker,
+  roomAgentChanges,
+  terminalCommandSubmission,
+  workspaceAnswerReference,
+  zofCheckMarker,
+} from "./conversationItems";
 import type { JournalEntry } from "./sessionJournal";
 import { readSubagentActivity } from "./subagentActivity";
 import { readTaskActivity } from "./taskActivity";
@@ -47,6 +54,8 @@ import type {
   SessionInputConsumedEvent,
   SessionInterruptedEvent,
   SessionPresenceEvent,
+  RoomAgentStatusEvent,
+  RoomMembersChangedEvent,
   SessionResource,
   SessionResourceCreatedEvent,
   SessionResourceDeletedEvent,
@@ -1029,6 +1038,25 @@ export function parseEvent(rawType: string, data: Record<string, unknown>): Stre
     } satisfies SessionPresenceEvent;
   }
 
+  if (eventType === "room.agent_status") {
+    const { conversation_id: conversationId, agent_key: agentKey, status } = data;
+    if (typeof conversationId !== "string" || !conversationId) return null;
+    if (typeof agentKey !== "string" || !agentKey) return null;
+    if (status !== "working" && status !== "idle") return null;
+    return {
+      type: "room_agent_status",
+      conversationId,
+      agentKey,
+      agentName: typeof data.agent_name === "string" ? data.agent_name : agentKey,
+      status,
+    } satisfies RoomAgentStatusEvent;
+  }
+  if (eventType === "room.members_changed") {
+    const conversationId = data.conversation_id;
+    if (typeof conversationId !== "string" || !conversationId) return null;
+    return { type: "room_members_changed", conversationId } satisfies RoomMembersChangedEvent;
+  }
+
   if (eventType === "ui.open_file") {
     if (typeof data.path !== "string" || !data.path) return null;
     return { type: "ui_open_file", path: data.path };
@@ -1297,12 +1325,17 @@ function parseOutputItem(data: Record<string, unknown>): StreamEvent | null {
     } satisfies ToolResult;
   }
 
+  const check = zofCheckMarker(rec);
+  if (check) return { type: "zof_check_updated", ...check };
+
   if (itemType === "message") {
     if (rec.is_meta === true) return null;
     const content = rec.content;
     const phase = assistantMessagePhase(rec.phase);
+    const speaker = replySpeaker(rec);
     return {
       type: "message_done",
+      ...(speaker && { speaker }),
       content: Array.isArray(content) ? (content as Record<string, unknown>[]) : [],
       itemId,
       responseId,
@@ -1401,6 +1434,11 @@ function parseOutputItem(data: Record<string, unknown>): StreamEvent | null {
     } satisfies TerminalCommandEvent;
   }
 
+  const reference = workspaceAnswerReference(rec);
+  if (reference !== null)
+    return { type: "private_workspace_answer", itemId, responseId, reference };
+  const changes = roomAgentChanges(rec);
+  if (changes !== null) return { type: "room_agent_changes", itemId, responseId, changes };
   // Task markers place and fold like sub-agent markers, so they share the notice kind.
   if (readSubagentActivity(rec) || readTaskActivity(rec)) {
     return {

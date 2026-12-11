@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { OttoEyes } from "@/components/OttoEyes";
-import { OttoIcon } from "@/components/icons/OttoIcon";
+import { ZofEyes } from "@/components/ZofEyes";
+import { ZofMarkIcon } from "@/components/icons/ZofMarkIcon";
 import { withBasePath } from "@/lib/basePath";
 import { useAppName, useLogoUrl } from "@/lib/branding";
 import { authenticatedFetch } from "@/lib/identity";
@@ -88,9 +88,9 @@ function acquireLogo(path: string, generation: number): BlobUrlHandle {
 
 function FallbackLogo({ className, variant }: { className?: string; variant: "eyes" | "icon" }) {
   return variant === "eyes" ? (
-    <OttoEyes className={className} />
+    <ZofEyes className={className} />
   ) : (
-    <OttoIcon className={className} aria-hidden />
+    <ZofMarkIcon className={className} />
   );
 }
 
@@ -153,13 +153,21 @@ function StandaloneBrandLogo({
 }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <FallbackLogo className={className} variant={variant} />;
-  return <img src={path} className={className} alt={appName} onError={() => setFailed(true)} />;
+  return (
+    <img
+      src={path}
+      className={className}
+      alt={appName}
+      data-zof-logo={appName === "Zof" ? variant : undefined}
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 /**
  * The app's brand logo: the operator's custom logo when configured, else the
- * Otto mascot. `variant` picks the logo variant and matching fallback —
- * `"eyes"` (hero) → `main`/`OttoEyes`, `"icon"` (indicators) → `loading`/`OttoIcon`.
+ * Zof mascot. `variant` picks the logo variant and matching fallback —
+ * `"eyes"` (hero) → `main`/`ZofEyes`, `"icon"` (indicators) → `loading`/`ZofMarkIcon`.
  */
 export function BrandLogo({
   className,

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { useRef, useState } from "react";
+import { StrictMode, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type {
   ComposerInputEvent,
@@ -17,6 +17,8 @@ import {
   setSessionMentions,
 } from "@/lib/sessionDrafts";
 import type { MentionState, SessionMention, TaggedMentions } from "@/lib/composerMentions";
+import { composerMentionTargets, ZOF_MENTION, type RoomMention } from "@/lib/roomMembers";
+import { routedTagSpans, ZOF_ADDRESS } from "@/lib/roomTags";
 import { useMentionBrowser } from "./useMentionBrowser";
 
 const childId = "conv_hook_child";
@@ -653,5 +655,134 @@ describe("pasted chips", () => {
     expect(result.current.mentionedAttachments).toEqual([]);
     expect(result.current.ownedChipTokens()).toEqual([]);
     expect(input.value).toBe("@a.png ");
+  });
+});
+
+describe("useMentionBrowser room members", () => {
+  const room: RoomMention[] = [
+    { id: "zof", name: "Zof", kind: "zof" },
+    { id: "agent:claude-code", name: "Claude Code", kind: "agent", harness: "claude-native" },
+    { id: "person:u2", name: "Theo Vale", kind: "person", personId: "u2" },
+  ];
+  const files = [
+    { name: "readme.md", path: "readme.md", type: "file" as const, bytes: null, modified_at: null },
+  ];
+  const key = (name: string) =>
+    ({ key: name, shiftKey: false, preventDefault: () => {} }) as unknown as ComposerKeyboardEvent;
+
+  function renderRoomBrowser(initial: string) {
+    return renderHook(() => {
+      const [text, setText] = useState(initial);
+      const [mention, setMention] = useState<MentionState | null>({
+        query: initial.slice(initial.indexOf("@") + 1),
+        start: initial.indexOf("@"),
+        end: initial.length,
+      });
+      const browser = useMentionBrowser({
+        mention,
+        setMention,
+        mentionEntries: files,
+        roomMentions: room,
+        text,
+        setText,
+        textareaRef: { current: null },
+      });
+      return { text, mention, browser };
+    });
+  }
+
+  it("lists the room first and names the highlighted member as plain text", () => {
+    const { result } = renderRoomBrowser("Hey @");
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual([
+      "Zof",
+      "Claude Code",
+      "Theo Vale",
+    ]);
+    expect(result.current.browser.mentionIndex).toBe(0);
+    act(() => void result.current.browser.handleKeyDown(key("ArrowDown")));
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(result.current.text).toBe("Hey @Claude Code ");
+    expect(result.current.mention).toBeNull();
+    expect(result.current.browser.mentionTokens).toEqual([]);
+  });
+
+  it("filters members by the typed text and keeps files after them", () => {
+    const { result } = renderRoomBrowser("@the");
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual(["Theo Vale"]);
+    act(() => void result.current.browser.handleKeyDown(key("ArrowDown")));
+    act(() => void result.current.browser.handleKeyDown(key("Tab")));
+    expect(result.current.text).toBe("@readme.md ");
+  });
+
+  function renderWith(initial: string, rows: RoomMention[]) {
+    return renderHook(() => {
+      const [text, setText] = useState(initial);
+      const [mention, setMention] = useState<MentionState | null>({
+        query: initial.slice(initial.lastIndexOf("@") + 1),
+        start: initial.lastIndexOf("@"),
+        end: initial.length,
+      });
+      const browser = useMentionBrowser({
+        mention,
+        setMention,
+        mentionEntries: files,
+        roomMentions: rows,
+        text,
+        setText,
+        textareaRef: { current: null },
+      });
+      return { text, browser };
+    });
+  }
+
+  // Zof and Codex, as a solo Codex session offers them.
+  const offered = () => [...composerMentionTargets(null, "codex-native")];
+  const solo = { zof: true, native: true, agents: [] };
+
+  it("offers Zof at the start and inserts a tag the server routes", () => {
+    const { result } = renderWith("  @", offered());
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual(["Zof", "Codex"]);
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(result.current.text).toBe("  @Zof ");
+    expect(ZOF_ADDRESS.test(result.current.text)).toBe(true);
+  });
+
+  it("offers Zof mid-sentence too, where the server also hears it", () => {
+    const { result } = renderWith("Hey @", offered());
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(result.current.text).toBe("Hey @Zof ");
+    expect(routedTagSpans(result.current.text, solo)).toEqual([{ start: 4, end: 8, kind: "zof" }]);
+  });
+
+  it("doesn't offer Zof after a leading agent tag, which keeps the message with that agent", () => {
+    const { result } = renderWith("@codex ask @", offered());
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual(["Codex"]);
+    const { result: typed } = renderWith("@claude ask @zo", offered());
+    expect(typed.current.browser.roomRows).toEqual([]);
+  });
+
+  it("highlights the top row when the menu opens under StrictMode", () => {
+    const { result } = renderHook(
+      () => {
+        const [text, setText] = useState("");
+        const [mention, setMention] = useState<MentionState | null>(null);
+        const browser = useMentionBrowser({
+          mention,
+          setMention,
+          mentionEntries: mention ? files : [],
+          roomMentions: [ZOF_MENTION],
+          text,
+          setText,
+          textareaRef: { current: null },
+        });
+        return { setText, setMention, browser };
+      },
+      { wrapper: StrictMode },
+    );
+    act(() => {
+      result.current.setText("@");
+      result.current.setMention({ query: "", start: 0, end: 1 });
+    });
+    expect(result.current.browser.mentionIndex).toBe(0);
   });
 });

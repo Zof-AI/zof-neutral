@@ -40,6 +40,16 @@ factory_app = beta_make
 _TASK_TIMEOUT_S = 10.0
 
 
+@pytest.fixture(autouse=True)
+def _fresh_server_without_zof_grants(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The flag is process-wide and one-way: a Zof test earlier on the same
+    # worker would otherwise route these relays through Zof grant cleanup,
+    # which the minimal fake stores here don't implement.
+    from omnigent.server.routes._sessions import orchestration
+
+    monkeypatch.setattr(orchestration, "_zof_grants_observed", False)
+
+
 class _HeartbeatStreamResponse:
     """
     Async context manager that mimics ``httpx.AsyncClient.stream``.

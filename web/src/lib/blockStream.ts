@@ -39,7 +39,7 @@ import {
   slashCommandEchoText,
   structuredErrorFields,
 } from "./blocks";
-import type { AssistantMessagePhase } from "./conversationItems";
+import type { AssistantMessagePhase, ReplySpeaker } from "./conversationItems";
 import type { StreamEvent } from "./events";
 import { routingExtras } from "./routingDecision";
 import { subagentHandbackReport } from "./subagentHandback";
@@ -267,6 +267,7 @@ function* closeText(
   state: ReducerState,
   itemId: string | null = null,
   phase?: AssistantMessagePhase,
+  speaker?: ReplySpeaker,
 ): Generator<AnyBlock> {
   if (!state.inText) return;
   if (state.accumulated) {
@@ -283,6 +284,7 @@ function* closeText(
     fullText: state.fullText,
     hasCodeBlocks: state.fullText.includes("```"),
     ...(phase !== undefined ? { phase } : {}),
+    ...(speaker && { speaker }),
   } satisfies TextDone;
   state.inText = false;
   state.fullText = "";
@@ -360,7 +362,11 @@ function* beginResponse(state: ReducerState, response: Response): Generator<AnyB
   } satisfies ResponseStartBlock;
 }
 
-function* processEvent(state: ReducerState, event: StreamEvent): Generator<AnyBlock> {
+function* processEvent(
+  state: ReducerState,
+  event: StreamEvent,
+  roomId?: string,
+): Generator<AnyBlock> {
   switch (event.type) {
     // ── Response lifecycle ──────────────────────────
     case "response_created": {
@@ -642,6 +648,24 @@ function* processEvent(state: ReducerState, event: StreamEvent): Generator<AnyBl
       return;
     }
 
+    case "room_agent_changes":
+      yield {
+        type: event.type,
+        ctx: ctx(state, event.itemId, event.responseId),
+        changes: event.changes,
+      };
+      return;
+
+    case "private_workspace_answer":
+      if (roomId)
+        yield {
+          type: event.type,
+          ctx: ctx(state, event.itemId, event.responseId),
+          reference: event.reference,
+          roomId,
+        };
+      return;
+
     // ── Native tools ────────────────────────────────
     case "native_tool_call": {
       if (event.toolType !== "subagent_activity") adoptResponseIdIfUnset(state, event.responseId);
@@ -720,7 +744,30 @@ function* processEvent(state: ReducerState, event: StreamEvent): Generator<AnyBl
     }
 
     // ── Message done ────────────────────────────────
+    case "zof_check_updated":
+      if (event.resultItemId)
+        yield {
+          type: "zof_receipt",
+          ctx: { ...ctx(state, event.resultItemId, event.resultItemId), agent: null, depth: 0 },
+          sourceItemId: event.sourceItemId,
+        };
+      return;
     case "message_done": {
+      // A direct room answer can arrive during a native agent turn. Leave
+      // that turn's open text, tools and response id intact.
+      if (event.speaker === "Zof") {
+        const text = outputTextFromMessageContent(event.content);
+        if (text)
+          yield {
+            type: "text_done",
+            ctx: { ...ctx(state, event.itemId, event.responseId), agent: "zof", depth: 0 },
+            fullText: text,
+            hasCodeBlocks: text.includes("```"),
+            speaker: event.speaker,
+            ...(event.phase !== undefined && { phase: event.phase }),
+          } satisfies TextDone;
+        return;
+      }
       const isResponseSwitch = !!event.responseId && event.responseId !== state.responseId;
       const hadOpenText = state.inText;
       // Snapshot accumulated text BEFORE closeText resets state.fullText —
@@ -744,6 +791,7 @@ function* processEvent(state: ReducerState, event: StreamEvent): Generator<AnyBl
           state,
           closesSameMessage ? event.itemId || null : null,
           closesSameMessage ? event.phase : undefined,
+          closesSameMessage ? event.speaker : undefined,
         );
       }
 
@@ -779,6 +827,7 @@ function* processEvent(state: ReducerState, event: StreamEvent): Generator<AnyBl
           fullText: text,
           hasCodeBlocks: text.includes("```"),
           ...(event.phase !== undefined ? { phase: event.phase } : {}),
+          ...(event.speaker && { speaker: event.speaker }),
         } satisfies TextDone;
       }
       return;
@@ -1064,10 +1113,10 @@ export class BlockStream {
    * Reduce an async stream of events into an async stream of blocks.
    * Use this in the streaming hook (Phase 1).
    */
-  async *reduce(events: AsyncIterable<StreamEvent>): AsyncIterable<AnyBlock> {
+  async *reduce(events: AsyncIterable<StreamEvent>, roomId?: string): AsyncIterable<AnyBlock> {
     const state = createState(this.flushThreshold);
     for await (const event of events) {
-      yield* processEvent(state, event);
+      yield* processEvent(state, event, roomId);
     }
   }
 
@@ -1075,11 +1124,11 @@ export class BlockStream {
    * Reduce an array of events into an array of blocks. Use this in
    * tests where the entire event sequence is known up front.
    */
-  reduceSync(events: StreamEvent[]): AnyBlock[] {
+  reduceSync(events: StreamEvent[], roomId?: string): AnyBlock[] {
     const state = createState(this.flushThreshold);
     const out: AnyBlock[] = [];
     for (const event of events) {
-      for (const block of processEvent(state, event)) {
+      for (const block of processEvent(state, event, roomId)) {
         out.push(block);
       }
     }

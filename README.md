@@ -1,37 +1,42 @@
-# Zof Neutral
-
-An open-source group chat where people bring their own coding agents, with Zof as the verifier: it tests what the agents change and answers in the thread with a verdict and evidence.
-
-> Zof Neutral is a modified version of [Omnigent](https://github.com/omnigent-ai/omnigent) (Apache 2.0). It is not affiliated with or endorsed by the Omnigent project. See [NOTICE](NOTICE). The Omnigent documentation below is kept as-is for now.
-
----
-
 <div align="center">
 
-# <img src="https://raw.githubusercontent.com/omnigent-ai/omnigent/main/docs/images/omnigent-logo.svg" alt="" height="38" valign="middle" /> Omnigent
+<img src="docs/images/zof-mark.svg" alt="Zof" width="96" />
 
-### The open-source meta-harness for all your AI agents.
+# Zof Neutral
 
-Omnigent is an open-source **meta-harness** that gives you a common orchestration layer over Claude Code, Codex, Cursor, OpenCode, Goose, Antigravity, GitHub Copilot, Devin, Kiro, Qwen Code, Kimi Code, Grok Build, Jcode, Hermes, Pi, OpenAI Agents / Open Responses, and the agents you write yourself: swap or combine harnesses without rewriting, enforce policies and sandboxing, and collaborate in real time from any device — terminal, browser, phone, or the native desktop app.
+### Bring every coding agent into one room. Zof is the third eye that checks the work before you ship.
 
-[![PyPI version](https://img.shields.io/pypi/v/omnigent.svg)](https://pypi.org/project/omnigent/)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/omnigent-ai/omnigent/blob/main/LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/omnigent)
-![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
-
-[omnigent.ai](https://omnigent.ai) · **[⬇️ Download the macOS desktop app](https://omnigent.ai/quickstart/install#install-the-desktop-app)**
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+![Status: early](https://img.shields.io/badge/status-early-orange.svg)
 
 </div>
 
+Zof Neutral is an open-source group chat for people and AI agents. Bring Claude Code, Codex, Cursor and your own agents into one room, and ask Zof to verify a change with a test and evidence.
+
+It is for teams that write code with AI coding agents and want one shared place to work, where any check on a change leaves a receipt that everyone in the room can read.
+
 <p align="center">
-  <img src="https://raw.githubusercontent.com/omnigent-ai/omnigent/main/docs/images/omnigent-desktop.png" alt="The Omnigent desktop app: starting a new session, with pinned and project-grouped sessions in the sidebar" width="720" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/neutral-home-dark.png" />
+    <img src="docs/images/neutral-home-light.png" alt="Zof Neutral: sessions in the sidebar and the new-session screen, with the Zof mark watching the message box" width="900" />
+  </picture>
 </p>
 
----
+<p align="center">
+  <img src="docs/images/neutral-room.png" alt="A room: Codex added a function, then asking @Zof shows the invite to add Zof as a third eye" width="880" />
+  <br />
+  <sub>An agent made the change. Asking <code>@Zof</code> in a room without Zof brings in Lens with an invite to add a third eye.</sub>
+</p>
 
-## Why Omnigent?
+<img src="docs/images/zof-lens.svg" alt="Lens, Zof's character, waving" width="120" align="right" />
 
-Omnigent lets you:
+## Why Zof Neutral
+
+Zof Neutral lets you:
+
+- **👁️ Put a third eye on your agents' work.** Agents say a change works; Zof
+  runs it and shows the evidence. A result is Passed, Failed or Inconclusive,
+  never a guess, and every result has a receipt the whole room can read.
 
 - **📱 Work with agents from any device, including your phone.** Sessions
   follow you: start in your terminal, continue in the browser, pick it up on
@@ -40,14 +45,16 @@ Omnigent lets you:
 - **🤖 Supervise multiple agents.** Mix Claude Code, Codex, Cursor, OpenCode,
   Goose, Antigravity, GitHub Copilot, Devin, Kiro, Qwen Code, Kimi Code, Grok
   Build, Jcode, Hermes, Pi, OpenAI Agents / Open Responses, and custom agents
-  (defined in YAML) together in the same session. Ask one agent to review another's work, or split a task across
-  agents that are each good at different things.
+  (defined in YAML) together in the same session. Ask one agent to review
+  another's work, or split a task across agents that are each good at
+  different things.
 
 - **🔌 Use any model.** A first-party API key, a Claude/ChatGPT subscription,
-  or any compatible gateway. All first-class.
+  or any OpenAI- or Anthropic-compatible gateway (OpenRouter, LiteLLM, Ollama,
+  vLLM, Azure). All first-class.
 
-- **🤝 Collaborate.** Share a session so teammates can chat with your agent
-  and watch it work live, co-drive it on your machine, or fork the
+- **🤝 Collaborate.** Share a room so teammates can chat with your agents
+  and watch them work live, co-drive on your machine, or fork the
   conversation to continue on their own.
 
 - **☁️ Run agents in cloud sandboxes.** No laptop required: run sessions in
@@ -60,261 +67,132 @@ Omnigent lets you:
   [Boxlite](https://github.com/boxlite-ai/boxlite),
   [microsandbox](https://github.com/superradcompany/microsandbox), or
   [Databricks](https://www.databricks.com) sandboxes, launched from the
-  CLI or provisioned by the server per session (*managed hosts*).
+  CLI or provisioned by the server per session (*managed hosts*). Or run the
+  server on your own machine, or anywhere with one `docker compose up`.
 
 - **🛡️ Govern your agents.** Create
-  [policies](#6-govern-your-agents-with-policies) to pause for your approval
+  [policies](#govern-your-agents-with-policies) to pause for your approval
   before risky actions, cap spend, or limit which tools an agent reaches.
   They apply to the whole server, one agent, or a single chat.
 
----
+Everything except the third eye comes from Omnigent; Zof Neutral builds rooms and Zof on top of it. How to use each part is below, after the [Quick start](#quick-start).
+
+Zof Neutral is built on [Omnigent](https://github.com/omnigent-ai/omnigent). See [Credits and licence](#credits-and-licence).
 
 ## Quick start
 
+These steps run Zof Neutral from source on your own machine. They were checked on macOS.
+
+### What you need
+
+- macOS or Linux. On Windows, use WSL2.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.13.4 or newer. The repo refuses older versions. uv installs Python 3.12 for you.
+- git.
+- Node.js 22 or newer, with pnpm (`corepack enable`). The web app's pnpm version does not run on Node.js 20.
+- tmux, for Claude Code and Codex terminals (`brew install tmux` or `apt install tmux`). On Linux, also bubblewrap (`apt install bubblewrap`).
+- The coding agent you want to use, installed and signed in on your machine. For example, the `claude` or `codex` CLI.
+
 ### 1. Install
 
-One command installs Omnigent and everything it needs:
+```bash
+git clone https://github.com/Zof-AI/zof-neutral.git
+cd zof-neutral
+uv sync --extra all --group dev
+pnpm install --frozen-lockfile --filter web
+```
+
+### 2. Run it
+
+Use three terminals, all in the `zof-neutral` folder.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh
+# Terminal 1: the server, with accounts turned on
+OMNIGENT_AUTH_ENABLED=1 uv run omnigent server
 ```
 
-The installer includes Databricks support and installs the Databricks CLI
-alongside Omnigent, or reuses an existing CLI that supports workspace login.
-Pass `--no-databricks` to omit them.
-
-<details>
-<summary>Optional integrations and extras</summary>
-
-Need an optional integration? Pass one or more extras to the installer:
+The server prints its URL, usually `http://localhost:6767`. If that port is taken, it picks another; use the printed URL in the commands below.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh -s -- --extra modal,e2b
+# Terminal 2: the web app
+cd web && pnpm run dev
 ```
 
-The Antigravity SDK extra conflicts with Databricks dependencies. Install it
-with `--no-databricks --extra antigravity`.
-
-Available user-facing extras include:
-
-- **Model providers:** `databricks` (included by default), `bedrock`, `vertex`
-- **Sandbox providers:** `modal`, `daytona`, `blaxel`, `boxlite`, `microsandbox`,
-  `cwsandbox`, `e2b`, `openshell`, `kubernetes`
-- **SDK harnesses:** `antigravity`, `copilot`, `cursor`, `agents-sdk`
-- **Storage and memory:** `s3`, `hindsight`
-
-</details>
-
-<details>
-<summary>Prefer to install manually?</summary>
-
-Omnigent needs **Python 3.12+**. Install the `omnigent` package:
+Open the URL it prints (usually `http://localhost:5173`). From a source checkout, `http://localhost:6767` serves only the API, so use the web app's URL. On first start there is no account yet: the web app shows a "Create admin" form where you choose your admin username and password.
 
 ```bash
-uv tool install omnigent        # or: pip install "omnigent"
+# Terminal 3: sign in from the CLI, then register this machine as a host
+uv run omnigent login http://localhost:6767
+uv run omnigent host --server http://localhost:6767
 ```
 
-Manual installs use the same extras syntax, for example:
+A host is a machine where agents run. `omnigent login` also saves this server as your default in `~/.omnigent/config.yaml`.
 
-```bash
-uv tool install "omnigent[databricks,modal]"
-```
+### 3. Connect a coding agent
 
-Or with [Homebrew](https://github.com/omnigent-ai/homebrew-tap):
+In the web app, start a new chat. Pick your host, a folder on it, and an agent such as Claude Code, Codex or Cursor. The agent runs on your machine with its own sign-in. That chat is your room.
 
-```bash
-brew install omnigent-ai/tap/omnigent
-```
+A room holds one coding agent today. Tag another agent, like `@claude` in a Codex room, and Zof replies that the agent isn't in the room and how to fork the session to it.
 
-For source builds on networks that require package mirrors, replace these example
-URLs with your mirrors:
+### 4. Invite someone to the room
 
-```bash
-HOMEBREW_PIP_INDEX_URL='https://pypi.example.com/simple' \
-HOMEBREW_CARGO_INDEX_URL='https://cargo.example.com/index/' \
-  brew install --build-from-source omnigent-ai/tap/omnigent
-```
+1. Open **Settings → Members → Invite member**. This makes a single-use link. Send it privately. Your teammate opens it and chooses a username and password. Sign-up is invite-only.
+2. In the room, choose **Share** and give them **Can edit**.
 
-The PyPI setting also routes pip's isolated build dependencies through the mirror.
-The Cargo setting takes a sparse registry index URL ending in `/`, without the
-`sparse+` prefix. Both overrides are optional and do not affect prebuilt-bottle
-installs.
+A server on `localhost` is only reachable from your machine. To work with people elsewhere, run the server where they can reach it. The [Omnigent upstream guide](docs/omnigent-upstream.md) covers deploy options.
 
-Or install straight from the repo:
+### 5. Ask Zof to check a commit
 
-```bash
-uv tool install -q --python 3.12 git+https://github.com/omnigent-ai/omnigent.git
-```
+Zof's answers and checks use Zof's hosted service. It is not open to the public yet. The hosted pilot is next on the [roadmap](#status-and-roadmap). Without it, everything above still works. Zof is left out of the agent picker, and `@Zof` replies that Zof isn't set up on this server yet.
 
-</details>
+With access, an operator sets these on the server:
 
-<details>
-<summary>Toolchain and prerequisites (if the installer reports a missing tool)</summary>
+- **Zof answers:** the Zof service URL, token and tenant ID. The setting names are in [deploy/azure/README.md](deploy/azure/README.md). To show Zof in the agent picker, also set `OMNIGENT_BUILTIN_AGENT_DIRS` to the full path of `deploy/azure/agents/zof`.
+- **Personal Zof workspaces:** `ZOF_CONSOLE_ORIGIN`, and `OMNIGENT_CREDENTIAL_CIPHER` set to `vault`, `kms` or `azure` to encrypt each sign-in.
+- **Commit checks:** `ZOF_VERIFICATION_URL`, `ZOF_VERIFICATION_TOKEN`, and `ZOF_VERIFICATION_REPO` (the one GitHub repository this server checks, as `owner/repo`).
 
-- **`uv`** (required). https://docs.astral.sh/uv/getting-started/installation/
-  The installer offers to set this up for you.
-- **`git`** (required).
-- **Node.js 22 LTS or newer** with **`npm`** (for the coding-harness CLIs
-  installed by `omnigent run`) and **`pnpm`** (for the web UI). You can get
-  both from a single Node install; pnpm is available via
-  `corepack enable` or `npm install -g pnpm`.
-- **Devin CLI** (optional), for `omnigent devin`: install with
-  `curl -fsSL https://cli.devin.ai/install.sh | bash`, then sign in with
-  `devin auth login`. Devin tool approvals appear as Chat approval cards
-  (its `PermissionRequest` hook is mirrored to the web UI) and stay
-  answerable in the embedded Terminal. See `docs/devin-native.md`.
-- **Kiro CLI** (optional), for `omnigent kiro`: install with
-  `curl -fsSL https://cli.kiro.dev/install | bash`, then sign in with Kiro.
-  Kiro tool approvals stay answerable in the embedded Terminal; supported
-  one-time approvals also appear as Chat cards. See
-  `docs/kiro-native-elicitation.md`.
-- **`tmux`**, required by the native `omnigent <harness>` terminal wrappers
-  (`claude`, `codex`, `cursor`, `devin`, `hermes`, `kiro`, `pi`)
-  (`brew install tmux` / `apt install tmux`; the installer offers
-  to install it for you).
-- **`bubblewrap`** (`bwrap`), **Linux only**. The native `omnigent <harness>`
-  terminal wrappers and the `pi` harness wrap each agent
-  terminal in a `bwrap` OS-sandbox; on Linux that isolation is mandatory, so a
-  missing `bwrap` binary makes those terminals fail to start
-  (`apt install bubblewrap`; the installer offers to install it for you). macOS
-  uses the built-in `seatbelt` sandbox and needs nothing extra.
-- **Databricks.** The bootstrap installer includes the `databricks` extra
-  and the Databricks CLI. If installing with uv directly, use
-  `uv tool install "omnigent[databricks]"` and install the
-  [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install)
-  separately. Sign in to a workspace-hosted server with
-  `omnigent login <workspace-url>/omnigent`.
+Then, in a room:
 
-</details>
+1. Post the full commit link, like `https://github.com/owner/repo/commit/<40-character SHA>`, from the configured repository. Use one commit link per message. A person or an agent can post it.
+2. Choose **Reply** on that message and send `@Zof, check this`. You can also use the `@Zof, check this` action on the message. You need edit access to the room.
+3. Zof shows "Checking…", then posts the result and its receipt in the room.
 
-<details>
-<summary>Windows (native)</summary>
+## How Zof works in a room
 
-Omnigent runs natively on Windows in a degraded mode. The `install_oss.sh`
-bootstrap is POSIX-only, so install with `uv` directly:
+Zof does two different things, and the room always shows which one you got.
 
-```powershell
-uv tool install --python 3.12 omnigent
-# or from the repo:
-uv tool install --python 3.12 git+https://github.com/omnigent-ai/omnigent.git
-```
+**Advice.** Tag `@Zof` anywhere in a message, like `@Zof, how should I test this?` or `thanks @Zof`, to ask a question in a room. The reply always shows Zof's mark. Zof reads the recent messages you can see as background and answers the latest one. Zof's service is told that a commit ID typed in the room is a commit, not a run, and not to name a run or give a Console link that it hasn't looked up. Every answer ends with "This is advice from Zof, not a recorded test result." Advice is never a verdict.
 
-What works on Windows: `omnigent server`, the web UI, and the SDK-based
-harnesses (`omnigent run <agent.yaml>` with the claude-sdk / cursor / codex
-harnesses). Agents run under a Windows **Job Object** for process-tree
-containment.
+If you type a check request with a commit ID, like `@Zof verify this 1a2b3c4`, Zof does not guess. It tells you to post the full commit link and reply `@Zof, check this`, or that checks aren't set up on this server.
 
-What is **not** available on Windows (use Linux/macOS, or WSL, for these):
+**Recorded verification.** `@Zof, check this` on a posted commit runs a test against that exact commit. Today there is one test: a payment retry after a lost response, which checks that a retried checkout does not charge twice. The result is **Passed**, **Failed** or **Inconclusive**.
 
-- the native `omnigent claude` / `omnigent codex` / `omnigent cursor`
-  tmux/PTY terminal wrappers (run an SDK harness or the web UI instead);
-- `bwrap`/`seatbelt` filesystem & network sandboxing and the L7 egress proxy
-  — the Job Object backend contains the process tree and enforces resource
-  limits but does **not** isolate the filesystem or network.
+**Receipts.** Each result has a receipt in the room. It shows:
 
-</details>
+- the repository and commit
+- the order and each charge in the ledger, with the number of charges and duplicate charges
+- the run ID and the SHA-256 of the evidence bundle
 
-<details>
-<summary>Updating to a new release</summary>
+Before Zof calls a result Passed or Failed, it downloads the log of the service it tested. It checks that the run and the evidence bundle belong to the posted repository and commit. It checks the log's length and SHA-256, that the service ran the posted commit, and that the log shows the checkout and ledger requests. If the evidence is missing or doesn't match, the result is Inconclusive, or the check does not finish.
 
-When a newer release is on PyPI, Omnigent shows a one-line notice (once per
-release) pointing here. To update:
+**Privacy.** When Zof answers a later question, it sees a receipt only as the room shows it. Private ledger details stay out of the question.
 
-```bash
-omni upgrade            # detects how you installed, drains & stops the local
-                        # server, then runs the matching upgrade command
-omni upgrade --check    # just report whether a newer release is available
-```
+**Your own Zof workspace.** When the server is set up for it, each person can connect their own Zof Console account in **Settings → Integrations → Zof**. Answers from your workspace go only to you, not to the whole room. The server stores each sign-in encrypted, with HashiCorp Vault, AWS KMS or Azure Key Vault.
 
-`omni upgrade` waits for in-flight agent sessions to finish before stopping the
-local server (pass `--force` to stop them immediately); the next `omni` command
-brings the server back up on the new version. Source checkouts update with
-`git pull` instead. Silence the notice with `OMNIGENT_NO_UPDATE_CHECK=1`.
+Replies from Claude Code, the Claude Agent SDK and Codex show their official logo. Zof's replies show Zof's mark.
 
-If a `uv tool` install fails to start a sandbox with a `mutable hard-link alias`
-error, reinstall its dependencies as copies. The check depends on the installed
-runtime layout, including installations made by older releases:
+## Start your first agent
 
-```bash
-uv tool upgrade --reinstall --link-mode copy omnigent
-```
-
-The check queries your configured package index — honoring `UV_INDEX_URL` /
-`PIP_INDEX_URL` and your `uv.toml` / `pip.conf` (default PyPI), so private
-mirrors work out of the box; override with `OMNIGENT_INDEX_URL` if needed.
-
-**Nightly builds.** Every night (about 04:30 UTC) the newest commit on `main`
-with green CI is tagged as a `vX.Y.Z.devYYYYMMDD` prerelease. Nightlies are git
-tags, not PyPI releases, so installing one builds from source and needs `git`,
-Node.js 22+, and `pnpm`:
-
-```bash
-omni upgrade --nightly          # move onto the newest nightly
-omni upgrade --nightly --check  # report whether a newer nightly is out
-```
-
-A nightly install shows no release notice, and plain `omni upgrade` keeps it on
-its current tag, so rerun `omni upgrade --nightly` (or schedule
-[`scripts/update_nightly.sh`](scripts/update_nightly.sh)) to stay current. When
-the desktop app starts a local server it uses your installed `omni`, so it
-serves the nightly web UI; the desktop app itself updates only with stable
-releases. To return to the latest stable release, rerun the install script
-above (with the same `--extra` flags, if any).
-
-</details>
-
-<details>
-<summary>Uninstalling Omnigent</summary>
-
-Preview the CLI/profile cleanup that would run by default:
-
-```bash
-omnigent uninstall
-```
-
-Remove the CLI and installer-managed PATH entries while keeping your local
-history, credentials, and projects:
-
-```bash
-omnigent uninstall --yes
-```
-
-To also remove Omnigent state under `~/.omnigent`, pass `--purge`; Omnigent
-backs it up outside the target before deletion. Your `~/omnigent` workspace is
-kept unless you explicitly add `--purge-workspace`.
-
-```bash
-omnigent uninstall --purge --yes
-```
-
-If the installed wheel is broken or `omnigent` is not on `PATH`, run the
-standalone script instead:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/uninstall_oss.sh | sh
-```
-
-Add `--yes` to the standalone script to perform the previewed CLI cleanup.
-
-</details>
-
-### 2. Start your first agent
-
-`omnigent` picks a model with you and starts a session in your terminal. It
-also launches a local web UI at `http://localhost:6767` that shows the same
-session in the browser, or on a phone on your network (step 4). The
-[desktop app](https://omnigent.ai/docs/interact/desktop) wraps that same UI
-in a native window and adds OS notifications (with a configurable sound) and a dock badge —
-[download it for macOS](https://omnigent.ai/quickstart/install#install-the-desktop-app).
+These commands use the `omnigent` CLI. Zof Neutral keeps Omnigent's CLI name, so everything below works in this fork. From a source checkout (the [Quick start](#quick-start)), run each command with `uv run` in front, like `uv run omnigent claude`, or activate the environment once with `source .venv/bin/activate`.
 
 > [!NOTE]
-> The install puts two names for the same CLI on your PATH: `omnigent` and
-> the shorter `omni`. They're interchangeable.
+> The CLI has two names: `omnigent` and the shorter `omni`. They're interchangeable.
 
 > [!TIP]
 > On first run, Omnigent picks up model credentials already in your
 > environment (an `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`, or a `claude` /
 > `codex` CLI you're logged into) and offers one as the default.
+
+`omnigent` on its own picks a model with you and starts a session in your terminal. It also starts a local server so the same session shows in the browser, or on a phone on your network (see [Deploy a server](#deploy-a-server-and-use-it-from-your-phone)). From a source checkout, the server at `http://localhost:6767` serves only the API; open the web app from `web` with `pnpm run dev`, as in the Quick start.
 
 ```bash
 omnigent
@@ -339,26 +217,7 @@ omnigent copilot                     # GitHub Copilot (SDK harness, via `omnigen
 ```
 
 <details>
-<summary>Forward variables from your shell to one session</summary>
-
-Sessions run under the host daemon, which may have started from a different
-shell, so your terminal's variables don't reach the agent by default. To
-forward specific ones to the session you're launching, list their names:
-
-```bash
-OMNIGENT_SESSION_ENV_PASSTHROUGH=TERMINAL_PANE_SOCKET,TOOL_TOKEN omnigent claude
-```
-
-The values go only to the runner this command launches, through an owner-only
-file the local daemon deletes at launch. They aren't sent to the server or
-stored. They become part of that runner's environment, so the agent and any
-stdio MCP server that declares `env` inherit them too. A session whose runner is
-already running keeps its original values, and a runner the server relaunches
-later (for example, after an idle timeout) starts without them. Names starting
-with `OMNIGENT` and `RUNNER_SERVER_URL` are rejected. Forwarding isn't
-available on Windows yet.
-
-</details>
+<summary>Per-agent notes (Antigravity, OpenCode, OpenClaw, Devin, Kiro)</summary>
 
 `omnigent agy` requires agy 1.1.13 or newer. When `GEMINI_API_KEY` is set,
 direct Gemini API authentication takes precedence over agy's saved OAuth login.
@@ -384,12 +243,33 @@ See the [native agy gateway guide](docs/native-agy-gateways.md) for compatibilit
 requirements, model and authentication behavior, troubleshooting, and smoke
 steps. These settings configure native agy; the Antigravity Python SDK retains
 its separate key/Vertex setup.
+
 `omnigent opencode` requires OpenCode 2.0.x (`npm i -g @opencode/cli@2.0.32`).
 Its free models need no sign-in; run `opencode auth login` to add your own
 providers. See the [OpenCode harness guide](docs/opencode-native.md).
 
 Using OpenClaw? See the [OpenClaw integration guide](docs/openclaw.md) to import
 its coding agents or drive a live OpenClaw Gateway session over ACP.
+
+**Devin CLI**, for `omnigent devin`: install with
+`curl -fsSL https://cli.devin.ai/install.sh | bash`, then sign in with
+`devin auth login`. Devin tool approvals appear as Chat approval cards
+(its `PermissionRequest` hook is mirrored to the web UI) and stay
+answerable in the embedded Terminal. See [docs/devin-native.md](docs/devin-native.md).
+
+**Kiro CLI**, for `omnigent kiro`: install with
+`curl -fsSL https://cli.kiro.dev/install | bash`, then sign in with Kiro.
+Kiro tool approvals stay answerable in the embedded Terminal; supported
+one-time approvals also appear as Chat cards. See
+[docs/kiro-native-elicitation.md](docs/kiro-native-elicitation.md).
+
+The native terminal wrappers (`claude`, `codex`, `cursor`, `devin`, `hermes`,
+`kiro`, `pi`) need `tmux`. On Linux they and the `pi` harness also need
+`bubblewrap` (`bwrap`): each agent terminal runs in a `bwrap` sandbox, and
+without it those terminals fail to start. macOS uses the built-in `seatbelt`
+sandbox and needs nothing extra.
+
+</details>
 
 <details>
 <summary>Grok Build and Jcode</summary>
@@ -428,9 +308,31 @@ agents can declare their own passthrough variables.
 
 </details>
 
-#### 🐙 Polly and 🟠🔵 Debby
+<details>
+<summary>Forward variables from your shell to one session</summary>
 
-Two example agents ship with the repo, and they make good first sessions:
+Sessions run under the host daemon, which may have started from a different
+shell, so your terminal's variables don't reach the agent by default. To
+forward specific ones to the session you're launching, list their names:
+
+```bash
+OMNIGENT_SESSION_ENV_PASSTHROUGH=TERMINAL_PANE_SOCKET,TOOL_TOKEN omnigent claude
+```
+
+The values go only to the runner this command launches, through an owner-only
+file the local daemon deletes at launch. They aren't sent to the server or
+stored. They become part of that runner's environment, so the agent and any
+stdio MCP server that declares `env` inherit them too. A session whose runner is
+already running keeps its original values, and a runner the server relaunches
+later (for example, after an idle timeout) starts without them. Names starting
+with `OMNIGENT` and `RUNNER_SERVER_URL` are rejected. Forwarding isn't
+available on Windows yet.
+
+</details>
+
+### 🐙 Polly and 🟠🔵 Debby
+
+Example agents ship with the repo, and they make good first sessions:
 
 ```bash
 omnigent run examples/polly/
@@ -457,7 +359,7 @@ to a reviewer from a different vendor than the one that wrote it. You merge.
 Every question you ask goes to both heads, and she lays the two answers out
 side by side. Type `/debate` and the heads critique each other for a few
 rounds before converging. (She needs both a Claude and an OpenAI credential;
-see step 3.)
+see [Choose & switch models](#choose--switch-models).)
 
 **🔎 Deep Research** is a single agent that answers a question with a cited,
 cross-checked report. It plans sub-queries, searches the live web and reads
@@ -465,16 +367,16 @@ full pages through an MCP search server, and verifies each claim across
 independent sources. It's also the simplest example to copy from: one agent
 plus one `tools/mcp/*.yaml` server, no sub-agents.
 
-**Prefer the browser?** One command starts the local server and registers this
-machine as a host:
+### Prefer the browser?
+
+One command starts the local server and registers this machine as a host:
 
 ```bash
 omnigent start   # starts the local server and registers this machine as a host
 ```
 
-Open the server URL it prints, hit **New Chat**, pick your machine, and go.
-Check status with `omnigent server status`; stop everything with
-`omnigent stop`.
+Open the web app, hit **New Chat**, pick your machine, and go. Check status
+with `omnigent server status`; stop everything with `omnigent stop`.
 
 Integrations can open the new-chat composer with text already filled in using
 `/?prompt=Explain%20this%20code`. Build links with
@@ -495,10 +397,14 @@ To open it in the Omnigent desktop app instead, use `--open-in-desktop` or set
 `OMNIGENT_HOST_OPEN_IN_DESKTOP=1`; it falls back to the browser if the app is
 not installed, too old to accept the request, or does not respond within five
 seconds. URLs with base paths or query/fragment selectors stay in the browser
-to preserve their destination.
+to preserve their destination. The desktop app is upstream Omnigent's
+([download for macOS](https://omnigent.ai/quickstart/install#install-the-desktop-app));
+Zof Neutral has no desktop app of its own.
+
+### Automations
 
 A session can also start itself: the **Automations** page runs an agent on a
-recurring schedule. See the [automations guide](https://github.com/omnigent-ai/omnigent/blob/main/docs/AUTOMATIONS.md)
+recurring schedule. See the [automations guide](docs/AUTOMATIONS.md)
 for the schedule format, the REST API, and the current limits.
 
 <details>
@@ -612,13 +518,111 @@ disable them.
 
 </details>
 
-### 3. Choose & switch models
+### Install, update and uninstall
+
+<details>
+<summary>Optional integrations and extras</summary>
+
+The Quick start installs the `all` extra. Sandbox providers, some model
+providers and some SDK harnesses are separate extras. Add them to the same
+`uv sync` command, for example:
+
+```bash
+uv sync --extra all --extra modal --extra e2b --group dev
+```
+
+Available user-facing extras include:
+
+- **Model providers:** `databricks`, `bedrock`, `vertex`
+- **Sandbox providers:** `modal`, `daytona`, `blaxel`, `boxlite`, `microsandbox`,
+  `cwsandbox`, `e2b`, `islo`, `openshell`, `kubernetes`
+- **SDK harnesses:** `antigravity`, `copilot`, `cursor`, `agents-sdk`
+- **Storage and memory:** `s3`, `hindsight`
+
+The `antigravity` extra can't be combined with `modal` or `cwsandbox`.
+
+For Databricks, also install the
+[Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install).
+Sign in to a workspace-hosted server with `omnigent login <workspace-url>/omnigent`.
+
+</details>
+
+<details>
+<summary>Install upstream Omnigent instead (without Zof)</summary>
+
+Upstream Omnigent has a one-line installer, a PyPI package and a Homebrew tap.
+**These install upstream Omnigent, not Zof Neutral:** you get no rooms with Zof
+and no `@Zof`. To run Zof Neutral, use the [Quick start](#quick-start).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh
+# or: uv tool install omnigent
+# or: brew install omnigent-ai/tap/omnigent
+```
+
+See the [Omnigent upstream guide](docs/omnigent-upstream.md) for its install options.
+
+</details>
+
+<details>
+<summary>Windows</summary>
+
+Zof Neutral is checked on macOS. On Windows, use WSL2.
+
+Upstream Omnigent also runs natively on Windows in a degraded mode: `omnigent
+server`, the web UI, and the SDK-based harnesses (`omnigent run <agent.yaml>`
+with the claude-sdk / cursor / codex harnesses) work, with agents in a Windows
+**Job Object** for process-tree containment. What is **not** available natively:
+
+- the native `omnigent claude` / `omnigent codex` / `omnigent cursor`
+  tmux/PTY terminal wrappers (run an SDK harness or the web UI instead);
+- `bwrap`/`seatbelt` filesystem & network sandboxing and the L7 egress proxy
+  — the Job Object backend contains the process tree and enforces resource
+  limits but does **not** isolate the filesystem or network.
+
+</details>
+
+<details>
+<summary>Updating</summary>
+
+From a source checkout, pull the branch and rerun the install commands:
+
+```bash
+git pull
+uv sync --extra all --group dev
+pnpm install --frozen-lockfile --filter web
+```
+
+Then restart the server and host. `omni upgrade` is for package installs of
+upstream Omnigent; on a source checkout use `git pull`. Silence Omnigent's
+release notice with `OMNIGENT_NO_UPDATE_CHECK=1`.
+
+</details>
+
+<details>
+<summary>Uninstalling</summary>
+
+From a source checkout, stop the server and host, then delete the
+`zof-neutral` folder. Your local history, credentials and settings live in
+`~/.omnigent`. To remove them too, preview first, then purge (Omnigent backs
+the folder up outside it before deleting):
+
+```bash
+omnigent uninstall               # preview what would be removed
+omnigent uninstall --purge --yes
+```
+
+Your `~/omnigent` workspace is kept unless you add `--purge-workspace`.
+
+</details>
+
+## Choose & switch models
 
 ```bash
 omnigent setup
 ```
 
-Add a credential, set a default, or remove one, grouped by agent. Omnigent
+Add a credential, set a default, or remove one, grouped by agent. Zof Neutral
 works with four kinds of credentials:
 
 | | Kind | What it is |
@@ -649,26 +653,30 @@ the OpenAI-compatible `…/api/v1`.
 
 </details>
 
-### 4. Deploy a server (and use it from your phone📱)
+## Deploy a server (and use it from your phone📱)
 
-Run Omnigent on a server with a stable URL
-([`deploy/README.md`](https://github.com/omnigent-ai/omnigent/blob/main/deploy/README.md) is the full guide) and your sessions
-become reachable from anywhere, including your phone. The web UI is built for
-mobile, so you get the same chat, sub-agents, terminals, and files, in sync
-with your laptop.
+Run the server somewhere with a stable URL and your sessions become reachable
+from anywhere, including your phone. The web UI is built for mobile, so you get
+the same chat, sub-agents, terminals, and files, in sync with your laptop.
 
-One `docker compose up` runs the server on any host you have (a VPS, a home
-server); **Render** and **Railway** deploy with one click; **Fly.io**, **Hugging
-Face Spaces**, **Modal**, **Cloudflare** (serverless, scale-to-zero), and
-**Databricks Apps** (backed by Lakebase Postgres and Unity Catalog Volumes) are
-covered too — and a **Cloudflare quick tunnel** (public) or **Tailscale**
+[`deploy/README.md`](deploy/README.md) is the full guide, kept from upstream
+Omnigent. One `docker compose up` runs the server on any host you have (a VPS,
+a home server); **Render** and **Railway** deploy with one click; **Fly.io**,
+**Hugging Face Spaces**, **Modal**, **Cloudflare** (serverless, scale-to-zero),
+and **Databricks Apps** (backed by Lakebase Postgres and Unity Catalog Volumes)
+are covered too — and a **Cloudflare quick tunnel** (public) or **Tailscale**
 (private) reaches a server running on your own laptop without a deploy. The
 server can also provision a cloud sandbox per session (*managed hosts*), so no
-laptop has to stay online. The full menu of targets, the database options, the
-sandbox setup, and
-[branding/white-labeling](https://github.com/omnigent-ai/omnigent/blob/main/deploy/README.md#branding-white-labeling)
-live in
-[`deploy/README.md`](https://github.com/omnigent-ai/omnigent/blob/main/deploy/README.md).
+laptop has to stay online. The guide also covers database options, sandbox
+setup and [branding/white-labeling](deploy/README.md#branding-white-labeling).
+
+> [!IMPORTANT]
+> The upstream deploys install upstream Omnigent, not Zof Neutral. The Docker
+> Compose file pulls `ghcr.io/omnigent-ai/omnigent-server` by default, and the
+> one-click buttons point at the upstream repository. To deploy Zof Neutral,
+> build this checkout: in `deploy/docker`, set `OMNIGENT_IMAGE` to an image name
+> of your own and run `docker compose up --build`. Our Azure deploy with Zof's
+> settings is in [deploy/azure/README.md](deploy/azure/README.md).
 
 Once the server is up, sign in and register your laptop as a host:
 
@@ -681,37 +689,36 @@ omnigent host  https://your-host    # new sessions can now run on this machine
 > On your own network you don't need a deploy. Open your machine's LAN
 > address on your phone (e.g. `http://192.168.x.x:6767`).
 
-### 5. Collaborate with your team
+## Collaborate with your team
 
-Omnigent supports **multi-user accounts**, controlled by one environment
+Zof Neutral supports **multi-user accounts**, controlled by one environment
 variable:
 
 ```bash
 OMNIGENT_AUTH_ENABLED=1 omnigent server --background
 ```
 
-The **Docker deploy in [step 4](#4-deploy-a-server-and-use-it-from-your-phone)
-turns it on for you** (`OMNIGENT_AUTH_ENABLED` defaults to `1` there).
+The Quick start turns it on, and the **Docker deploy in
+[Deploy a server](#deploy-a-server-and-use-it-from-your-phone) turns it on for
+you** (`OMNIGENT_AUTH_ENABLED` defaults to `1` there).
 
-#### Invite your teammates
+### Invite your teammates
 
-Open the web UI (`http://localhost:6767` locally, or your host's URL) and
-sign in as `admin`; first run prints the password and saves it locally. Then
-open **Admin → Members → Invite** to create a single-use invite link, no
-email server needed. Send it over; your teammate opens it, sets a password,
-and they're in. Signup is invite-only.
-
-<!-- TODO: screenshot of Admin → Members → Invite. -->
+Sign in to the web app as the admin you created on first start. Then open
+**Settings → Members → Invite member** to create a single-use invite link, no
+email server needed. Send it privately; your teammate opens it, chooses a
+username and password, and they're in. Sign-up is invite-only.
 
 > [!NOTE]
 > Teammates need to be able to reach the server. A local server is only
 > reachable on your network; for anyone off it, deploy an always-on host
-> (see [step 4](#4-deploy-a-server-and-use-it-from-your-phone)).
+> (see [Deploy a server](#deploy-a-server-and-use-it-from-your-phone)).
 
-#### Code together
+### Code together
 
 - **Share a live session.** Hit **Share** in the web UI and send the link;
-  teammates watch your agent work and chat with it in real time.
+  teammates watch your agent work and chat with it in real time. Give them
+  **Can edit** so they can post in the room.
 - **Share with everyone who can sign in.** Admins can allow public Edit in
   **Settings > Sharing > Maximum public permission**. Owners then choose
   **Share > General access > Edit**. The default stays Read.
@@ -738,9 +745,9 @@ and they're in. Signup is invite-only.
 > GitHub, Okta, Microsoft**)? Set `OMNIGENT_OIDC_ISSUER` plus a client ID
 > and secret on your deployed server and restart. The full walkthrough,
 > domain allowlists, and the proxy-only `header` auth mode are covered in
-> [`deploy/README.md#auth`](https://github.com/omnigent-ai/omnigent/blob/main/deploy/README.md#auth).
+> [`deploy/README.md#auth`](deploy/README.md#auth).
 
-### 6. Govern your agents with policies
+## Govern your agents with policies
 
 **Policies** decide what an agent may do: run shell commands, edit files,
 spend tokens. They check every action and either allow it, block it, or pause
@@ -776,24 +783,17 @@ Policies stack across three levels, **server-wide** (admin), **per-agent**
 (developer), and **per-session** (you), with the stricter session rules
 checked first. Spend caps and access limits ship as builtins.
 
-See the [policy guide](https://github.com/omnigent-ai/omnigent/blob/main/docs/POLICIES.md) for the full catalog and trust model.
+See the [policy guide](docs/POLICIES.md) for the full catalog and trust model.
 
----
+These policies govern what an agent may do while it works. They are separate
+from Zof's checks, which test a change after it is made.
 
 ## Write your own agent
-
-For centrally managed remote tools, reusable account connections, and a gateway
-with session policies around built-in or external backends, see the
-[MCP registry and gateway prototype](examples/mcp-registry/README.md).
-Direct MCP requests use the caller's connected account. A shared session's runner
-uses its authenticated account (normally the owner), while policies evaluate the
-turn's initiating user. Databricks connections ask for a workspace URL before
-OAuth. KMS limits serialized grants to 4096 bytes; use Vault for larger grants.
 
 An agent is a short YAML file: your prompt, your tools — local Python
 functions, MCP servers, and sub-agents a supervisor can delegate to. You don't
 have to write it by hand: agents can build agents, so describe the agent you
-want in any Omnigent chat and it authors the file for you.
+want in any chat and it authors the file for you.
 
 ```yaml
 name: my_agent
@@ -834,28 +834,60 @@ omnigent run path/to/my_agent.yaml
 ```
 
 The same file can declare sub-agents and reviewers. For a fuller example, see
-Polly at [`examples/polly/`](https://github.com/omnigent-ai/omnigent/tree/main/examples/polly/), and the
-[Agent YAML spec](https://github.com/omnigent-ai/omnigent/blob/main/docs/AGENT_YAML_SPEC.md) for the full schema.
+Polly at [`examples/polly/`](examples/polly/), and the
+[Agent YAML spec](docs/AGENT_YAML_SPEC.md) for the full schema.
 
----
+For centrally managed remote tools, reusable account connections, and a gateway
+with session policies around built-in or external backends, see the
+[MCP registry and gateway prototype](examples/mcp-registry/README.md).
+Direct MCP requests use the caller's connected account. A shared session's runner
+uses its authenticated account (normally the owner), while policies evaluate the
+turn's initiating user. Databricks connections ask for a workspace URL before
+OAuth. KMS limits serialized grants to 4096 bytes; use Vault for larger grants.
 
 ## Telemetry
 
-Omnigent collects anonymized usage data (telemetry) by default. This data
-contains no sensitive or personally identifiable information. If you're using
-Omnigent through a managed service or distribution, please consult your managed
-service agreement to determine any data collection that may impact your use of
-the service. To opt out, follow our instructions in
-[Usage Telemetry](https://omnigent.ai/docs/deploy/telemetry).
+Zof Neutral sends no usage data to Omnigent. Its telemetry points only to
+Zof, and it is currently off because no Zof collection service is running.
+To opt out for good, set `DO_NOT_TRACK=1` or `OMNIGENT_DISABLE_TELEMETRY=true`,
+or put `telemetry: false` in `~/.omnigent/config.yaml`.
+`OMNIGENT_TELEMETRY_CONFIG_URL` overrides the config location for local testing
+only. The automatic update check runs only when you have configured a package
+index, and the desktop app checks for updates only on Zof's feed.
 
----
+## Status and roadmap
+
+Zof Neutral is early. New work lands on the `dev` branch first.
+
+**On `dev` today:**
+
+- Shared rooms for people and coding agents, with invites and edit access.
+- `@Zof` anywhere in a message gets a direct answer in the room, marked as advice.
+- `@Zof, check this` on a posted commit, with the result and a receipt in the room.
+- Receipt privacy in Zof's view of room history.
+- Personal Zof workspace sign-ins, stored encrypted, including with Azure Key Vault.
+- Official logos beside Claude and Codex replies.
+- A plain reply when you tag an agent that isn't in the room.
+- A plain reply that explains how to check a commit when you type its ID.
+- Several coding agents and people in one room: add Claude Code or Codex from the agent list, tag them in order in one message, and ask `@Zof` to test their combined change. See [docs/agents-in-rooms/DESIGN.md](docs/agents-in-rooms/DESIGN.md).
+
+**Next** (tracked in [issue #49](https://github.com/Zof-AI/zof-neutral/issues/49)):
+
+- The room's verdict comes from the company's policy in the Zof Control Plane, with the receipt as evidence.
+- A repository per room or company, instead of one per server.
+- Read the receipt aloud.
+- The hosted pilot.
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md](https://github.com/omnigent-ai/omnigent/blob/main/CONTRIBUTING.md) for how to set up your environment, run the checks, and open a pull request.
+- Open pull requests against `dev`, not `main`.
+- The team coordinates on the team board (private).
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains setup, tests and checks. It comes from upstream Omnigent, so read its repository links as this repository.
 
-Adding or changing support for a harness (Claude, Codex, Cursor, OpenCode,
-Hermes, Pi, ...)? Run the [harness test bench](https://github.com/omnigent-ai/omnigent/tree/main/tests/harness_bench)
-to check its capability matrix against observed behavior.
+## Credits and licence
 
+Zof Neutral is built on [Omnigent](https://github.com/omnigent-ai/omnigent), the open-source meta-harness for AI agents. It is a modified version of Omnigent, imported at commit `e4e73c9`. Zof Neutral is not affiliated with or endorsed by the Omnigent project.
 
+The [Omnigent upstream guide](docs/omnigent-upstream.md) keeps Omnigent's README: install options, every supported agent, models, deploys, policies and writing your own agent.
+
+Zof Neutral is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright and third-party notices.
