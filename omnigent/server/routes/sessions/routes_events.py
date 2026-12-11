@@ -2034,7 +2034,7 @@ def register_events_routes(
             ):
                 raise OmnigentError(
                     "Claude Code's /login and /logout commands require its terminal. "
-                    "Run omni setup on the host to sign in or out, then retry.",
+                    "Run omnigent setup on the host to sign in or out, then retry.",
                     code=ErrorCode.INVALID_INPUT,
                 )
         from omnigent.server.zof_speaker import answer_as_zof, direct_question
