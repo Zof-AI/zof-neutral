@@ -297,7 +297,12 @@ class BrandingInfo(BaseModel):
     app_name: str | None
     heading: str | None
     logos: BrandingLogosInfo
-    powered_by: bool
+    powered_by: bool = Field(
+        description=(
+            "Kept for older operator configs; the web UI no longer shows a Powered-by line "
+            "(the credit lives in README and NOTICE)."
+        )
+    )
 
 
 class PickerInfo(BaseModel):

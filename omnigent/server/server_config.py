@@ -479,7 +479,7 @@ def _branding_heading(section: Mapping[str, Any]) -> str | None:
 
 
 def _branding_powered_by(section: Mapping[str, Any]) -> bool:
-    """Whether to show the "Powered by Omnigent" attribution (default True)."""
+    """Legacy ``powered_by`` flag (default True); kept for old configs, unused by the web UI."""
     value = section.get("powered_by")
     return True if value is None else bool(value)
 
