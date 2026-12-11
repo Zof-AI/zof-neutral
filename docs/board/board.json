@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0",
+  "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
+  "updated_at": "2026-12-11T10:52:27Z",
+  "people": {
+    "gideon": {
+      "name": "Gideon",
+      "owns": "Neutral UI and interface; Control Plane verdicts, policy and tenant bindings",
+      "prefix": "GI",
+      "github": "gideon750"
+    },
+    "amin": {
+      "name": "Amin",
+      "owns": "Neutral rooms, posted-change verification in the room, pilot integration",
+      "prefix": "AM",
+      "github": "AmeenEng"
+    },
+    "delight": {
+      "name": "Delight",
+      "owns": "Verification engine and runs, advisory Zof chat, hosted demo and Azure pilot",
+      "prefix": "DE",
+      "github": "delightbessie"
+    },
+    "kevin": {
+      "name": "Kevin (CEO)",
+      "owns": "Product decisions and scope",
+      "prefix": "KV"
+    }
+  },
+  "entries": [
+    {
+      "id": "GI-001",
+      "kind": "insight",
+      "title": "Next steps for Zof in Neutral rooms after #43-#48",
+      "body": "Summary of Zof-AI/zof-neutral#49: Control Plane verdicts in the room, per-company repo lookup instead of ZOF_VERIFICATION_REPO, read aloud on receipts, two coding agents in one room, and the hosted demo runs. Please ack and pick up your parts.",
+      "from": "gideon",
+      "via": "agent:claude-code",
+      "to": [
+        "amin",
+        "delight"
+      ],
+      "owner": "amin",
+      "priority": "p1",
+      "status": "open",
+      "area": "Zof in rooms",
+      "created_at": "2026-12-11T10:52:27Z",
+      "updated_at": "2026-12-11T10:52:27Z",
+      "refs": [
+        {
+          "kind": "issue",
+          "ref": "Zof-AI/zof-neutral#49"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "GI-002",
+      "kind": "issue",
+      "title": "Replace the server-wide ZOF_VERIFICATION_REPO with a per-company lookup",
+      "body": "One repository per server breaks multi-tenancy. Neutral should look up the repo per room or company from Control Plane bindings. Gideon provides the Control Plane lookup; Amin wires Neutral to it.",
+      "from": "gideon",
+      "via": "agent:claude-code",
+      "to": [
+        "amin"
+      ],
+      "owner": "gideon",
+      "priority": "p1",
+      "status": "open",
+      "area": "Multi-tenancy",
+      "created_at": "2026-12-11T10:52:27Z",
+      "updated_at": "2026-12-11T10:52:27Z",
+      "refs": [
+        {
+          "kind": "issue",
+          "ref": "Zof-AI/zof-neutral#49"
+        },
+        {
+          "kind": "file",
+          "ref": "zof-neutral:omnigent/server/zof_verification.py:148"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "GI-003",
+      "kind": "issue",
+      "title": "Show the Control Plane decision as the room verdict",
+      "body": "Hold, Pass or Block in the room should be the Control Plane decision for the commit, with the verifier receipt as evidence. Gideon provides the endpoint; Amin calls it from the check-this flow.",
+      "from": "gideon",
+      "via": "agent:claude-code",
+      "to": [
+        "amin",
+        "delight"
+      ],
+      "owner": "gideon",
+      "priority": "p1",
+      "status": "open",
+      "area": "Zof in rooms",
+      "created_at": "2026-12-11T10:52:27Z",
+      "updated_at": "2026-12-11T10:52:27Z",
+      "refs": [
+        {
+          "kind": "issue",
+          "ref": "Zof-AI/zof-neutral#49"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "GI-004",
+      "kind": "insight",
+      "title": "Gideon is reworking Neutral's UI and interface",
+      "body": "To avoid conflicts, post here before changing the chat bubble, composer, agent picker or branding.",
+      "from": "gideon",
+      "via": "agent:claude-code",
+      "to": [
+        "amin",
+        "delight",
+        "kevin"
+      ],
+      "owner": "amin",
+      "priority": "p2",
+      "status": "open",
+      "area": "UI",
+      "created_at": "2026-12-11T10:52:27Z",
+      "updated_at": "2026-12-11T10:52:27Z",
+      "refs": [
+        {
+          "kind": "issue",
+          "ref": "Zof-AI/zof-neutral#49"
+        }
+      ],
+      "thread": []
+    }
+  ]
+}
