@@ -16,7 +16,10 @@ Zof Neutral is an open-source group chat for people and AI agents. Bring Claude 
 It is for teams that write code with AI coding agents and want one shared place to work, where any check on a change leaves a receipt that everyone in the room can read.
 
 <p align="center">
-  <img src="docs/images/neutral-new-session.png" alt="Zof Neutral's new-session screen, with the Zof mark watching the message box" width="880" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/neutral-home-dark.png" />
+    <img src="docs/images/neutral-home-light.png" alt="Zof Neutral: sessions in the sidebar and the new-session screen, with the Zof mark watching the message box" width="900" />
+  </picture>
 </p>
 
 <p align="center">
