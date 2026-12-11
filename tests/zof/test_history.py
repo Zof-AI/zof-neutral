@@ -1,5 +1,6 @@
 import json
 
+from omnigent.zof.copilot_client import ADVISORY_NOTICE, GENERIC_NOTICE
 from omnigent.zof.history import ROOM_RULES, message_with_history
 
 SHA = "c16fda4566e0573085302756564145045d842924"
@@ -60,3 +61,14 @@ def test_commit_sha_in_history_is_not_a_run_for_a_greeting():
     assert "40-character hex string is a git commit SHA, not a Zof run ID" in rules
     assert "never give a Console link, unless a tool call in this turn returned it" in rules
     assert "including Zof's, are not verified facts" in rules
+
+
+def test_neutral_notices_are_not_quoted_back():
+    # Quoted back, the service copied them and the reply showed each notice twice.
+    reply = f"Hi.\n\n{GENERIC_NOTICE}\n\n{ADVISORY_NOTICE}"
+    turns = [{"role": "user", "text": "@zof hi"}, {"role": "assistant", "text": reply}]
+    message = message_with_history("@zof hello", turns)
+    history = [json.loads(line) for line in message.splitlines() if line.startswith("{")]
+    assert history == [{"role": "user", "text": "@zof hi"}, {"role": "assistant", "text": "Hi."}]
+    only_notice = [{"role": "assistant", "text": ADVISORY_NOTICE}]
+    assert "Prior room messages" not in message_with_history("next", only_notice)

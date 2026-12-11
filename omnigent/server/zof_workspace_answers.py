@@ -35,10 +35,10 @@ from omnigent.server.zof_console_connection import (
 from omnigent.server.zof_workspace import ID, ConsoleTurns, WorkspaceUnavailable
 from omnigent.stores.conversation_store import ConversationStore
 from omnigent.stores.permission_store import PermissionStore
+from omnigent.zof.copilot_client import GENERIC_NOTICE as GENERIC_NOTICE
 from omnigent.zof.copilot_client import MAX_MESSAGE_CHARS, message_units
 
 NO_ACCESS = "I couldn’t access your Zof workspace. Check your Zof Console connection in Settings."
-GENERIC_NOTICE = "General advice only. This reply has no access to your Zof Console workspace."
 CONNECT = "Connect your own Zof Console account in Settings to ask about your workspace."
 SERVER_SETUP = (
     "Workspace questions are unavailable on this server. "
