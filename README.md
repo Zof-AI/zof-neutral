@@ -107,7 +107,7 @@ Use three terminals, all in the `zof-neutral` folder.
 
 ```bash
 # Terminal 1: the server, with accounts turned on
-OMNIGENT_AUTH_ENABLED=1 uv run omnigent server
+OMNIGENT_AUTH_ENABLED=1 uv run zof-neutral server
 ```
 
 The server prints its URL, usually `http://localhost:6767`. If that port is taken, it picks another; use the printed URL in the commands below.
@@ -121,11 +121,11 @@ Open the URL it prints (usually `http://localhost:5173`). From a source checkout
 
 ```bash
 # Terminal 3: sign in from the CLI, then register this machine as a host
-uv run omnigent login http://localhost:6767
-uv run omnigent host --server http://localhost:6767
+uv run zof-neutral login http://localhost:6767
+uv run zof-neutral host --server http://localhost:6767
 ```
 
-A host is a machine where agents run. `omnigent login` also saves this server as your default in `~/.omnigent/config.yaml`.
+A host is a machine where agents run. `zof-neutral login` also saves this server as your default in `~/.omnigent/config.yaml`.
 
 ### 3. Connect a coding agent
 
@@ -182,47 +182,47 @@ Replies from Claude Code, the Claude Agent SDK and Codex show their official log
 
 ## Start your first agent
 
-These commands use the `omnigent` CLI. Zof Neutral keeps Omnigent's CLI name, so everything below works in this fork. From a source checkout (the [Quick start](#quick-start)), run each command with `uv run` in front, like `uv run omnigent claude`, or activate the environment once with `source .venv/bin/activate`.
+These commands use the `zof-neutral` CLI. From a source checkout (the [Quick start](#quick-start)), run each command with `uv run` in front, like `uv run zof-neutral claude`, or activate the environment once with `source .venv/bin/activate`.
 
 > [!NOTE]
-> The CLI has two names: `omnigent` and the shorter `omni`. They're interchangeable.
+> `omnigent` and `omni` still work as aliases.
 
 > [!TIP]
 > On first run, Omnigent picks up model credentials already in your
 > environment (an `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`, or a `claude` /
 > `codex` CLI you're logged into) and offers one as the default.
 
-`omnigent` on its own picks a model with you and starts a session in your terminal. It also starts a local server so the same session shows in the browser, or on a phone on your network (see [Deploy a server](#deploy-a-server-and-use-it-from-your-phone)). From a source checkout, the server at `http://localhost:6767` serves only the API; open the web app from `web` with `pnpm run dev`, as in the Quick start.
+`zof-neutral` on its own picks a model with you and starts a session in your terminal. It also starts a local server so the same session shows in the browser, or on a phone on your network (see [Deploy a server](#deploy-a-server-and-use-it-from-your-phone)). From a source checkout, the server at `http://localhost:6767` serves only the API; open the web app from `web` with `pnpm run dev`, as in the Quick start.
 
 ```bash
-omnigent
+zof-neutral
 ```
 
 Or launch a specific agent runtime:
 
 ```bash
-omnigent claude                      # Claude Code, in a session your team can join
-omnigent codex                       # Codex
-omnigent cursor                      # Cursor
-omnigent agy                         # Antigravity
-omnigent opencode                    # OpenCode
-omnigent goose                       # Goose
-omnigent kiro                        # Kiro
-omnigent qwen                        # Qwen Code
-omnigent kimi                        # Kimi Code
-omnigent devin                       # Devin
-omnigent hermes                      # Hermes Agent (Nous Research)
-omnigent pi                          # Pi
-omnigent copilot                     # GitHub Copilot (SDK harness, via `omnigent run`)
+zof-neutral claude                      # Claude Code, in a session your team can join
+zof-neutral codex                       # Codex
+zof-neutral cursor                      # Cursor
+zof-neutral agy                         # Antigravity
+zof-neutral opencode                    # OpenCode
+zof-neutral goose                       # Goose
+zof-neutral kiro                        # Kiro
+zof-neutral qwen                        # Qwen Code
+zof-neutral kimi                        # Kimi Code
+zof-neutral devin                       # Devin
+zof-neutral hermes                      # Hermes Agent (Nous Research)
+zof-neutral pi                          # Pi
+zof-neutral copilot                     # GitHub Copilot (SDK harness, via `zof-neutral run`)
 ```
 
 <details>
 <summary>Per-agent notes (Antigravity, OpenCode, OpenClaw, Devin, Kiro)</summary>
 
-`omnigent agy` requires agy 1.1.13 or newer. When `GEMINI_API_KEY` is set,
+`zof-neutral agy` requires agy 1.1.13 or newer. When `GEMINI_API_KEY` is set,
 direct Gemini API authentication takes precedence over agy's saved OAuth login.
 
-To configure native agy credentials, run `omni setup` →
+To configure native agy credentials, run `zof-neutral setup` →
 **Antigravity** → **Configure native agy API key / gateway** → **Add a credential**
 and choose the option matching your connection:
 
@@ -237,27 +237,27 @@ and choose the option matching your connection:
 OpenAI Responses and Chat Completions endpoints are **not supported by native
 agy**, even when they serve Gemini models. A separate protocol adapter would be
 required. The first Gemini credential becomes the default; select **Make default
-for Gemini** when switching, then start a fresh `omni agy` session.
+for Gemini** when switching, then start a fresh `zof-neutral agy` session.
 
 See the [native agy gateway guide](docs/native-agy-gateways.md) for compatibility
 requirements, model and authentication behavior, troubleshooting, and smoke
 steps. These settings configure native agy; the Antigravity Python SDK retains
 its separate key/Vertex setup.
 
-`omnigent opencode` requires OpenCode 2.0.x (`npm i -g @opencode/cli@2.0.32`).
+`zof-neutral opencode` requires OpenCode 2.0.x (`npm i -g @opencode/cli@2.0.32`).
 Its free models need no sign-in; run `opencode auth login` to add your own
 providers. See the [OpenCode harness guide](docs/opencode-native.md).
 
 Using OpenClaw? See the [OpenClaw integration guide](docs/openclaw.md) to import
 its coding agents or drive a live OpenClaw Gateway session over ACP.
 
-**Devin CLI**, for `omnigent devin`: install with
+**Devin CLI**, for `zof-neutral devin`: install with
 `curl -fsSL https://cli.devin.ai/install.sh | bash`, then sign in with
 `devin auth login`. Devin tool approvals appear as Chat approval cards
 (its `PermissionRequest` hook is mirrored to the web UI) and stay
 answerable in the embedded Terminal. See [docs/devin-native.md](docs/devin-native.md).
 
-**Kiro CLI**, for `omnigent kiro`: install with
+**Kiro CLI**, for `zof-neutral kiro`: install with
 `curl -fsSL https://cli.kiro.dev/install | bash`, then sign in with Kiro.
 Kiro tool approvals stay answerable in the embedded Terminal; supported
 one-time approvals also appear as Chat cards. See
@@ -274,7 +274,7 @@ sandbox and needs nothing extra.
 <details>
 <summary>Grok Build and Jcode</summary>
 
-Two more coding agents are built in but have no `omnigent <name>` launcher of
+Two more coding agents are built in but have no `zof-neutral <name>` launcher of
 their own, because each ships a CLI that owns its own login or provider
 config. Install the vendor CLI, set it up, then name the harness:
 
@@ -282,12 +282,12 @@ config. Install the vendor CLI, set it up, then name the harness:
 # Grok Build (xAI)
 curl -fsSL https://x.ai/cli/install.sh | bash
 grok login --device-auth              # xAI OAuth
-omnigent run --harness grok           # 'grok-build' also works
+zof-neutral run --harness grok           # 'grok-build' also works
 
 # Jcode (https://jcode.sh)
 curl -fsSL https://jcode.sh/install | bash
 # configure a provider in ~/.jcode/config.toml
-omnigent run --harness jcode
+zof-neutral run --harness jcode
 ```
 
 Both speak the [Agent Client Protocol](https://agentclientprotocol.com) over
@@ -316,7 +316,7 @@ shell, so your terminal's variables don't reach the agent by default. To
 forward specific ones to the session you're launching, list their names:
 
 ```bash
-OMNIGENT_SESSION_ENV_PASSTHROUGH=TERMINAL_PANE_SOCKET,TOOL_TOKEN omnigent claude
+OMNIGENT_SESSION_ENV_PASSTHROUGH=TERMINAL_PANE_SOCKET,TOOL_TOKEN zof-neutral claude
 ```
 
 The values go only to the runner this command launches, through an owner-only
@@ -335,13 +335,13 @@ available on Windows yet.
 Example agents ship with the repo, and they make good first sessions:
 
 ```bash
-omnigent run examples/polly/
-omnigent run examples/debby/
-omnigent run examples/deep-research/
+zof-neutral run examples/polly/
+zof-neutral run examples/debby/
+zof-neutral run examples/deep-research/
 
 # ...or on a different harness (sub-agents keep their own):
-omnigent run examples/polly/ --harness <harness>
-omnigent run examples/debby/ --harness <harness>
+zof-neutral run examples/polly/ --harness <harness>
+zof-neutral run examples/debby/ --harness <harness>
 ```
 
 Add `-p "your prompt"` to run headlessly. The CLI waits up to 30 minutes for
@@ -372,11 +372,11 @@ plus one `tools/mcp/*.yaml` server, no sub-agents.
 One command starts the local server and registers this machine as a host:
 
 ```bash
-omnigent start   # starts the local server and registers this machine as a host
+zof-neutral start   # starts the local server and registers this machine as a host
 ```
 
 Open the web app, hit **New Chat**, pick your machine, and go. Check status
-with `omnigent server status`; stop everything with `omnigent stop`.
+with `zof-neutral server status`; stop everything with `zof-neutral stop`.
 
 Integrations can open the new-chat composer with text already filled in using
 `/?prompt=Explain%20this%20code`. Build links with
@@ -388,9 +388,9 @@ The text is an editable draft: the user chooses a host and agent and presses
 Send to start the session. The prompt parameter is removed from the current URL
 after loading, while other query parameters and the fragment are retained.
 
-To suppress the automatic browser tab, use `omni host --no-open` or set
-`OMNIGENT_HOST_NO_OPEN=1` in your shell. Both also apply to `omni host
---background` and `omni start`. Sign-in may still open a browser; use
+To suppress the automatic browser tab, use `zof-neutral host --no-open` or set
+`OMNIGENT_HOST_NO_OPEN=1` in your shell. Both also apply to `zof-neutral host
+--background` and `zof-neutral start`. Sign-in may still open a browser; use
 `--non-interactive` in scripts to fail if sign-in is required.
 
 To open it in the Omnigent desktop app instead, use `--open-in-desktop` or set
@@ -413,7 +413,7 @@ for the schedule format, the REST API, and the current limits.
 Set additional natural-language requirements for the isolated title generator:
 
 ```bash
-omnigent config set --global \
+zof-neutral config set --global \
   'session_title_instructions=Prefix titles with the current date as lowercase mon-dd. Use PR-number-short-name for pull requests, issue-number-short-description for issues, and a short snake_case activity otherwise.'
 ```
 
@@ -440,7 +440,7 @@ session_title_instructions: |
 ```
 
 Server operators can set the same key in the YAML passed to
-`omnigent server --config`.
+`zof-neutral server --config`.
 
 Each user can also add personal requirements under Settings → General →
 **Title instructions** in the web UI, up to 4,000 characters. The server stores
@@ -454,7 +454,7 @@ then the server's instructions, and keeps the personal ones.
 Claude Code sessions generate titles with the `haiku` model alias. If that
 model answers the message instead of returning a title, set
 `OMNIGENT_BACKGROUND_TITLE_CLAUDE_MODEL` to another Claude model alias, such as
-`sonnet`, in the environment of the `omnigent` or `omnigent host` process that
+`sonnet`, in the environment of the `zof-neutral` or `zof-neutral host` process that
 runs the session.
 
 </details>
@@ -476,7 +476,7 @@ harness:
       inherit: true # optional per-harness override
 ```
 
-This applies to `omnigent claude`, `omnigent codex`, and Claude/Codex SDK
+This applies to `zof-neutral claude`, `zof-neutral codex`, and Claude/Codex SDK
 sessions started on this machine, including new sessions and cold resumes.
 Claude receives an `allowedMcpServers` setting, plus a `deniedMcpServers`
 entry for each other entry in the `allowedMcpServers` lists of your user,
@@ -543,7 +543,7 @@ The `antigravity` extra can't be combined with `modal` or `cwsandbox`.
 
 For Databricks, also install the
 [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install).
-Sign in to a workspace-hosted server with `omnigent login <workspace-url>/omnigent`.
+Sign in to a workspace-hosted server with `zof-neutral login <workspace-url>/omnigent`.
 
 </details>
 
@@ -608,8 +608,8 @@ From a source checkout, stop the server and host, then delete the
 the folder up outside it before deleting):
 
 ```bash
-omnigent uninstall               # preview what would be removed
-omnigent uninstall --purge --yes
+zof-neutral uninstall               # preview what would be removed
+zof-neutral uninstall --purge --yes
 ```
 
 Your `~/omnigent` workspace is kept unless you add `--purge-workspace`.
@@ -619,7 +619,7 @@ Your `~/omnigent` workspace is kept unless you add `--purge-workspace`.
 ## Choose & switch models
 
 ```bash
-omnigent setup
+zof-neutral setup
 ```
 
 Add a credential, set a default, or remove one, grouped by agent. Zof Neutral
@@ -638,7 +638,7 @@ can also switch models in the middle of a session with the `/model` command.
 <details>
 <summary>Gateway base URLs (OpenRouter, Ollama)</summary>
 
-When you add a **Gateway** credential, `omnigent setup` asks for a base URL
+When you add a **Gateway** credential, `zof-neutral setup` asks for a base URL
 and a key. The base URL depends on which agent you point it at:
 
 | Provider | For | Base URL | Key |
@@ -681,8 +681,8 @@ setup and [branding/white-labeling](deploy/README.md#branding-white-labeling).
 Once the server is up, sign in and register your laptop as a host:
 
 ```bash
-omnigent login https://your-host    # sign in once; run / attach / host reuse the token
-omnigent host  https://your-host    # new sessions can now run on this machine
+zof-neutral login https://your-host    # sign in once; run / attach / host reuse the token
+zof-neutral host  https://your-host    # new sessions can now run on this machine
 ```
 
 > [!TIP]
@@ -695,7 +695,7 @@ Zof Neutral supports **multi-user accounts**, controlled by one environment
 variable:
 
 ```bash
-OMNIGENT_AUTH_ENABLED=1 omnigent server --background
+OMNIGENT_AUTH_ENABLED=1 zof-neutral server --background
 ```
 
 The Quick start turns it on, and the **Docker deploy in
@@ -730,14 +730,14 @@ username and password, and they're in. Sign-up is invite-only.
   keyboard to a domain expert mid-investigation.
 
   ```bash
-  omnigent attach <session_id>
+  zof-neutral attach <session_id>
   ```
 
 - **Fork.** Clone a conversation onto your own machine and continue
   independently from the fork point.
 
   ```bash
-  omnigent run --fork <session_id>
+  zof-neutral run --fork <session_id>
   ```
 
 > [!TIP]
@@ -830,7 +830,7 @@ tools:
 Run it with:
 
 ```bash
-omnigent run path/to/my_agent.yaml
+zof-neutral run path/to/my_agent.yaml
 ```
 
 The same file can declare sub-agents and reviewers. For a fuller example, see
