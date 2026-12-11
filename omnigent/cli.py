@@ -5524,6 +5524,8 @@ def server(
             "then restart (or install a release wheel/image).",
             err=True,
         )
+    else:
+        _warn_if_web_ui_stale()
 
     # Advertise this server in the shared pidfile so the run/host
     # daemon discovers and reuses it (loopback only). Cleared on exit so
@@ -5636,6 +5638,19 @@ def _stop_local_server_and_daemon(*, force: bool) -> bool:
     return was_running or orphan_pid is not None
 
 
+def _warn_if_web_ui_stale() -> None:
+    """Warn when a source checkout's built web UI predates the latest ``web/`` commit.
+
+    A ``git pull`` doesn't rebuild the gitignored bundle, so the server keeps serving the old UI.
+    """
+    from omnigent.server.app import _WEB_UI_DIST
+    from omnigent.server.web_ui_freshness import stale_web_ui_warning
+
+    message = stale_web_ui_warning(_WEB_UI_DIST, Path(__file__).resolve().parent.parent)
+    if message is not None:
+        click.echo(message, err=True)
+
+
 def _run_background_server(*, two_process: bool = False) -> None:
     """Ensure (or reuse) the managed detached local server and report it.
 
@@ -5660,6 +5675,7 @@ def _run_background_server(*, two_process: bool = False) -> None:
     # logs stream to its own terminal.
     if startup.log_path is not None:
         click.echo(f"  log: {_display_path(startup.log_path)}")
+    _warn_if_web_ui_stale()
 
 
 @server.command("start", hidden=True)
@@ -10386,6 +10402,8 @@ def _run_background_host(
     _echo_host_field("server", _cli_style(display_server_url(server_url), fg="cyan"))
     if record.log_path is not None:
         _echo_host_field("log", _display_path(Path(record.log_path)))
+    if record.mode == "local":
+        _warn_if_web_ui_stale()
     click.echo()
     click.echo(_cli_style("Stop it with:", dim=True))
     click.echo(f"  {_cli_style(stop_command, bold=True)}")
