@@ -175,7 +175,10 @@ def test_only_an_agents_first_turn_gets_the_brief(store):
     assert third == NEXT_TURN
     # The instructions ride hidden; a turn's visible text is one short line.
     assert service.texts == [turn_line(CLAUDE), turn_line(CODEX), turn_line(CLAUDE)]
-    assert all(len(text) < 100 and "Goal" not in text for text in service.texts)
+    assert all(len(text) < 120 and "Goal" not in text for text in service.texts)
+    # It still works if the hidden part is lost: the goal is in Zof's opening line.
+    assert all("Status: working or Status: done" in text for text in service.texts)
+    assert "Add payment retries" in service.zof[0]
 
 
 def test_goal_is_quoted_in_zofs_start_message(store):

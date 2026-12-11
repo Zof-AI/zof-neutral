@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from omnigent.entities.conversation import MessageData
+from omnigent.errors import ErrorCode, OmnigentError
 from omnigent.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
 from omnigent.server.neutral_rooms import (
     MEMBER_KEY_LABEL,
@@ -14,6 +15,7 @@ from omnigent.server.neutral_rooms import (
     RoomAgent,
     RoomService,
     Turn,
+    _held_context,
     encode_member,
     member_label,
     next_key,
@@ -547,23 +549,28 @@ def test_a_turn_that_changes_nothing_posts_no_chip_over_older_edits(store, monke
 class _Delivers(_Startup):
     """Delivers like a native agent: the held context joins on the way, the text echoes back."""
 
-    def __init__(self, service, store):
+    def __init__(self, service, store, *, lose=False, fail=False):
         self.service, self.store = service, store
+        self.lose, self.fail = lose, fail
         self.event = None
-        self.notices: list[str] = []
+        self.notices: list[str | None] = []
 
     async def enqueue(self, session, event, **kwargs):
         self.event = event
+        if self.fail:
+            raise OmnigentError("The input couldn't be saved.", code=ErrorCode.CONFLICT)
         return SimpleNamespace(id="sent")
 
     async def deliver_pending(self, app, session):
         from omnigent.server.routes._sessions.helpers import _build_new_item
 
+        if self.lose:
+            # As after a restart, or on a replica that never held it.
+            _held_context.clear()
         conv = self.store.get_conversation(session)
         body = await self.service.with_room_context(conv, self.event)
         block = take_room_context(session, body.data["stable_id"])
-        assert block is not None
-        self.notices.append(block["source_metadata"]["room_context"])
+        self.notices.append(block and block["source_metadata"]["room_context"])
         echo = {key: body.data[key] for key in ("role", "content", "origin")}
         item = _build_new_item(SessionEventInput(type="message", data=echo), "resp_turn")
         self.store.append(session, [item])
@@ -585,6 +592,29 @@ def test_a_turn_notice_reaches_only_the_agent(store, monkeypatch):
     assert {item.data.origin for item in store.list_items(room).data} == {ROOM_TURN_ORIGIN}
     # Other agents aren't told about the room's own turn lines either.
     assert unseen_context(store, None, room, "claude")[0] is None
+
+
+def test_a_lost_notice_still_delivers_the_turn_text(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store, lose=True)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    turn = service.agent_turn(None, room, codex, "Codex's turn. End with a status.", "leila", "b")
+    assert asyncio.run(turn) is None
+    assert startup.notices == [None]
+    assert _room_texts(store, room) == ["Codex's turn. End with a status."]
+
+
+def test_a_turn_that_cannot_be_saved_holds_no_notice(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store, fail=True)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    with pytest.raises(OmnigentError):
+        asyncio.run(service.agent_turn(None, room, codex, "Codex's turn.", "leila", "brief"))
+    assert take_room_context(room, startup.event.data["stable_id"]) is None
 
 
 def test_a_members_turn_notice_joins_its_room_context(store, monkeypatch):

@@ -452,6 +452,14 @@ def take_room_context(session_id: str, stable_id: object) -> dict[str, object] |
     return None if context is None else room_context_block(context)
 
 
+def without_room_origin(body: SessionEventInput) -> SessionEventInput:
+    """*body* without the room's turn origin: only the room sets it, never a client."""
+    if body.data.get("origin") != ROOM_TURN_ORIGIN:
+        return body
+    data = {key: value for key, value in body.data.items() if key != "origin"}
+    return body.model_copy(update={"data": data})
+
+
 def _live_host(hosts: Any, conv: Conversation, user: str) -> Any:
     """The connected computer *user*'s agents run on: the room's own, else any of theirs."""
     from omnigent.stores.host_store import host_is_live
@@ -1085,8 +1093,9 @@ class RoomService:
             if unsent is not None:
                 # A turn that ended or was stopped before delivery mustn't arrive later.
                 await self._withdraw(session, unsent)
-                if held is not None:
-                    _held_context.pop((session, held), None)
+            if held is not None:
+                # Taken on delivery; one never delivered mustn't linger.
+                _held_context.pop((session, held), None)
 
     async def _wake(self, app: Any, session: str) -> str | None:
         """Relaunch a stopped agent's runner on its host; the reason if it can't start.

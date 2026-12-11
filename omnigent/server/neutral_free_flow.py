@@ -73,8 +73,14 @@ NEXT_TURN = (
 
 
 def turn_line(agent: RoomAgent) -> str:
-    """The short line that starts *agent*'s turn; the brief or NEXT_TURN rides hidden."""
-    return f"Free Flow: {agent.name}'s turn. Your instructions are in the room context."
+    """The short line that starts *agent*'s turn; the brief or NEXT_TURN rides hidden.
+
+    It stands alone if the hidden part is lost: the goal is in Zof's opening line.
+    """
+    return (
+        f"Free Flow: {agent.name}'s turn. Read the room and continue; "
+        "end with Status: working or Status: done."
+    )
 
 
 def reported_done(text: str) -> bool:
