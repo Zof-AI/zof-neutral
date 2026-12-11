@@ -4,7 +4,7 @@ The Control Plane owns company policy and decides pass, hold or block. Neutral n
 computes a verdict: it asks, checks the answer, and reports ``None`` whenever there is
 no decision or the answer can't be trusted. The verifier's own result stays separate.
 
-The Control Plane call itself plugs in at :func:`lookup_from_env` (GI-003). Until then
+The Control Plane call itself plugs in at :func:`lookup_from_env`. Until then
 every check reports ``policy_verdict: null``.
 """
 
@@ -115,7 +115,7 @@ class NoPolicyDecisions:
 
 
 def lookup_from_env() -> PolicyVerdictLookup:
-    """Read at the point of use. The Control Plane decision client plugs in here (GI-003)."""
+    """Read at the point of use. The Control Plane decision client plugs in here."""
     return NoPolicyDecisions()
 
 

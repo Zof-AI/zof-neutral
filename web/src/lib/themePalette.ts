@@ -231,7 +231,7 @@ export const PALETTES: readonly PaletteMeta[] = [
     },
     dark: { bg: "#141414", card: "#1b1b1b", accent: "#ffffff", border: "#343434", text: "#f7f7f7" },
     tokens: {
-      // Arcas's monochrome ramp. brandAccent keeps its old value: avatar colours use it.
+      // Zof Mono's monochrome ramp. brandAccent keeps its old value: avatar colours use it.
       light: paletteTokens({
         background: "#ffffff",
         foreground: "#0f0f0f",

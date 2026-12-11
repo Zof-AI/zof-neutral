@@ -418,6 +418,14 @@ const SENT_SESSION_RE = /\[Session: "([^"\]]*)" id=([A-Za-z0-9_:-]+) subagent=(y
 const SENT_ATTACHED_RE = /\[Attached(?: file)?:([^\][]*)\]([ \t]*(?:\r?\n)*)/g;
 const SENT_HINT_PREFIX = "[Tagged sessions:";
 
+/** Where the sent session and file markers sit in ``text``, which render as pills. */
+export function sentMarkerRanges(text: string): [number, number][] {
+  return [...text.matchAll(SENT_SESSION_RE), ...text.matchAll(SENT_ATTACHED_RE)].map((match) => [
+    match.index,
+    match.index + match[0].length,
+  ]);
+}
+
 /** ``text`` without its trailing tool hint, or ``null`` when it has none. */
 function stripTrailingHint(text: string): string | null {
   // The hint is only ever appended at the very end; elsewhere it is user text.

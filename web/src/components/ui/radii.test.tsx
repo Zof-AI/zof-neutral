@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
-// Arcas radii: overlays 12px, inputs 8px, menu rows 6px, badges 6px; nothing but pills rounder than 12px.
+// Zof Mono radii: overlays 12px, inputs 8px, menu rows 6px, badges 6px; nothing but pills rounder than 12px.
 afterEach(cleanup);
 
-describe("primitive radii follow the Arcas scale", () => {
+describe("primitive radii follow the Zof Mono scale", () => {
   it("dialog is 12px", () => {
     render(
       <Dialog open onOpenChange={() => {}}>
