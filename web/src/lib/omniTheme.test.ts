@@ -150,6 +150,23 @@ describe("Zof Mono contrast", () => {
       }
     },
   );
+
+  it.each(["light", "dark"] as const)("passes AA for button labels in %s", (mode) => {
+    const tokens = omni.tokens[mode];
+    const brand = declarations(indexCssSource, DEFAULT_SELECTORS[mode]);
+    const shared = declarations(indexCssSource, mode === "light" ? ":root" : ".dark");
+    const ctaForeground = brand["--primary-cta-foreground"] ?? shared["--primary-cta-foreground"]!;
+    const pairs = [
+      ["primaryForeground on primary", tokens.primaryForeground, tokens.primary],
+      ["primary-cta-foreground on primary-cta", ctaForeground, brand["--primary-cta"]!],
+    ] as const;
+    for (const [label, fg, bg] of pairs) {
+      expect(
+        contrastRatio(parseColor(fg).rgb, parseColor(bg).rgb),
+        `${mode} ${label}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
 
 describe("other palettes", () => {

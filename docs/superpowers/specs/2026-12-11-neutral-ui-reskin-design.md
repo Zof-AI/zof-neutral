@@ -96,9 +96,9 @@ The default palette `omni` ("Zof Mono") takes Arcas's values from
 | success / warning tokens | `#5cc78e` / `#e0b25a` | `#26744a` / `#8a6100` |
 
 Also: body text 14px / 1.5, agent prose 13.5px / 1.65, meta 11–12px, mono 11px for IDs and timings;
-radii no rounder than 12px except pill buttons and the user bubble; Arcas's durations and
+radii no rounder than 12px except pill buttons and the user bubble (applied in the component PRs, not PR 1, since components set their own radii); Arcas's durations and
 `cubic-bezier(0.22,1,0.36,1)` easing. Fonts stay Inter and JetBrains Mono (already shipped).
-Other selectable palettes must render exactly as before: any token a palette does not override is pinned to its old value in that palette, and the shared status hues (success, warning, destructive) change only under the default palette. Checked by diffing the generated CSS for the other palettes. The generated palette CSS is regenerated with
+Other selectable palettes keep exactly the same colours (the type scale, line heights and motion tokens are app-wide and change for every palette): any token a palette does not override is pinned to its old value in that palette, and the shared status hues (success, warning, destructive) change only under the default palette. Checked by diffing the generated CSS for the other palettes. The generated palette CSS is regenerated with
 `scripts/generate-theme-palettes.mjs`. A contrast test covers every text tier on every surface in
 both themes.
 

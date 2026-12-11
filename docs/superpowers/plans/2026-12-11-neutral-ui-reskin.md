@@ -20,7 +20,7 @@
 - No React 19-only APIs (the app is React 18).
 - Respect `prefers-reduced-motion`.
 - Check every PR visually at 390, 640, 768, 853, 1024 and 1440 px, dark and light.
-- Other palettes (`dracula`, `github`, `catppuccin`, `gruvbox`, `solarized`, `nord`) must render exactly as before.
+- Other palettes (`dracula`, `github`, `catppuccin`, `gruvbox`, `solarized`, `nord`) keep exactly the same colours; the type scale is app-wide.
 - Amin's and Delight's behaviour assertions (permissions, receipt identity, routing) never change. Visible-text assertions may be updated when a task changes the text on purpose; note it on the board.
 - Gate for every PR, run from `web/`: `pnpm exec vitest run <touched test files>`, then `pnpm test`, `pnpm type-check`, `pnpm lint`, `pnpm format:check`, `node scripts/generate-theme-palettes.mjs --check`.
 - Every PR targets `dev`, names the board item GI-004, includes the real gate output, and gets an independent review before merge.
@@ -28,7 +28,7 @@
 
 ## Review Focus
 
-1. **Another palette selected:** a user on Nord or Dracula sees no change at all. Test: generated CSS for every non-`omni` palette is byte-identical to `dev` (Task 1).
+1. **Another palette selected:** a user on Nord or Dracula sees the same colours (only the app-wide type scale changes). Test: generated CSS for every non-`omni` palette is byte-identical to `dev` (Task 1).
 2. **A result with no ledger, such as an inconclusive run or a non-payment scenario:** the cards and read aloud still render and speak sensibly, with no empty table or "undefined". Tests in Tasks 3 and 4.
 3. **A browser without speech support, or one where voices load late:** no dead button; it appears after `voiceschanged`. Test in Task 4.
 4. **`@` typed mid-sentence:** Zof is not offered, so no one sends an `@Zof` that silently does nothing. Test in Task 5.
@@ -55,7 +55,7 @@
 - [ ] **Step 2: Run `pnpm exec vitest run src/lib/omniTheme.test.ts`.** Expected: FAIL on the value assertions. The snapshot test writes its baseline. Commit the baseline snapshot alone first: `test(web): snapshot non-default palettes before the reskin`.
 - [ ] **Step 3: Implement.** Set the `omni` tokens and swatches, and add the two default-only override blocks in `index.css`. Add `--duration-micro: 80ms`, `--duration-quick: 150ms`, `--duration-fast: 250ms`, `--duration-medium: 350ms`, `--ease-smooth-out` to the `@theme` block. Set body text to 14px / 1.5, agent prose (`.chat-markdown`) to 13.5px / 1.65, and keep radii at most 12px except pill buttons and the user bubble. Do not touch `--chart-*`, `--brand-accent` or any other palette. Run `node scripts/generate-theme-palettes.mjs`.
 - [ ] **Step 4: Run the new test, then the full gate.** Expected: all pass. Existing `index.css.test.ts` and `themePalette.test.ts` stay green, and the palette `--check` passes.
-- [ ] **Step 5: Visual check.** Open a room in `pnpm dev` at the six widths, dark and light, with screenshots of the transcript, composer, sidebar and settings palette picker in the PR body. Also select Nord and confirm it is unchanged.
+- [ ] **Step 5: Visual check.** Open a room in `pnpm dev` at the six widths, dark and light, with screenshots of the transcript, composer, sidebar and settings palette picker in the PR body. Also select Nord and confirm its colours are unchanged (the tighter line height is expected).
 - [ ] **Step 6: Commit** `feat(web): Arcas colours, type and motion on the default palette`, then open PR 1.
 
 ### Task 2: Speaker identity (PR 2)
