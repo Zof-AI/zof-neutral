@@ -130,6 +130,8 @@ import { EditSentMessageContext } from "@/components/chat/editSentMessage";
 import { buildMessageDeepLink } from "@/lib/messageDeepLink";
 import { copyText } from "@/lib/clipboard";
 import { copyMarkdown } from "@/lib/copyMarkdown";
+import { markdownSpeechText } from "@/lib/readAloud";
+import { ReadAloudButton } from "@/components/ReadAloudButton";
 import { codexAsyncQuestionReplyText } from "@/lib/codexAsyncQuestionReply";
 import { showToast } from "@/components/ui/toast";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
@@ -1865,6 +1867,12 @@ function AssistantBubble({
                   >
                     {isCopied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
                   </MessageAction>
+                )}
+                {markdownText && (
+                  <ReadAloudButton
+                    id={`reply:${bubble.stableId}`}
+                    text={() => markdownSpeechText(collectBubbleMarkdown(bubble.items))}
+                  />
                 )}
                 {/* Fork from this response: clone the session with history
                     truncated after this turn. Hidden while streaming and when

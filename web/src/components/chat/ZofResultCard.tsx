@@ -1,6 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { ZofCheck } from "@/lib/zofVerification";
+import {
+  entryAmount,
+  formatAmount,
+  resultWord,
+  shortCommit,
+  totalsByCurrency,
+} from "@/lib/zofEvidence";
+
+export { evidenceRows, formatAmount, resultWord } from "@/lib/zofEvidence";
 
 type Tone = "success" | "danger" | "neutral";
 
@@ -17,63 +26,6 @@ export function resultTone(status: ZofCheck["status"]): Tone {
 
 export function checkLabel(check: ZofCheck): string {
   return check.status === "running" ? "Zof · Checking…" : "Zof · " + resultWord(check.status);
-}
-
-// Any status outside the verifier's vocabulary reads as Inconclusive, so "hold" or "block" never shows.
-function resultWord(status: ZofCheck["status"]): "Passed" | "Failed" | "Inconclusive" {
-  return status === "passed" ? "Passed" : status === "failed" ? "Failed" : "Inconclusive";
-}
-
-type LedgerEntry = NonNullable<ZofCheck["ledger_entries"]>[number];
-
-function validAmount(entry: LedgerEntry): boolean {
-  return (
-    typeof entry.amount_cents === "number" &&
-    Number.isFinite(entry.amount_cents) &&
-    typeof entry.currency === "string" &&
-    entry.currency !== ""
-  );
-}
-
-export function formatAmount(cents: number, currency: string): string {
-  return `${currency} ${(cents / 100).toFixed(2)}`;
-}
-
-function entryAmount(entry: LedgerEntry): string | null {
-  return validAmount(entry) ? formatAmount(entry.amount_cents, entry.currency) : null;
-}
-
-function shortCommit(commit: string | null | undefined): string | null {
-  return typeof commit === "string" && commit ? commit.slice(0, 7) : null;
-}
-
-function totalsByCurrency(check: ZofCheck): [string, number][] {
-  const totals = new Map<string, number>();
-  for (const entry of check.ledger_entries ?? []) {
-    if (!validAmount(entry)) continue;
-    totals.set(entry.currency, (totals.get(entry.currency) ?? 0) + entry.amount_cents);
-  }
-  return [...totals];
-}
-
-/** The card's facts as label/value pairs in reading order, so speech says what the card shows. */
-export function evidenceRows(check: ZofCheck): { label: string; value: string }[] {
-  const commit = shortCommit(check.commit);
-  const rows = [{ label: "Change", value: commit ? `${check.repo} at ${commit}` : check.repo }];
-  if (check.reason) rows.push({ label: "Reason", value: check.reason });
-  if (check.order_id) rows.push({ label: "Order", value: check.order_id });
-  for (const entry of check.ledger_entries ?? []) {
-    rows.push({ label: entry.charge_id, value: entryAmount(entry) ?? "Amount unavailable" });
-  }
-  if (check.ledger_charges != null && check.duplicate_charges != null) {
-    rows.push({ label: "Ledger charges", value: String(check.ledger_charges) });
-    rows.push({ label: "Duplicate charges", value: String(check.duplicate_charges) });
-  }
-  for (const [currency, cents] of totalsByCurrency(check)) {
-    rows.push({ label: "Total charged", value: formatAmount(cents, currency) });
-  }
-  rows.push({ label: "Run", value: check.run_id });
-  return rows;
 }
 
 /** Order, charge table and counts; renders nothing when the receipt recorded none of them. */
@@ -183,10 +135,13 @@ export function ZofResultCard({
   check,
   startedAt,
   receiptLink,
+  headerAction,
 }: {
   check: ZofCheck;
   startedAt?: number;
   receiptLink?: ReactNode;
+  /** Sits beside the result word, such as Read aloud; passed in so this card does not import speech. */
+  headerAction?: ReactNode;
 }) {
   const running = check.status === "running";
   const commit = shortCommit(check.commit);
@@ -196,17 +151,20 @@ export function ZofResultCard({
       aria-label="Zof verification result"
       className="min-w-0 max-w-[min(560px,100%)] space-y-2 rounded-md border border-border bg-card px-3 py-2.5 text-sm text-card-foreground"
     >
-      <h3 className="text-sm font-semibold">
-        Zof
-        {!running && (
-          <>
-            {" · "}
-            <span data-tone={tone} className={toneText[tone]}>
-              {resultWord(check.status)}
-            </span>
-          </>
-        )}
-      </h3>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">
+          Zof
+          {!running && (
+            <>
+              {" · "}
+              <span data-tone={tone} className={toneText[tone]}>
+                {resultWord(check.status)}
+              </span>
+            </>
+          )}
+        </h3>
+        {headerAction}
+      </div>
       {running ? (
         <CheckingRow check={check} startedAt={startedAt} />
       ) : (

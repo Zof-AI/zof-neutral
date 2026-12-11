@@ -11,6 +11,7 @@ import {
 import { buildBubbles, type Bubble } from "@/lib/renderItems";
 import { BlockStream } from "@/lib/blockStream";
 import { parseEvent } from "@/lib/sse";
+import { stopReadAloud } from "@/lib/readAloud";
 import { itemsToBlocks } from "@/lib/itemsToBlocks";
 import type { ConversationItem } from "@/lib/conversationItems";
 import type { PendingInput } from "@/lib/types";
@@ -1594,6 +1595,48 @@ describe("AssistantBubble copy", () => {
     expect(await item.items["text/html"].text()).toBe(
       "<h2>Findings</h2>\n<p>A <strong>bold</strong> claim and <code>code</code>.</p>",
     );
+  });
+});
+
+describe("AssistantBubble read aloud", () => {
+  it("reads the reply's plain text beside Copy, only when clicked", () => {
+    const speak = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak, cancel: vi.fn(), getVoices: () => [{}] });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        text: string;
+        constructor(text: string) {
+          this.text = text;
+        }
+      },
+    );
+    const bubble: Bubble = {
+      kind: "assistant",
+      responseId: "resp_read",
+      stableId: "read_assistant",
+      lifecycle: "completed",
+      error: null,
+      items: [
+        {
+          kind: "text",
+          itemId: "read_text",
+          text: "## Findings\n\nA **bold** claim.",
+          final: true,
+        },
+      ],
+      createdAtS: 1_700_000_000,
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <BubbleView bubble={bubble} isLastAssistant={false} />
+      </QueryClientProvider>,
+    );
+    expect(speak).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Read aloud" }));
+    expect((speak.mock.calls[0]![0] as { text: string }).text).toBe("Findings A bold claim.");
+    act(() => stopReadAloud());
+    vi.unstubAllGlobals();
   });
 });
 

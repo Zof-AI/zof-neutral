@@ -27,6 +27,8 @@ import {
   zofCheckKey,
   zofCheckViewer,
 } from "@/lib/zofVerification";
+import { ReadAloudButton } from "@/components/ReadAloudButton";
+import { zofCheckSpeech } from "@/lib/readAloud";
 import { CheckingRow, checkLabel, EvidenceTable, ZofResultCard } from "./ZofResultCard";
 
 export { checkLabel };
@@ -194,6 +196,14 @@ export function ZofResultMessage({ check }: { check: ZofCheck }) {
   return (
     <ZofResultCard
       check={check}
+      headerAction={
+        check.status === "running" ? null : (
+          <ReadAloudButton
+            id={`zof:${check.source_item_id}:${check.run_id}`}
+            text={() => zofCheckSpeech(check)}
+          />
+        )
+      }
       receiptLink={
         <ZofReceiptLink itemId={check.source_item_id}>View verification receipt</ZofReceiptLink>
       }
