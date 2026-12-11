@@ -1,6 +1,6 @@
 spec_version: 1
 name: zof
-description: Ask Zof Copilot for advice, explanations, and reviews.
+description: Ask Zof for advice, explanations, and reviews.
 executor:
   type: omnigent
   config:

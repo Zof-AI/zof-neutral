@@ -21,7 +21,7 @@ from httpx_sse import EventSource
 MAX_MESSAGE_CHARS = 8000
 MAX_RESPONSE_BYTES = 1024 * 1024
 TURN_TIMEOUT_S = 45.0
-ADVISORY_NOTICE = "_Zof Copilot answer: advisory, not a recorded test verdict._"
+ADVISORY_NOTICE = "_This is advice from Zof, not a recorded test result._"
 
 ErrorKind = Literal["not_configured", "unauthorized", "unavailable"]
 _MESSAGES = {
