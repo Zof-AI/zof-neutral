@@ -103,7 +103,9 @@ describe("composerMentionTargets", () => {
   it("offers Zof and the session's agent in a session that isn't a room", () => {
     const targets = composerMentionTargets(null, "codex-native");
     expect(rows(targets)).toEqual(["zof:Zof", "agent:Codex"]);
-    expect(targets[0]).toMatchObject({ hint: "Check this change", atStartOnly: true });
+    expect(targets[0]).toMatchObject({ hint: "Check this change" });
+    expect(targets[0]!.routesAt?.("hi @", 3, 4)).toBe(true);
+    expect(targets[0]!.routesAt?.("@codex ask @", 11, 12)).toBe(false);
   });
 
   it("offers Zof even in a room with one agent and one person", () => {
@@ -129,29 +131,27 @@ describe("composerMentionTargets", () => {
     ]);
   });
 
-  it("leaves Zof out where the server says it doesn't answer, or in Zof's own session", () => {
+  it("leaves Zof out where the server wouldn't route it to Zof", () => {
     const members = parse({ people: [leila], agents: [claude], zof: false });
     expect(rows(composerMentionTargets(members, "claude-native"))).toEqual(["agent:Claude Code"]);
     expect(rows(composerMentionTargets(null, "zof"))).toEqual([]);
-  });
-
-  it("lists no agent for a harness without a known name", () => {
-    expect(rows(composerMentionTargets(null, "claude-sdk"))).toEqual(["zof:Zof"]);
+    // Zof's direct path needs a native coding agent.
+    expect(rows(composerMentionTargets(null, "claude-sdk"))).toEqual([]);
   });
 });
 
 describe("roomTagsOf", () => {
-  it("routes the room's agents, or only Zof outside a room", () => {
+  it("routes by the session's agents, the default one flagged", () => {
     const codex = agent("codex", "Codex", "codex-native");
-    expect(roomTagsOf(parse({ people: [], agents: [codex], zof: true }))).toEqual({
+    expect(roomTagsOf(parse({ people: [], agents: [codex], zof: true }), "codex-native")).toEqual({
       zof: true,
-      agents: [{ key: "codex", name: "Codex", harness: "codex-native" }],
+      native: true,
+      agents: [{ key: "codex", name: "Codex", harness: "codex-native", isDefault: false }],
     });
-    expect(roomTagsOf(null)).toEqual({ zof: true, agents: [] });
-    expect(roomTagsOf(parse({ people: [], agents: [], zof: false }))).toEqual({
-      zof: false,
-      agents: [],
-    });
+    expect(roomTagsOf(null, "claude-sdk")).toEqual({ zof: true, native: false, agents: [] });
+    expect(roomTagsOf(parse({ people: [], agents: [], zof: false }), "codex-native").zof).toBe(
+      false,
+    );
   });
 });
 

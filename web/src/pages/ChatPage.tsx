@@ -853,10 +853,7 @@ export function ChatPage() {
   // conversation keys the composer's members query too, so this adds no request.
   const roomMembers = useRoomMembers(useChatStore((s) => s.conversationId));
   const chatHarness = useChatStore((s) => s.sessionHarness);
-  const roomTags = useMemo(() => {
-    const tags = roomTagsOf(roomMembers);
-    return chatHarness === "zof" ? { ...tags, zof: false } : tags;
-  }, [roomMembers, chatHarness]);
+  const roomTags = useMemo(() => roomTagsOf(roomMembers, chatHarness), [roomMembers, chatHarness]);
 
   // The open session's derived liveness — the single signal the chat
   // surface switches on to pick the right affordance (normal chat, a
@@ -3543,7 +3540,8 @@ function ComposerImpl(
   // Shared selection/chip/keyboard glue (see useMentionBrowser); the token state stays here.
   // Sharing keeps this composer and the launcher from drifting. ``setText`` also flags the
   // draft dirty so attach/drill participate in draft persistence.
-  const roomMentions = composerMentionTargets(useRoomMembers(conversationId), sessionHarness);
+  const composerRoomMembers = useRoomMembers(conversationId);
+  const roomMentions = composerMentionTargets(composerRoomMembers, sessionHarness);
   const {
     mentionIndex,
     mentionOpen,
@@ -3627,7 +3625,7 @@ function ComposerImpl(
       : ownerOnlyShellHarness(sessionHarness, permissionLevel),
     classifyValue: outgoingClassifyText,
     mentionTokens: draft.quotes.length === 0 ? mentionTokens : [],
-    zofAddress: roomMentions.some((member) => member.kind === "zof"),
+    zofTags: roomTagsOf(composerRoomMembers, sessionHarness),
     textareaRef: tailTextareaRef,
     textareaNode: tailTextareaNode,
     sendContext: { ...sendContext, quotes: draft.quotes },

@@ -17,8 +17,8 @@ import {
   setSessionMentions,
 } from "@/lib/sessionDrafts";
 import type { MentionState, SessionMention, TaggedMentions } from "@/lib/composerMentions";
-import { ZOF_MENTION, type RoomMention } from "@/lib/roomMembers";
-import { ZOF_ADDRESS } from "@/lib/roomTags";
+import { composerMentionTargets, ZOF_MENTION, type RoomMention } from "@/lib/roomMembers";
+import { routedTagSpans, ZOF_ADDRESS } from "@/lib/roomTags";
 import { useMentionBrowser } from "./useMentionBrowser";
 
 const childId = "conv_hook_child";
@@ -735,21 +735,29 @@ describe("useMentionBrowser room members", () => {
     });
   }
 
+  // Zof and Codex, as a solo Codex session offers them.
+  const offered = () => [...composerMentionTargets(null, "codex-native")];
+  const solo = { zof: true, native: true, agents: [] };
+
   it("offers Zof at the start and inserts a tag the server routes", () => {
-    const { result } = renderWith("  @", [ZOF_MENTION, room[1]!]);
-    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual([
-      "Zof",
-      "Claude Code",
-    ]);
+    const { result } = renderWith("  @", offered());
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual(["Zof", "Codex"]);
     act(() => void result.current.browser.handleKeyDown(key("Enter")));
     expect(result.current.text).toBe("  @Zof ");
     expect(ZOF_ADDRESS.test(result.current.text)).toBe(true);
   });
 
-  it("doesn't offer Zof mid-sentence, where the tag wouldn't route", () => {
-    const { result } = renderWith("Hey @", [ZOF_MENTION, room[1]!]);
-    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual(["Claude Code"]);
-    const { result: typed } = renderWith("Hey @zo", [ZOF_MENTION]);
+  it("offers Zof mid-sentence too, where the server also hears it", () => {
+    const { result } = renderWith("Hey @", offered());
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(result.current.text).toBe("Hey @Zof ");
+    expect(routedTagSpans(result.current.text, solo)).toEqual([{ start: 4, end: 8, kind: "zof" }]);
+  });
+
+  it("doesn't offer Zof after a leading agent tag, which keeps the message with that agent", () => {
+    const { result } = renderWith("@codex ask @", offered());
+    expect(result.current.browser.roomRows.map((member) => member.name)).toEqual(["Codex"]);
+    const { result: typed } = renderWith("@claude ask @zo", offered());
     expect(typed.current.browser.roomRows).toEqual([]);
   });
 

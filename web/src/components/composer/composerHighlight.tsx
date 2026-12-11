@@ -16,7 +16,7 @@ import {
   useComposerMirrorAlignment,
 } from "@/components/composer/MentionTokenOverlay";
 import { findMentionTokens } from "@/lib/composerMentions";
-import { leadingZofAddress } from "@/lib/roomTags";
+import { routedTagSpans, type RoomTags } from "@/lib/roomTags";
 import { supportsNativeShellInput } from "@/lib/harnessSetup";
 import { isOwnerLevel } from "@/lib/permissionsApi";
 
@@ -152,7 +152,7 @@ export function renderComposerHighlight(
   if (!split) return renderMentionTokens(value, mentionTokens);
   return (
     <>
-      {split.before}
+      {split.kind === "address" ? renderMentionTokens(split.before, mentionTokens) : split.before}
       <span className={split.kind === "address" ? MENTION_TOKEN_CLASS : COMMAND_TOKEN_CLASS}>
         {split.token}
       </span>
@@ -183,8 +183,8 @@ export interface UseComposerHighlightOptions {
   textareaNode?: ComposerTextTarget | null;
   /** What the send carries besides its text, which can make a `!` send impossible. */
   sendContext?: ShellSendContext;
-  /** Tint a leading @Zof, where the server hears it; display-only, routing is the server's. */
-  zofAddress?: boolean;
+  /** Paint the @Zof the server would route, as `routedTagSpans` finds it; display-only. */
+  zofTags?: RoomTags | null;
 }
 
 export interface ComposerHighlight {
@@ -221,7 +221,7 @@ export function useComposerHighlight({
   textareaRef,
   textareaNode = null,
   sendContext,
-  zofAddress = false,
+  zofTags = null,
 }: UseComposerHighlightOptions): ComposerHighlight {
   const mirrorRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
@@ -240,7 +240,10 @@ export function useComposerHighlight({
         anyCaseCommandNames,
       )
     : null;
-  const address = enabled && zofAddress && !shell && !painted ? leadingZofAddress(value) : null;
+  const address =
+    enabled && zofTags && !shell && !painted
+      ? routedTagSpans(value, zofTags).find((span) => span.kind === "zof")
+      : undefined;
   const split = address
     ? {
         kind: "address" as const,
@@ -268,9 +271,11 @@ export function useComposerHighlight({
       className: mirrorActive ? MIRRORED_TEXTAREA_CLASS : undefined,
       // A command keeps the editor's own leading-word check; `!` needs its exact offset.
       commandToken:
-        split?.kind === "shell" || split?.kind === "address"
+        split?.kind === "shell"
           ? { token: split.token, start: split.before.length }
-          : (split?.token ?? null),
+          : split?.kind === "address"
+            ? { token: split.token, start: split.before.length, kind: "mention" }
+            : (split?.token ?? null),
       onScroll: (event) => {
         if (mirrorRef.current) mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
       },

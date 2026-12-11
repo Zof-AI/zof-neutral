@@ -175,8 +175,9 @@ describe("useComposerHighlight CodeMirror token", () => {
     expect(tokenFor("fix it")).toBeNull();
   });
 
-  it("places a leading @Zof at its offset when Zof is addressed, never mid-sentence", () => {
-    const zofTokenFor = (value: string, zofAddress = true) =>
+  it("places the @Zof the server would route at its offset", () => {
+    const solo = { zof: true, native: true, agents: [] };
+    const zofTokenFor = (value: string, zofTags: typeof solo | null = solo) =>
       renderHook(() =>
         useComposerHighlight({
           value,
@@ -185,13 +186,22 @@ describe("useComposerHighlight CodeMirror token", () => {
           nativeShell: null,
           mentionTokens: [],
           textareaRef: { current: null },
-          zofAddress,
+          zofTags,
         }),
       ).result.current.input;
-    expect(zofTokenFor("  @zof, check this").commandToken).toEqual({ token: "@zof", start: 2 });
+    expect(zofTokenFor("  @zof, check this").commandToken).toEqual({
+      token: "@zof",
+      start: 2,
+      kind: "mention",
+    });
     expect(zofTokenFor("  @zof, check this")["data-slash-command"]).toBeUndefined();
-    expect(zofTokenFor("hi @Zof").commandToken).toBeNull();
-    expect(zofTokenFor("@Zof hi", false).commandToken).toBeNull();
+    expect(zofTokenFor("hi @Zof").commandToken).toEqual({
+      token: "@Zof",
+      start: 3,
+      kind: "mention",
+    });
+    expect(zofTokenFor("@codex ask @Zof").commandToken).toBeNull();
+    expect(zofTokenFor("@Zof hi", null).commandToken).toBeNull();
   });
 });
 
@@ -309,7 +319,7 @@ describe("useComposerHighlight mirror", () => {
         nativeShell: null,
         mentionTokens: [],
         textareaRef,
-        zofAddress: true,
+        zofTags: { zof: true, native: true, agents: [] },
       });
       return createElement(
         "div",

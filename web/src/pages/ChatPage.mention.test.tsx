@@ -1986,9 +1986,11 @@ describe("Composer @Zof", () => {
     expect(ZOF_ADDRESS.test(textarea().value)).toBe(true);
   });
 
-  it("doesn't offer Zof mid-sentence, where the tag wouldn't route", () => {
+  it("offers Zof mid-sentence, but not after a leading agent tag", () => {
     renderWithTooltips(<Composer {...composerProps()} />);
     type("Please ask @");
+    expect(screen.getByRole("option", { name: "Zof, Check this change" })).toBeInTheDocument();
+    type("@codex please ask @");
     expect(screen.queryByRole("option", { name: "Zof, Check this change" })).toBeNull();
     expect(screen.getByTestId("room-mention-item-0")).toHaveTextContent("Codex");
   });

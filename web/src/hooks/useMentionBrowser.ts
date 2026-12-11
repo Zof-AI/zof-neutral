@@ -29,7 +29,6 @@ import {
 import { composerAttachmentKey } from "@/store/chatStore";
 import type { WorkspaceFile } from "@/hooks/useWorkspaceChangedFiles";
 import type { RoomMention } from "@/lib/roomMembers";
-import { atMessageStart } from "@/lib/roomTags";
 
 const NO_FILE_ENTRIES: WorkspaceFile[] = [];
 const NO_ROOM_ROWS: readonly RoomMention[] = [];
@@ -274,7 +273,7 @@ export function useMentionBrowser(params: MentionBrowserParams): MentionBrowser 
     level === null && mention
       ? roomMentions.filter(
           (member) =>
-            (!member.atStartOnly || atMessageStart(text, mention.start)) &&
+            (!member.routesAt || member.routesAt(text, mention.start, mention.end)) &&
             member.name.toLowerCase().includes(roomQuery),
         )
       : NO_ROOM_ROWS;

@@ -3,7 +3,7 @@ import { authenticatedFetch } from "./identity";
 import { apiErrorFromResponse } from "./sessionsApi";
 import type { ReplySpeaker } from "./conversationItems";
 import { nativeCodingAgentForHarness } from "./nativeCodingAgents";
-import type { RoomTags } from "./roomTags";
+import { zofRoutesAt, type RoomTags } from "./roomTags";
 
 export type RoomAgentStatus = "working" | "idle" | "offline";
 
@@ -190,17 +190,16 @@ export interface RoomMention {
   personId?: string;
   /** A short line after the name, e.g. what Zof does. */
   hint?: string;
-  /** Offered only when the "@" starts the message, as only there does the tag route. */
-  atStartOnly?: boolean;
+  /** Offered only where a tag put in place of the typed ``@query`` would route. */
+  routesAt?: (text: string, start: number, end: number) => boolean;
 }
 
-/** Zof in the composer's "@" menu; the server hears it only at the start of a message. */
+/** Zof's row in the composer's "@" menu. */
 export const ZOF_MENTION: RoomMention = {
   id: "zof",
   name: "Zof",
   kind: "zof",
   hint: "Check this change",
-  atStartOnly: true,
 };
 
 const NO_ROOM_MENTIONS: readonly RoomMention[] = [];
@@ -228,14 +227,19 @@ export function roomMentionTargets(members: RoomMembers | null): readonly RoomMe
 }
 
 /**
- * Every "@" menu row the composer offers: Zof (unless the server says it doesn't answer), the
+ * Every "@" menu row the composer offers: Zof where an @Zof would reach it, the
  * room's agents or else the session's own agent, then the room's people when there are others.
  */
 export function composerMentionTargets(
   members: RoomMembers | null,
   sessionHarness: string | null | undefined,
 ): readonly RoomMention[] {
-  const zof = members?.zof === false || sessionHarness === "zof" ? [] : [ZOF_MENTION];
+  const tags = roomTagsOf(members, sessionHarness);
+  // Zof is offered only where the server would route an @Zof to it.
+  const zof: RoomMention[] =
+    tags.zof && tags.native
+      ? [{ ...ZOF_MENTION, routesAt: (text, start, end) => zofRoutesAt(text, start, end, tags) }]
+      : [];
   const native = nativeCodingAgentForHarness(sessionHarness);
   const agents: RoomMention[] = members?.agents.length
     ? members.agents.map((agent) => ({
@@ -262,10 +266,19 @@ export function composerMentionTargets(
   return [...zof, ...agents, ...people];
 }
 
-/** What a sent message's tags route to, for rendering them as chips. */
-export function roomTagsOf(members: RoomMembers | null): RoomTags {
+/** What the server routes a session's tags by; see `routedTagSpans`. */
+export function roomTagsOf(
+  members: RoomMembers | null,
+  sessionHarness: string | null | undefined,
+): RoomTags {
   return {
-    zof: members?.zof !== false,
-    agents: (members?.agents ?? []).map(({ key, name, harness }) => ({ key, name, harness })),
+    zof: members?.zof !== false && sessionHarness !== "zof",
+    native: nativeCodingAgentForHarness(sessionHarness) !== undefined,
+    agents: (members?.agents ?? []).map(({ key, name, harness, isDefault }) => ({
+      key,
+      name,
+      harness,
+      isDefault,
+    })),
   };
 }

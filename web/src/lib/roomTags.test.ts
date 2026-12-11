@@ -1,83 +1,129 @@
 import { describe, expect, it } from "vitest";
 import {
   atMessageStart,
+  chipSpans,
   leadingZofAddress,
-  roomTagSpans,
+  routedTagSpans,
+  zofRoutesAt,
   ZOF_ADDRESS,
   type RoomTags,
 } from "./roomTags";
 
-const solo: RoomTags = { zof: true, agents: [] };
-const room: RoomTags = {
-  zof: true,
-  agents: [
-    { key: "claude-code", name: "Claude Code", harness: "claude-native" },
-    { key: "codex", name: "Codex", harness: "codex-native" },
-  ],
-};
+const codex = { key: "codex", name: "Codex", harness: "codex-native", isDefault: true };
+const claude = { key: "claude", name: "Claude Code", harness: "claude-native" };
+// A native session with no room: /members still lists the session's own agent.
+const solo: RoomTags = { zof: true, native: true, agents: [codex] };
+const room: RoomTags = { zof: true, native: true, agents: [codex, claude] };
 
-const tagged = (text: string, tags: RoomTags) =>
-  roomTagSpans(text, tags).map((span) => `${span.kind}:${text.slice(span.start, span.end)}`);
+const shown = (spans: { start: number; end: number; kind: string }[], text: string) =>
+  spans.map((span) => `${span.kind}:${text.slice(span.start, span.end)}`);
+const routed = (text: string, tags: RoomTags) => shown(routedTagSpans(text, tags), text);
+const chips = (text: string, tags: RoomTags) => shown(chipSpans(text, tags), text);
 
 describe("ZOF_ADDRESS", () => {
   it("matches only a leading @zof, as the server does", () => {
     expect(ZOF_ADDRESS.test("@Zof check this")).toBe(true);
     expect(ZOF_ADDRESS.test("  @zof, why?")).toBe(true);
-    expect(ZOF_ADDRESS.test("@Zof")).toBe(true);
     expect(ZOF_ADDRESS.test("hi @Zof")).toBe(false);
     expect(ZOF_ADDRESS.test("@Zoffy")).toBe(false);
   });
 });
 
-describe("atMessageStart", () => {
-  it("is true only when nothing but whitespace comes before", () => {
-    expect(atMessageStart("@", 0)).toBe(true);
+describe("atMessageStart and leadingZofAddress", () => {
+  it("find a tag only where nothing but whitespace comes before", () => {
     expect(atMessageStart("  \n@", 3)).toBe(true);
     expect(atMessageStart("hi @", 3)).toBe(false);
-  });
-});
-
-describe("leadingZofAddress", () => {
-  it("finds the leading tag as typed", () => {
     expect(leadingZofAddress("  @zof: hi")).toEqual({ start: 2, end: 6 });
     expect(leadingZofAddress("say @Zof")).toBeNull();
   });
 });
 
-describe("roomTagSpans", () => {
-  it("tags only a leading @Zof outside a room", () => {
-    expect(tagged("@Zof check this", solo)).toEqual(["zof:@Zof"]);
-    expect(tagged("hi @Zof", solo)).toEqual([]);
-    expect(tagged("@Codex hi", solo)).toEqual([]);
+// Cases from tests/server/test_zof_agent_tags.py, which direct_question decides.
+describe("routedTagSpans in a session without added agents", () => {
+  it.each([
+    ["@zof hello", "zof:@zof"],
+    ["hi @zof", "zof:@zof"],
+    ["hi @Zof!", "zof:@Zof"],
+    ["what do you think, @zof?", "zof:@zof"],
+    ["thanks @zof.", "zof:@zof"],
+  ])("routes %j to Zof", (text, tag) => {
+    expect(routed(text, solo)).toEqual([tag]);
   });
 
-  it("tags nothing for Zof when the server says Zof doesn't answer", () => {
-    expect(tagged("@Zof check this", { zof: false, agents: [] })).toEqual([]);
+  it.each([
+    "@codex ask @zof about retries",
+    "@claude hello @zof",
+    "mail me at amin@zof.ai",
+    "see @zof.ai for docs",
+    "@zofbot hello",
+    "hello",
+  ])("leaves %j off Zof's route", (text) => {
+    expect(routed(text, solo)).toEqual([]);
   });
 
-  it("tags the room's agents at the start and after a sentence, as the room routes", () => {
-    expect(tagged("@Codex fix it. @Zof check this", room)).toEqual(["agent:@Codex", "zof:@Zof"]);
-    expect(tagged("@claude-code look.\n@codex too", room)).toEqual([
-      "agent:@claude-code",
-      "agent:@codex",
-    ]);
+  it("routes nothing to Zof where the server can't", () => {
+    expect(routed("@zof hello", { ...solo, native: false })).toEqual([]);
+    expect(routed("@zof hello", { ...solo, zof: false })).toEqual([]);
   });
 
-  it("leaves a mid-sentence tag as text", () => {
-    expect(tagged("@Codex ask @Zof about it", room)).toEqual(["agent:@Codex"]);
+  it("routes the first @zof only, after a reply quote too", () => {
+    expect(routed("> earlier words\n\nwhat about this @zof? and @zof", solo)).toEqual(["zof:@zof"]);
   });
 
-  it("tags nothing when the message doesn't start with a known tag", () => {
-    expect(tagged("Hello. @Codex hi", room)).toEqual([]);
-    expect(tagged("@Codexy hi", room)).toEqual([]);
+  it("never treats an agent tag as routed outside a room", () => {
+    expect(routed("@Codex fix it. @Claude look", solo)).toEqual([]);
+  });
+});
+
+describe("routedTagSpans in a room with added agents", () => {
+  it("routes the turns the room splits, in order", () => {
+    expect(routed("@Claude fix it. @Zof check this", room)).toEqual(["agent:@Claude", "zof:@Zof"]);
   });
 
-  it("routes through an absent agent's tag but never shows it as a chip", () => {
-    const codexOnly: RoomTags = { zof: true, agents: [room.agents[1]!] };
-    expect(tagged("@Claude hi. @Codex go", codexOnly)).toEqual(["agent:@Codex"]);
+  it("keeps a room-routed message's mid-sentence @zof as text", () => {
+    expect(routed("@Claude ask @zof about it", room)).toEqual(["agent:@Claude"]);
   });
 
-  it("skips tags inside a fenced code block", () => {
-    expect(tagged("@Codex run:\n```\ndone.\n@Zof\n```", room)).toEqual(["agent:@Codex"]);
+  it("hands a lone default-agent or Zof tag back to the direct path", () => {
+    expect(routed("@Codex hi", room)).toEqual([]);
+    expect(routed("@Codex ask @zof", room)).toEqual([]);
+    expect(routed("@Zof hello", room)).toEqual(["zof:@Zof"]);
+    expect(routed("hi @zof", room)).toEqual(["zof:@zof"]);
+  });
+
+  it("routes nothing for a lone absent agent", () => {
+    const codexPair: RoomTags = {
+      ...room,
+      agents: [codex, { key: "codex-2", name: "Codex 2", harness: "codex-native" }],
+    };
+    expect(routed("@Claude hi", codexPair)).toEqual([]);
+  });
+});
+
+describe("chipSpans", () => {
+  it.each([
+    ["inline code", "try `@zof hi` here"],
+    ["an indented code block", "intro\n\n    hi @zof"],
+    ["a tilde fence", "~~~\nhi @zof\n~~~"],
+    ["a backtick fence", "```\nhi @zof\n```"],
+  ])("never chips a tag inside %s", (_label, text) => {
+    expect(routed(text, solo)).toEqual(["zof:@zof"]);
+    expect(chips(text, solo)).toEqual([]);
+  });
+
+  it("never chips a tag inside a session marker's title", () => {
+    const text = '@Claude look at [Session: "Fix. @Codex now" id=s_fix subagent=no]';
+    expect(routed(text, room)).toEqual(["agent:@Claude", "agent:@Codex"]);
+    expect(chips(text, room)).toEqual(["agent:@Claude"]);
+  });
+});
+
+describe("zofRoutesAt", () => {
+  it("offers Zof wherever an @Zof there would reach it", () => {
+    expect(zofRoutesAt("@", 0, 1, solo)).toBe(true);
+    expect(zofRoutesAt("hi @", 3, 4, solo)).toBe(true);
+    expect(zofRoutesAt("@codex ask @", 11, 12, solo)).toBe(false);
+    expect(zofRoutesAt("@Claude fix it. @", 16, 17, room)).toBe(true);
+    expect(zofRoutesAt("hi @", 3, 4, { ...solo, native: false })).toBe(false);
   });
 });

@@ -186,7 +186,10 @@ export function userBubbleCopyText(bubble: Extract<Bubble, { kind: "user" }>): s
 /** A user message's text for rendering: mention markers become inline pills. */
 function userMarkdownText(content: MessageContentBlock[], tags: RoomTags | null): string {
   const body = userMessageBody(content);
-  const tagged = tags ? roomTagMarkdown(body, tags) : body;
+  // The server routes tags only in a lone text block, read as sent.
+  const only = content.length === 1 ? content[0] : undefined;
+  const routable = tags && only?.type === "input_text" && only.text === body;
+  const tagged = routable ? roomTagMarkdown(body, tags) : body;
   return replaceSentMentions(tagged, mentionPillMarkdown).trimEnd();
 }
 

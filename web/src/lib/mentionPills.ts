@@ -1,5 +1,5 @@
 import type { SentMention } from "@/lib/composerMentions";
-import { roomTagSpans, type RoomTags } from "@/lib/roomTags";
+import { chipSpans, type RoomTags } from "@/lib/roomTags";
 
 // A markdown link whose title starts with this renders as a mention pill.
 const MENTION_TITLE_PREFIX = "omnigent-mention:";
@@ -22,7 +22,7 @@ export function mentionPillMarkdown(mention: SentMention): string {
 export function roomTagMarkdown(text: string, tags: RoomTags): string {
   let out = "";
   let at = 0;
-  for (const span of roomTagSpans(text, tags)) {
+  for (const span of chipSpans(text, tags)) {
     const label = text.slice(span.start, span.end).replace(MARKDOWN_SPECIAL_RE, "\\$&");
     const target = span.kind === "zof" ? "zof" : `agent:${encodeURIComponent(span.harness ?? "")}`;
     out += `${text.slice(at, span.start)}[${label}](#mention "${MENTION_TITLE_PREFIX}room:${target}")`;
@@ -43,7 +43,7 @@ export function parseMentionPillTitle(title: unknown): MentionPillTarget | null 
   const session = /^session:(yes|no):([A-Za-z0-9_:-]+)$/.exec(rest);
   if (session) return { kind: "session", id: session[2], isSubagent: session[1] === "yes" };
   if (rest === "room:zof") return { kind: "room", zof: true };
-  const agent = /^room:agent:([A-Za-z0-9_%.-]*)$/.exec(rest);
+  const agent = /^room:agent:([^\s"]*)$/.exec(rest);
   if (agent) {
     try {
       return { kind: "room", zof: false, harness: decodeURIComponent(agent[1]!) };
