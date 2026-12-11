@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import re
 import time
 import weakref
 from collections.abc import AsyncIterator
@@ -16,7 +17,9 @@ from omnigent.db.workspace_cache import WorkspaceScopedCache
 from omnigent.entities import Conversation
 from omnigent.entities.conversation import MessageData
 from omnigent.errors import ErrorCode, OmnigentError
+from omnigent.harness_aliases import canonicalize_harness
 from omnigent.inner._subprocess_lifecycle import to_thread_joined
+from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
 from omnigent.runtime import pending_inputs
 from omnigent.server.auth import LEVEL_EDIT, AuthProvider
 from omnigent.server.permissions import check_session_access
@@ -87,6 +90,47 @@ async def _room_turn(store: ConversationStore, room: str) -> AsyncIterator[None]
             )
 
 
+# A leading "@Claude", "@Claude Code" or "@claude-code" names a native agent.
+_AGENT_ADDRESS = re.compile(r"^\s*@([a-z][a-z0-9]*?)(?:[ -]?code)?(?=[\s,:!?.]|$)", re.I)
+
+
+def _tagged_agent(text: str) -> tuple[str, str] | None:
+    """Return the display name and harness of the native agent *text* starts by tagging."""
+    match = _AGENT_ADDRESS.match(text)
+    if not match or ADDRESS.match(text):
+        return None
+    tag = match.group(1).casefold()
+    for agent in NATIVE_CODING_AGENTS:
+        names = (agent.key, agent.terminal_name, agent.display_name.split()[0])
+        if tag in {name.casefold() for name in names}:
+            return agent.display_name, agent.harness
+    return None
+
+
+def addressed_absent_agent(text: str, harness: str | None) -> str | None:
+    """Name the native agent a message tags when that agent is not this room's agent.
+
+    A room runs one agent and upstream Omnigent has no per-message agent routing,
+    so the room's agent would otherwise answer in the tagged agent's place.
+    """
+    agent = _tagged_agent(text)
+    if (
+        not harness
+        or agent is None
+        or canonicalize_harness(harness) == canonicalize_harness(agent[1])
+    ):
+        return None
+    return agent[0]
+
+
+def absent_agent_notice(name: str) -> str:
+    return (
+        f"{name} isn't in this room, so no agent received this message. "
+        f"To ask {name}, open the session menu next to the title, choose Fork session "
+        f"and pick {name}, or start a new session with {name}."
+    )
+
+
 def direct_question(event: SessionEventInput, harness: str | None) -> str | None:
     if not harness or harness == "zof":
         return None
@@ -100,7 +144,7 @@ def direct_question(event: SessionEventInput, harness: str | None) -> str | None
         return None
     match = ADDRESS.match(text)
     if not match:
-        return None
+        return text if addressed_absent_agent(text, harness) else None
     question = text[match.end() :].lstrip(" ,:!?").strip()
     # Posted checks and workspace-diff requests have separate evidence and host paths.
     command = " ".join(question.partition("\n")[0].casefold().rstrip(".!?").split())
@@ -190,10 +234,18 @@ async def answer_as_zof(
 
         # Workspace lookup consumes only the server-verified actor and returns a
         # sender-bound reference. Raw personal answers never enter the shared transcript.
-        workspace = await workspace_turn(
-            cast(Request, request), auth, room, actor, source, question, recheck
+        # direct_question admits a non-Zof tag only for an agent absent from this room.
+        absent = _tagged_agent(question)
+        workspace = (
+            None
+            if absent
+            else await workspace_turn(
+                cast(Request, request), auth, room, actor, source, question, recheck
+            )
         )
-        if workspace is None:
+        if absent:
+            answer = absent_agent_notice(absent[0])
+        elif workspace is None:
             try:
                 settings = load_settings()
                 if settings is None:
