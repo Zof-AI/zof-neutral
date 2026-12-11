@@ -493,11 +493,13 @@ def test_room_events_are_valid_stream_events():
 
 
 class _Startup:
+    ready = True
+
     async def enqueue(self, session, event, **kwargs):
         return SimpleNamespace(id="sent")
 
     async def deliver_pending(self, app, session):
-        return True
+        return self.ready
 
 
 class _TurnRoom(_CheckRoom):
@@ -616,3 +618,24 @@ def test_a_plain_message_to_the_default_agent_chips_only_its_own_changes(store):
     asyncio.run(scenario())
     assert [step for _, step, _ in service.calls] == ["snapshot", "snapshot"]
     assert store.list_items(room).data == []
+
+
+def test_an_agent_that_never_starts_names_the_skipped_steps(store, monkeypatch):
+    class _Offline(_Startup):
+        ready = False
+
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Offline())
+    monkeypatch.setattr("omnigent.server.neutral_rooms._LAUNCH_TIMEOUT_S", 0)
+    room = store.create_conversation(title="Payment retries").id
+    member = store.create_conversation(title="Claude").id
+    store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    claude = RoomAgent("claude", "claude-native", "theo", member)
+    turns = plan_turns("@Claude Code, add a README line. @Zof, retest.", CODEX, [claude])
+    assert turns is not None
+    asyncio.run(service._run(None, room, turns, "leila", "src", CODEX, [claude]))
+    assert service.checks == 0
+    assert _room_texts(store, room) == [
+        "Claude Code didn't start. Check that its computer is online.",
+        "Zof's retest didn't run because Claude Code didn't start.",
+    ]

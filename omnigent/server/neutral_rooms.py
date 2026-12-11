@@ -966,10 +966,10 @@ class RoomService:
             deadline = time.monotonic() + _LAUNCH_TIMEOUT_S
             while not await startup.deliver_pending(app, session):
                 if time.monotonic() > deadline:
-                    raise OmnigentError(
-                        f"{agent.name} didn't start. Check that its computer is online.",
-                        code=ErrorCode.CONFLICT,
+                    await self.post_zof(
+                        room, f"{agent.name} didn't start. Check that its computer is online."
                     )
+                    return f"{agent.name} didn't start"
                 await asyncio.sleep(1)
             items = await self._wait_turn(session, cursor, sent.id)
             if items is None:
