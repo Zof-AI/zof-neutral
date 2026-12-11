@@ -87,7 +87,7 @@ describe("buildReconnectCommand", () => {
       serverUrl: "https://example.databricksapps.com",
       state: "host_offline",
     });
-    expect(cmd).toContain("omnigent host");
+    expect(cmd).toContain("zof-neutral host");
     expect(cmd).toContain("--server 'https://example.databricksapps.com'");
     // The --profile flag was removed from the CLI; emitting it here would
     // hand users a command that errors with "No such option".
@@ -107,7 +107,7 @@ describe("buildReconnectCommand", () => {
       wrapper: "claude-code-native-ui",
       state: "host_offline",
     });
-    expect(cmd).toContain("omnigent host");
+    expect(cmd).toContain("zof-neutral host");
     expect(cmd).not.toContain("omnigent claude");
   });
 
@@ -117,7 +117,7 @@ describe("buildReconnectCommand", () => {
       serverUrl: "https://example.databricksapps.com",
       state: "local_stranded",
     });
-    expect(cmd).toContain("omnigent run path/to/agent.yaml");
+    expect(cmd).toContain("zof-neutral run path/to/agent.yaml");
     expect(cmd).toContain("--resume conv_abc123");
     expect(cmd).toContain("--server 'https://example.databricksapps.com'");
     expect(cmd).not.toContain("--profile");
@@ -168,7 +168,7 @@ describe("buildReconnectCommand", () => {
       wrapper: "some-future-wrapper",
       state: "local_stranded",
     });
-    expect(cmd).toContain("omnigent run path/to/agent.yaml");
+    expect(cmd).toContain("zof-neutral run path/to/agent.yaml");
     expect(cmd).not.toContain("omnigent claude");
   });
 
@@ -209,7 +209,7 @@ describe("buildReconnectCommand", () => {
       harness: "openai-agents",
       state: "local_stranded",
     });
-    expect(cmd).toContain("omnigent run path/to/agent.yaml");
+    expect(cmd).toContain("zof-neutral run path/to/agent.yaml");
   });
 });
 
@@ -292,7 +292,7 @@ describe("<ReconnectSessionDialog />", () => {
     renderDialog({ state: "host_offline", isOwner: true });
     expect(screen.getByText("Host is offline")).toBeInTheDocument();
     const block = screen.getByTestId("reconnect-session-command");
-    expect(block.textContent).toContain("omnigent host");
+    expect(block.textContent).toContain("zof-neutral host");
     // The clone form stays mounted (forceMount) but its panel is the
     // inactive one while the Reconnect tab is the default.
     expect(clonePanelState()).toBe("inactive");
@@ -437,7 +437,7 @@ describe("<ReconnectSessionDialog />", () => {
     // local_stranded isn't about a host machine — whoever started it can
     // relaunch, so the command shows regardless of ownership.
     const block = screen.getByTestId("reconnect-session-command");
-    expect(block.textContent).toContain("omnigent run path/to/agent.yaml");
+    expect(block.textContent).toContain("zof-neutral run path/to/agent.yaml");
     expect(block.textContent).toContain("--resume conv_abc123");
     expect(screen.getByText("Agent disconnected")).toBeInTheDocument();
     // The description testid pins the visible tab copy (the same string
@@ -520,7 +520,7 @@ describe("<ReconnectSessionDialog />", () => {
       },
     });
     expect(screen.getByRole("alert")).toHaveTextContent("Finish signing in");
-    expect(screen.getByTestId("reconnect-session-command")).toHaveTextContent("omnigent host");
+    expect(screen.getByTestId("reconnect-session-command")).toHaveTextContent("zof-neutral host");
     fireEvent.click(screen.getByRole("button", { name: "Retry reconnect" }));
     expect(onReconnect).toHaveBeenCalledOnce();
   });

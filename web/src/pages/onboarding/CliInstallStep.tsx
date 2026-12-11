@@ -18,10 +18,10 @@ export function CliInstallStep({
     setError(undefined);
     try {
       if (!(await onRecheck?.())) {
-        setError("Omnigent CLI not found. Make sure omnigent is on your PATH, then check again.");
+        setError("Zof Neutral CLI not found. Make sure zof-neutral is on your PATH, then check again.");
       }
     } catch {
-      setError("Could not check for the Omnigent CLI. Please try again.");
+      setError("Could not check for the Zof Neutral CLI. Please try again.");
     } finally {
       setChecking(false);
     }
@@ -29,14 +29,14 @@ export function CliInstallStep({
 
   return (
     <div className="flex h-full flex-col gap-4 px-2 pb-1 pt-8">
-      <OnboardingHeading>Install the Omnigent CLI</OnboardingHeading>
+      <OnboardingHeading>Install the Zof Neutral CLI</OnboardingHeading>
       <p className="text-base text-muted-foreground">
         Automatic installation is unavailable on this platform. Follow the installation instructions
         for your operating system, then return here and check again.
       </p>
       <Button asChild variant="outline">
         <a
-          href="https://omnigent.ai/quickstart/install#install-omnigent"
+          href="https://github.com/Zof-AI/zof-neutral#quick-start"
           target="_blank"
           rel="noreferrer"
         >

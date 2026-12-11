@@ -395,7 +395,7 @@ export function ResumeWithDirectoryDialog({
             )}
             <p className="text-sm text-muted-foreground" data-testid="resume-dir-no-hosts">
               None of your machines are online. Start one with{" "}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono">omnigent host</code> from
+              <code className="rounded bg-muted px-1 py-0.5 font-mono">zof-neutral host</code> from
               your terminal, then reopen this dialog.
             </p>
           </div>

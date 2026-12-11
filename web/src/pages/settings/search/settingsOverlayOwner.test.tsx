@@ -19,7 +19,7 @@ const build =
     parts: {
       [opener]: "Fix it",
       retry: "Try again",
-      copyCommand: "Copy omni setup",
+      copyCommand: "Copy zof-neutral setup",
       ...(member === "beta" ? { copyCode: "Copy one-time code" } : {}),
     },
     nameAlternatives: { copyCommand: { tmux: "Copy brew install tmux" } },

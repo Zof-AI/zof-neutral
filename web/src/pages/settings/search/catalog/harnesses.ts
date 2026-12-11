@@ -83,7 +83,7 @@ export const FIX_DIALOG_PARTS = {
   copySignInLink: "Copy sign-in link",
   copyCode: "Copy one-time code",
   copyLoginCommand: "Copy login command",
-  copyOmniSetup: "Copy omni setup",
+  copyOmniSetup: "Copy zof-neutral setup",
   copyTmuxInstall: "Copy brew install tmux",
   switchConfirm: "Sign out and switch",
   accountHint: "Account to sign in with",
