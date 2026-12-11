@@ -851,6 +851,9 @@ Zof Neutral sends no usage data to Omnigent. Its telemetry points only to
 Zof, and it is currently off because no Zof collection service is running.
 To opt out for good, set `DO_NOT_TRACK=1` or `OMNIGENT_DISABLE_TELEMETRY=true`,
 or put `telemetry: false` in `~/.omnigent/config.yaml`.
+`OMNIGENT_TELEMETRY_CONFIG_URL` overrides the config location for local testing
+only. The automatic update check runs only when you have configured a package
+index, and the desktop app checks for updates only on Zof's feed.
 
 ## Status and roadmap
 
