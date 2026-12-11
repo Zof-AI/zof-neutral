@@ -1792,7 +1792,7 @@ function SidebarImpl({
                 componentId="sidebar.home"
                 className="sidebar-brand rounded-none transition-opacity duration-200 ease-[var(--ease-otto)] hover:opacity-70"
               >
-                <span className="text-[15px] font-semibold tracking-tight">{appName}</span>
+                <span className="text-[17px] font-extrabold tracking-tight">{appName}</span>
               </Link>
               {isMacElectronShell() && (
                 <SidebarSearchButton
