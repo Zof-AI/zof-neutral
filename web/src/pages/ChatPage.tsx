@@ -305,6 +305,7 @@ import {
   SlashCommandMenu,
 } from "@/components/SlashCommandMenu";
 import { FileMentionMenu } from "@/components/FileMentionMenu";
+import { roomMentionTargets, useRoomMembers } from "@/lib/roomMembers";
 import { FileDropOverlay } from "@/components/FileDropOverlay";
 import { FilePathAwareMessageResponse } from "@/components/blocks/ChatMarkdown";
 import { ComposerMicButton } from "@/components/ComposerMicButton";
@@ -3530,9 +3531,12 @@ function ComposerImpl(
   // Shared selection/chip/keyboard glue (see useMentionBrowser); the token state stays here.
   // Sharing keeps this composer and the launcher from drifting. ``setText`` also flags the
   // draft dirty so attach/drill participate in draft persistence.
+  const roomMentions = roomMentionTargets(useRoomMembers(conversationId));
   const {
     mentionIndex,
     mentionOpen,
+    roomRows,
+    attachRoomMember,
     sessionMenu,
     mentionedItems,
     setMentionedItems,
@@ -3557,6 +3561,7 @@ function ComposerImpl(
     setMention,
     mentionEntries,
     sessionEntries,
+    roomMentions,
     text: value,
     setText: (next) => {
       setValue(next);
@@ -4945,11 +4950,10 @@ function ComposerImpl(
     if (attachmentError !== null) clearError();
     // Sessions are taggable in every harness; files only in native ones.
     setMention(
-      detectMentionAt(
-        input.value,
-        input.selectionStart ?? input.value.length,
-        sessionEntries.map((session) => session.title),
-      ),
+      detectMentionAt(input.value, input.selectionStart ?? input.value.length, [
+        ...roomMentions.map((member) => member.name),
+        ...sessionEntries.map((session) => session.title),
+      ]),
     );
     recallingRef.current = false;
     resetCursor();
@@ -5379,6 +5383,8 @@ function ComposerImpl(
                   onAttach={attachMention}
                   sessionMenu={sessionMenu}
                   onAttachSession={attachSession}
+                  roomMembers={roomRows}
+                  onPickRoomMember={attachRoomMember}
                 />
               )}
               {/* /btw side-chat overlay — transient question+answer panel,

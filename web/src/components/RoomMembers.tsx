@@ -47,6 +47,19 @@ export function RoomPersonAvatar({ id, name }: { id: string; name: string }) {
   );
 }
 
+/** A person's initials in a circle the size of a menu row icon. */
+export function RoomPersonInitials({ id, name }: { id: string; name: string }) {
+  return (
+    <span
+      aria-hidden
+      className="flex size-3.5 shrink-0 items-center justify-center rounded-full text-[7px] font-medium leading-none text-white"
+      style={{ backgroundColor: userColor(id) }}
+    >
+      {userInitials(name)}
+    </span>
+  );
+}
+
 const STATUS_LABEL: Record<RoomAgentStatus, string> = {
   working: "Working",
   idle: "Idle",

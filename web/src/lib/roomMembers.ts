@@ -146,3 +146,38 @@ export function useRoomMembers(sessionId: string | null | undefined): RoomMember
   });
   return data ?? null;
 }
+
+/** Someone in the room the composer's "@" menu can name: Zof, an agent or a person. */
+export interface RoomMention {
+  id: string;
+  name: string;
+  kind: "zof" | "agent" | "person";
+  /** The agent's harness, for its logo. */
+  harness?: string;
+  /** The person's id, for their initials color. */
+  personId?: string;
+}
+
+const NO_ROOM_MENTIONS: readonly RoomMention[] = [];
+
+/** "@" menu rows for the room, or none when there is only one agent and one person to talk to. */
+export function roomMentionTargets(members: RoomMembers | null): readonly RoomMention[] {
+  if (!members) return NO_ROOM_MENTIONS;
+  if (members.agents.length <= 1 && !members.zof && members.people.length <= 1)
+    return NO_ROOM_MENTIONS;
+  return [
+    ...(members.zof ? [{ id: "zof", name: "Zof", kind: "zof" as const }] : []),
+    ...members.agents.map((agent) => ({
+      id: `agent:${agent.key}`,
+      name: agent.name,
+      kind: "agent" as const,
+      harness: agent.harness,
+    })),
+    ...members.people.map((person) => ({
+      id: `person:${person.id}`,
+      name: person.name,
+      kind: "person" as const,
+      personId: person.id,
+    })),
+  ];
+}

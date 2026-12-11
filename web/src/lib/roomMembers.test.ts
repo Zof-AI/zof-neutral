@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseRoomMembers, roomMemberSummary, type RoomMembers } from "./roomMembers";
+import {
+  parseRoomMembers,
+  roomMemberSummary,
+  roomMentionTargets,
+  type RoomMembers,
+} from "./roomMembers";
 
 const agent = (key: string, name: string, harness: string, status = "idle") => ({
   key,
@@ -51,5 +56,34 @@ describe("roomMemberSummary", () => {
     const agents = [agent("claude-code", "Claude Code", "claude-native")];
     expect(roomMemberSummary(parse({ people, agents, zof: true }))).toBe("1 person · 2 agents");
     expect(roomMemberSummary(parse({ people, agents, zof: false }))).toBe("1 person · 1 agent");
+  });
+});
+
+describe("roomMentionTargets", () => {
+  const leila = { id: "u1", name: "Leila Arden" };
+  const claude = agent("claude-code", "Claude Code", "claude-native");
+
+  it("is empty with one agent, one person and no Zof", () => {
+    expect(roomMentionTargets(parse({ people: [leila], agents: [claude], zof: false }))).toEqual(
+      [],
+    );
+    expect(roomMentionTargets(null)).toEqual([]);
+  });
+
+  it("lists Zof, then agents, then people", () => {
+    const targets = roomMentionTargets(
+      parse({
+        people: [leila, { id: "u2", name: "Theo Vale" }],
+        agents: [claude, agent("codex", "Codex", "codex-native")],
+        zof: true,
+      }),
+    );
+    expect(targets.map(({ name, kind }) => `${kind}:${name}`)).toEqual([
+      "zof:Zof",
+      "agent:Claude Code",
+      "agent:Codex",
+      "person:Leila Arden",
+      "person:Theo Vale",
+    ]);
   });
 });
