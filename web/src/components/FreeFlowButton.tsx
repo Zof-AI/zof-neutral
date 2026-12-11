@@ -1,46 +1,78 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { SparklesIcon } from "lucide-react";
+import { CheckIcon, SparklesIcon, SquareIcon } from "lucide-react";
 import { RoomAgentMark, TypingDots } from "@/components/RoomMembers";
 import { Button } from "@/components/ui/button";
+import { COMPOSER_COLLAPSED_LABEL_CLASS } from "@/components/composer/ChatComposer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { roomMembersKey, startFreeFlow, stopFreeFlow, useRoomMembers } from "@/lib/roomMembers";
 
+const FLASH_MS = 1200;
+
 /**
- * Starts and stops a Free Flow run: one goal for the room's agents. Shows the
- * turn count while it runs. Renders nothing when the server has no shared rooms.
+ * Composer chip that starts and stops a Free Flow run: one goal for the room's
+ * agents. Shows the turn count while it runs and briefly flashes how it ended.
+ * Renders nothing when the session is not a shared room.
  */
-export function FreeFlowButton({ sessionId }: { sessionId: string }) {
+export function FreeFlowButton({ sessionId }: { sessionId: string | null }) {
   const members = useRoomMembers(sessionId);
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [goal, setGoal] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!members) return null;
+  const [stopping, setStopping] = useState(false);
+  const [flash, setFlash] = useState<"Done" | "Stopped" | null>(null);
 
-  const flow = members.freeFlow?.state === "running" ? members.freeFlow : null;
+  const flow = members?.freeFlow?.state === "running" ? members.freeFlow : null;
+  const endedAs = members?.freeFlow?.state === "stopped" ? "Stopped" : "Done";
+  const wasRunning = useRef(false);
+  const openRef = useRef(open);
+  openRef.current = open;
+
+  useEffect(() => {
+    if (flow) {
+      wasRunning.current = true;
+      return;
+    }
+    if (!wasRunning.current || !members) return;
+    wasRunning.current = false;
+    if (stopping) {
+      setStopping(false);
+      setOpen(false);
+    }
+    if (!openRef.current || stopping) setFlash(endedAs);
+  }, [flow, members, stopping, endedAs]);
+
+  useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(() => setFlash(null), FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [flash]);
+
+  if (!members) return null;
   const turn = flow ? Math.min(flow.turn + 1, flow.max) : 0;
 
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, closeOnDone = true) => {
     setBusy(true);
     setError(null);
     try {
       await action();
-      setOpen(false);
+      if (closeOnDone) setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
-      await queryClient.invalidateQueries({ queryKey: roomMembersKey(sessionId) });
+      await queryClient.invalidateQueries({ queryKey: roomMembersKey(sessionId ?? "") });
     }
   };
   const start = () => {
     const text = goal.trim();
-    if (!text || busy) return;
+    if (!text || busy || !sessionId) return;
     void run(async () => {
-      await startFreeFlow(sessionId, text);
+      await startFreeFlow(sessionId ?? "", text);
       setGoal("");
     });
   };
@@ -54,33 +86,53 @@ export function FreeFlowButton({ sessionId }: { sessionId: string }) {
       }}
     >
       <PopoverTrigger asChild>
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
           data-testid="free-flow-trigger"
-          className="shrink-0 gap-1.5"
+          aria-label={flow ? `Free Flow, turn ${turn} of ${flow.max}` : (flash ?? "Free Flow")}
+          className={cn(
+            "flex h-8 mobile-touch-target mobile-app:h-auto min-w-0 w-auto shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-transparent px-2 text-foreground transition-colors duration-200 hover:bg-muted/70 dark:hover:bg-muted/50 md:h-7",
+            flow && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+          )}
         >
           {flow ? (
             <>
               <span
                 aria-hidden
-                className="size-2 rounded-full bg-emerald-500 animate-free-flow-pulse motion-reduce:animate-none"
+                className="size-2 shrink-0 rounded-full bg-emerald-500 animate-free-flow-pulse motion-reduce:animate-none"
               />
-              Turn {turn} of {flow.max}
+              <span className="min-w-0 truncate text-ui font-normal">
+                Turn {turn} of {flow.max}
+              </span>
             </>
           ) : (
             <>
-              <SparklesIcon className="size-3.5" aria-hidden />
-              Free Flow
+              {flash === "Done" ? (
+                <CheckIcon className="size-3 shrink-0" aria-hidden />
+              ) : flash === "Stopped" ? (
+                <SquareIcon className="size-3 shrink-0" aria-hidden />
+              ) : (
+                <SparklesIcon className="size-3 shrink-0" aria-hidden />
+              )}
+              <span
+                key={flash ?? "idle"}
+                className={cn(
+                  "min-w-0 truncate text-ui font-normal",
+                  flash && "animate-typing-bubble-enter motion-reduce:animate-none",
+                  COMPOSER_COLLAPSED_LABEL_CLASS,
+                )}
+              >
+                {flash ?? "Free Flow"}
+              </span>
             </>
           )}
-        </Button>
+        </button>
       </PopoverTrigger>
       <PopoverContent
+        side="top"
         align="start"
         data-testid="free-flow-panel"
-        className="menu-surface w-80 max-w-[calc(100vw-2rem)] space-y-2 rounded-[12px] p-3 ring-0"
+        className="menu-surface w-80 max-w-[calc(100vw-2rem)] flex flex-col gap-2 rounded-[12px] p-3 ring-0"
       >
         {flow ? (
           <>
@@ -93,10 +145,10 @@ export function FreeFlowButton({ sessionId }: { sessionId: string }) {
                 aria-valuemax={flow.max}
                 aria-valuenow={turn}
                 style={{ width: `${flow.max > 0 ? (turn / flow.max) * 100 : 0}%` }}
-                className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+                className="h-full rounded-full bg-emerald-500 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
               />
             </div>
-            <ul className="space-y-1">
+            <ul className="flex flex-col gap-1">
               {members.agents.map((agent) => (
                 <li key={agent.key} className="flex items-center gap-2 text-ui text-foreground">
                   <RoomAgentMark harness={agent.harness} className="size-4" />
@@ -109,10 +161,21 @@ export function FreeFlowButton({ sessionId }: { sessionId: string }) {
               type="button"
               variant="outline"
               size="sm"
-              disabled={busy}
-              onClick={() => void run(() => stopFreeFlow(sessionId))}
+              disabled={busy || stopping}
+              onClick={() => {
+                if (!sessionId) return;
+                setStopping(true);
+                void run(async () => {
+                  try {
+                    await stopFreeFlow(sessionId);
+                  } catch (err) {
+                    setStopping(false);
+                    throw err;
+                  }
+                }, false);
+              }}
             >
-              Stop
+              {stopping ? "Stopping…" : "Stop"}
             </Button>
           </>
         ) : (

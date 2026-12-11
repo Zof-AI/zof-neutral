@@ -277,28 +277,31 @@ export function RoomTypingIndicator({ sessionId }: { sessionId: string | null })
   const text = roomTypingText(members);
   if (!text || !members) return null;
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      data-testid="room-typing"
-      className="mx-3 flex select-none flex-wrap gap-2 px-1 pb-1"
-    >
-      <span className="sr-only">{text}</span>
-      {members.agents
-        .filter((agent) => agent.status === "working")
-        .map((agent) => (
-          <div
-            key={agent.key}
-            aria-hidden
-            data-testid="room-typing-bubble"
-            className="flex items-center gap-1.5 animate-typing-bubble-enter motion-reduce:animate-none"
-          >
-            <RoomAgentMark harness={agent.harness} className="size-4" />
-            <span className="rounded-full bg-muted px-2.5 py-1.5">
-              <TypingDots />
-            </span>
-          </div>
-        ))}
+    // Zero-height anchor: bubbles rise above the composer without moving it.
+    <div className="pointer-events-none relative mx-3 h-0">
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="room-typing"
+        className="absolute inset-x-0 bottom-0 flex select-none flex-wrap gap-2 pb-1"
+      >
+        <span className="sr-only">{text}</span>
+        {members.agents
+          .filter((agent) => agent.status === "working")
+          .map((agent) => (
+            <div
+              key={agent.key}
+              aria-hidden
+              data-testid="room-typing-bubble"
+              className="flex items-center gap-1.5 animate-typing-bubble-enter motion-reduce:animate-none"
+            >
+              <RoomAgentMark harness={agent.harness} className="size-4" />
+              <span className="rounded-full bg-muted px-2.5 py-1.5">
+                <TypingDots />
+              </span>
+            </div>
+          ))}
+      </div>
     </div>
   );
 }

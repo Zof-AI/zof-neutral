@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as identity from "@/lib/identity";
+import { roomMembersKey, type RoomMembers } from "@/lib/roomMembers";
 import { FreeFlowButton } from "./FreeFlowButton";
 
 const ROOM = "conv_room";
@@ -34,6 +35,7 @@ const running = { state: "running", by: "u1", turn: 2, max: 12, at: 1 };
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -195,5 +197,60 @@ describe("FreeFlowButton", () => {
         fetch.mock.calls.filter(([path]) => path === `/v1/sessions/${ROOM}/members`),
       ).toHaveLength(2),
     );
+  });
+
+  it("renders nothing for a session that is not a room", async () => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockResolvedValue(Response.json({ error: { code: "not_found" } }, { status: 404 }));
+    renderButton();
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.queryByTestId("free-flow-trigger")).toBeNull();
+  });
+
+  it("shows Stopping… while the stop request is in flight", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(identity, "authenticatedFetch").mockImplementation(async (_p, init) => {
+      if (init?.method !== "DELETE") return Response.json(withFlow(running));
+      await gate;
+      return new Response(null, { status: 204 });
+    });
+    renderButton();
+    const panel = await openPanel();
+    fireEvent.click(within(panel).getByRole("button", { name: "Stop" }));
+    const stopping = await within(panel).findByRole("button", { name: "Stopping…" });
+    expect(stopping).toBeDisabled();
+    release();
+  });
+
+  it.each([
+    ["done", "Done"],
+    ["stopped", "Stopped"],
+  ])("flashes %s when a run ends, then returns to idle", async (state, label) => {
+    vi.spyOn(identity, "authenticatedFetch").mockResolvedValue(Response.json(withFlow(running)));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <FreeFlowButton sessionId={ROOM} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Turn 3 of 12")).toBeInTheDocument();
+    vi.useFakeTimers();
+    const current = client.getQueryData<RoomMembers>(roomMembersKey(ROOM))!;
+    act(() => {
+      client.setQueryData(roomMembersKey(ROOM), {
+        ...current,
+        freeFlow: { state, turn: 12, max: 12 },
+      });
+      vi.advanceTimersByTime(0);
+    });
+    expect(screen.getByTestId("free-flow-trigger")).toHaveTextContent(label);
+    act(() => {
+      vi.advanceTimersByTime(1300);
+    });
+    expect(screen.getByTestId("free-flow-trigger")).toHaveTextContent("Free Flow");
   });
 });
