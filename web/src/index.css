@@ -207,7 +207,7 @@
    * vendor markup (streamdown's image-fallback) on the caption tier too. */
   --text-xs: var(--text-sm);
   --text-xs--line-height: var(--text-sm--line-height);
-  /* Arcas motion: durations and the ease-out its transitions share. */
+  /* Zof Mono motion: durations and the ease-out its transitions share. */
   --duration-micro: 80ms;
   --duration-quick: 150ms;
   --duration-fast: 250ms;
@@ -433,7 +433,7 @@
   --tooltip-bg: #2a2440;
 }
 
-/* Arcas brand tokens for the default palette only; every other palette keeps the
+/* Zof Mono brand tokens for the default palette only; every other palette keeps the
    shared :root/.dark values above. */
 :root:not(.dark):not([data-theme]) {
   --primary-cta: #0f0f0f;
