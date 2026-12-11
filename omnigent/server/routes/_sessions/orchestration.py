@@ -1860,10 +1860,7 @@ def _build_session_response(
         or native_coding_agent_for_harness(harness) is not None
     ):
         labels = {**labels, _CLAUDE_NATIVE_UI_LABEL_KEY: _CLAUDE_NATIVE_UI_LABEL_VALUE}
-    from omnigent.server.zof_verification import verification_repository
-
     return SessionResponse(
-        zof_verification_repository=verification_repository(),
         id=conv.id,
         agent_id=conv.agent_id,
         agent_name=agent_name,
@@ -16566,12 +16563,29 @@ async def _get_session_snapshot(
     response.inference_configured = inference_configured
     response.inference_error = inference_error
     response.usage_included = include_usage
+    await _set_zof_verification_room(response, conv)
     startup = session_inputs(request.app) if request is not None else None
     if startup is not None and STARTUP_LABEL in conv.labels:
         queued, response.failed_inputs = await startup.snapshot(session_id)
         known = {item["pending_id"] for item in response.pending_inputs}
         response.pending_inputs.extend(item for item in queued if item["pending_id"] not in known)
     return response
+
+
+async def _set_zof_verification_room(response: SessionResponse, conv: Conversation) -> None:
+    """The room's repository from its Control Plane binding, or why Zof can't check it."""
+    from omnigent.server import zof_room_binding
+    from omnigent.server.zof_verification import verification_configured
+
+    if not verification_configured():
+        return
+    binding = await zof_room_binding.room_binding(
+        zof_room_binding.room_id_of(conv.root_conversation_id, conv.id)
+    )
+    if isinstance(binding, zof_room_binding.Bound):
+        response.zof_verification_repository = binding.repo
+    else:
+        response.zof_verification_unavailable = binding.message
 
 
 def _read_session_snapshot_inputs(

@@ -10,7 +10,7 @@ from omnigent.server.zof_verification import (
     LedgerEntry,
     ZofVerificationClient,
     ZofVerificationError,
-    verification_repository,
+    verification_configured,
 )
 
 SHA = "a" * 40
@@ -622,12 +622,14 @@ async def test_running_and_timeout_need_no_artifact_requests(state, expected):
 
 
 def test_server_only_configuration(monkeypatch):
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", REPO)
     monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example")
     monkeypatch.delenv("ZOF_VERIFICATION_TOKEN", raising=False)
-    assert verification_repository() is None
+    assert not verification_configured()
     monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "fixture-credential")
-    assert verification_repository() == REPO
+    assert verification_configured()
+    assert ZofVerificationClient.from_env(REPO).repo == REPO
+    with pytest.raises(ZofVerificationError):
+        ZofVerificationClient.from_env("not a repository")
 
 
 @pytest.mark.parametrize(
@@ -640,7 +642,6 @@ def test_server_only_configuration(monkeypatch):
     ],
 )
 def test_rejects_invalid_service_origin(monkeypatch, origin):
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", REPO)
     monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "fixture-credential")
     monkeypatch.setenv("ZOF_VERIFICATION_URL", origin)
-    assert verification_repository() is None
+    assert not verification_configured()

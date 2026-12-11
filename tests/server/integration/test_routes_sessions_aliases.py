@@ -238,7 +238,7 @@ async def test_search_snippet_protects_generated_legacy_receipt_after_repo_switc
     repo, commit = "example/previous", "ab" * 20
     monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
     monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", repo)
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", repo)
     link = f"https://github.com/{repo}/commit/{commit}"
     post = NewConversationItem(
         type="message",
@@ -268,12 +268,12 @@ async def test_search_snippet_protects_generated_legacy_receipt_after_repo_switc
     store.append(
         ordinary.id, [answer.model_copy(update={"stable_id": None, "response_id": ordinary.id})]
     )
-    monkeypatch.setenv("ZOF_VERIFICATION_REPO", "example/current")
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", "example/current")
     headers = {"X-Forwarded-Email": reader}
     denied = await auth_client.get(
         f"/v1/sessions/{room.id}/items/{source.id}/zof-check", headers=headers
     )
-    assert denied.status_code == 400 and "configured repository" in denied.text
+    assert denied.status_code == 400 and "connected repository" in denied.text
 
     previews = {}
     for term in ("Passed", "archived-order", "View verification receipt"):

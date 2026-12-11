@@ -17,7 +17,7 @@ from omnigent.entities.conversation import ZOF_VERIFICATION_EVENT
 from omnigent.entities.conversation import zof_check_item_key as _item_key
 from omnigent.errors import ErrorCode, OmnigentError
 from omnigent.runtime import session_stream
-from omnigent.server import zof_verification
+from omnigent.server import zof_room_binding, zof_verification
 from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, AuthProvider
 from omnigent.server.routes._auth_helpers import get_user_id, require_access
 from omnigent.server.schemas import OutputItemDoneEvent
@@ -76,7 +76,8 @@ def _revision(item: ConversationItem, repository: str) -> str:
             if repo == repository.lower():
                 return sha
     raise OmnigentError(
-        "Post one full commit link for the configured repository.", code=ErrorCode.INVALID_INPUT
+        "Post one full commit link for this room's connected repository.",
+        code=ErrorCode.INVALID_INPUT,
     )
 
 
@@ -166,7 +167,7 @@ async def _revalidate_historical(check: PostedCheck) -> PostedCheck:
     ):
         return check
     try:
-        receipt = await zof_verification.ZofVerificationClient.from_env().status(
+        receipt = await zof_verification.ZofVerificationClient.from_env(check.repo).status(
             check.repo, check.commit, check.run_id
         )
     except zof_verification.ZofVerificationError:
@@ -233,7 +234,7 @@ def register_zof_check_routes(
         done = await asyncio.to_thread(store.get_item, session_id, done_key)
         if done is not None:
             return _read_marker(done, key, running.source_item_id, running.repo, running.commit)
-        client = zof_verification.ZofVerificationClient.from_env()
+        client = zof_verification.ZofVerificationClient.from_env(running.repo)
         receipt = await client.status(running.repo, running.commit, running.run_id)
         if receipt.status == "running":
             return running
@@ -243,7 +244,7 @@ def register_zof_check_routes(
         _publish(session_id, marker)
         return saved
 
-    async def collect(session_id: str, key: str, running: PostedCheck) -> None:
+    async def collect(session_id: str, room_id: str, key: str, running: PostedCheck) -> None:
         failures = 0
         try:
             async with asyncio.timeout(_COLLECTION_WINDOW_SECONDS):
@@ -253,8 +254,15 @@ def register_zof_check_routes(
                             failures + 1, base_seconds=_POLL_INTERVAL_SECONDS, max_seconds=30.0
                         )
                     )
-                    if zof_verification.verification_repository() != running.repo:
-                        return
+                    binding = await zof_room_binding.room_binding(room_id)
+                    if isinstance(binding, zof_room_binding.Unknown):
+                        failures += 1
+                        continue
+                    if (
+                        not isinstance(binding, zof_room_binding.Bound)
+                        or binding.repo.lower() != running.repo.lower()
+                    ):
+                        return  # The room's repository changed or was disconnected.
                     try:
                         if await asyncio.to_thread(store.get_item, session_id, key) is None:
                             return  # The room or check was deleted.
@@ -269,9 +277,9 @@ def register_zof_check_routes(
             return  # A later authorized GET can resume from the durable run marker.
 
     async def open_run(
-        session_id: str, item_id: str, repo: str, commit: str, key: str
+        session_id: str, room_id: str, item_id: str, repo: str, commit: str, key: str
     ) -> PostedCheck:
-        client = zof_verification.ZofVerificationClient.from_env()
+        client = zof_verification.ZofVerificationClient.from_env(repo)
         run_id = await client.start(repo, commit, idempotency_key="neutral-" + key)
         initial = PostedCheck(
             source_item_id=item_id, repo=repo, commit=commit, run_id=run_id, status="running"
@@ -280,14 +288,27 @@ def register_zof_check_routes(
         running = _read_marker(pending, key, item_id, repo, commit)
         _publish(session_id, pending)
         if key not in collecting:
-            track(collecting, key, collect(session_id, key, running))
+            track(collecting, key, collect(session_id, room_id, key, running))
         return running
+
+    async def room_of(session_id: str) -> str:
+        conversation = await asyncio.to_thread(store.get_conversation, session_id, label_keys=())
+        if conversation is None:
+            raise OmnigentError("Posted change not found.", code=ErrorCode.NOT_FOUND)
+        return zof_room_binding.room_id_of(conversation.root_conversation_id, conversation.id)
+
+    async def room_repository(room_id: str) -> str:
+        binding = await zof_room_binding.room_binding(room_id)
+        if isinstance(binding, zof_room_binding.Unknown):
+            raise HTTPException(503, binding.message)
+        if isinstance(binding, zof_room_binding.Unbound):
+            raise OmnigentError(binding.message, code=ErrorCode.CONFLICT)
+        return binding.repo
 
     async def check_post(
         request: Request, session_id: str, item_id: str, *, start: bool
     ) -> PostedCheck:
-        repo = zof_verification.verification_repository()
-        if not repo:
+        if not zof_verification.verification_configured():
             raise OmnigentError("Zof verification is not configured.", code=ErrorCode.NOT_FOUND)
         canonical_session = parse_uuid(session_id)
         canonical_item = parse_uuid(item_id)
@@ -298,16 +319,18 @@ def register_zof_check_routes(
         await require_access(
             user_id, session_id, LEVEL_EDIT if start else LEVEL_READ, permissions, store
         )
-        check = await resolve_check(session_id, item_id, repo, start=start)
+        room_id = await room_of(session_id)
+        repo = await room_repository(room_id)
+        check = await resolve_check(session_id, room_id, item_id, repo, start=start)
         check = await _revalidate_historical(check)
         await require_access(user_id, session_id, LEVEL_READ, permissions, store)
-        current_repo = zof_verification.verification_repository()
-        if current_repo is None or current_repo.lower() != check.repo.lower():
+        # The room may have been rebound while the check ran: disclose only its current repository.
+        if (await room_repository(room_id)).lower() != check.repo.lower():
             raise OmnigentError("Posted change not found.", code=ErrorCode.NOT_FOUND)
         return check
 
     async def resolve_check(
-        session_id: str, item_id: str, repo: str, *, start: bool
+        session_id: str, room_id: str, item_id: str, repo: str, *, start: bool
     ) -> PostedCheck:
         source = await asyncio.to_thread(store.get_item, session_id, item_id)
         if source is None:
@@ -334,7 +357,7 @@ def register_zof_check_routes(
                             503, "Zof is checking other changes. Try again shortly."
                         )
                     opening = track(
-                        starting, key, open_run(session_id, item_id, repo, commit, key)
+                        starting, key, open_run(session_id, room_id, item_id, repo, commit, key)
                     )
                 running = await asyncio.shield(opening)
             else:
@@ -343,7 +366,7 @@ def register_zof_check_routes(
                     key not in collecting
                     and len(starting.keys() | collecting.keys()) < _MAX_COLLECTORS
                 ):
-                    track(collecting, key, collect(session_id, key, running))
+                    track(collecting, key, collect(session_id, room_id, key, running))
             result = await refresh(session_id, key, running)
             if result.status != "running" and (collector := collecting.get(key)) is not None:
                 collector.cancel()
