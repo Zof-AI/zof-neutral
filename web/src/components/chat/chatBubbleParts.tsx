@@ -27,6 +27,7 @@ import {
   Loader2Icon,
   PencilIcon,
   RepeatIcon,
+  SparklesIcon,
   SplitIcon,
   SquareTerminalIcon,
   XIcon,
@@ -953,7 +954,28 @@ export function shouldShowWorkingIndicator(showsWorking: boolean, bubbles: Bubbl
  */
 export function isSystemBubble(bubble: Bubble): boolean {
   if (bubble.kind !== "user") return false;
-  return isSystemUserContent(bubble.content);
+  return bubble.origin === ROOM_TURN_ORIGIN || isSystemUserContent(bubble.content);
+}
+
+/** Origin the server stamps on each Free Flow turn message. */
+export const ROOM_TURN_ORIGIN = "neutral_room";
+
+/** "Free Flow: Codex's turn. …" -> "Free Flow · Codex's turn"; other text -> "Free Flow". */
+export function roomTurnLabel(text: string): string {
+  const match = /^Free Flow: (.+?'s turn)/.exec(text.trim());
+  return match ? `Free Flow · ${match[1]}` : "Free Flow";
+}
+
+function RoomTurnLine({ text }: { text: string }) {
+  return (
+    <div
+      data-testid="room-turn-line"
+      className="my-1 flex items-center justify-center gap-1.5 text-sm text-muted-foreground animate-typing-bubble-enter motion-reduce:animate-none"
+    >
+      <SparklesIcon className="size-3.5 shrink-0" aria-hidden />
+      <span>{roomTurnLabel(text)}</span>
+    </div>
+  );
 }
 
 function CompactionLoadingIndicator({ createdAtS }: { createdAtS?: number }) {
@@ -1018,6 +1040,8 @@ export const BubbleView = memo(
     /** Hide retry/recovery controls when the surrounding session is sealed. */
     recoveryDisabled?: boolean;
   }) {
+    if (bubble.kind === "user" && bubble.origin === ROOM_TURN_ORIGIN)
+      return <RoomTurnLine text={extractUserText(bubble.content)} />;
     if (bubble.kind === "user") return <UserBubble bubble={bubble} />;
     if (bubble.kind === "private_workspace_answer")
       return <PrivateWorkspaceAnswer roomId={bubble.roomId} reference={bubble.reference} />;
