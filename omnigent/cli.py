@@ -66,7 +66,7 @@ from omnigent.cli_config import (
     _warn_missing_harness_dependencies,
 )
 from omnigent.cli_diagnostics import printable as _printable
-from omnigent.cli_invocation import WRAPPER_COMMAND_ENV, cli_invocation
+from omnigent.cli_invocation import DEFAULT_CLI_NAME, WRAPPER_COMMAND_ENV, cli_invocation
 from omnigent.cli_native import register_native_commands as _register_native_commands
 from omnigent.cli_sandbox import lakebox as _lakebox_alias_group
 from omnigent.cli_sandbox import sandbox as _sandbox_group
@@ -2420,7 +2420,7 @@ def _enforce_wrapper_guard() -> None:
     # omnigent`` reports ``__main__.py``, so fall back to the canonical name.
     prog = os.path.basename(sys.argv[0])
     if not prog or prog == "__main__.py":
-        prog = "omnigent"
+        prog = DEFAULT_CLI_NAME
     message = _wrapper_guard_error(os.environ, prog)
     if message is not None:
         click.echo(message, err=True)
@@ -6428,9 +6428,7 @@ def _upgrade_vcs_install(
         return
     # Couldn't read the new commit — the re-pull ran, but don't assert a
     # result we can't confirm.
-    click.echo(
-        f"Re-pulled the git ref. Run `{cli_invocation(name='omni')} upgrade --check` to confirm."
-    )
+    click.echo(f"Re-pulled the git ref. Run `{cli_invocation()} upgrade --check` to confirm.")
 
 
 def _upgrade_to_nightly(
@@ -6506,7 +6504,7 @@ def _upgrade_to_nightly(
         if info.detected_installer == "pip":
             click.echo(
                 "omnigent was installed with pip, and pip does not record which "
-                f"extras were requested. `{cli_invocation(name='omni')} upgrade --nightly` "
+                f"extras were requested. `{cli_invocation()} upgrade --nightly` "
                 "cannot preserve them safely, so install the nightly manually:\n\n"
                 f"    pip install --force-reinstall '{manual}'\n"
                 "    # or, if you need extras:\n"
@@ -6517,7 +6515,7 @@ def _upgrade_to_nightly(
             click.echo(
                 "omnigent was installed with `uv pip`, not `uv tool install`. "
                 "`uv pip` does not record which extras were requested, so "
-                f"`{cli_invocation(name='omni')} upgrade --nightly` cannot preserve them "
+                f"`{cli_invocation()} upgrade --nightly` cannot preserve them "
                 "safely. Install the nightly manually:\n\n"
                 f"    uv pip install --force-reinstall '{manual}'\n"
                 "    # or, if you need extras:\n"
@@ -6561,7 +6559,7 @@ def _upgrade_to_nightly(
     if new_version is None:
         click.echo(
             "Ran the upgrade command, but couldn't confirm the installed version. "
-            f"Run `{cli_invocation(name='omni')} upgrade --nightly --check` to verify."
+            f"Run `{cli_invocation()} upgrade --nightly --check` to verify."
         )
         return
     raise click.ClickException(
@@ -6686,7 +6684,7 @@ def upgrade(
     if _find_repo_root() is not None:
         raise click.ClickException(
             "This is a source checkout — update it with `git pull` (and reinstall "
-            f"dependencies), not `{cli_invocation(name='omni')} upgrade`."
+            f"dependencies), not `{cli_invocation()} upgrade`."
         )
     info = _read_installed_wheel_info()
     if info is None:
@@ -6696,7 +6694,7 @@ def upgrade(
     if info.is_editable:
         raise click.ClickException(
             "This is an editable install — update it with `git pull`, "
-            f"not `{cli_invocation(name='omni')} upgrade`."
+            f"not `{cli_invocation()} upgrade`."
         )
 
     # Nightly channel: resolved from git tags, not the index, and applies to
@@ -6738,7 +6736,7 @@ def upgrade(
         if info.detected_installer == "pip":
             click.echo(
                 "omnigent was installed with pip, and pip does not record which extras "
-                f"were requested. `{cli_invocation(name='omni')} upgrade` cannot preserve them "
+                f"were requested. `{cli_invocation()} upgrade` cannot preserve them "
                 "safely, so you should upgrade manually:\n\n"
                 "    pip install -U omnigent\n"
                 "    # or, if you need extras:\n"
@@ -6749,7 +6747,7 @@ def upgrade(
             click.echo(
                 "omnigent was installed with `uv pip`, not `uv tool install`. "
                 "`uv pip` does not record which extras were requested, so "
-                f"`{cli_invocation(name='omni')} upgrade` cannot preserve them safely. "
+                f"`{cli_invocation()} upgrade` cannot preserve them safely. "
                 "Upgrade manually:\n\n"
                 "    uv pip install -U omnigent\n"
                 "    # or, if you need extras:\n"
@@ -6830,7 +6828,7 @@ def upgrade(
     if new_version is None:
         click.echo(
             "Ran the upgrade command, but couldn't confirm the installed version. "
-            f"Run `{cli_invocation(name='omni')} upgrade --check` to verify."
+            f"Run `{cli_invocation()} upgrade --check` to verify."
         )
         return
     expected_version = target_version or latest
@@ -12797,8 +12795,8 @@ def slack(ctx: click.Context, background: bool) -> None:
     if existing is not None:
         raise click.ClickException(
             f"A background Slack bot is already running (pid {existing.pid}). "
-            f"Stop it first with `{cli_invocation(name='omni')} integration slack stop`, "
-            f"or view it with `{cli_invocation(name='omni')} integration slack status`."
+            f"Stop it first with `{cli_invocation()} integration slack stop`, "
+            f"or view it with `{cli_invocation()} integration slack status`."
         )
     # Foreground: inherit stdio, block until the bot exits (Ctrl-C). Config
     # comes from the inherited environment only (no .env loading — matches
@@ -15829,7 +15827,7 @@ def _run_bundled_agent(name: str, run_args: tuple[str, ...]) -> None:
     # matching the outer `cli(args=argv, standalone_mode=False)` dispatch.
     run.main(
         args=[_bundled_example_path(name), *extra_args, *run_args],
-        prog_name="omnigent run",
+        prog_name=f"{DEFAULT_CLI_NAME} run",
         standalone_mode=False,
     )
 
@@ -15845,7 +15843,7 @@ def _run_harness_shorthand(harness: str, run_args: tuple[str, ...]) -> None:
         )
     run.main(
         args=["--harness", harness, *run_args],
-        prog_name="omnigent run",
+        prog_name=f"{DEFAULT_CLI_NAME} run",
         standalone_mode=False,
     )
 

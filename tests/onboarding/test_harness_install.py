@@ -673,7 +673,7 @@ def test_setup_hint_for_native_cursor_points_at_vendor_installer(harness: str) -
     assert "cursor-agent" in hint
     assert "cursor.com/install" in hint
     assert "cursor-agent login" in hint
-    assert "omni setup" not in hint
+    assert "zof-neutral setup" not in hint
 
 
 @pytest.mark.parametrize("harness", ["kiro-native", "native-kiro"])
@@ -682,7 +682,7 @@ def test_setup_hint_for_native_kiro_points_at_vendor_installer(harness: str) -> 
     hint = hi.harness_setup_hint(harness)
     assert "kiro-cli" in hint
     assert "cli.kiro.dev/install" in hint
-    assert "omni setup" not in hint
+    assert "zof-neutral setup" not in hint
 
 
 @pytest.mark.parametrize("harness", ["codex", "pi", "claude-sdk", None])
@@ -693,7 +693,7 @@ def test_setup_hint_defaults_to_omnigent_setup(harness: str | None) -> None:
     ``claude-native`` is absent: it names Anthropic's installer instead.
     """
     hint = hi.harness_setup_hint(harness)
-    assert "omni setup" in hint
+    assert "zof-neutral setup" in hint
 
 
 @pytest.mark.parametrize("harness", ["cursor", "claude-sdk", "openai-agents"])

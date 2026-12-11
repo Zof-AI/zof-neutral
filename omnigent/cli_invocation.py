@@ -15,7 +15,8 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 
-DEFAULT_CLI_NAME = "omnigent"
+# Zof Neutral's CLI name; `omnigent` and `omni` stay installed as aliases.
+DEFAULT_CLI_NAME = "zof-neutral"
 WRAPPER_COMMAND_ENV = "OMNIGENT_WRAPPER_COMMAND"
 
 

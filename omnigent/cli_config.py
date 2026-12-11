@@ -3694,7 +3694,7 @@ def _print_opencode_auth_help() -> None:
         "      Omnigent synthesizes opencode's per-session provider config from it.\n"
         "  Omnigent stores no OpenCode credential of its own.\n"
         f"  [dim]Tip:[/dim] 'Set default model' picks which model "
-        f"`{cli_invocation(name='omni')} opencode` launches on\n"
+        f"`{cli_invocation()} opencode` launches on\n"
         "  (otherwise OpenCode uses its built-in default, opencode/big-pickle)."
     )
 

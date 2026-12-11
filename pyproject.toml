@@ -427,12 +427,9 @@ dev = [
 ]
 
 [project.scripts]
-# Unified entry point. `omnigent` is the click-based CLI that absorbs
-# the legacy argparse commands from `omnigent/inner/cli.py` plus the
-# omnigent `ap` subcommands. See designs/UNIFICATION.md § CLI
-# absorption. `omni` is installed as a short alias — both resolve to
-# the same entry point. (No former-name aliases: only `omnigent` and
-# `omni` ship, internal and OSS alike.)
+# `zof-neutral` is the CLI name; `omnigent` and `omni` stay as aliases so
+# existing scripts and upstream docs keep working.
+zof-neutral = "omnigent.cli:main"
 omnigent = "omnigent.cli:main"
 omni = "omnigent.cli:main"
 

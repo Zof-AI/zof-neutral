@@ -787,7 +787,7 @@ def harness_setup_hint(harness: str | None) -> str:
             login = f", then {spec.auth_hint}"
         return f"install the {spec.binary} CLI on that machine with `{spec.install_hint}`{login}"
     return (
-        f"run `{cli_invocation(name='omni')} setup` on that machine to install "
+        f"run `{cli_invocation()} setup` on that machine to install "
         "the CLI and set a default credential"
     )
 
