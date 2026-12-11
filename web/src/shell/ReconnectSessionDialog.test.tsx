@@ -4,13 +4,13 @@
 // Clone (the shared ForkSessionForm).
 //
 // What we lock:
-//   1. host_offline owner → `omnigent host` (no --resume / YAML),
+//   1. host_offline owner → `zof-neutral host` (no --resume / YAML),
 //      Reconnect tab is the default.
 //   2. host_offline non-owner → no command at all (only the owner can
 //      reach the host machine), Clone tab is the default.
 //   3. local_stranded → wrapper-specific resume command, with the conv
 //      id + server URL substituted.
-//   4. claude-native local_stranded → `omnigent claude --resume`.
+//   4. claude-native local_stranded → `zof-neutral claude --resume`.
 //   5. The Clone tab embeds ForkSessionForm with the source props, and
 //      its onClose closes the dialog.
 //   6. open={false} renders nothing.
@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe("buildReconnectCommand", () => {
-  it("emits `omnigent host` for host_offline (no --resume, no YAML)", () => {
+  it("emits `zof-neutral host` for host_offline (no --resume, no YAML)", () => {
     const cmd = buildReconnectCommand({
       conversationId: "conv_host1",
       serverUrl: "https://example.databricksapps.com",
@@ -98,7 +98,7 @@ describe("buildReconnectCommand", () => {
     expect(cmd).not.toContain("path/to/agent.yaml");
   });
 
-  it("prefers `omnigent host` for a host_offline claude-native session", () => {
+  it("prefers `zof-neutral host` for a host_offline claude-native session", () => {
     // A claude-native session can still be host-bound; while the host is
     // down the host relaunches whatever runtime it needs, so host wins.
     const cmd = buildReconnectCommand({
@@ -108,7 +108,7 @@ describe("buildReconnectCommand", () => {
       state: "host_offline",
     });
     expect(cmd).toContain("zof-neutral host");
-    expect(cmd).not.toContain("omnigent claude");
+    expect(cmd).not.toContain("zof-neutral claude");
   });
 
   it("emits the generic run form for a local_stranded session", () => {
@@ -132,8 +132,8 @@ describe("buildReconnectCommand", () => {
     expect(cmd).toContain("--server 'https://example.com/api?profile=dev&glob=*'");
   });
 
-  it("emits `omnigent devin --resume` for a devin-native local_stranded session", () => {
-    // Every native wrapper resumes through its own verb; `omnigent run` cannot
+  it("emits `zof-neutral devin --resume` for a devin-native local_stranded session", () => {
+    // Every native wrapper resumes through its own verb; `zof-neutral run` cannot
     // resume one at all, which is what this used to suggest.
     const cmd = buildReconnectCommand({
       conversationId: "conv_devin1",
@@ -141,24 +141,24 @@ describe("buildReconnectCommand", () => {
       wrapper: "devin-native-ui",
       state: "local_stranded",
     });
-    expect(cmd).toContain("omnigent devin");
+    expect(cmd).toContain("zof-neutral devin");
     expect(cmd).toContain("--resume conv_devin1");
-    expect(cmd).not.toContain("omnigent run");
+    expect(cmd).not.toContain("zof-neutral run");
     expect(cmd).not.toContain("path/to/agent.yaml");
   });
 
-  it("emits `omnigent claude --resume` for a claude-native local_stranded session", () => {
+  it("emits `zof-neutral claude --resume` for a claude-native local_stranded session", () => {
     const cmd = buildReconnectCommand({
       conversationId: "conv_claude1",
       serverUrl: "https://x.databricksapps.com",
       wrapper: "claude-code-native-ui",
       state: "local_stranded",
     });
-    expect(cmd).toContain("omnigent claude");
+    expect(cmd).toContain("zof-neutral claude");
     expect(cmd).toContain("--resume conv_claude1");
     // No agent YAML for claude-native — the wrapper has none.
     expect(cmd).not.toContain("path/to/agent.yaml");
-    expect(cmd).not.toContain("omnigent run");
+    expect(cmd).not.toContain("zof-neutral run");
   });
 
   it("falls back to the run form for an unknown wrapper (local_stranded)", () => {
@@ -169,7 +169,7 @@ describe("buildReconnectCommand", () => {
       state: "local_stranded",
     });
     expect(cmd).toContain("zof-neutral run path/to/agent.yaml");
-    expect(cmd).not.toContain("omnigent claude");
+    expect(cmd).not.toContain("zof-neutral claude");
   });
 
   it("resolves the native verb from the harness when there is no wrapper label", () => {
@@ -184,9 +184,9 @@ describe("buildReconnectCommand", () => {
       harness: "devin-native",
       state: "local_stranded",
     });
-    expect(cmd).toContain("omnigent devin");
+    expect(cmd).toContain("zof-neutral devin");
     expect(cmd).toContain("--resume conv_legacy_devin");
-    expect(cmd).not.toContain("omnigent run");
+    expect(cmd).not.toContain("zof-neutral run");
   });
 
   it("prefers the wrapper label over the harness when both are present", () => {
@@ -197,8 +197,8 @@ describe("buildReconnectCommand", () => {
       harness: "devin-native",
       state: "local_stranded",
     });
-    expect(cmd).toContain("omnigent claude");
-    expect(cmd).not.toContain("omnigent devin");
+    expect(cmd).toContain("zof-neutral claude");
+    expect(cmd).not.toContain("zof-neutral devin");
   });
 
   it("falls back to the run form when neither wrapper nor harness is native", () => {
@@ -453,7 +453,7 @@ describe("<ReconnectSessionDialog />", () => {
       wrapper: "claude-code-native-ui",
     });
     const block = screen.getByTestId("reconnect-session-command");
-    expect(block.textContent).toContain("omnigent claude");
+    expect(block.textContent).toContain("zof-neutral claude");
     expect(block.textContent).not.toContain("path/to/agent.yaml");
   });
 

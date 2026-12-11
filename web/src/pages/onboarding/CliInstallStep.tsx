@@ -44,7 +44,7 @@ export function CliInstallStep({
         </a>
       </Button>
       <p className="text-sm text-muted-foreground">
-        Check that <code>omnigent --version</code> works in a new terminal.
+        Check that <code>zof-neutral --version</code> works in a new terminal.
       </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">
