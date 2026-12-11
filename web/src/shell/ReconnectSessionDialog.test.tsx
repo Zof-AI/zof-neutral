@@ -537,26 +537,26 @@ describe("<ReconnectSessionDialog />", () => {
   it("offers an explicit Arca reconnect for the remembered remote host", () => {
     const onReconnect = vi.fn();
     renderDialog({
-      arcaReconnect: { reconnecting: false, error: null, onReconnect },
+      remoteHostReconnect: { reconnecting: false, error: null, onReconnect },
     });
 
     expect(screen.getByTestId("reconnect-session-description")).toHaveTextContent(
       "Arca host is offline",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Reconnect Arca" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect remote host" }));
     expect(onReconnect).toHaveBeenCalledOnce();
   });
 
   it("shows Arca reconnect progress and failures in the current session dialog", () => {
     renderDialog({
-      arcaReconnect: {
+      remoteHostReconnect: {
         reconnecting: true,
         error: "Couldn't reach Arca.",
         onReconnect: vi.fn(),
       },
     });
 
-    const button = screen.getByRole("button", { name: "Reconnecting Arca…" });
+    const button = screen.getByRole("button", { name: "Reconnecting remote host…" });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(screen.getByTestId("reconnect-session-arca-error")).toHaveTextContent(

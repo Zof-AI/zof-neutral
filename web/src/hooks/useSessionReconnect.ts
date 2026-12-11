@@ -109,7 +109,7 @@ export function useSessionReconnect({
   const [reconnecting, setReconnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [canReconnectThisMachine, setCanReconnectThisMachine] = useState(false);
-  const [canReconnectArca, setCanReconnectArca] = useState(false);
+  const [canReconnectRemoteHost, setCanReconnectRemoteHost] = useState(false);
   const [sandboxWake, setSandboxWake] = useState<"waking" | "awaiting_online" | null>(null);
   const inFlight = useRef<{ progressToast?: string | number } | null>(null);
   // The open session's launch stage, compared against its value at the wake's click.
@@ -132,7 +132,7 @@ export function useSessionReconnect({
     setDialogOpen(false);
     setError(null);
     setCanReconnectThisMachine(false);
-    setCanReconnectArca(false);
+    setCanReconnectRemoteHost(false);
     setReconnecting(false);
     setSandboxWake(null);
     return () => {
@@ -146,7 +146,7 @@ export function useSessionReconnect({
   const reconnectArca = useCallback(async () => {
     if (inFlight.current) return;
     if (!runsArcaConnect()) {
-      setCanReconnectArca(false);
+      setCanReconnectRemoteHost(false);
       setDialogOpen(true);
       return;
     }
@@ -154,7 +154,7 @@ export function useSessionReconnect({
     const operation: { progressToast?: string | number } = {};
     inFlight.current = operation;
     // A failed attempt opens the dialog, which needs the Arca action for its retry.
-    setCanReconnectArca(true);
+    setCanReconnectRemoteHost(true);
     setReconnecting(true);
     setError(null);
     try {
@@ -310,7 +310,7 @@ export function useSessionReconnect({
       if (inFlight.current !== operation) return;
       if (!identity?.cliInstalled || identity.hostId !== hostId) {
         setCanReconnectThisMachine(false);
-        setCanReconnectArca(false);
+        setCanReconnectRemoteHost(false);
         setDialogOpen(true);
         return;
       }
@@ -350,7 +350,7 @@ export function useSessionReconnect({
     localReconnect: canReconnectThisMachine
       ? { reconnecting, error, onReconnect: () => void reconnect() }
       : undefined,
-    arcaReconnect: canReconnectArca
+    remoteHostReconnect: canReconnectRemoteHost
       ? { reconnecting, error, onReconnect: () => void reconnectArca() }
       : undefined,
   };
