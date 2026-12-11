@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T11:31:08Z",
+  "updated_at": "2026-12-11T11:49:04Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -189,6 +189,94 @@
         {
           "kind": "issue",
           "ref": "Zof-AI/zof-neutral#49"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "GI-005",
+      "kind": "question",
+      "title": "Can session grants carry people's display names?",
+      "body": "The UI reskin shows people by email initials because session grants have no display_name (automations' grants do). Rooms would read better with names. Who owns adding display_name to the session permissions response, and is it on your list?",
+      "from": "gideon",
+      "via": "agent:claude-code",
+      "to": [
+        "amin"
+      ],
+      "owner": "amin",
+      "priority": "p3",
+      "status": "open",
+      "area": "Rooms",
+      "created_at": "2026-12-11T11:49:04Z",
+      "updated_at": "2026-12-11T11:49:04Z",
+      "refs": [
+        {
+          "kind": "doc",
+          "ref": "zof-neutral:docs/superpowers/specs/2026-12-11-neutral-ui-reskin-design.md (branch docs/neutral-ui-design)"
+        },
+        {
+          "kind": "file",
+          "ref": "zof-neutral:omnigent/server/routes/sessions/routes_permissions.py:362"
+        },
+        {
+          "kind": "file",
+          "ref": "zof-neutral:web/src/lib/permissionsApi.ts:190"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "GI-006",
+      "kind": "issue",
+      "title": "Add a Control Plane policy verdict to Zof's check result",
+      "body": "ZofCheck exposes running/passed/failed/inconclusive only. To show Pass/Hold/Block from company policy, the check result needs a policy-verdict field filled from the Control Plane decision. Gideon provides the Control Plane side; Amin adds the field to Neutral's check result. Until then the UI shows the verifier's result words. Builds on GI-003.",
+      "from": "gideon",
+      "via": "agent:claude-code",
+      "to": [
+        "amin"
+      ],
+      "owner": "gideon",
+      "priority": "p2",
+      "status": "open",
+      "area": "Zof in rooms",
+      "created_at": "2026-12-11T11:49:04Z",
+      "updated_at": "2026-12-11T11:49:04Z",
+      "refs": [
+        {
+          "kind": "doc",
+          "ref": "zof-neutral:docs/superpowers/specs/2026-12-11-neutral-ui-reskin-design.md (branch docs/neutral-ui-design)"
+        },
+        {
+          "kind": "file",
+          "ref": "zof-neutral:web/src/lib/zofVerification.ts:9"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "GI-007",
+      "kind": "question",
+      "title": "Can the verifier return per-check results for a run?",
+      "body": "The room's live checklist can show one row per check (name, state, duration) as in Kevin's video, but ZofCheck has no list of checks today, so the UI shows a single checking row. Can a verification result include per-check outcomes and timings? The UI component is built to render them when they exist.",
+      "from": "gideon",
+      "via": "agent:claude-code",
+      "to": [
+        "delight"
+      ],
+      "owner": "delight",
+      "priority": "p2",
+      "status": "open",
+      "area": "Zof in rooms",
+      "created_at": "2026-12-11T11:49:04Z",
+      "updated_at": "2026-12-11T11:49:04Z",
+      "refs": [
+        {
+          "kind": "doc",
+          "ref": "zof-neutral:docs/superpowers/specs/2026-12-11-neutral-ui-reskin-design.md (branch docs/neutral-ui-design)"
+        },
+        {
+          "kind": "file",
+          "ref": "zof-neutral:web/src/lib/zofVerification.ts:9"
         }
       ],
       "thread": []
