@@ -162,19 +162,26 @@ describe.each([
     expect(
       screen.getByText(`Connect to their ${name} server to start collaborating.`),
     ).toBeVisible();
-    const logo = screen.getByAltText(name);
+    // Unbranded servers show the Zof mascot: named on desktop, decorative on mobile.
+    const findLogo = () =>
+      branding
+        ? screen.getByAltText(name)
+        : layout === "desktop"
+          ? screen.getByRole("img", { name: "Zof" })
+          : document.querySelector<SVGSVGElement>("svg[data-mascot='zof'][aria-hidden='true']");
+    const logo = findLogo();
+    if (!logo) throw new Error("no logo rendered");
     if (layout === "desktop") {
       expect(screen.getByRole("region", { name: `${name} onboarding` })).toContainElement(logo);
     }
     if (branding) {
       expect(logo).toHaveAttribute("src", branding.logos.main);
       expect(screen.queryByAltText("Omnigent")).toBeNull();
-    } else {
-      expect(logo.getAttribute("src")).toContain("omnigent-starfish-icon");
     }
+    expect(document.querySelector("img[src*='starfish']")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
     expect(screen.getByText(`You were invited to join this ${name} server.`)).toBeVisible();
-    expect(screen.getByAltText(name)).toBe(logo);
+    expect(findLogo()).toBe(logo);
     expect(accountsApi.register).not.toHaveBeenCalled();
   });
 });

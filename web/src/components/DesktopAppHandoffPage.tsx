@@ -1,4 +1,4 @@
-import omnigentLogo from "@/assets/omnigent-starfish-icon.png";
+import { ZofMarkIcon } from "@/components/icons/ZofMarkIcon";
 import { Button } from "@/components/ui/button";
 import { continueInBrowser, desktopAppDeepLink } from "@/lib/desktopAppHandoff";
 
@@ -14,7 +14,7 @@ export function DesktopAppHandoffPage({ conversationId }: { conversationId: stri
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-background p-6 text-center text-foreground"
       data-testid="desktop-app-handoff-page"
     >
-      <img src={omnigentLogo} alt="" className="size-16 object-contain" />
+      <ZofMarkIcon className="size-16" />
       <div className="flex flex-col gap-1">
         <h1 className="text-lg font-medium" role="status">
           Opening this conversation in the desktop app
