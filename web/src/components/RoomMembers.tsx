@@ -281,6 +281,11 @@ export function RoomTypingIndicator({ sessionId }: { sessionId: string | null })
   // Keep the last typing snapshot while the row eases out.
   const lastTyping = useRef<{ text: string; members: RoomMembers } | null>(null);
   const [, setExited] = useState(0);
+  const [typingSession, setTypingSession] = useState(sessionId);
+  if (typingSession !== sessionId) {
+    setTypingSession(sessionId);
+    lastTyping.current = null;
+  }
   if (text && members) lastTyping.current = { text, members };
   const typing = !!text && !!members;
 

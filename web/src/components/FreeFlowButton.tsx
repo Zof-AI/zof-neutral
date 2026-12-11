@@ -32,6 +32,19 @@ export function FreeFlowButton({ sessionId }: { sessionId: string | null }) {
   const openRef = useRef(open);
   openRef.current = open;
 
+  // Per-room state starts clean when the room changes.
+  const [seenSession, setSeenSession] = useState(sessionId);
+  if (seenSession !== sessionId) {
+    setSeenSession(sessionId);
+    setOpen(false);
+    setGoal("");
+    setError(null);
+    setBusy(false);
+    setStopping(false);
+    setFlash(null);
+    wasRunning.current = false;
+  }
+
   useEffect(() => {
     if (flow) {
       wasRunning.current = true;

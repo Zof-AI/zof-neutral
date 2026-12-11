@@ -264,23 +264,45 @@ describe("FreeFlowButton", () => {
     expect(trigger).not.toHaveTextContent("Done");
   });
 
-  it("starts clean when the session changes", async () => {
-    vi.spyOn(identity, "authenticatedFetch").mockImplementation(async (path) =>
-      Response.json(String(path).includes("conv_a") ? withFlow(running) : members),
-    );
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const view = (id: string) => (
-      <QueryClientProvider client={client}>
-        <FreeFlowButton key={id} sessionId={id} />
-      </QueryClientProvider>
-    );
-    const { rerender } = render(view("conv_a"));
-    expect(await screen.findByText("Turn 3 of 12")).toBeInTheDocument();
-    rerender(view("conv_b"));
-    const trigger = await screen.findByRole("button", { name: "Free Flow" });
-    await waitFor(() => expect(trigger).toHaveTextContent("Free Flow"));
-    expect(trigger).not.toHaveTextContent(/Done|Stopped/);
-    const panel = await openPanel();
-    expect(within(panel).getByRole("textbox", { name: "Free Flow goal" })).toHaveValue("");
+  describe("when the session changes (no parent key)", () => {
+    const setup = (roomA: unknown) => {
+      vi.spyOn(identity, "authenticatedFetch").mockImplementation(async (path) =>
+        Response.json(String(path).includes("conv_a") ? roomA : members),
+      );
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const view = (id: string) => (
+        <QueryClientProvider client={client}>
+          <FreeFlowButton sessionId={id} />
+        </QueryClientProvider>
+      );
+      return { view, ...render(view("conv_a")) };
+    };
+
+    it("closes the popover and clears the typed goal", async () => {
+      const { view, rerender } = setup(members);
+      const panel = await openPanel();
+      fireEvent.change(within(panel).getByRole("textbox", { name: "Free Flow goal" }), {
+        target: { value: "Half typed" },
+      });
+      rerender(view("conv_b"));
+      await waitFor(() => expect(screen.queryByTestId("free-flow-panel")).toBeNull());
+      fireEvent.click(await screen.findByTestId("free-flow-trigger"));
+      const next = await screen.findByTestId("free-flow-panel");
+      expect(within(next).getByRole("textbox", { name: "Free Flow goal" })).toHaveValue("");
+    });
+
+    it("does not flash Done for a run that belonged to the other room", async () => {
+      const { view, rerender } = setup(withFlow(running));
+      expect(await screen.findByText("Turn 3 of 12")).toBeInTheDocument();
+      rerender(view("conv_b"));
+      const trigger = await screen.findByTestId("free-flow-trigger");
+      // The flash lasts 1.2s, so a short settle is enough to catch a false one.
+      await act(async () => {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 100);
+        });
+      });
+      expect(trigger).not.toHaveTextContent(/Done|Stopped/);
+    });
   });
 });
