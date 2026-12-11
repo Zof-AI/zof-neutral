@@ -570,7 +570,7 @@ def test_dispatch_by_runtime_non_wrapper_local_raises_with_hint(
 
     msg = excinfo.value.message
     assert "11dc2163ab84c5afa09348998a2b6690" in msg
-    assert "omnigent run --resume" in msg
+    assert "zof-neutral run --resume" in msg
     assert "<agent.yaml>" in msg
 
 
@@ -640,7 +640,7 @@ def test_dispatch_by_runtime_non_claude_native_remote_raises_with_hint(
     msg = excinfo.value.message
     # All three load-bearing pieces of the hint must appear.
     assert "12b8fd5b4413ededb99560e847b32b0e" in msg
-    assert "omnigent run --resume" in msg
+    assert "zof-neutral run --resume" in msg
     assert "https://example.com" in msg
 
 

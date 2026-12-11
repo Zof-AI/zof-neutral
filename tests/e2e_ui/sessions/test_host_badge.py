@@ -357,7 +357,7 @@ def test_host_badge_offline_host_keeps_name_when_runner_is_down_too(
     dialog = page.get_by_test_id("reconnect-session-dialog")
     expect(dialog).to_be_visible(timeout=15_000)
     page.get_by_test_id("reconnect-session-tab-reconnect").click()
-    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("omnigent host")
+    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("zof-neutral host")
 
 
 def test_host_badge_click_shows_host_reconnect_instructions(
@@ -400,7 +400,7 @@ def test_host_badge_click_shows_host_reconnect_instructions(
     expect(page.get_by_test_id("reconnect-session-description")).to_contain_text(
         "This session's host"
     )
-    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("omnigent host")
+    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("zof-neutral host")
 
 
 def test_host_badge_labels_sandbox_session_by_provider(
