@@ -7436,7 +7436,7 @@ function NewChatLandingContent({
               side={isMobileViewport ? "top" : "bottom"}
               sideOffset={4}
               collisionPadding={isMobileViewport ? 16 : undefined}
-              className="w-[31rem] max-w-[calc(100vw-2rem)] gap-1 p-1.5 max-md:w-[calc(100vw-2rem)] max-md:rounded-[16px]"
+              className="w-[31rem] max-w-[calc(100vw-2rem)] gap-1 p-1.5 max-md:w-[calc(100vw-2rem)]"
             >
               {recent.length > 0 && (
                 <>
