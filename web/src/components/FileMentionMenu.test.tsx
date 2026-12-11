@@ -28,3 +28,46 @@ describe("placement", () => {
     expect(belowWrapper?.className).not.toContain("overflow-y-auto");
   });
 });
+
+describe("room members", () => {
+  const room = [
+    { id: "zof", name: "Zof", kind: "zof" as const },
+    { id: "agent:codex", name: "Codex", kind: "agent" as const, harness: "codex-native" },
+    { id: "person:u2", name: "Theo Vale", kind: "person" as const, personId: "u2" },
+  ];
+
+  it("lists the room under its own heading before sessions, highlighting the active row", () => {
+    const onPick = vi.fn();
+    render(
+      <FileMentionMenu
+        {...props}
+        loading={false}
+        activeIndex={1}
+        query="o"
+        roomMembers={room}
+        onPickRoomMember={onPick}
+        sessionMenu={{
+          rows: [],
+          category: "sessions",
+          level: null,
+          openCategory: vi.fn(),
+          goBack: vi.fn(),
+        }}
+      />,
+    );
+    const menu = screen.getByTestId("file-mention-menu");
+    expect(menu.textContent).toMatch(/^In this roomZofCodexTVTheo ValeSessions/);
+    expect(screen.getByTestId("room-mention-item-1")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("session-mention-category-sessions")).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    screen.getByTestId("room-mention-item-2").click();
+    expect(onPick).toHaveBeenCalledWith(room[2]);
+  });
+
+  it("has no room heading when the room has nobody else to name", () => {
+    render(<FileMentionMenu {...props} />);
+    expect(screen.queryByText("In this room")).toBeNull();
+  });
+});

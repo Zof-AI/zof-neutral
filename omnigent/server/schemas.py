@@ -5606,6 +5606,36 @@ class SessionPresenceEvent(_SSEEventBase):
     viewers: list[PresenceViewer]
 
 
+class RoomAgentStatusEvent(_SSEEventBase):
+    """
+    A coding agent in a shared room started or finished a turn.
+
+    :param type: Always ``"room.agent_status"``.
+    :param conversation_id: The room, e.g. ``"conv_abc123"``.
+    :param agent_key: The agent's key in the room, e.g. ``"claude"``.
+    :param agent_name: Its display name, e.g. ``"Claude Code"``.
+    :param status: ``"working"`` or ``"idle"``.
+    """
+
+    type: Literal["room.agent_status"]
+    conversation_id: str
+    agent_key: str
+    agent_name: str
+    status: Literal["working", "idle"]
+
+
+class RoomMembersChangedEvent(_SSEEventBase):
+    """
+    An agent joined or left a shared room; clients read its members again.
+
+    :param type: Always ``"room.members_changed"``.
+    :param conversation_id: The room, e.g. ``"conv_abc123"``.
+    """
+
+    type: Literal["room.members_changed"]
+    conversation_id: str
+
+
 class ElicitationRequestParams(BaseModel):
     """
     Inner ``params`` block of a :class:`ElicitationRequestEvent`.
@@ -6330,6 +6360,8 @@ ServerStreamEvent = Annotated[
     | SessionSupersededEvent
     | SessionBtwSidechatEvent
     | SessionPresenceEvent
+    | RoomAgentStatusEvent
+    | RoomMembersChangedEvent
     # ── Transient (SSE-only) — session resource lifecycle ─────
     | SessionResourceCreatedEvent
     | SessionResourceDeletedEvent

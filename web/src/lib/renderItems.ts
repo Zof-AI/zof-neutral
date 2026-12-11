@@ -37,7 +37,7 @@ import {
   isSessionScopedDecision,
   routingExtras,
 } from "./routingDecision";
-import type { AssistantMessagePhase, ReplySpeaker } from "./conversationItems";
+import type { AssistantMessagePhase, ReplySpeaker, RoomAgentChanges } from "./conversationItems";
 import { isSystemUserContent } from "./systemMessage";
 import { readTaskActivity, repeatsTaskMarker } from "./taskActivity";
 import type { AgyPermission, CodexPersistMode, FileEditRequest, RememberScope } from "./types";
@@ -275,6 +275,7 @@ export type Bubble =
   | { kind: "subagent_activity"; itemId: string; data: Record<string, unknown> }
   | { kind: "private_workspace_answer"; itemId: string; reference: string; roomId: string }
   | { kind: "zof_third_eye"; itemId: string; sessionId: string; inviteId: string }
+  | { kind: "room_agent_changes"; itemId: string; changes: RoomAgentChanges }
   | {
       kind: "routing_decision";
       itemId: string;
@@ -386,6 +387,7 @@ function newestAssistantTurnId(blocks: AnyBlock[]): string | null {
       b.type === "tool_result" ||
       b.type === "private_workspace_answer" ||
       b.type === "zof_third_eye" ||
+      b.type === "room_agent_changes" ||
       isSubagentActivityBlock(b)
     )
       continue;
@@ -976,6 +978,17 @@ function walkBubbles(
       continue;
     }
 
+    // A room agent's changed files sit under its reply, outside the work fold.
+    if (b.type === "room_agent_changes") {
+      if (b.ctx.itemId) {
+        lastBubbleStart = i;
+        lastBubbleCount = 1;
+        bubbles.push({ kind: b.type, itemId: b.ctx.itemId, changes: b.changes });
+      }
+      i += 1;
+      continue;
+    }
+
     // A sub-agent notice joins the assistant work beside it so it folds with
     // that work. With no work after it yet it stands alone, and the run is one
     // re-walk region so all of it can join the work that arrives next.
@@ -1161,7 +1174,8 @@ function walkBubbles(
         cur.type === "compaction_loading" ||
         cur.type === "routing_decision" ||
         cur.type === "private_workspace_answer" ||
-        cur.type === "zof_third_eye"
+        cur.type === "zof_third_eye" ||
+        cur.type === "room_agent_changes"
       )
         break;
       if (i > groupStart && (directReply || (cur.type === "text_done" && cur.speaker === "Zof")))
@@ -1720,6 +1734,7 @@ function isAssistantSideBlock(b: AnyBlock): boolean {
     b.type !== "routing_decision" &&
     b.type !== "private_workspace_answer" &&
     b.type !== "zof_third_eye" &&
+    b.type !== "room_agent_changes" &&
     b.type !== "response_start" &&
     b.type !== "response_end" &&
     // FileBlock is currently deferred from rendering; skip silently.
@@ -2203,6 +2218,9 @@ export function bubblesEqual(a: Bubble, b: Bubble): boolean {
   }
   if (a.kind === "zof_third_eye" && b.kind === "zof_third_eye") {
     return a.inviteId === b.inviteId && a.sessionId === b.sessionId;
+  }
+  if (a.kind === "room_agent_changes" && b.kind === "room_agent_changes") {
+    return a.itemId === b.itemId && a.changes === b.changes;
   }
   if (a.kind === "subagent_activity" && b.kind === "subagent_activity") {
     return a.itemId === b.itemId && a.data === b.data;

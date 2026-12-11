@@ -127,7 +127,7 @@ describe("addressesZof", () => {
 });
 
 describe("thirdEyeSituation", () => {
-  const unset = { zofListed: false, consoleEnabled: false, personal: null };
+  const unset = { zofListed: false, consoleEnabled: false, personal: null, roomZof: false };
 
   it("never intercepts while any needed fact is unknown", () => {
     expect(thirdEyeSituation({ ...unset, zofListed: null })).toBeNull();
@@ -137,6 +137,14 @@ describe("thirdEyeSituation", () => {
 
   it("lets the turn through when Zof is set up on the server", () => {
     expect(thirdEyeSituation({ ...unset, zofListed: true })).toBeNull();
+  });
+
+  it("lets the turn through when the room says Zof answers there, e.g. by verification", () => {
+    expect(thirdEyeSituation({ ...unset, roomZof: true })).toBeNull();
+  });
+
+  it("never intercepts while the room's members are unknown", () => {
+    expect(thirdEyeSituation({ ...unset, roomZof: null })).toBeNull();
   });
 
   it("asks whoever runs the server to set Zof up when nothing is configured", () => {
@@ -235,6 +243,25 @@ describe("firstFileChangeIsLatestTurn", () => {
   it("is false once the person has asked Zof after it, even locally", () => {
     const placed = withThirdEyeInvites([user(1), edit(1)], "room", [{ id: "inv", anchor: null }]);
     expect(firstFileChangeIsLatestTurn(placed)).toBe(false);
+  });
+
+  it("detects a room member agent's changes card", () => {
+    const changes = (files: number): AnyBlock => ({
+      type: "room_agent_changes",
+      ctx: ctx(1),
+      changes: {
+        agentName: "Codex",
+        files: Array.from({ length: files }, () => ({
+          path: "calc.py",
+          added: 2,
+          removed: 0,
+          patch: "+def multiply(a, b):",
+          truncated: false,
+        })),
+      },
+    });
+    expect(firstFileChangeIsLatestTurn([user(1), changes(1)])).toBe(true);
+    expect(firstFileChangeIsLatestTurn([user(1), changes(0)])).toBe(false);
   });
 
   it("is false once the room has moved past that turn", () => {

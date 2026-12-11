@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   bootFallback: false,
   zofListed: null as boolean | null,
   status: vi.fn(),
+  members: vi.fn(),
 }));
 
 vi.mock("@/lib/CapabilitiesContext", () => ({ useServerInfo: () => mocks.info }));
@@ -22,19 +23,26 @@ vi.mock("@/lib/agentLabels", async (importOriginal) => ({
   useZofHarnessListed: () => mocks.zofListed,
 }));
 vi.mock("@/lib/zofWorkspaceConnection", () => ({ zofWorkspaceStatus: mocks.status }));
+vi.mock("@/lib/roomMembers", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchRoomMembers: mocks.members,
+}));
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-const situation = () => renderHook(useZofThirdEyeSituation, { wrapper }).result;
+const situation = (sessionId: string | null = "conv_room") =>
+  renderHook(() => useZofThirdEyeSituation(sessionId), { wrapper }).result;
 
 beforeEach(() => {
   mocks.info = { enabled_connections: [] };
   mocks.bootFallback = false;
   mocks.zofListed = false;
   mocks.status.mockReset();
+  // A server without shared rooms answers 404, which fetchRoomMembers reports as null.
+  mocks.members.mockReset().mockResolvedValue(null);
 });
 
 afterEach(() => useZofThirdEyeStore.setState({ invites: {} }));
@@ -56,16 +64,39 @@ describe("useZofThirdEyeSituation", () => {
     expect(situation().current).toBeNull();
   });
 
-  it("shows the server card without asking for the viewer's status", () => {
-    expect(situation().current).toBe("server");
+  it("shows the server card without asking for the viewer's status", async () => {
+    const result = situation();
+    await waitFor(() => expect(result.current).toBe("server"));
     expect(mocks.status).not.toHaveBeenCalled();
+  });
+
+  it("never intercepts where the room says Zof answers (rooms routing, verification)", async () => {
+    mocks.members.mockResolvedValue({ people: [], agents: [], zof: true, addable: [] });
+    const result = situation();
+    await waitFor(() => expect(mocks.members).toHaveBeenCalled());
+    await act(async () => {});
+    expect(result.current).toBeNull();
+  });
+
+  it("keeps the card in a room whose server has no Zof at all", async () => {
+    mocks.members.mockResolvedValue({ people: [], agents: [], zof: false, addable: [] });
+    const result = situation();
+    await waitFor(() => expect(result.current).toBe("server"));
+  });
+
+  it("does not intercept while the room's members are loading or unreadable", async () => {
+    mocks.members.mockRejectedValue(new Error("503"));
+    const result = situation();
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(mocks.members).toHaveBeenCalled());
+    await act(async () => {});
+    expect(result.current).toBeNull();
   });
 
   it("asks the viewer's status and asks for a connection when disconnected", async () => {
     mocks.info = { enabled_connections: ["zof"] };
     mocks.status.mockResolvedValue({ kind: "disconnected" });
     const result = situation();
-    expect(result.current).toBeNull();
     await waitFor(() => expect(result.current).toBe("connection"));
   });
 
@@ -85,10 +116,12 @@ describe("useZofThirdEyeSend", () => {
     return renderHook(() => useZofThirdEyeSend(forward, sessionId), { wrapper }).result;
   }
 
-  it("keeps an intercepted @Zof message from the agent and records it", () => {
+  it("keeps an intercepted @Zof message from the agent and records it", async () => {
     useChatStore.setState({ conversationId: room, blocks: [] });
     const forward = vi.fn<ComposerSend>();
     const send = sendHook(forward);
+    await waitFor(() => expect(mocks.members).toHaveBeenCalled());
+    await act(async () => {});
 
     act(() => send.current("@Zof test this change"));
 

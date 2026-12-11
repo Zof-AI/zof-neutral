@@ -3,6 +3,7 @@ import type { ApprovalSendFailure } from "./approvalSendFailure";
 import type {
   AssistantMessagePhase,
   ReplySpeaker,
+  RoomAgentChanges,
   TerminalCommandSubmission,
 } from "./conversationItems";
 import type { NativePermissionDelivery } from "./nativePermissionDelivery";
@@ -793,6 +794,7 @@ export type AnyBlock =
   | { type: "private_workspace_answer"; ctx: BlockContext; reference: string; roomId: string }
   /** An unsent @Zof message and Neutral's invite card; local to this tab, never from the server. */
   | { type: "zof_third_eye"; ctx: BlockContext; sessionId: string; inviteId: string }
+  | { type: "room_agent_changes"; ctx: BlockContext; changes: RoomAgentChanges }
   | SlashCommandBlock
   | RoutingDecisionBlock
   | TerminalCommandBlock

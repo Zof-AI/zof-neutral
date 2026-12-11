@@ -77,6 +77,35 @@ async def test_post_user_message_text_posts_input_text() -> None:
 
 
 @pytest.mark.asyncio
+async def test_post_user_message_drops_leading_room_context_echo() -> None:
+    """Codex echoes the hidden room context item; the room shows only the person's text."""
+    from omnigent.inner.native_attachments import framework_notices, room_context_block
+
+    context = framework_notices([room_context_block("Ama: the build is red on main")])[0]
+    client = _RecordingClient()
+    item = {
+        "type": "userMessage",
+        "content": [{"type": "text", "text": context}, {"type": "text", "text": "fix it"}],
+    }
+
+    await fwd._post_user_message(client, "conv_x", {"turnId": "t1"}, item)
+
+    _url, body = client.posts[0]
+    assert body["data"]["item_data"]["content"] == [{"type": "input_text", "text": "fix it"}]
+
+
+def test_user_message_text_keeps_room_context_header_that_is_not_leading() -> None:
+    """Only the first item is treated as room context; later text is the person's."""
+    from omnigent.inner.native_attachments import ROOM_CONTEXT_HEADER
+
+    typed = f"{ROOM_CONTEXT_HEADER} is a tag I saw"
+    item = {
+        "content": [{"type": "text", "text": "hi"}, {"type": "text", "text": typed}],
+    }
+    assert fwd._user_message_text(item) == f"hi\n\n{typed}"
+
+
+@pytest.mark.asyncio
 async def test_post_user_message_truly_empty_is_skipped() -> None:
     """
     A ``userMessage`` with neither text nor a file block is not posted.

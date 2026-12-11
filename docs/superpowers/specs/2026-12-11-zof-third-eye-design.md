@@ -18,7 +18,9 @@ fact without anything new: `GET /v1/harnesses` drops the `zof` row exactly then
 A connected person can still get a private workspace answer without the copilot
 (`zof_workspace_answers.workspace_turn`), so we let that turn through. The boot fallback and the
 failed-probe `FALLBACK_SERVER_INFO`, and a harness answer with no `data` list, are unknown. We
-intercept only when every fact is known; unknown runs today's path.
+intercept only when every fact is known; unknown runs today's path. Rooms (#66): the room's
+`GET /sessions/{id}/members` `zof` (service or verification answers there) must be false; loading or
+an error is unknown, a 404 (no rooms) is false. Room member `room_agent_changes` count as file changes.
 
 The match is the server's `ADDRESS` rule, `^\s*@zof(?=[\s,:!?]|$)` case-insensitive
 (`zof_workspace_answers.py:50`). A message with attachments or a reply quote is never intercepted:
@@ -45,5 +47,4 @@ flow decides who owns a room's connection.
 A `tool_group` call changed files when it has output (inline, or a `tool_result` with its callId, as
 history loads) and `getFileEditDiff` returns a file (Edit/Write/apply_patch, incl. Codex
 `fileChange`), or it is Codex's non-empty `turn_diff`. The nudge shows while the first such reply is in the latest turn and no
-turn runs, so once per room. Dismissal: localStorage
-`zof:third-eye-nudge-dismissed:<sessionId>` (no per-session preference store exists).
+turn runs, so once per room. Dismissal: localStorage `zof:third-eye-nudge-dismissed:<sessionId>`.

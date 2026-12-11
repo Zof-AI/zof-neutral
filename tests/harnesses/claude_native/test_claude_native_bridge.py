@@ -2005,7 +2005,7 @@ def test_read_transcript_endpoint_zero_uses_endpoint_guidance(tmp_path: Path) ->
     assert rendered.startswith(raw_text + "\n\n")
     assert "endpoint is disabled" in rendered
     assert "rate limit is 0" in rendered
-    assert "omni setup" not in rendered
+    assert "omnigent setup" not in rendered
 
 
 def test_read_transcript_unflagged_endpoint_zero_prose_is_untouched(tmp_path: Path) -> None:
@@ -2073,7 +2073,7 @@ def test_read_transcript_flag_inside_message_also_counts(tmp_path: Path) -> None
     _, _, items = read_transcript_items_since(transcript_path, 0, agent_name="claude-native-ui")
 
     rendered = items[0].data["content"][0]["text"]
-    assert "omni setup" in rendered
+    assert "omnigent setup" in rendered
     # The CLI's own diagnosis (a billing problem, not an expired login)
     # must survive: the guidance is appended, never a replacement.
     assert rendered.startswith("Credit balance too low · Run /login to switch accounts")
@@ -2152,7 +2152,7 @@ def test_read_transcript_login_guidance_in_managed_sandbox_points_at_a_new_sessi
     assert "if sign-in still fails" in rendered
     assert "sandbox administrator" in rendered
     assert "refresh its credentials" in rendered
-    assert "omni setup" not in rendered
+    assert "omnigent setup" not in rendered
 
 
 def test_read_transcript_items_from_offset_skips_existing_prefix(
@@ -10569,7 +10569,7 @@ def test_hook_record_stop_failure_message_gets_web_chat_guidance() -> None:
     )
     assert login.failure_message is not None
     assert login.failure_message.startswith("Login expired · Please run /login\n\n")
-    assert "omni setup" in login.failure_message
+    assert "omnigent setup" in login.failure_message
 
 
 def test_hook_record_stop_failure_output_limit_details_are_rewritten() -> None:
@@ -10650,7 +10650,7 @@ def test_hook_record_stop_failure_login_guidance_in_managed_sandbox(
     )
     assert login.failure_message is not None
     assert login.failure_message.startswith("Login expired · Please run /login\n\n")
-    assert "omni setup" not in login.failure_message
+    assert "omnigent setup" not in login.failure_message
     assert "credentials at launch" in login.failure_message
     assert "new session" in login.failure_message
     assert "if sign-in still fails" in login.failure_message

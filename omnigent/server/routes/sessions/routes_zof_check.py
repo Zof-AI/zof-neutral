@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from collections.abc import Coroutine
+from collections.abc import Callable, Coroutine
 from typing import Any, Literal, TypeVar
 
 from fastapi import APIRouter, HTTPException, Request
@@ -205,7 +205,12 @@ def register_zof_check_routes(
     store: ConversationStore,
     auth: AuthProvider | None,
     permissions: PermissionStore | None,
-) -> None:
+) -> Callable[..., Coroutine[Any, Any, PostedCheck]]:
+    """Register the posted-check routes; return the checker for server-posted changes.
+
+    The returned ``resolve_check(session_id, room_id, item_id, repo, *, start)`` does no access
+    check: its caller has already authorized the person who asked for the check.
+    """
     starting: dict[str, asyncio.Task[PostedCheck]] = {}
     collecting: dict[str, asyncio.Task[None]] = {}
 
@@ -401,3 +406,5 @@ def register_zof_check_routes(
     @router.get("/sessions/{session_id}/items/{item_id}/zof-check")
     async def read_zof_check(request: Request, session_id: str, item_id: str) -> PostedCheck:
         return await check_post(request, session_id, item_id, start=False)
+
+    return resolve_check

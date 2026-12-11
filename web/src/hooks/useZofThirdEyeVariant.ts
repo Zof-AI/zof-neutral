@@ -5,6 +5,7 @@ import { isBootFallbackInfo } from "@/lib/bootCapabilities";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { getCurrentIsAdmin, getIdentityStatus, subscribeIdentity } from "@/lib/identity";
+import { fetchRoomMembers, roomMembersKey } from "@/lib/roomMembers";
 import { isTempConvId } from "@/lib/tempConversationId";
 import { subscribeZofConnectionChanged } from "@/lib/zofConnectionEvents";
 import { zofWorkspaceStatus } from "@/lib/zofWorkspaceConnection";
@@ -21,7 +22,7 @@ import { addThirdEyeInvite, registerThirdEyeForward } from "@/store/zofThirdEyeS
 const STATUS_KEY = ["zof-third-eye", "workspace-status"];
 
 /** Why Zof can't take an @Zof turn here, or null (including unknown) to send it as usual. */
-export function useZofThirdEyeSituation(): ThirdEyeSituation | null {
+export function useZofThirdEyeSituation(sessionId: string | null): ThirdEyeSituation | null {
   const info = useServerInfo();
   // A failed /v1/info probe resolves to the fallback, whose empty lists are not the server's word.
   const known = info !== "loading" && info !== FALLBACK_SERVER_INFO && !isBootFallbackInfo(info);
@@ -44,10 +45,20 @@ export function useZofThirdEyeSituation(): ThirdEyeSituation | null {
       ),
     [queryClient],
   );
+  // Shares the header's members query. A 404 (no shared rooms) reads as null: nothing in the room
+  // answers @Zof beyond the server-wide rule, so it counts as false.
+  const { data: members, isSuccess: membersKnown } = useQuery({
+    queryKey: roomMembersKey(sessionId ?? ""),
+    queryFn: ({ signal }) => fetchRoomMembers(sessionId!, signal),
+    enabled: !!sessionId,
+    staleTime: 30_000,
+    retry: 1,
+  });
   return thirdEyeSituation({
     zofListed,
     consoleEnabled,
     personal: askStatus ? (status?.kind ?? null) : null,
+    roomZof: membersKnown ? (members?.zof ?? false) : null,
   });
 }
 
@@ -64,8 +75,8 @@ export function useThirdEyeAdmin(): boolean | null {
 
 /** The room's send, answering an @Zof message Zof can't take with a local invite card. */
 export function useZofThirdEyeSend(forward: ComposerSend, sessionId: string | null): ComposerSend {
-  const situation = useZofThirdEyeSituation();
   const room = sessionId && !isTempConvId(sessionId) ? sessionId : null;
+  const situation = useZofThirdEyeSituation(room);
   useEffect(() => (room ? registerThirdEyeForward(room, forward) : undefined), [room, forward]);
   return useMemo(
     () =>

@@ -10340,6 +10340,10 @@ def create_runner_app(
             },
         )
 
+    from omnigent.runner.neutral_room_git import register_neutral_room_routes
+
+    register_neutral_room_routes(app, _session_workspace_value)
+
     register_mcp_routes(
         app,
         _publish_event=_publish_event,

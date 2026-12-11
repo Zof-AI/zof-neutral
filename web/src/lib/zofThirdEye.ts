@@ -26,11 +26,14 @@ export interface ThirdEyeFacts {
   consoleEnabled: boolean | null;
   /** This viewer's `/v1/connections/zof/status`. */
   personal: "connected" | "disconnected" | "disabled" | null;
+  /** The room's `members.zof` (service or verification answers here); false without rooms. */
+  roomZof: boolean | null;
 }
 
 /** Why Zof can't take the turn, or null to send as usual. Unknown never intercepts. */
 export function thirdEyeSituation(facts: ThirdEyeFacts): ThirdEyeSituation | null {
-  if (facts.zofListed !== false || facts.consoleEnabled === null) return null;
+  if (facts.zofListed !== false || facts.roomZof !== false || facts.consoleEnabled === null)
+    return null;
   if (!facts.consoleEnabled) return "server";
   // A connected person can still get a private workspace answer without the service.
   return facts.personal === "disconnected" ? "connection" : null;
@@ -95,10 +98,14 @@ export function firstFileChangeIsLatestTurn(blocks: readonly AnyBlock[]): boolea
   }
   const first = blocks.findIndex(
     (block) =>
-      block.type === "tool_group" &&
-      block.executions.some((execution) =>
-        executionChangesFiles(execution, execution.output ?? results.get(execution.callId) ?? null),
-      ),
+      (block.type === "room_agent_changes" && block.changes.files.length > 0) ||
+      (block.type === "tool_group" &&
+        block.executions.some((execution) =>
+          executionChangesFiles(
+            execution,
+            execution.output ?? results.get(execution.callId) ?? null,
+          ),
+        )),
   );
   if (first < 0) return false;
   return !blocks.slice(first + 1).some(isPersonTurn);

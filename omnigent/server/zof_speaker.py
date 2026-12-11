@@ -5,7 +5,7 @@ import hashlib
 import re
 import time
 import weakref
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import cast
 from uuid import uuid4
@@ -130,8 +130,7 @@ def addressed_absent_agent(text: str, harness: str | None) -> str | None:
 def absent_agent_notice(name: str) -> str:
     return (
         f"{name} isn't in this room, so no agent received this message. "
-        f"To ask {name}, open the session menu next to the title, choose Fork session "
-        f"and pick {name}, or start a new session with {name}."
+        f"To ask {name}, add it to this room from the agent list next to the title."
     )
 
 
@@ -223,6 +222,36 @@ def _room_transcript(store: ConversationStore, room: str, source: str) -> list[d
     return messages
 
 
+async def zof_advice(
+    store: ConversationStore,
+    room: str,
+    actor: str,
+    question: str,
+    source: str,
+    recheck: Callable[[], Awaitable[None]] | None = None,
+) -> str:
+    """Zof's advisory answer to *question* with the room's recent history, or why not."""
+    try:
+        settings = load_settings()
+        if settings is None:
+            raise ZofCopilotError("not_configured")
+        transcript = await asyncio.to_thread(_room_transcript, store, room, source)
+        if recheck is not None:
+            await recheck()
+        result = await chat_sync(
+            settings,
+            conversation_id=f"neutral:{room}",
+            actor_id=actor,
+            message=message_with_history(question, transcript),
+            context={"source": "zof-neutral", "via": "direct_mention"},
+        )
+        if not result.strip():
+            raise ZofCopilotError("unavailable")
+        return f"{result}\n\n{GENERIC_NOTICE}\n\n{ADVISORY_NOTICE}"
+    except ZofCopilotError as exc:
+        return exc.user_message
+
+
 async def answer_as_zof(
     request: Request | StartupInputContext,
     event: SessionEventInput,
@@ -295,24 +324,7 @@ async def answer_as_zof(
         if fixed:
             answer = fixed
         elif workspace is None:
-            try:
-                settings = load_settings()
-                if settings is None:
-                    raise ZofCopilotError("not_configured")
-                transcript = await asyncio.to_thread(_room_transcript, store, room, source)
-                await recheck()
-                result = await chat_sync(
-                    settings,
-                    conversation_id=f"neutral:{room}",
-                    actor_id=actor,
-                    message=message_with_history(question, transcript),
-                    context={"source": "zof-neutral", "via": "direct_mention"},
-                )
-                if not result.strip():
-                    raise ZofCopilotError("unavailable")
-                answer = f"{result}\n\n{GENERIC_NOTICE}\n\n{ADVISORY_NOTICE}"
-            except ZofCopilotError as exc:
-                answer = exc.user_message
+            answer = await zof_advice(store, room, actor, question, source, recheck)
         else:
             answer = workspace.text + "\n\n" + ADVISORY_NOTICE
 

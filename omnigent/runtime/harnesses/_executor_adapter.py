@@ -50,6 +50,7 @@ from omnigent.inner.executor import (
     TurnCancelled,
     TurnComplete,
 )
+from omnigent.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
 from omnigent.inner.tracing import TracingContext, is_tracing_enabled
 from omnigent.native.input_diagnostics import (
     INPUT_FIELDS,
@@ -1843,7 +1844,7 @@ def _extract_injection_content(
         )
         # A textless newest message must never replay an older user request.
         content = newest_user.get("content") if newest_user is not None else None
-    if preserve_content_blocks:
+    if preserve_content_blocks or _has_framework_notice(content):
         return _normalize_message_content(content, preserve_content_blocks=True)
     if isinstance(content, str):
         return content
@@ -2000,9 +2001,18 @@ def _normalize_message_content(
         isinstance(block, dict) and block.get("type") in _MULTIMODAL_BLOCK_TYPES
         for block in content
     )
-    if has_multimodal:
+    # Joining to text would drop framework notices (room context) on a text-only message.
+    if has_multimodal or _has_framework_notice(content):
         return content
     return _join_text_blocks(content)
+
+
+def _has_framework_notice(content: Any) -> bool:
+    """Whether *content* carries a server-only framework notice block."""
+    return isinstance(content, list) and any(
+        isinstance(block, dict) and block.get("type") == FRAMEWORK_NOTICE_BLOCK_TYPE
+        for block in content
+    )
 
 
 def _is_role_keyed_message(item: Any) -> bool:

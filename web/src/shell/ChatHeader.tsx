@@ -55,6 +55,7 @@ import { HeaderProjectTag } from "./HeaderProjectTag";
 import { HeaderTitle } from "./HeaderTitle";
 import { UNTITLED_CONVERSATION_LABEL } from "./sidebarNav";
 import { PresenceAvatars } from "@/components/PresenceAvatars";
+import { RoomMembersButton } from "@/components/RoomMembers";
 import type { Agent } from "@/hooks/useAgents";
 import type { Conversation } from "@/hooks/useConversations";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
@@ -720,6 +721,9 @@ export function ChatHeader({
             compact={isMobile}
             className="pr-1"
           />
+        )}
+        {conversationId && !isMobile && !pending && (
+          <RoomMembersButton sessionId={conversationId} />
         )}
         {hasPageTitle && pageTitle}
       </div>

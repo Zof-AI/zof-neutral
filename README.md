@@ -121,19 +121,19 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 - Official logos beside Claude and Codex replies.
 - A plain reply when you tag an agent that isn't in the room.
 - A plain reply that explains how to check a commit when you type its ID.
+- Several coding agents and people in one room: add Claude Code or Codex from the agent list, tag them in order in one message, and ask `@Zof` to test their combined change. See [docs/agents-in-rooms/DESIGN.md](docs/agents-in-rooms/DESIGN.md).
 
 **Next** (tracked in [issue #49](https://github.com/Zof-AI/zof-neutral/issues/49)):
 
 - The room's verdict comes from the company's policy in the Zof Control Plane, with the receipt as evidence.
 - A repository per room or company, instead of one per server.
 - Read the receipt aloud.
-- Two coding agents in one room.
 - The hosted pilot.
 
 ## Contributing
 
 - Open pull requests against `dev`, not `main`.
-- The team coordinates on the board in [docs/board/](docs/board/). Read [BOARD.md](docs/board/BOARD.md) for how it works. The repo is public, so never put a secret, customer name or private link on the board.
+- The team coordinates on the team board (private).
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains setup, tests and checks. It comes from upstream Omnigent, so read its repository links as this repository.
 
 ## Credits and licence

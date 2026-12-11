@@ -803,3 +803,86 @@ async def test_resolve_file_id_block_no_notice_without_source_metadata() -> None
     assert result is not None
     _, notice = result
     assert notice is None
+
+
+# ── room context ─────────────────────────────────────────────────────
+
+
+def test_room_context_block_is_a_bounded_framework_notice() -> None:
+    """The server's room context rides in a framework notice, capped in size."""
+    from omnigent.inner.native_attachments import (
+        FRAMEWORK_NOTICE_BLOCK_TYPE,
+        ROOM_CONTEXT_KEY,
+        ROOM_CONTEXT_MAX_CHARS,
+        room_context_block,
+    )
+
+    block = room_context_block("x" * (ROOM_CONTEXT_MAX_CHARS + 50))
+    assert block["type"] == FRAMEWORK_NOTICE_BLOCK_TYPE
+    assert block["source_metadata"] == {ROOM_CONTEXT_KEY: "x" * ROOM_CONTEXT_MAX_CHARS}
+
+
+def test_framework_notices_returns_room_context_and_resize_notices() -> None:
+    """Room context is rendered under its header; resize notices keep working."""
+    from omnigent.inner.native_attachments import (
+        ROOM_CONTEXT_FOOTER,
+        ROOM_CONTEXT_HEADER,
+        framework_notice_block,
+        framework_notices,
+        room_context_block,
+    )
+
+    notices = framework_notices(
+        [
+            {"type": "input_text", "text": "what next?"},
+            framework_notice_block({"width": 6000, "height": 4000}),
+            room_context_block("Ama: the build is red on main"),
+        ]
+    )
+    assert notices[0] == resize_notice({"width": 6000, "height": 4000})
+    assert notices[1].startswith(ROOM_CONTEXT_HEADER + "\n")
+    assert notices[1].endswith("Ama: the build is red on main\n" + ROOM_CONTEXT_FOOTER)
+    assert len(notices) == 2
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [{"room_context": 42}, {"room_context": ["a"]}, {"room_context": "   "}, {}],
+)
+def test_room_context_ignores_non_text_or_empty_values(metadata: dict[str, object]) -> None:
+    """Only non-empty strings become room context."""
+    from omnigent.inner.native_attachments import framework_notice_block, framework_notices
+
+    assert framework_notices([framework_notice_block(metadata)]) == []
+
+
+def test_room_context_notice_bounds_oversized_metadata() -> None:
+    """Metadata built without the helper is still capped when rendered."""
+    from omnigent.inner.native_attachments import (
+        ROOM_CONTEXT_MAX_CHARS,
+        framework_notice_block,
+        framework_notices,
+    )
+
+    (notice,) = framework_notices(
+        [framework_notice_block({"room_context": "y" * (ROOM_CONTEXT_MAX_CHARS * 2)})]
+    )
+    assert notice.count("y") == ROOM_CONTEXT_MAX_CHARS
+
+
+def test_expand_framework_notices_renders_room_context_as_system_context() -> None:
+    """Non-native providers get room context as a system message, not user text."""
+    from omnigent.inner.native_attachments import (
+        expand_framework_notices,
+        framework_notices,
+        room_context_block,
+    )
+
+    content = [{"type": "input_text", "text": "what next?"}, room_context_block("room facts")]
+    assert expand_framework_notices([{"role": "user", "content": content}]) == [
+        {
+            "role": "system",
+            "content": [{"type": "input_text", "text": framework_notices(content)[0]}],
+        },
+        {"role": "user", "content": [{"type": "input_text", "text": "what next?"}]},
+    ]
