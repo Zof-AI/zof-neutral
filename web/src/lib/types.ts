@@ -294,7 +294,7 @@ export interface SessionFamily {
 }
 
 export interface Session {
-  zofVerificationRepository?: string | null;
+  zofVerificationEnabled?: boolean;
   family?: SessionFamily | null;
   sandboxProfile?: SandboxProfile | null;
   projectId?: string | null;

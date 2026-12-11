@@ -300,18 +300,18 @@ const EMPTY_STATE_BODY = "Ask a question here without affecting the main convers
 function SideChatScopes({
   childId,
   children,
-  checkRepository,
+  checkEnabled,
   canStartCheck,
 }: {
   childId: string;
   children: ReactNode;
-  checkRepository?: string | null;
+  checkEnabled?: boolean;
   canStartCheck: boolean;
 }) {
   return (
     <ConversationScopeContext.Provider value={childId}>
       <ChatPullRequestReferenceScope sessionId={isTempConvId(childId) ? null : childId}>
-        <ZofCheckScope sessionId={childId} repository={checkRepository} canStart={canStartCheck}>
+        <ZofCheckScope sessionId={childId} enabled={checkEnabled} canStart={canStartCheck}>
           {children}
         </ZofCheckScope>
       </ChatPullRequestReferenceScope>
@@ -519,7 +519,7 @@ export function SideChatPane({
   const visibleBlocks = useZofTranscriptBlocks(
     historyBlocks,
     childId,
-    session?.zofVerificationRepository ?? null,
+    session?.zofVerificationEnabled ?? false,
   );
 
   const bubbleCacheRef = useRef<BubbleCache>(createBubbleCache());
@@ -638,7 +638,7 @@ export function SideChatPane({
   return (
     <SideChatScopes
       childId={childId}
-      checkRepository={session?.zofVerificationRepository}
+      checkEnabled={session?.zofVerificationEnabled}
       canStartCheck={!readOnly && !starting && isEditorLevel(session?.permissionLevel ?? null)}
     >
       {/* Keys pressed in here belong to the side chat, not the parent's question. */}
@@ -1437,7 +1437,7 @@ function SideChatComposer({
     const check = zofCommandTarget(
       text,
       quotes,
-      session?.zofVerificationRepository,
+      session?.zofVerificationEnabled,
       carriesMessageContext({ quotes: [], text }, files, sendContext),
     );
     if (check) {
@@ -1448,7 +1448,7 @@ function SideChatComposer({
       if (pending || starting || !isEditorLevel(session?.permissionLevel ?? null)) return;
       const submitted = useChatStore.getState().sideChatComposers[composerKey];
       setCommandNotice(null);
-      void startZofCheck(queryClient, childId, check.itemId, check.repository).then(
+      void startZofCheck(queryClient, childId, check.itemId).then(
         () => {
           if (useChatStore.getState().sideChatComposers[composerKey] === submitted)
             clearComposer(composerKey);

@@ -858,7 +858,7 @@ describe("side-chat selection reply", () => {
   afterEach(() => window.getSelection()?.removeAllRanges());
 
   it("routes @Zof from Reply to the child session and selected stored item", async () => {
-    mockSession.snapshot = { zofVerificationRepository: "demo/payments", permissionLevel: 2 };
+    mockSession.snapshot = { zofVerificationEnabled: true, permissionLevel: 2 };
     const url = "https://github.com/demo/payments/commit/" + "a".repeat(40);
     seedSentMessage(url);
     const request = vi

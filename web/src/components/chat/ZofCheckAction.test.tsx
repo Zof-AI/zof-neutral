@@ -30,33 +30,40 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function view(repo: string | null, writer: boolean, text = url) {
+function view(enabled: boolean, writer: boolean, text = url) {
   const client = new QueryClient();
   clients.push(client);
-  const component = (configuredRepo: string | null) => (
+  const component = (configured: boolean) => (
     <QueryClientProvider client={client}>
-      <ZofCheckScope sessionId="s" repository={configuredRepo} canStart={writer}>
+      <ZofCheckScope sessionId="s" enabled={configured} canStart={writer}>
         <ZofCheckAction text={text} itemId="posted-id" />
       </ZofCheckScope>
     </QueryClientProvider>
   );
-  const rendered = render(component(repo));
-  return (nextRepo: string | null) => rendered.rerender(component(nextRepo));
+  const rendered = render(component(enabled));
+  return (next: boolean) => rendered.rerender(component(next));
 }
 
-it("adds no controls or status reads when unconfigured or on a foreign repository", () => {
+it("adds no controls or status reads when unconfigured or without one commit link", () => {
   const fetch = vi.spyOn(identity, "authenticatedFetch");
-  const update = view(null, true);
-  update("other/payments");
+  view(false, true);
+  view(true, true, `${url} ${url.replace("demo/payments", "other/payments")}`);
+  view(true, true, url.replace(`commit/${commit}`, "tree/main"));
   expect(screen.queryByRole("button")).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("offers a check on a commit from any repository; the workspace decides on check", async () => {
+  vi.spyOn(identity, "authenticatedFetch").mockResolvedValue(new Response(null, { status: 404 }));
+  view(true, true, url.replace("demo/payments", "other/ledger"));
+  expect(await screen.findByRole("button", { name: ZOF_CHECK_COMMAND })).toBeTruthy();
 });
 
 it("a reader can inspect an existing check and cannot start one", async () => {
   const fetch = vi
     .spyOn(identity, "authenticatedFetch")
     .mockResolvedValue(new Response(null, { status: 404 }));
-  view(repository, false);
+  view(true, false);
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole("button", { name: ZOF_CHECK_COMMAND })).toBeNull();
 });
@@ -68,7 +75,7 @@ it("polls only the running request, recovers a terminal receipt, and stops", asy
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
     .mockResolvedValueOnce(Response.json(base))
     .mockResolvedValueOnce(Response.json({ ...base, status: "passed" }));
-  view(repository, true);
+  view(true, true);
   const button = screen.getByRole("button", { name: ZOF_CHECK_COMMAND });
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
@@ -84,12 +91,12 @@ it("disabling verification stops polling, and the run is available on return", a
   const fetch = vi
     .spyOn(identity, "authenticatedFetch")
     .mockImplementation(async () => Response.json(base));
-  const update = view(repository, true);
+  const update = view(true, true);
   await screen.findByText("Zof · Checking…");
-  update(null);
+  update(false);
   await act(() => vi.advanceTimersByTimeAsync(9000));
   expect(fetch).toHaveBeenCalledTimes(1);
-  update(repository);
+  update(true);
   expect(screen.queryByText("Zof · Checking…")).toBeNull();
   expect(await screen.findByText("Zof · Checking…")).toBeTruthy();
 });
@@ -110,7 +117,7 @@ it.each(["passed", "failed"] as const)(
         bundle_sha256: "receipt-digest",
       }),
     );
-    view(repository, false);
+    view(true, false);
     const summary = await screen.findByText(status === "passed" ? "Zof · Passed" : "Zof · Failed");
     fireEvent.click(summary);
     expect(screen.getByText("order-1")).toBeTruthy();
@@ -133,7 +140,7 @@ it("explains an inconclusive result without inventing ledger entries", async () 
   vi.spyOn(identity, "authenticatedFetch").mockResolvedValueOnce(
     Response.json({ ...base, status: "inconclusive", reason: "Evidence unavailable." }),
   );
-  view(repository, false);
+  view(true, false);
   fireEvent.click(await screen.findByText("Zof · Inconclusive"));
   expect(screen.getByText("Evidence unavailable.")).toBeTruthy();
   expect(screen.queryByRole("list")).toBeNull();
@@ -145,10 +152,10 @@ it("updates an already-open reader when a different person starts and completes 
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
     .mockResolvedValueOnce(Response.json(base))
     .mockResolvedValueOnce(Response.json({ ...base, status: "passed" }));
-  view(repository, false);
+  view(true, false);
   initChatStore(clients.at(-1)!);
   await waitFor(() =>
-    expect(clients.at(-1)!.getQueryData(zofCheckKey("s", "posted-id", repository))).toBeNull(),
+    expect(clients.at(-1)!.getQueryData(zofCheckKey("s", "posted-id"))).toBeNull(),
   );
   const event = parseEvent("response.output_item.done", {
     item: {
@@ -182,7 +189,7 @@ it("opens the authenticated receipt from a reloaded Zof reply without mounting t
   clients.push(client);
   render(
     <QueryClientProvider client={client}>
-      <ZofCheckScope sessionId="reopened" repository={repository} canStart={false}>
+      <ZofCheckScope sessionId="reopened" enabled canStart={false}>
         <FilePathAwareMessageResponse>{`Zof · Passed\n\n[View verification receipt](#zof-receipt-${source})`}</FilePathAwareMessageResponse>
       </ZofCheckScope>
     </QueryClientProvider>,
@@ -202,15 +209,15 @@ it("refetches a missing run on returning to a room after its live marker was mis
     .spyOn(identity, "authenticatedFetch")
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
     .mockImplementation(async () => Response.json({ ...base, status: "passed" }));
-  const update = view(repository, false);
+  const update = view(true, false);
   await waitFor(() =>
-    expect(clients.at(-1)!.getQueryData(zofCheckKey("s", "posted-id", repository))).toBeNull(),
+    expect(clients.at(-1)!.getQueryData(zofCheckKey("s", "posted-id"))).toBeNull(),
   );
-  update(null);
-  update(repository);
+  update(false);
+  update(true);
   expect(await screen.findByText("Zof · Passed")).toBeTruthy();
-  update(null);
-  update(repository);
+  update(false);
+  update(true);
   expect(screen.queryByText("Zof · Passed")).toBeNull();
   expect(await screen.findByText("Zof · Passed")).toBeTruthy();
   expect(request.mock.calls.map(([, options]) => options?.method)).toEqual(["GET", "GET", "GET"]);
@@ -278,7 +285,7 @@ function renderCheckedTranscript(blocks: AnyBlock[], configured = true) {
   clients.push(client);
   return render(
     <QueryClientProvider client={client}>
-      <ZofCheckScope sessionId="room" repository={configured ? repository : null} canStart={false}>
+      <ZofCheckScope sessionId="room" enabled={configured} canStart={false}>
         <CheckedTranscript blocks={blocks} />
       </ZofCheckScope>
     </QueryClientProvider>,
@@ -359,9 +366,9 @@ it.each([
     renderCheckedTranscript(itemsToBlocks([savedMarker]), configured);
     if (configured)
       await waitFor(() =>
-        expect(
-          clients.at(-1)!.getQueryState(zofCheckKey("room", "posted-id", repository))?.status,
-        ).toBe(_case === "different source" ? "error" : "success"),
+        expect(clients.at(-1)!.getQueryState(zofCheckKey("room", "posted-id"))?.status).toBe(
+          _case === "different source" ? "error" : "success",
+        ),
       );
     else expect(fetch).not.toHaveBeenCalled();
     expect(screen.queryByRole("region", { name: "Zof verification result" })).toBeNull();
@@ -369,7 +376,7 @@ it.each([
   },
 );
 
-it.each(["repository", "viewer", "refused read"] as const)(
+it.each(["viewer", "refused read"] as const)(
   "removes private receipt details from the reopened room, post and dialog on a changed %s",
   async (change) => {
     const client = new QueryClient();
@@ -388,19 +395,19 @@ it.each(["repository", "viewer", "refused read"] as const)(
     const request = vi
       .spyOn(identity, "authenticatedFetch")
       .mockImplementation(async () =>
-        change === "repository" || !refused
+        !refused
           ? Response.json(receipt)
           : Response.json({ detail: "Permission denied" }, { status: 403 }),
       );
-    const room = (repo: string) => (
+    const room = () => (
       <QueryClientProvider client={client}>
-        <ZofCheckScope sessionId="room" repository={repo} canStart={false}>
+        <ZofCheckScope sessionId="room" enabled canStart={false}>
           <ZofCheckAction itemId="posted-id" text={url} />
           <CheckedTranscript blocks={blocks} />
         </ZofCheckScope>
       </QueryClientProvider>
     );
-    const page = render(room(repository));
+    const page = render(room());
     await screen.findByRole("region", { name: "Zof verification result" });
     fireEvent.click(screen.getByRole("button", { name: "View verification receipt" }));
     await waitFor(() => expect(screen.getByRole("dialog")).toHaveTextContent("private-order"));
@@ -410,7 +417,7 @@ it.each(["repository", "viewer", "refused read"] as const)(
       await act(() => client.invalidateQueries({ queryKey: ["zof-check", "room", "posted-id"] }));
     } else {
       if (change === "viewer") viewer.mockReturnValue({ kind: "signedIn", userId: "reader-b" });
-      page.rerender(room(change === "repository" ? "other/payments" : repository));
+      page.rerender(room());
     }
     await waitFor(() => expect(screen.queryAllByText("private-order")).toHaveLength(0));
     expect(screen.queryAllByText("Zof · Passed")).toHaveLength(0);
@@ -461,9 +468,7 @@ it.each([false, true])(
     expect(screen.getByText(/Ordinary advice with a link/)).toBeTruthy();
     if (withMarker) {
       await waitFor(() =>
-        expect(clients.at(-1)!.getQueryState(zofCheckKey("room", source, repository))?.status).toBe(
-          "error",
-        ),
+        expect(clients.at(-1)!.getQueryState(zofCheckKey("room", source))?.status).toBe("error"),
       );
       expect(screen.queryByText(/legacy-private-order/)).toBeNull();
     } else {

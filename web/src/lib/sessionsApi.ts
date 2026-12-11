@@ -121,7 +121,7 @@ interface ModelUsageWire {
  * camelCase `Session` type at the parse boundary.
  */
 interface SessionResponseWire {
-  zof_verification_repository?: string | null;
+  zof_verification_enabled?: boolean;
   family?: SessionFamily | null;
   sandbox_profile?: SandboxProfile | null;
   id: string;
@@ -389,7 +389,7 @@ function sessionFromWire(wire: SessionResponseWire): Session {
   return {
     id: wire.id,
     family: wire.family,
-    zofVerificationRepository: wire.zof_verification_repository ?? null,
+    zofVerificationEnabled: wire.zof_verification_enabled === true,
     agentId: wire.agent_id,
     agentName: wire.agent_name ?? null,
     runnerId: wire.runner_id,

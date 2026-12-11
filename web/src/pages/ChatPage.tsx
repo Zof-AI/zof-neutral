@@ -1338,7 +1338,7 @@ export function ChatPage() {
     <SessionSharedContext.Provider value={isSessionShared}>
       <ZofCheckScope
         sessionId={effectiveConvId}
-        repository={activeSession?.zofVerificationRepository}
+        enabled={activeSession?.zofVerificationEnabled}
         canStart={
           !permissionPending &&
           isEditorLevel(permissionLevel) &&
@@ -4490,7 +4490,7 @@ function ComposerImpl(
     const check = zofCommandTarget(
       draft.text,
       draft.quotes,
-      composerSession?.zofVerificationRepository,
+      composerSession?.zofVerificationEnabled,
       files.length > 0 || hasMentions || localReviewComments.length > 0,
     );
     if (check) {
@@ -4502,7 +4502,7 @@ function ComposerImpl(
         return;
       const sourceSession = composerSessionId;
       setCommandError(null);
-      void startZofCheck(queryClient, sourceSession, check.itemId, check.repository).then(
+      void startZofCheck(queryClient, sourceSession, check.itemId).then(
         () => {
           if (
             useChatStore.getState().conversationId !== sourceSession ||

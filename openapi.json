@@ -14439,16 +14439,10 @@
             "description": "Absolute path on disk where the runner cd's, e.g. `\"/Users/corey/universe/src/foo\"`. Set when the session was bound to a host workspace at create-time, or when the CLI captured `os.getcwd()` at session-create. Always `None` when not yet validated against a host. When a git worktree was created for the session, this is the worktree directory path.",
             "title": "Workspace"
           },
-          "zof_verification_repository": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Zof Verification Repository"
+          "zof_verification_enabled": {
+            "default": false,
+            "title": "Zof Verification Enabled",
+            "type": "boolean"
           },
           "zof_verification_unavailable": {
             "anyOf": [

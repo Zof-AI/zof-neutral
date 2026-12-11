@@ -16563,7 +16563,7 @@ async def _get_session_snapshot(
     response.inference_configured = inference_configured
     response.inference_error = inference_error
     response.usage_included = include_usage
-    await _set_zof_verification_room(response, conv, conv_store)
+    _set_zof_verification(response)
     startup = session_inputs(request.app) if request is not None else None
     if startup is not None and STARTUP_LABEL in conv.labels:
         queued, response.failed_inputs = await startup.snapshot(session_id)
@@ -16572,27 +16572,24 @@ async def _get_session_snapshot(
     return response
 
 
-async def _set_zof_verification_room(
-    response: SessionResponse, conv: Conversation, conv_store: ConversationStore
-) -> None:
-    """The room's repository from its Control Plane binding, or why Zof can't check it."""
-    from omnigent.server import zof_room_binding
+def _set_zof_verification(response: SessionResponse) -> None:
+    """Whether Zof can check posted commits here. Each check asks about its own repository."""
+    from omnigent.db.db_models import current_workspace_id
+    from omnigent.server import zof_repository_binding
     from omnigent.server.zof_verification import verification_configured
 
     if not verification_configured():
         return
-    room_id = await asyncio.to_thread(
-        zof_room_binding.room_id_of, conv, conv_store.get_conversation
+    lookup = zof_repository_binding.lookup_from_env()
+    problem = (
+        lookup.workspace_problem(current_workspace_id())
+        if isinstance(lookup, zof_repository_binding.FixedRepositories)
+        else None
     )
-    binding = (
-        await zof_room_binding.room_binding(room_id)
-        if room_id is not None
-        else zof_room_binding.Unbound()
-    )
-    if isinstance(binding, zof_room_binding.Bound):
-        response.zof_verification_repository = binding.repo
+    if problem is None:
+        response.zof_verification_enabled = True
     else:
-        response.zof_verification_unavailable = binding.message
+        response.zof_verification_unavailable = problem.message
 
 
 def _read_session_snapshot_inputs(
