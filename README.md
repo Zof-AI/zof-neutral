@@ -847,13 +847,10 @@ OAuth. KMS limits serialized grants to 4096 bytes; use Vault for larger grants.
 
 ## Telemetry
 
-Zof Neutral keeps Omnigent's anonymized usage telemetry, which is on by
-default and goes to the Omnigent project's telemetry service. It contains no
-sensitive or personally identifiable information. To opt out, set
-`OMNIGENT_DISABLE_TELEMETRY=true` or `DO_NOT_TRACK=1`, or put
-`telemetry: false` in `~/.omnigent/config.yaml`. Upstream's
-[Usage Telemetry](https://omnigent.ai/docs/deploy/telemetry) page has the
-details.
+Zof Neutral sends no usage data to Omnigent. Its telemetry points only to
+Zof, and it is currently off because no Zof collection service is running.
+To opt out for good, set `DO_NOT_TRACK=1` or `OMNIGENT_DISABLE_TELEMETRY=true`,
+or put `telemetry: false` in `~/.omnigent/config.yaml`.
 
 ## Status and roadmap
 

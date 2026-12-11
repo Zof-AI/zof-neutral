@@ -396,6 +396,13 @@ def _resolve_index_url() -> str:
     return _DEFAULT_INDEX_URL
 
 
+def _index_is_configured() -> bool:
+    """Return ``True`` when an index env var or uv/pip config names an index."""
+    if any(_first_index_token(os.environ.get(var) or "") for var in _INDEX_ENV_VARS):
+        return True
+    return any(reader() for reader in (_index_from_uv_config, _index_from_pip_config))
+
+
 def _first_index_token(value: str) -> str:
     """Return the first (primary) URL from a possibly multi-value index var.
 
@@ -636,6 +643,10 @@ def refresh_update_cache() -> None:
             return
         # Only the wheel shape consults the index; a clone refreshes via git.
         if _find_repo_root() is not None:
+            return
+        # The public index's ``omnigent`` is upstream's release, so the automatic
+        # lookup only contacts an index the user configured; ``omni upgrade`` is unchanged.
+        if not _index_is_configured():
             return
         info = _read_installed_wheel_info()
         if info is None or info.is_editable:

@@ -12,7 +12,9 @@ from __future__ import annotations
 import json
 import queue
 import threading
+import urllib.error
 from dataclasses import dataclass
+from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -33,7 +35,7 @@ from omnigent.telemetry.client import (
     is_disabled,
 )
 
-_INGEST = "https://ingest.example.test/records"
+_INGEST = "https://ingest.telemetry.zof.ai/records"
 
 
 @pytest.fixture(autouse=True)
@@ -118,6 +120,89 @@ def test_config_url_selects_staging_for_prereleases(
     monkeypatch.setattr(client_mod, "VERSION", version)
 
     assert _config_url() == f"{base}/{version}.json"
+
+
+@pytest.mark.parametrize("version", ["1.2.3", "1.2.3.dev4", "1.2.3rc1", "not a version"])
+def test_config_url_is_on_zof_for_prod_and_prereleases(
+    monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    """Usage data goes only to Zof, never to upstream Omnigent's telemetry hosts."""
+    from urllib.parse import urlsplit
+
+    monkeypatch.delenv("OMNIGENT_TELEMETRY_CONFIG_URL", raising=False)
+    monkeypatch.setattr(client_mod, "VERSION", version)
+
+    parts = urlsplit(_config_url())
+    assert (parts.scheme, parts.hostname) == ("https", "telemetry.zof.ai")
+    assert parts.path.endswith(f"/{version}.json")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://ingest.example.test/records",
+        "http://telemetry.zof.ai/records",
+        "https://zof.ai.evil.example/records",
+        "https://notzof.ai/records",
+    ],
+)
+def test_fetch_config_rejects_ingestion_url_off_zof(
+    monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    monkeypatch.delenv("OMNIGENT_TELEMETRY_CONFIG_URL", raising=False)
+    _serve_config(monkeypatch, _valid_config(ingestion_url=url))
+
+    assert _fetch_remote_config() is None
+
+
+def test_fetch_config_allows_any_ingestion_url_with_local_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OMNIGENT_TELEMETRY_CONFIG_URL", "http://localhost:9/cfg")
+    _serve_config(monkeypatch, _valid_config(ingestion_url="http://localhost:9/ingest"))
+
+    assert _fetch_remote_config() == TelemetryConfig(ingestion_url="http://localhost:9/ingest")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        urllib.error.URLError("dns failure"),
+        urllib.error.HTTPError(
+            "https://telemetry.zof.ai/x.json", 404, "Not Found", Message(), None
+        ),
+        TimeoutError("timed out"),
+    ],
+    ids=["dns", "404", "timeout"],
+)
+def test_failed_config_fetch_never_posts_and_nothing_posts_before_config(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    monkeypatch.delenv("OMNIGENT_TELEMETRY_CONFIG_URL", raising=False)
+    requests: list[tuple[str, str]] = []
+
+    def fake_urlopen(req: object, timeout: float) -> _Response:
+        requests.append((req.get_method(), req.full_url))  # type: ignore[attr-defined]
+        raise error
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    client = TelemetryClient()
+    for name in ("A", "B"):
+        client._queue.put_nowait(_record(name))  # type: ignore[arg-type]
+    consumer = threading.Thread(target=client._consumer, daemon=True)
+    consumer.start()
+
+    # The consumer holds queued events until the config resolves.
+    consumer.join(timeout=0.2)
+    assert consumer.is_alive() and requests == []
+
+    client._load_config()
+    consumer.join(timeout=2.0)
+
+    assert not consumer.is_alive()
+    assert [method for method, _ in requests] == ["GET"]
+    assert requests[0][1].startswith("https://telemetry.zof.ai/")
+    assert client._stopped is True and client._queue.empty()
 
 
 # ── remote config fetch ──────────────────────────────────────
