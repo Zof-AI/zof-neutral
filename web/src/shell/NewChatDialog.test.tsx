@@ -8687,6 +8687,8 @@ describe("NewChatLandingScreen", () => {
         const mark = screen.getByRole("img", { name: "Zof" });
         expect(mark).toHaveAttribute("src", "/v1/branding/logo/loading");
         expect(mark).toHaveClass("opacity-40");
+        // The upstream credit lives in the repo (README, NOTICE), not the interface.
+        expect(screen.queryByText(/Powered by/)).not.toBeInTheDocument();
       } finally {
         restore?.();
       }

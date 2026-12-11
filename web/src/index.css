@@ -2900,7 +2900,7 @@ body {
   animation: shimmer-sweep var(--shimmer-duration, 2s) linear infinite;
 }
 
-/* Mascot working indicator: periodic blink (see OttoIcon.tsx, ZofMarkIcon.tsx).
+/* Mascot working indicator: periodic blink (see ZofMarkIcon.tsx).
  * Opt-in via .otto-working so the mascot can also render static. The global
  * reduced-motion gate below freezes the blink. */
 @keyframes otto-blink {
@@ -2915,7 +2915,6 @@ body {
   }
 }
 
-.otto-working .otto-eye,
 .otto-working .zof-eyes {
   /* fill-box puts the origin at each eye's own center so the blink collapses in place. */
   transform-box: fill-box;

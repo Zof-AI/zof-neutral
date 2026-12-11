@@ -140,7 +140,7 @@ describe("RegisterPage", () => {
 });
 
 describe.each([
-  { name: "Omnigent", branding: null },
+  { name: "Zof Neutral", branding: null },
   {
     name: "Zof",
     branding: {
