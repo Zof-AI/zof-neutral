@@ -475,7 +475,7 @@ def test_room_events_are_valid_stream_events():
     from pydantic import TypeAdapter
 
     from omnigent.runtime import session_stream
-    from omnigent.server.neutral_rooms import _publish_status, publish_members_changed
+    from omnigent.server.neutral_rooms import _publish_agent_status, publish_members_changed
     from omnigent.server.schemas import ServerStreamEvent
 
     sent = []
@@ -483,7 +483,7 @@ def test_room_events_are_valid_stream_events():
     original = session_stream.publish
     session_stream.publish = lambda room, event: sent.append(event) or 1  # type: ignore[assignment]
     try:
-        _publish_status("room", CODEX, "working")
+        _publish_agent_status("room", CODEX, "working")
         publish_members_changed("room")
     finally:
         session_stream.publish = original

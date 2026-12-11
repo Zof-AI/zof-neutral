@@ -404,7 +404,7 @@ def _readable(name: str) -> str:
 PostedCheckStarter = Callable[..., Awaitable[Any]]
 
 
-def _publish_status(room: str, agent: RoomAgent, status: str) -> None:
+def _publish_agent_status(room: str, agent: RoomAgent, status: str) -> None:
     session_stream.publish(
         room,
         {
@@ -661,7 +661,7 @@ class RoomService:
         async def watch() -> None:
             cursor = await asyncio.to_thread(self._latest_item, conv.id)
             self._working[(conv.id, agent.key)] = self._working.get((conv.id, agent.key), 0) + 1
-            _publish_status(conv.id, agent, "working")
+            _publish_agent_status(conv.id, agent, "working")
             try:
                 await self._wait_turn(conv.id, cursor)
                 await self._post_changes(conv.id, agent, start)
@@ -671,7 +671,7 @@ class RoomService:
                     self._working[(conv.id, agent.key)] = left
                 else:
                     self._working.pop((conv.id, agent.key), None)
-                    _publish_status(conv.id, agent, "idle")
+                    _publish_agent_status(conv.id, agent, "idle")
 
         task = asyncio.create_task(watch(), name=f"neutral-room-default-{conv.id}")
         self._tasks.add(task)
@@ -946,7 +946,7 @@ class RoomService:
         session = agent.session_id
         self._cancel_idle(session)
         self._working[(room, agent.key)] = self._working.get((room, agent.key), 0) + 1
-        _publish_status(room, agent, "working")
+        _publish_agent_status(room, agent, "working")
         try:
             cursor = await asyncio.to_thread(self._latest_item, session)
             failed_before = await asyncio.to_thread(
@@ -1006,7 +1006,7 @@ class RoomService:
                 self._working[(room, agent.key)] = left
             else:
                 self._working.pop((room, agent.key), None)
-                _publish_status(room, agent, "idle")
+                _publish_agent_status(room, agent, "idle")
             if not agent.default:
                 self._schedule_idle_stop(app, agent)
 
