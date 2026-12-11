@@ -1,0 +1,403 @@
+"""Routing, ordering and context for several coding agents and people in one room."""
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+from omnigent.entities.conversation import MessageData
+from omnigent.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
+from omnigent.server.neutral_rooms import (
+    MEMBER_KEY_LABEL,
+    MEMBER_ROOM_LABEL,
+    RoomAgent,
+    RoomService,
+    Turn,
+    encode_member,
+    member_label,
+    next_key,
+    plan_turns,
+    room_members,
+    split_turns,
+    take_room_context,
+    unseen_context,
+)
+from omnigent.server.schemas import SessionEventInput
+from omnigent.server.zof_speaker import absent_agent_notice
+from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+
+CODEX = RoomAgent("codex", "codex-native", "leila", "room", default=True)
+CLAUDE = RoomAgent("claude", "claude-native", "theo", None)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # The film's ordered turn: Claude Code first, then Zof.
+        (
+            "@Claude Code, reuse the payment ID. @Zof, retest.",
+            [
+                Turn("agent", "claude", "@Claude Code, reuse the payment ID."),
+                Turn("zof", "zof", "@Zof, retest."),
+            ],
+        ),
+        (
+            "@Claude Code, add payment retries",
+            [Turn("agent", "claude", "@Claude Code, add payment retries")],
+        ),
+        ("@claude-code hi", [Turn("agent", "claude", "@claude-code hi")]),
+        ("@claudecode hi", [Turn("agent", "claude", "@claudecode hi")]),
+        # Zof asked to test a room with members checks the combined change.
+        (
+            "@Zof, drop the first bank reply. Do we charge twice?",
+            [Turn("zof", "zof", "@Zof, drop the first bank reply. Do we charge twice?")],
+        ),
+        (
+            "@Codex, review it.\n@Claude Code, fix what Codex finds.",
+            [
+                Turn("agent", "codex", "@Codex, review it."),
+                Turn("agent", "claude", "@Claude Code, fix what Codex finds."),
+            ],
+        ),
+        # A mid-sentence tag is plain text.
+        (
+            "@Claude Code, ask @Codex later. Thanks",
+            [Turn("agent", "claude", "@Claude Code, ask @Codex later. Thanks")],
+        ),
+        # A tag for a known agent that isn't in the room is its own turn.
+        (
+            "@Claude Code, go. @Cursor, help.",
+            [
+                Turn("agent", "claude", "@Claude Code, go."),
+                Turn("absent", "Cursor", "@Cursor, help."),
+            ],
+        ),
+    ],
+)
+def test_plan_turns_routes_tags_in_order(text, expected):
+    assert plan_turns(text, CODEX, [CLAUDE]) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "no tag at all",
+        "hello @Claude Code",
+        # The default agent alone keeps today's path.
+        "@Codex, wire up the checkout receipt.",
+        # A lone advisory Zof question keeps the #45 path.
+        "@Zof what changed?",
+        # A lone tag for an agent that isn't here keeps #51's path.
+        "@Cursor do it",
+        "@someone else",
+    ],
+)
+def test_plan_turns_leaves_todays_paths_alone(text):
+    assert plan_turns(text, CODEX, [CLAUDE]) is None
+
+
+def test_zof_check_without_members_keeps_the_advisory_path():
+    assert plan_turns("@Zof, retest.", CODEX, []) is None
+
+
+def test_split_turns_needs_a_leading_tag():
+    assert split_turns("Thanks. @Codex, go.", [CODEX]) == []
+
+
+def test_members_round_trip_through_labels_in_added_order():
+    later = RoomAgent("claude-2", "claude-native", "theo", "s2", added_at=20)
+    earlier = RoomAgent("claude", "claude-native", "leila", None, added_at=10)
+    labels = {
+        member_label(later.key): encode_member(later),
+        member_label(earlier.key): encode_member(earlier),
+        "neutral.agent.bad": "{not json",
+        "other": "x",
+    }
+    assert room_members(labels) == [earlier, later]
+    assert [agent.name for agent in room_members(labels)] == ["Claude Code", "Claude Code 2"]
+    assert all(len(encode_member(agent)) <= 256 for agent in (earlier, later))
+
+
+def test_next_key_avoids_the_default_and_existing_members():
+    assert next_key("codex-native", set()) == "codex"
+    assert next_key("codex-native", {"codex"}) == "codex-2"
+    assert next_key("codex-native", {"codex", "codex-2"}) == "codex-3"
+
+
+def test_absent_agent_notice_points_to_the_agent_list():
+    notice = absent_agent_notice("Cursor")
+    assert "add it to this room from the agent list" in notice
+    assert "Fork" not in notice
+
+
+@pytest.fixture
+def store(tmp_path):
+    return SqlAlchemyConversationStore(f"sqlite:///{tmp_path / 'rooms.db'}")
+
+
+def _say(store, room, role, text, *, by=None, agent=None, response="resp_1"):
+    data = {
+        "role": role,
+        "content": [
+            {"type": "output_text" if role == "assistant" else "input_text", "text": text}
+        ],
+    }
+    if agent:
+        data["agent"] = agent
+    from omnigent.server.routes._sessions.helpers import _build_new_item
+
+    item = _build_new_item(SessionEventInput(type="message", data=data), response, created_by=by)
+    return store.append(room, [item])[0]
+
+
+def test_unseen_context_lists_only_what_the_agent_has_not_seen(store):
+    room = store.create_conversation(title="Payment retries").id
+    _say(store, room, "user", "@Codex, wire up the checkout receipt.", by="theo")
+    seen = _say(store, room, "assistant", "Receipt change is ready.", agent="codex-native-ui")
+    store.set_labels(room, {"neutral.seen.claude": seen.id})
+    _say(store, room, "user", "@Zof, do we charge twice?", by="imani")
+    _say(
+        store,
+        room,
+        "assistant",
+        "One authorization. Two posted debits.",
+        agent="zof",
+        response="zof_speaker_" + "a" * 32,
+    )
+
+    context, newest = unseen_context(store, None, room, "claude")
+
+    assert context is not None
+    assert "Receipt change is ready." not in context
+    assert "imani: @Zof, do we charge twice?" in context
+    assert "Zof: One authorization. Two posted debits." in context
+    assert newest is not None
+
+
+def test_room_context_joins_a_member_message_only_on_delivery(store):
+    room = store.create_conversation(title="Payment retries").id
+    _say(store, room, "assistant", "Receipt change is ready.", agent="codex-native-ui")
+    member = store.create_conversation(title="Claude Code in Payment retries")
+    store.set_labels(member.id, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    member = store.get_conversation(member.id)
+    text = [{"type": "input_text", "text": "Add retries."}]
+    body = SessionEventInput(type="message", data={"role": "user", "content": text})
+
+    sent = asyncio.run(RoomService(store, None).with_room_context(member, body))
+
+    # What the person wrote is saved untouched; the context waits for the forward.
+    assert sent.data["content"] == text
+    stable_id = sent.data["stable_id"]
+    block = take_room_context(member.id, stable_id)
+    assert block is not None and block["type"] == FRAMEWORK_NOTICE_BLOCK_TYPE
+    assert "Codex: Receipt change is ready." in block["source_metadata"]["room_context"]
+    assert take_room_context(member.id, stable_id) is None
+    again = asyncio.run(RoomService(store, None).with_room_context(member, body))
+    assert again is body
+
+
+def test_a_room_without_members_gets_no_context(store):
+    room = store.create_conversation(title="Solo").id
+    _say(store, room, "user", "hi", by="leila")
+    conv = store.get_conversation(room)
+    body = SessionEventInput(
+        type="message", data={"role": "user", "content": [{"type": "input_text", "text": "x"}]}
+    )
+    assert asyncio.run(RoomService(store, None).with_room_context(conv, body)) is body
+
+
+class _Recorder(RoomService):
+    def __init__(self, store):
+        super().__init__(store, None)
+        self.events: list[str] = []
+        self.release = asyncio.Event()
+
+    async def agent_turn(self, app, room, agent, text, actor):
+        self.events.append(f"start {agent.key}")
+        await self.release.wait()
+        self.events.append(f"end {agent.key}")
+
+    async def combined_check(self, room, agents):
+        self.events.append("zof check " + ",".join(sorted(a.key for a in agents)))
+
+    async def post_zof(self, room, text):
+        self.events.append("zof: " + text)
+        return SimpleNamespace(id="x")
+
+
+def test_turns_run_in_order_and_zof_waits_for_the_agent(store):
+    room = store.create_conversation(title="Payment retries").id
+    service = _Recorder(store)
+    claude = RoomAgent("claude", "claude-native", "theo", "member")
+    turns = plan_turns(
+        "@Claude Code, reuse the payment ID. @Zof, retest. @Cursor, look.", CODEX, [claude]
+    )
+
+    async def scenario():
+        run = asyncio.create_task(service._run(None, room, turns, "leila", "src", CODEX, [claude]))
+        while not service.events:
+            await asyncio.sleep(0)
+        await asyncio.sleep(0.01)  # custom-lint: disable=sleep-then-assert -- proves Zof waits
+        assert service.events == ["start claude"]
+        service.release.set()
+        await run
+
+    asyncio.run(scenario())
+    assert service.events[:3] == ["start claude", "end claude", "zof check claude,codex"]
+    assert service.events[3] == "zof: " + absent_agent_notice("Cursor")
+
+
+def test_turns_stop_when_the_sender_loses_access(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    service = _Recorder(store)
+    monkeypatch.setattr(service, "_still_allowed", lambda actor, room: False)
+    turns = [Turn("zof", "zof", "@Zof, retest.")]
+    asyncio.run(service._run(None, room, turns, "leila", "src", CODEX, []))
+    assert service.events == []
+
+
+class _CheckRoom(RoomService):
+    def __init__(self, store, runner, check_states):
+        self.states = list(check_states)
+
+        async def start(room, source, repo, *, start):
+            status = self.states.pop(0)
+            return SimpleNamespace(
+                status=status, ledger_charges=1 if status == "passed" else 2, reason=None
+            )
+
+        super().__init__(store, None, start_posted_check=start)
+        self.runner = runner
+        self.calls: list[tuple[str, str, dict]] = []
+
+    async def _runner_call(self, session, step, payload):
+        self.calls.append((session, step, payload))
+        return self.runner(session, step, payload)
+
+
+def _room_texts(store, room):
+    return [
+        item.data.content[0]["text"]
+        for item in store.list_items(room, order="asc", type="message").data
+        if isinstance(item.data, MessageData)
+    ]
+
+
+def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monkeypatch):
+    monkeypatch.setattr(
+        "omnigent.server.zof_verification.verification_repository", lambda: "example/payments-demo"
+    )
+    monkeypatch.setattr("omnigent.server.neutral_rooms._CHECK_POLL_S", 0)
+    room = store.create_conversation(title="Payment retries").id
+    combined = "c" * 40
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {
+                "commit": ("a" if session == room else "b") * 40,
+                "head": "0" * 40,
+                "base": "0" * 40,
+            }
+        assert step == "combine"
+        assert payload["commits"] == ["a" * 40, "b" * 40]
+        assert payload["branch"] == f"neutral/{room[:8]}/combined"
+        return {"commit": combined, "conflicts": [], "pushed": True}
+
+    service = _CheckRoom(store, runner, ["running", "passed"])
+    default = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    member = RoomAgent("claude", "claude-native", "theo", "member-session")
+    asyncio.run(service.combined_check(room, [default, member]))
+
+    texts = _room_texts(store, room)
+    assert texts[0] == (
+        "Testing the combined change from Codex and Claude Code.\n\n"
+        f"https://github.com/example/payments-demo/commit/{combined}"
+    )
+    assert texts[1] == "Retest passed. One debit for one payment after the retry."
+
+
+def test_combined_check_reports_a_conflict_without_verifying(store, monkeypatch):
+    monkeypatch.setattr(
+        "omnigent.server.zof_verification.verification_repository", lambda: "example/payments-demo"
+    )
+    room = store.create_conversation(title="Payment retries").id
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": ("a" if session == room else "b") * 40, "head": "0" * 40}
+        return {"commit": None, "conflicts": ["payments/retry.py"], "pushed": False}
+
+    service = _CheckRoom(store, runner, [])
+    default = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    member = RoomAgent("claude", "claude-native", "theo", "member-session")
+    asyncio.run(service.combined_check(room, [default, member]))
+    assert _room_texts(store, room) == [
+        "The changes from Codex and Claude Code conflict in payments/retry.py, "
+        "so they can't be tested together yet."
+    ]
+
+
+def test_mirrored_reply_keeps_the_agent_byline_and_skips_commentary(store):
+    room = store.create_conversation(title="Payment retries").id
+    member = store.create_conversation(title="Claude").id
+    commentary = _say(
+        store, member, "assistant", "Let me look at retry.py", agent="claude-native-ui"
+    )
+    final = _say(
+        store, member, "assistant", "Retry patch is up for review.", agent="claude-native-ui"
+    )
+    service = RoomService(store, None)
+    agent = RoomAgent("claude", "claude-native", "theo", member)
+    asyncio.run(service._mirror_reply(room, agent, [commentary, final]))
+    (item,) = store.list_items(room, type="message").data
+    api = item.to_api_dict()
+    assert api["model"] == "claude-native-ui"
+    assert (
+        api["response_id"].startswith("room_agent_")
+        and len(api["response_id"]) == len("room_agent_") + 32
+    )
+    assert api["content"][0]["text"] == "Retry patch is up for review."
+
+
+def test_changes_chip_is_posted_under_the_reply(store):
+    room = store.create_conversation(title="Payment retries").id
+    member = store.create_conversation(title="Claude").id
+    files = [
+        {
+            "path": "payments/retry.py",
+            "status": "modified",
+            "added": 2,
+            "removed": 0,
+            "patch": "@@\n+x",
+            "truncated": False,
+        }
+    ]
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": "b" * 40, "head": "a" * 40, "base": "a" * 40}
+        assert payload == {"from": "a" * 40, "to": "b" * 40}
+        return {"files": files}
+
+    service = _CheckRoom(store, runner, [])
+    agent = RoomAgent("claude", "claude-native", "theo", member)
+    asyncio.run(service._mirror_reply(room, agent, []))
+    asyncio.run(service._post_changes(room, agent))
+    reply, chip = store.list_items(room, order="asc").data
+    view = chip.to_api_dict()
+    assert view["type"] == "resource_event"
+    assert view["event_type"] == "neutral.room_agent.changes"
+    assert view["resource_id"] == reply.id and view["response_id"] == reply.response_id
+    assert view["resource"] == {"agent_key": "claude", "agent_name": "Claude Code", "files": files}
+    # The next turn diffs from this snapshot, so an unchanged tree posts nothing.
+    asyncio.run(service._post_changes(room, agent))
+    assert len(store.list_items(room).data) == 2
+
+
+def test_reserved_room_agent_prefix_is_rejected():
+    from omnigent.errors import OmnigentError
+    from omnigent.zof import reject_direct_response_id
+
+    with pytest.raises(OmnigentError):
+        reject_direct_response_id("room_agent_" + "0" * 32)
+    reject_direct_response_id("resp_ordinary")

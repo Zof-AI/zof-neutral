@@ -113,6 +113,7 @@ from omnigent.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
+    RESERVED_USER_PUBLIC,
     AuthProvider,
     effective_admin,
 )
@@ -128,6 +129,15 @@ from omnigent.server.failed_status_diagnostics import (
     failed_status_intake_attributes,
 )
 from omnigent.server.host_registry import HostConnection, HostRegistry, RunnerExitReports
+from omnigent.server.neutral_rooms import (
+    MEMBER_ROOM_LABEL,
+    RoomService,
+    Turn,
+    default_agent,
+    plan_turns,
+    room_members,
+)
+from omnigent.server.routes._agent_origin import is_agent_connection
 from omnigent.server.routes._auth_helpers import (
     attribution_user as _attribution_user,
 )
@@ -1132,6 +1142,7 @@ def register_events_routes(
         [Request, Conversation, Callable[[], Awaitable[None]]], Awaitable[str]
     ]
     | None = None,
+    rooms: RoomService | None = None,
 ) -> None:
     """Register the events, stream, and delete routes on router.
 
@@ -1152,6 +1163,30 @@ def register_events_routes(
             return False
         runner_id = getattr(conv, "runner_id", None)
         return isinstance(runner_id, str) and token_bound_runner_id(token) == runner_id
+
+    def _room_turns(
+        request: Request | _RunnerEventContext | StartupInputContext,
+        conv: Conversation,
+        body: SessionEventInput,
+        user_id: str | None,
+    ) -> list[Turn] | None:
+        """The ordered turns of a person's tagged message in a room, if the room routes it."""
+        if (
+            not isinstance(request, Request)
+            or is_agent_connection(request)
+            or user_id is None
+            or user_id == RESERVED_USER_PUBLIC
+            or conv.labels.get(MEMBER_ROOM_LABEL)
+            or body.data.get("is_meta")
+        ):
+            return None
+        blocks = body.data.get("content")
+        if not isinstance(blocks, list) or len(blocks) != 1 or not isinstance(blocks[0], dict):
+            return None
+        text = blocks[0].get("text")
+        if blocks[0].get("type") != "input_text" or not isinstance(text, str):
+            return None
+        return plan_turns(text, default_agent(conv, None), room_members(conv.labels))
 
     async def _finish_native_zof_turn(
         conv: Conversation,
@@ -2005,6 +2040,14 @@ def register_events_routes(
         from omnigent.server.zof_speaker import answer_as_zof, direct_question
 
         addressed_question = direct_question(body, native_harness) if zof_human_actor else None
+        room_turns = (
+            _room_turns(request, conv, body, user_id)
+            if rooms is not None and human_input and body.type == "message"
+            else None
+        )
+        if room_turns:
+            # The room routes this message itself, to its agents and Zof in order.
+            addressed_question = None
         if (
             (
                 body.type == _RETRY_SESSION_TYPE
@@ -2312,6 +2355,18 @@ def register_events_routes(
                 auth_provider,
                 agent_store,
             )
+        if room_turns and rooms is not None and user_id is not None:
+            return await rooms.accept(request, conv, body, user_id, room_turns)
+        if (
+            rooms is not None
+            and body.type == "message"
+            and body.data.get("role", "user") == "user"
+            and not body.data.get("is_meta")
+            and (human_input or isinstance(request, StartupInputContext))
+        ):
+            body = await rooms.with_room_context(conv, body)
+            if human_input:
+                rooms.watch_default_turn(conv)
 
         async def _wake_bound_runner_for_control(
             wake_conv: Any,

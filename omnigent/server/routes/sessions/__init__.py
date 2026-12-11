@@ -959,7 +959,16 @@ def create_sessions_router(
         agent_cache=agent_cache,
     )
 
-    register_zof_check_routes(router, conversation_store, auth_provider, permission_store)
+    start_posted_check = register_zof_check_routes(
+        router, conversation_store, auth_provider, permission_store
+    )
+    from omnigent.server.neutral_rooms import RoomService
+    from omnigent.server.routes.sessions.routes_room import register_room_routes
+
+    rooms = RoomService(
+        conversation_store, permission_store, start_posted_check=start_posted_check
+    )
+    register_room_routes(router, conversation_store, auth_provider, permission_store, rooms)
 
     register_items_routes(
         router,
@@ -1026,6 +1035,7 @@ def create_sessions_router(
         register_runner_ingest=register_runner_ingest,
         register_startup_dispatch=register_startup_dispatch,
         clear_session_into_fresh_session=clear_session_into_fresh_session,
+        rooms=rooms,
     )
 
     register_permissions_routes(

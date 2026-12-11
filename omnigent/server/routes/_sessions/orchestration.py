@@ -8112,6 +8112,11 @@ async def _forward_native_terminal_message(
         event["factory_capped_input"] = True
     if ask_zof_available:
         event["ask_zof_available"] = True
+    from omnigent.server.neutral_rooms import take_room_context
+
+    if (room_context := take_room_context(session_id, event.get("stable_id"))) is not None:
+        # Leads the turn so a harness reads it before the person's words.
+        event["content"] = [room_context, *event["content"]]
     log_input_event(
         _logger,
         "native_input_forward_started",
