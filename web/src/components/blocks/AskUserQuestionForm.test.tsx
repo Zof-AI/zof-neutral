@@ -991,7 +991,7 @@ describe("AskUserQuestionForm — prompt editor", () => {
     const { onSubmit } = renderForm([framework], { codeMirror: true });
     const editor = await promptEditor();
     act(() => insertComposerText(composerTargetOf(editor)!, "Use @Fix"));
-    expect(screen.getByTitle("Tag session Fix CI")).toBeInTheDocument();
+    expect(screen.getByTitle("Attach history of Fix CI")).toBeInTheDocument();
     // Enter attaches the highlighted row; the next Enter sends the answer.
     fireEvent.keyDown(editor, { key: "Enter" });
     expect(composerTargetOf(editor)!.value).toBe("Use @Fix CI ");
@@ -1313,13 +1313,13 @@ describe("AskUserQuestionForm — prompt editor", () => {
     );
     const editor = await promptEditor();
     act(() => insertComposerText(composerTargetOf(editor)!, "@This"));
-    expect(screen.queryByTitle("Tag session This session")).toBeNull();
+    expect(screen.queryByTitle("Attach history of This session")).toBeNull();
     act(() => composerTargetOf(editor)!.setSelectionRange(0, 0));
     act(() =>
       insertComposerText(composerTargetOf(editor)!, "", 0, composerTargetOf(editor)!.value.length),
     );
     act(() => insertComposerText(composerTargetOf(editor)!, "@Fix"));
-    expect(screen.getByTitle("Tag session Fix CI")).toBeInTheDocument();
+    expect(screen.getByTitle("Attach history of Fix CI")).toBeInTheDocument();
   });
 
   it("keeps a tagged session when the card remounts with its draft", async () => {

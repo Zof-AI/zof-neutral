@@ -752,12 +752,12 @@ describe("UserBubble inline mentions", () => {
     expect(pills.map((pill) => pill.textContent)).toEqual([
       "@auth",
       "@src/a.ts",
-      "@Alpha *planning*",
+      "Alpha *planning*history",
     ]);
     // Session pills open the tagged session; the pill sits inside the paragraph.
     expect(pills[0]).toHaveAttribute("href", "/c/s_child");
     expect(pills[0].closest("p")?.textContent).toBe(
-      "Ask @auth to compare @src/a.ts with @Alpha *planning*.",
+      "Ask @auth to compare @src/a.ts with Alpha *planning*history.",
     );
     expect(screen.queryByText(/Tagged sessions/)).not.toBeInTheDocument();
   });
@@ -818,7 +818,10 @@ describe("UserBubble room tags", () => {
       `@Claude look at [Session: "Fix. @Codex now" id=s_fix subagent=no]\n\n${SESSION_MENTION_HINT}`,
     );
     expect(chipText()).toEqual(["@Claude"]);
-    expect(screen.getByTestId("mention-pill")).toHaveTextContent("@Fix. @Codex now");
+    const pill = screen.getByTestId("mention-pill");
+    // An attached session reads as its history, not as an @-tag of an agent.
+    expect(pill.textContent).toBe("Fix. @Codex nowhistory");
+    expect(pill).toHaveAttribute("title", "Session history, attached as context");
   });
 
   it("shows no chips on a message with more than one block", () => {

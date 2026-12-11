@@ -168,6 +168,7 @@ import { skillInvocationPrefix } from "@/lib/harnessSetup";
 import { readSubmitWithModEnter } from "@/lib/composerSendShortcutPreferences";
 import {
   composerInlineMentions,
+  historyMentionTokens,
   findMentionTokens,
   mergeTaggedDrafts,
   presentMentions,
@@ -3634,6 +3635,7 @@ function ComposerImpl(
       : ownerOnlyShellHarness(sessionHarness, permissionLevel),
     classifyValue: outgoingClassifyText,
     mentionTokens: draft.quotes.length === 0 ? mentionTokens : [],
+    historyMentionTokens: draft.quotes.length === 0 ? historyMentionTokens(mentionedSessions) : [],
     zofTags: roomTagsOf(composerRoomMembers, sessionHarness),
     textareaRef: tailTextareaRef,
     textareaNode: tailTextareaNode,

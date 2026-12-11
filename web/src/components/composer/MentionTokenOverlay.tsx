@@ -1,4 +1,5 @@
 import { forwardRef, type ReactNode, type RefObject, useLayoutEffect } from "react";
+import { HistoryIcon } from "lucide-react";
 
 import { findMentionTokens } from "@/lib/composerMentions";
 import {
@@ -14,17 +15,48 @@ import {
 export const MENTION_TOKEN_CLASS =
   "rounded-[4px] bg-brand-accent/10 text-brand-accent ring-2 ring-brand-accent/10";
 
-/** ``text`` with each tagged token wrapped in a pill span. */
-export function renderMentionTokens(text: string, tokens: readonly string[]): ReactNode {
+/**
+ * An attached session's token: its @ stays as an invisible glyph so the mirror keeps the
+ * textarea's widths, with a history icon drawn over it.
+ */
+function historyTokenContent(token: string): ReactNode {
+  return (
+    <>
+      <span className="relative">
+        <span data-mention-at className="invisible">
+          {token.slice(0, 1)}
+        </span>
+        <HistoryIcon
+          aria-hidden
+          className="absolute top-1/2 left-1/2 size-[0.85em] -translate-x-1/2 -translate-y-1/2"
+        />
+      </span>
+      {token.slice(1)}
+    </>
+  );
+}
+
+/** ``text`` with each tagged token wrapped in a pill span; ``historyTokens`` are attached sessions. */
+export function renderMentionTokens(
+  text: string,
+  tokens: readonly string[],
+  historyTokens: readonly string[] = [],
+): ReactNode {
   const ranges = findMentionTokens(text, tokens);
   if (ranges.length === 0) return text;
   const parts: ReactNode[] = [];
   let at = 0;
   for (const range of ranges) {
     parts.push(text.slice(at, range.start));
+    const history = historyTokens.includes(range.token);
     parts.push(
-      <span key={range.start} data-testid="composer-mention-token" className={MENTION_TOKEN_CLASS}>
-        {range.token}
+      <span
+        key={range.start}
+        data-testid="composer-mention-token"
+        data-mention-kind={history ? "session-history" : undefined}
+        className={MENTION_TOKEN_CLASS}
+      >
+        {history ? historyTokenContent(range.token) : range.token}
       </span>,
     );
     at = range.end;

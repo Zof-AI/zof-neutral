@@ -10687,8 +10687,8 @@ describe("NewChatLandingScreen @-file-mention", () => {
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
     expect(screen.queryByTitle("Open omnigent")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("session-mention-category-sessions"));
-    expect(screen.queryByTitle("Tag session Old")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+    expect(screen.queryByTitle("Attach history of Old")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
     expect((input() as HTMLTextAreaElement).value).toBe("@Alpha planning ");
     expect(screen.getByTestId("composer-mention-token").textContent).toBe("@Alpha planning");
 
@@ -10844,7 +10844,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
     } as unknown as Response);
     const first = renderLanding();
     fireEvent.change(input(), { target: { value: "Ask @alpha", selectionStart: 10 } });
-    fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+    fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
     const draft = "Ask @Alpha planning to review";
     fireEvent.change(input(), { target: { value: draft, selectionStart: draft.length } });
     // Navigating into a session and back unmounts and remounts the landing screen.
@@ -10881,7 +10881,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
 
     function tagPlan() {
       fireEvent.change(input(), { target: { value: "Read @pla", selectionStart: 9 } });
-      fireEvent.click(screen.getByTitle("Tag session Plan"));
+      fireEvent.click(screen.getByTitle("Attach history of Plan"));
       expect(screen.getByTestId("composer-mention-token").textContent).toBe("@Plan");
     }
 
@@ -14563,7 +14563,7 @@ describe("New Chat composer engine", () => {
 
     act(() => insertComposerText(composerTargetOf(editor)!, "@"));
     fireEvent.click(screen.getByTestId("session-mention-category-sessions"));
-    fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+    fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
 
     expect(composerTargetOf(editor)?.value).toBe("@Alpha planning ");
     expect(editor).not.toHaveClass("text-transparent");

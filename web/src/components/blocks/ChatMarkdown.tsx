@@ -22,6 +22,7 @@ import {
   FileTextIcon,
   FolderIcon,
   GitPullRequestIcon,
+  HistoryIcon,
   MessageSquareIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -1044,7 +1045,7 @@ function MarkdownLink(props: WithHastNode<React.ComponentPropsWithoutRef<"a">>) 
     );
   }
   return (
-    <SessionMentionPill id={target.id} isSubagent={target.isSubagent}>
+    <SessionMentionPill id={target.id} isSubagent={target.isSubagent} history={!target.isSubagent}>
       {props.children}
     </SessionMentionPill>
   );
@@ -1056,7 +1057,11 @@ interface SessionMentionPillProps {
   children: React.ReactNode;
   /** Extra pill classes, e.g. ``"min-w-0"`` so a long title truncates in a flex row. */
   className?: string;
+  /** A session tagged in a sent message, whose history the agent reads as context. */
+  history?: boolean;
 }
+
+const HISTORY_PILL_TITLE = "Session history, attached as context";
 
 /** A session pill (e.g. ``@Fix CI``) that opens session ``id`` without reloading the page. */
 export function SessionMentionPill(props: SessionMentionPillProps) {
@@ -1075,46 +1080,60 @@ function RoutedSessionMentionPill({
   isSubagent,
   children,
   className,
+  history,
 }: SessionMentionPillProps) {
   return (
     <Link
       to={`/c/${encodeURIComponent(id)}`}
       data-testid="mention-pill"
       className={cn(MENTION_PILL_CLASS, className)}
-      title={isSubagent ? "Subagent" : "Session"}
+      title={history ? HISTORY_PILL_TITLE : isSubagent ? "Subagent" : "Session"}
       onClick={(event) => event.stopPropagation()}
     >
-      <SessionPillContent isSubagent={isSubagent}>{children}</SessionPillContent>
+      <SessionPillContent isSubagent={isSubagent} history={history}>
+        {children}
+      </SessionPillContent>
     </Link>
   );
 }
 
-function SessionPillLink({ id, isSubagent, children, className }: SessionMentionPillProps) {
+function SessionPillLink({
+  id,
+  isSubagent,
+  children,
+  className,
+  history,
+}: SessionMentionPillProps) {
   return (
     <a
       data-testid="mention-pill"
       href={withBasePath(`/c/${encodeURIComponent(id)}`)}
       className={cn(MENTION_PILL_CLASS, className)}
-      title={isSubagent ? "Subagent" : "Session"}
+      title={history ? HISTORY_PILL_TITLE : isSubagent ? "Subagent" : "Session"}
       onClick={(event) => event.stopPropagation()}
     >
-      <SessionPillContent isSubagent={isSubagent}>{children}</SessionPillContent>
+      <SessionPillContent isSubagent={isSubagent} history={history}>
+        {children}
+      </SessionPillContent>
     </a>
   );
 }
 
 function SessionPillContent({
   isSubagent,
+  history,
   children,
 }: {
   isSubagent: boolean;
+  history?: boolean;
   children: React.ReactNode;
 }) {
-  const Icon = isSubagent ? BotIcon : MessageSquareIcon;
+  const Icon = history ? HistoryIcon : isSubagent ? BotIcon : MessageSquareIcon;
   return (
     <>
       <Icon className="size-3 shrink-0" />
       <span className="truncate">{children}</span>
+      {history && <span className="shrink-0 opacity-70">history</span>}
     </>
   );
 }

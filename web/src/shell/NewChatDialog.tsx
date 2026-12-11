@@ -423,6 +423,7 @@ import {
 import {
   composerInlineMentions,
   expandMentionTokens,
+  historyMentionTokens,
   presentMentions,
   type TaggedMentions,
   withSessionMentionHint,
@@ -5806,6 +5807,7 @@ function NewChatLandingContent({
     nativeShell: supportsNativeShellInput(skillsHarness) ? skillsHarness : null,
     classifyValue: sanitizeInitialPrompt(message),
     mentionTokens,
+    historyMentionTokens: historyMentionTokens(mentionedSessions),
     textareaRef,
     textareaNode,
     sendContext: { mentions: taggedMentions },

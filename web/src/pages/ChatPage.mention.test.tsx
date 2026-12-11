@@ -592,7 +592,7 @@ describe("Composer @-file-mention browser (native sessions)", () => {
     sessions.loaded = [sessionRow("s_readme", "readme.md")];
     renderWithTooltips(<Composer {...composerProps({ onSend })} />);
     type("compare @readme");
-    fireEvent.click(screen.getByTitle("Tag session readme.md"));
+    fireEvent.click(screen.getByTitle("Attach history of readme.md"));
     append("with @readme");
     fireEvent.click(screen.getByTitle("Attach readme.md"));
     expect(tokens()).toEqual(["@readme.md", "@readme.md (file)"]);
@@ -611,7 +611,7 @@ describe("Composer @-file-mention browser (native sessions)", () => {
     type("compare @readme");
     fireEvent.click(screen.getByTitle("Attach readme.md"));
     append("with @readme");
-    fireEvent.click(screen.getByTitle("Tag session readme.md"));
+    fireEvent.click(screen.getByTitle("Attach history of readme.md"));
     const [fileToken, sessionToken] = tokens();
     expect(fileToken).toBe("@readme.md");
     expect(sessionToken.startsWith("@readme.md ")).toBe(true);
@@ -635,7 +635,7 @@ describe("Composer @-file-mention browser (native sessions)", () => {
     type("compare @readme");
     fireEvent.click(screen.getByTitle("Attach readme.md"));
     append("with @readme");
-    fireEvent.click(screen.getByTitle("Tag session readme.md"));
+    fireEvent.click(screen.getByTitle("Attach history of readme.md"));
     const [, sessionToken] = tokens();
     // Clear the draft, which releases both tags, then paste the session's spelling back by hand.
     type("");
@@ -660,7 +660,7 @@ describe("Composer @-file-mention browser (native sessions)", () => {
     // Before the debounced search returns, the file is the top, highlighted row.
     expect(screen.getByTestId("file-mention-item-0")).toHaveAttribute("data-active", "true");
     await waitFor(() =>
-      expect(screen.getByTitle("Tag session readme cleanup")).toBeInTheDocument(),
+      expect(screen.getByTitle("Attach history of readme cleanup")).toBeInTheDocument(),
     );
     // The session row was inserted above, but the highlight stayed on the file.
     expect(screen.getByTestId("file-mention-item-0")).toHaveAttribute("data-active", "true");
@@ -910,9 +910,14 @@ describe("Composer @-session mentions", () => {
     fireEvent.keyDown(textarea(), { key: "Enter" });
     fireEvent.keyDown(textarea(), { key: "Enter" });
     append("to compare with @alpha");
-    fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+    fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
     expect(textarea().value).toBe("Ask @auth to compare with @Alpha planning ");
     expect(tokens()).toEqual(["@auth", "@Alpha planning"]);
+    // The attached session's chip shows a history icon for its @; the subagent's keeps it.
+    const [subagent, attached] = screen.getAllByTestId("composer-mention-token");
+    expect(attached).toHaveAttribute("data-mention-kind", "session-history");
+    expect(attached!.querySelector("[data-mention-at]")).toHaveClass("invisible");
+    expect(subagent).not.toHaveAttribute("data-mention-kind");
 
     fireEvent.submit(textarea().closest("form")!);
     expect(onSend).toHaveBeenCalledWith(
@@ -988,7 +993,7 @@ describe("Composer @-session mentions", () => {
       expect(textarea().value).toBe("");
 
       type("@alpha");
-      fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+      fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
       expect(tokens()).toEqual(["@Alpha planning"]);
     });
 
@@ -997,7 +1002,7 @@ describe("Composer @-session mentions", () => {
       renderWithTooltips(<Composer {...composerProps({ onSend })} />);
       // Newer input already tags s_alpha as "@Alpha planning".
       type("first @alpha");
-      fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+      fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
       // A send recovered when the session loaded, which tagged a different
       // session with the same title, is added after the newer input.
       const failed =
@@ -1039,7 +1044,7 @@ describe("Composer @-session mentions", () => {
     const onSend = vi.fn();
     const first = renderWithTooltips(<Composer {...composerProps()} />);
     type("Ask @alpha");
-    fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+    fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
     append("to review");
     // Leaving the page unmounts the composer; the draft is saved per session.
     first.unmount();
@@ -1058,7 +1063,7 @@ describe("Composer @-session mentions", () => {
     const draft = "ask @alp to finish it";
     const caret = "ask @alp".length;
     fireEvent.change(textarea(), { target: { value: draft, selectionStart: caret } });
-    fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+    fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
     expect(textarea().value).toBe("ask @Alpha planning to finish it");
     // The caret lands after the token and the existing space.
     await waitFor(() => expect(textarea().selectionStart).toBe("ask @Alpha planning ".length));
@@ -1074,7 +1079,7 @@ describe("Composer @-session mentions", () => {
     type("Ask @alpha pl");
     // The typed part of the matching title is tinted, spaces included.
     expect(screen.getByTestId("mention-match").textContent).toBe("Alpha pl");
-    fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
+    fireEvent.click(screen.getByTitle("Attach history of Alpha planning"));
     expect(textarea().value).toBe("Ask @Alpha planning ");
     // Once nothing matches, the space ends the token and the menu closes.
     type("Ask @alpha zz");
@@ -1097,7 +1102,7 @@ describe("Composer @-session mentions", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(sessions.searchedQueries).toContain("gam");
     expect(sessions.searchedQueries).not.toContain("g");
-    expect(screen.getByTitle("Tag session Gamma rollout")).toBeInTheDocument();
+    expect(screen.getByTitle("Attach history of Gamma rollout")).toBeInTheDocument();
   });
 
   it("lists the Sessions row above files in a native session and navigates across both", () => {
@@ -1508,7 +1513,7 @@ describe("Composer on the textarea engine with the flag off", () => {
     const onSend = vi.fn();
     renderWithTooltips(<Composer {...composerProps({ onSend })} />);
     type("Ask @Pl");
-    fireEvent.click(screen.getByTitle("Tag session Plan"));
+    fireEvent.click(screen.getByTitle("Attach history of Plan"));
     append("and @Plan.png");
     fireEvent.submit(textarea().closest("form")!);
     expect(onSend.mock.calls[0]![0]).toBe(
@@ -1834,7 +1839,7 @@ describe("Composer pasted chips", () => {
     sessions.loaded = [sessionRow("s_plan", "Plan")];
     const onSend = await renderCodeMirrorComposer();
     typeAt("Ask @Pl");
-    fireEvent.click(screen.getByTitle("Tag session Plan"));
+    fireEvent.click(screen.getByTitle("Attach history of Plan"));
     paste({ files: [new File(["p"], "Plan.png", { type: "image/png" })] });
 
     fireEvent.submit(composerInput().closest("form")!);

@@ -57,7 +57,7 @@ describe("room members", () => {
       />,
     );
     const menu = screen.getByTestId("file-mention-menu");
-    expect(menu.textContent).toMatch(/^In this roomZofCodexTVTheo ValeSessions/);
+    expect(menu.textContent).toMatch(/^In this roomZofCodexTVTheo ValeAttach a session's history/);
     expect(screen.getByTestId("room-mention-item-1")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("session-mention-category-sessions")).toHaveAttribute(
       "aria-selected",
