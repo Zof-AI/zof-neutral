@@ -16563,7 +16563,7 @@ async def _get_session_snapshot(
     response.inference_configured = inference_configured
     response.inference_error = inference_error
     response.usage_included = include_usage
-    await _set_zof_verification_room(response, conv)
+    await _set_zof_verification_room(response, conv, conv_store)
     startup = session_inputs(request.app) if request is not None else None
     if startup is not None and STARTUP_LABEL in conv.labels:
         queued, response.failed_inputs = await startup.snapshot(session_id)
@@ -16572,15 +16572,22 @@ async def _get_session_snapshot(
     return response
 
 
-async def _set_zof_verification_room(response: SessionResponse, conv: Conversation) -> None:
+async def _set_zof_verification_room(
+    response: SessionResponse, conv: Conversation, conv_store: ConversationStore
+) -> None:
     """The room's repository from its Control Plane binding, or why Zof can't check it."""
     from omnigent.server import zof_room_binding
     from omnigent.server.zof_verification import verification_configured
 
     if not verification_configured():
         return
-    binding = await zof_room_binding.room_binding(
-        zof_room_binding.room_id_of(conv.root_conversation_id, conv.id)
+    room_id = await asyncio.to_thread(
+        zof_room_binding.room_id_of, conv, conv_store.get_conversation
+    )
+    binding = (
+        await zof_room_binding.room_binding(room_id)
+        if room_id is not None
+        else zof_room_binding.Unbound()
     )
     if isinstance(binding, zof_room_binding.Bound):
         response.zof_verification_repository = binding.repo

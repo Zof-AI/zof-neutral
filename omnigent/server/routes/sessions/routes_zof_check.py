@@ -292,18 +292,23 @@ def register_zof_check_routes(
         return running
 
     async def room_of(session_id: str) -> str:
-        conversation = await asyncio.to_thread(store.get_conversation, session_id, label_keys=())
+        conversation = await asyncio.to_thread(store.get_conversation, session_id)
         if conversation is None:
             raise OmnigentError("Posted change not found.", code=ErrorCode.NOT_FOUND)
-        return zof_room_binding.room_id_of(conversation.root_conversation_id, conversation.id)
+        room_id = await asyncio.to_thread(
+            zof_room_binding.room_id_of, conversation, store.get_conversation
+        )
+        if room_id is None:
+            raise OmnigentError(zof_room_binding.NO_REPOSITORY, code=ErrorCode.CONFLICT)
+        return room_id
 
-    async def room_repository(room_id: str) -> str:
-        binding = await zof_room_binding.room_binding(room_id)
+    async def room_repository(room_id: str, *, fresh: bool = False) -> str:
+        binding = await zof_room_binding.room_binding(room_id, fresh=fresh)
         if isinstance(binding, zof_room_binding.Unknown):
             raise HTTPException(503, binding.message)
         if isinstance(binding, zof_room_binding.Unbound):
             raise OmnigentError(binding.message, code=ErrorCode.CONFLICT)
-        return binding.repo
+        return binding.repo.lower()
 
     async def check_post(
         request: Request, session_id: str, item_id: str, *, start: bool
@@ -325,7 +330,7 @@ def register_zof_check_routes(
         check = await _revalidate_historical(check)
         await require_access(user_id, session_id, LEVEL_READ, permissions, store)
         # The room may have been rebound while the check ran: disclose only its current repository.
-        if (await room_repository(room_id)).lower() != check.repo.lower():
+        if (await room_repository(room_id, fresh=True)) != check.repo.lower():
             raise OmnigentError("Posted change not found.", code=ErrorCode.NOT_FOUND)
         return check
 

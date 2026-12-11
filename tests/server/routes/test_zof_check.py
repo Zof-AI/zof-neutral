@@ -631,9 +631,14 @@ async def test_posts_after_viewers_leave_in_original_workspace(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", _REPO)
-    monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
-    monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
+    # Workspace 17 is multi-tenant: its room's repository comes from the Control Plane.
+    _control_plane(
+        monkeypatch,
+        lambda room: httpx.Response(
+            200,
+            json={"schema_version": 1, "room_id": room, "company_id": "c", "repository": _REPO},
+        ),
+    )
     monkeypatch.setattr(routes_zof_check, "_POLL_INTERVAL_SECONDS", 0.02)
     monkeypatch.setattr(routes_zof_check, "_MAX_COLLECTORS", 1)
     start = AsyncMock(return_value=_RUN)
@@ -721,7 +726,6 @@ def _control_plane(monkeypatch: pytest.MonkeyPatch, answer) -> list[str]:
     zof_room_binding.clear_cache()
     monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verification.example.test")
     monkeypatch.setenv("ZOF_VERIFICATION_TOKEN", "test-only")
-    # The dev-only repository is never used while a Control Plane lookup is configured.
     monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", "example/dev-only")
     monkeypatch.setenv("ZOF_CONTROL_PLANE_URL", "https://control-plane.example.test")
     monkeypatch.setattr(zof_room_binding, "lookup_from_env", lookup)
@@ -756,9 +760,11 @@ async def test_rooms_of_two_companies_check_their_own_repositories(
     agent_id = _agent(db_uri)
     first = store.create_conversation(agent_id=agent_id)
     second = store.create_conversation(agent_id=agent_id)
-    side_chat = store.create_conversation(
+    sub_agent = store.create_conversation(
         agent_id=agent_id, kind="sub_agent", parent_conversation_id=first.id
     )
+    side_chat = store.fork_conversation(second.id, side_chat_parent_id=second.id)
+    nested_side_chat = store.fork_conversation(side_chat.id, side_chat_parent_id=side_chat.id)
     bindings = {first.id: ("company-a", "company-a/checkout"), second.id: ("company-b", "b/store")}
 
     def answer(room: str) -> httpx.Response:
@@ -790,11 +796,48 @@ async def test_rooms_of_two_companies_check_their_own_repositories(
         assert started.status_code == 200 and started.json()["repo"] == repo.lower()
         assert starter.await_args is not None
         assert starter.await_args.args == (repo.lower(), _COMMIT)
-    # A side chat belongs to its parent's room.
-    child = (await client.get(f"/v1/sessions/{side_chat.id}")).json()
-    assert child["zof_verification_repository"] == "company-a/checkout"
+    # A sub-agent and a side chat (even one forked from a side chat) belong to their room.
+    for child, repo in [
+        (sub_agent, "company-a/checkout"),
+        (side_chat, "b/store"),
+        (nested_side_chat, "b/store"),
+    ]:
+        snapshot = (await client.get(f"/v1/sessions/{child.id}")).json()
+        assert snapshot["zof_verification_repository"] == repo
     assert set(asked) == {first.id, second.id}
     assert "example/dev-only" not in str(starter.await_args_list)
+
+
+async def test_rebound_room_discloses_nothing_from_its_old_repository(
+    client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = SqlAlchemyConversationStore(db_uri)
+    room = store.create_conversation(agent_id=_agent(db_uri))
+    current = {"repo": _REPO}
+
+    def answer(asked: str) -> httpx.Response:
+        body = {
+            "schema_version": 1,
+            "room_id": asked,
+            "company_id": "c",
+            "repository": current["repo"],
+        }
+        return httpx.Response(200, json=body)
+
+    _control_plane(monkeypatch, answer)
+    monkeypatch.setattr(ZofVerificationClient, "start", AsyncMock(return_value=_RUN))
+    status = AsyncMock(return_value=VerificationReceipt(_RUN, "running", _REPO, _COMMIT))
+    monkeypatch.setattr(ZofVerificationClient, "status", status)
+    path = f"/v1/sessions/{room.id}/items/{_post_link(store, room.id, _REPO)}/zof-check"
+    assert (await client.post(path)).json()["status"] == "running"
+
+    def rebind(repo: str, commit: str, run_id: str) -> VerificationReceipt:
+        current["repo"] = "example/another"  # rebound inside the 30 s cache window
+        return VerificationReceipt(run_id, "passed", repo, commit, order_id="old-order")
+
+    status.side_effect = rebind
+    response = await client.get(path)
+    assert response.status_code == 404 and "old-order" not in response.text
 
 
 @pytest.mark.parametrize(

@@ -11,13 +11,15 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final, Protocol
 from urllib.parse import quote
 
 import httpx
 
-from omnigent.db.db_models import current_workspace_id
+from omnigent.db.db_models import DEFAULT_WORKSPACE_ID, current_workspace_id
+from omnigent.entities import Conversation
 from omnigent.server.zof_verification import REPOSITORY
 from omnigent.zof.copilot_client import _untraced_send
 
@@ -80,7 +82,7 @@ def parse_binding(status: int, payload: object, room_id: str) -> RoomBinding:
         or not _COMPANY.fullmatch(company)
     ):
         return Unknown()
-    return Bound(repo, company)
+    return Bound(repo.lower(), company)
 
 
 def _valid_origin(value: str) -> bool:
@@ -123,7 +125,7 @@ class ControlPlaneRoomRepositories:
                         transport=self.transport,
                         trust_env=False,
                         follow_redirects=False,
-                        timeout=5.0,
+                        timeout=2.0,
                     ) as client,
                     client.stream(
                         "GET",
@@ -171,9 +173,30 @@ def lookup_from_env() -> RoomRepositoryLookup:
     return FixedRoomBinding(Unbound())
 
 
-def room_id_of(root_conversation_id: str | None, conversation_id: str) -> str:
-    """A side chat or sub-agent belongs to the room at the root of its tree."""
-    return root_conversation_id or conversation_id
+_MAX_SIDE_CHAT_DEPTH: Final = 8
+
+
+def room_id_of(
+    conversation: Conversation, get_conversation: Callable[[str], Conversation | None]
+) -> str | None:
+    """A sub-agent belongs to the root of its tree, and a side chat to the room it forked from.
+
+    Blocking: reads the store. ``None`` when a side chat's room is gone or too deep.
+    """
+    for _ in range(_MAX_SIDE_CHAT_DEPTH):
+        root_id = conversation.root_conversation_id or conversation.id
+        if root_id != conversation.id:
+            root = get_conversation(root_id)
+            if root is None:
+                return None
+            conversation = root
+        if conversation.side_chat_parent_id is None:
+            return conversation.id
+        parent = get_conversation(conversation.side_chat_parent_id)
+        if parent is None:
+            return None
+        conversation = parent
+    return None
 
 
 # custom-lint: disable-next=workspace-scoped-cache -- the key holds the workspace id
@@ -184,16 +207,21 @@ def clear_cache() -> None:
     _cache.clear()
 
 
-async def room_binding(room_id: str, lookup: RoomRepositoryLookup | None = None) -> RoomBinding:
+async def room_binding(
+    room_id: str, lookup: RoomRepositoryLookup | None = None, *, fresh: bool = False
+) -> RoomBinding:
     """The room's repository in the current workspace. A failed lookup is never cached."""
     lookup = lookup if lookup is not None else lookup_from_env()
     workspace_id = current_workspace_id()
+    if isinstance(lookup, FixedRoomBinding) and workspace_id != DEFAULT_WORKSPACE_ID:
+        # One repository for every room is a single-company local setup, never multi-tenant.
+        return Unbound() if isinstance(lookup.binding, Bound) else lookup.binding
     if not isinstance(lookup, ControlPlaneRoomRepositories):
         return await lookup.lookup(workspace_id, room_id)
     key = (lookup.origin, workspace_id, room_id)
     now = time.monotonic()
     cached = _cache.get(key)
-    if cached is not None and cached[0] > now:
+    if cached is not None and cached[0] > now and not fresh:
         return cached[1]
     binding = await lookup.lookup(workspace_id, room_id)
     _cache.pop(key, None)

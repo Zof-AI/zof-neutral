@@ -139,3 +139,12 @@ async def test_server_configuration(
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     assert await room_binding(ROOM) == expected
+
+
+async def test_dev_only_repository_never_serves_another_workspace(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ZOF_DEV_ONLY_VERIFICATION_REPO", "dev/only")
+    assert await room_binding(ROOM) == Bound("dev/only", None)
+    with workspace_scope(17):
+        assert await room_binding(ROOM) == Unbound()
