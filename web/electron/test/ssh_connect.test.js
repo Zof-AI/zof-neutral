@@ -490,7 +490,7 @@ describe("runSshConnect", () => {
     "this build has no bundled installer": [
       { logins: [{ lines: [], code: 127 }] },
       { readInstallScript: () => null },
-      "This build doesn't include the Omnigent installer.",
+      "This build doesn't include the Zof Neutral installer.",
     ],
     "the installer fails": [
       {
@@ -498,12 +498,12 @@ describe("runSshConnect", () => {
         install: { code: 1, stderr: "Error: uv: no space left" },
       },
       {},
-      "Installing Omnigent on my-ec2 failed: uv: no space left",
+      "Installing Zof Neutral on my-ec2 failed: uv: no space left",
     ],
     "the installer times out": [
       { logins: [{ lines: [], code: 127 }], install: { code: null, timedOut: true } },
       {},
-      "Installing Omnigent on my-ec2 timed out.",
+      "Installing Zof Neutral on my-ec2 timed out.",
     ],
     "omnigent is still missing after installing": [
       {
@@ -513,7 +513,7 @@ describe("runSshConnect", () => {
         ],
       },
       {},
-      "Omnigent still isn't on the PATH on my-ec2.",
+      "Zof Neutral still isn't on the PATH on my-ec2.",
     ],
   };
   for (const [label, [script, overrides, error]] of Object.entries(installFailures)) {
@@ -691,7 +691,7 @@ describe("runSshConnect", () => {
 
     assert.equal(
       (await runSshConnect(ctx)).error,
-      "Starting the Omnigent host on my-ec2 failed: not signed in",
+      "Starting the Zof Neutral host on my-ec2 failed: not signed in",
     );
   });
 });
@@ -943,7 +943,7 @@ describe("createSshSession", () => {
 
     assert.deepEqual(result, {
       ok: false,
-      error: "Starting the Omnigent host on my-ec2 failed: the connection closed",
+      error: "Starting the Zof Neutral host on my-ec2 failed: the connection closed",
     });
     assert.ok(spawned.some((line) => line.includes("omnigent login")));
     assert.ok(!spawned.some((line) => line.includes("omnigent host")), spawned.join("\n"));

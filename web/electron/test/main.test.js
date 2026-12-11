@@ -369,6 +369,7 @@ function loadNavigationHarness({
       getPath: () => userData,
       setName: () => {},
       setPath: () => {},
+      commandLine: { hasSwitch: () => false },
       setBadgeCount: () => true,
       requestSingleInstanceLock: () => true,
       on: (eventName, listener) => appEvents.set(eventName, listener),
@@ -6897,7 +6898,7 @@ it("keeps native feedback through cold authentication and the server document lo
   assert.equal(h.calls.loadURL.length, 0);
   finishAuth(new URL(target).origin);
   await tick();
-  assert.equal(h.calls.loading.at(-1).label, "Opening Omnigent…");
+  assert.equal(h.calls.loading.at(-1).label, "Opening Zof Neutral…");
   assert.equal(h.calls.loadURL.length, 1);
   const attempt = h.calls.loading.at(-1).attempt;
   finishLoad();
@@ -6919,7 +6920,7 @@ it("dismisses native loading feedback when the server document fails", async (t)
   h.api.setServerResponseTimeoutMs(20);
   await assert.rejects(h.api.loadServerUrl(h.win, "https://example.com/"), /connection lost/);
   const shown = h.calls.loading.find((call) => call.action === "show");
-  assert.equal(shown.label, "Opening Omnigent…");
+  assert.equal(shown.label, "Opening Zof Neutral…");
   assert.deepEqual(h.calls.loading.at(-1), { action: "hide", attempt: shown.attempt });
   await wait(40);
   assert.equal(stops, 0);
@@ -6962,7 +6963,7 @@ describe("server response deadline (src/main.js)", () => {
       ["ERR_TIMED_OUT (-7)", `${server}/`],
     );
     const shown = h.calls.loading.find((call) => call.action === "show");
-    assert.equal(shown.label, "Opening Omnigent…");
+    assert.equal(shown.label, "Opening Zof Neutral…");
     assert.deepEqual(h.calls.loading.at(-1), { action: "hide", attempt: shown.attempt });
     const recorded = (name) =>
       events.filter(([event]) => event === name).map(([, fields]) => fields);
@@ -8611,7 +8612,7 @@ describe("settings-based remote previews", () => {
       "other-host",
     );
     assert.equal(settingsRetry.ok, false);
-    assert.match(settingsRetry.error, /restart Omnigent/);
+    assert.match(settingsRetry.error, /restart Zof Neutral/);
     assert.equal(prompts, 2, "Settings IPC must not bypass a native decline");
     assert.match(
       deps.getAgentNavigationHintForEvent(
@@ -8623,7 +8624,7 @@ describe("settings-based remote previews", () => {
         true,
         1,
       ),
-      /restart Omnigent/,
+      /restart Zof Neutral/,
     );
   });
 });

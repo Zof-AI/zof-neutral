@@ -116,6 +116,7 @@ function loadMainHarness({
       getVersion: () => "0.3.0",
       setName: () => {},
       setPath: () => {},
+      commandLine: { hasSwitch: () => false },
       requestSingleInstanceLock: () => true,
       on: (name, listener) => appEvents.set(name, listener),
       whenReady: () => ({ then: () => {} }),
@@ -428,7 +429,7 @@ describe("About menu wiring", () => {
     const checkItem = findMenuItem(menu, "check_for_updates");
     aboutItem.click();
 
-    assert.equal(aboutItem.label, "About Omnigent");
+    assert.equal(aboutItem.label, "About Zof Neutral");
     assert.equal(harness.calls.aboutOpens.length, 1);
 
     checkItem.click();
@@ -446,7 +447,7 @@ describe("About menu wiring", () => {
     const aboutItem = findMenuItem(menu, "open_about");
     aboutItem.click();
 
-    assert.equal(aboutItem.label, "About Omnigent");
+    assert.equal(aboutItem.label, "About Zof Neutral");
     assert.equal(harness.calls.aboutOpens.length, 1);
   });
 });
@@ -990,7 +991,7 @@ describe("global show shortcut IPC", () => {
     assert.equal(result.ok, false);
     assert.equal(refused.calls.showMessageBox.length, 1);
     const { options } = refused.calls.showMessageBox[0];
-    assert.match(options.message, /show Omnigent from any app/);
+    assert.match(options.message, /show Zof Neutral from any app/);
     assert.match(options.detail, /system-wide shortcut/);
     assert.deepEqual(plain(options.buttons), ["Don't Allow", "Allow"]);
     assert.equal(options.cancelId, 0);
@@ -1374,7 +1375,7 @@ describe("auto-update main-process wiring", () => {
       {
         channel: "omnigent:update-download",
         args: [],
-        message: "Download an Omnigent update?",
+        message: "Download a Zof Neutral update?",
         prepare: () => {},
         assertRan: (harness) => {
           assert.equal(harness.calls.downloadUpdate, 1);
@@ -1383,7 +1384,7 @@ describe("auto-update main-process wiring", () => {
       {
         channel: "omnigent:update-install",
         args: [],
-        message: "Restart Omnigent to install an update?",
+        message: "Restart Zof Neutral to install an update?",
         prepare: (harness) => {
           harness.autoUpdater.emit("update-downloaded", { version: "0.4.0" });
         },
@@ -1395,7 +1396,7 @@ describe("auto-update main-process wiring", () => {
       {
         channel: "omnigent:set-update-config",
         args: [{ mode: "manual" }],
-        message: "Change Omnigent update settings?",
+        message: "Change Zof Neutral update settings?",
         prepare: () => {},
         assertRan: (harness) => {
           assert.equal(harness.readSettings().update_mode, "manual");
@@ -1419,7 +1420,7 @@ describe("auto-update main-process wiring", () => {
 
       assert.equal(harness.calls.showMessageBox.length, 1, item.channel);
       assert.equal(harness.calls.showMessageBox[0].win, harness.api.windows.keys().next().value);
-      assert.equal(harness.calls.showMessageBox[0].options.title, "Omnigent");
+      assert.equal(harness.calls.showMessageBox[0].options.title, "Zof Neutral");
       assert.equal(harness.calls.showMessageBox[0].options.message, item.message);
       assert.deepEqual(plain(harness.calls.showMessageBox[0].options.buttons), [
         "Don't Allow",

@@ -14,11 +14,11 @@ const X64 = 1;
 const ARM64 = 3;
 const UNIVERSAL = 4;
 
-/** A packed `Omnigent.app` holding the given Keychain bindings; returns the pack context. */
+/** A packed `Zof Neutral.app` holding the given Keychain bindings; returns the pack context. */
 function packedApp(root, arch, bindings, platform = "darwin") {
   const unpacked = path.join(
     root,
-    "Omnigent.app",
+    "Zof Neutral.app",
     "Contents",
     "Resources",
     "app.asar.unpacked",
@@ -35,7 +35,7 @@ function packedApp(root, arch, bindings, platform = "darwin") {
     electronPlatformName: platform,
     arch,
     appOutDir: root,
-    packager: { appInfo: { productFilename: "Omnigent" } },
+    packager: { appInfo: { productFilename: "Zof Neutral" } },
   };
 }
 
@@ -53,11 +53,6 @@ describe("afterPack", () => {
           assert.match(err.message, /--cpu x64 --cpu arm64/);
           return true;
         });
-        // Nothing was added to an app that is about to be thrown away.
-        assert.equal(
-          fs.existsSync(path.join(root, "Omnigent.app", "Contents", "Resources", "Assets.car")),
-          false,
-        );
       } finally {
         fs.rmSync(root, { recursive: true, force: true });
       }
@@ -68,9 +63,11 @@ describe("afterPack", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-after-pack-"));
     try {
       await afterPack(packedApp(root, ARM64, ["x64", "arm64"]));
+      // The Omnigent dynamic icon (Assets.car) is no longer copied in; the
+      // bundle uses the Zof icon.icns that electron-builder installs.
       assert.equal(
-        fs.existsSync(path.join(root, "Omnigent.app", "Contents", "Resources", "Assets.car")),
-        true,
+        fs.existsSync(path.join(root, "Zof Neutral.app", "Contents", "Resources", "Assets.car")),
+        false,
       );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

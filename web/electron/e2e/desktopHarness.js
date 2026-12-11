@@ -384,7 +384,7 @@ async function launchDesktop(opts) {
   fs.mkdirSync(userDataDir, { recursive: true });
   if (opts.serverUrl) {
     // Seed both profile locations, matching main.js's development userData path.
-    for (const profile of [userDataDir, path.join(userDataDir, "Omnigent Dev")]) {
+    for (const profile of [userDataDir, path.join(userDataDir, "Zof Neutral Dev")]) {
       fs.mkdirSync(profile, { recursive: true });
       fs.writeFileSync(
         path.join(profile, "settings.json"),

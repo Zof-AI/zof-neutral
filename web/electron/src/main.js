@@ -1,4 +1,4 @@
-// Omnigent desktop shell — Electron edition.
+// Zof Neutral desktop shell — Electron edition (based on the Omnigent shell).
 //
 // A deliberately thin Electron wrapper around the existing web UI. It bundles
 // small shell-owned surfaces (setup, About, update notices); the real
@@ -110,7 +110,8 @@ const {
   TRUSTED_REMOTE_PREVIEW_PROTOCOL,
 } = require("./hostIdentity");
 const { isDeveloperModeEnabled } = require("./developer_mode");
-const { DEV_DOMAIN, getDevUserDefault } = require("./dev_preferences");
+const { getDevUserDefault } = require("./dev_preferences");
+const { appDisplayName, appIdFor, userDataDir } = require("./branding");
 const {
   excludingManagedServers,
   getDatabricksInternalFeaturesEnabled,
@@ -456,8 +457,8 @@ async function approveSshPreviewHost(win, serverUrl, destination, needsVerificat
     detail:
       `${new URL(serverUrl).host} says this session runs on the SSH destination "${destination}". ` +
       (needsVerification
-        ? "Omnigent will use your SSH config and keys to check its running host identity first. It won't install software, start a host or sign in. "
-        : "Omnigent has already checked this destination. ") +
+        ? "Zof Neutral will use your SSH config and keys to check its running host identity first. It won't install software, start a host or sign in. "
+        : "Zof Neutral has already checked this destination. ") +
       "Sessions there, and their agents, could then open localhost, 127.0.0.1 and *.localhost pages in the Browser pane. Those are this computer's own ports, including any you forward from that host.\n\n" +
       `Allow only if you recognize "${destination}".`,
   });
@@ -519,7 +520,7 @@ async function approveSshTarget(win, serverUrl, alias) {
     message: `Read this session's files over SSH from "${alias}"?`,
     detail:
       `${new URL(serverUrl).host} says this session's host runs on the SSH destination "${alias}". ` +
-      "Omnigent would connect with your SSH config and keys, check that the host is there, and read files from it directly instead of through the server.\n\n" +
+      "Zof Neutral would connect with your SSH config and keys, check that the host is there, and read files from it directly instead of through the server.\n\n" +
       `Allow only if you recognize "${alias}".`,
   });
   return response === 1;
@@ -1938,7 +1939,7 @@ const updater = createDesktopUpdater({
 
 /** What each system-wide shortcut does, as its consent dialog names it. */
 const GLOBAL_SHORTCUT_CONSENT = {
-  show: { question: "show Omnigent", effect: "brings Omnigent to the front" },
+  show: { question: "show Zof Neutral", effect: "brings Zof Neutral to the front" },
   floatingComposer: { question: "open New Agent", effect: "opens the New Agent panel" },
 };
 
@@ -1960,10 +1961,10 @@ async function confirmGlobalShortcut(win, accelerator, id = "show") {
   const { response } = await dialog.showMessageBox(win, {
     type: "question",
     icon: icon.isEmpty() ? undefined : icon,
-    title: "Omnigent",
+    title: "Zof Neutral",
     message: `Use ${label} to ${GLOBAL_SHORTCUT_CONSENT[id].question} from any app?`,
     detail:
-      `${host} wants to set a system-wide shortcut. While Omnigent is running, pressing ` +
+      `${host} wants to set a system-wide shortcut. While Zof Neutral is running, pressing ` +
       `${label} in any app ${GLOBAL_SHORTCUT_CONSENT[id].effect}.\n\nOnly allow servers you trust.`,
     buttons: ["Don't Allow", "Allow"],
     defaultId: 0,
@@ -2927,7 +2928,7 @@ async function loadServerUrl(
         if (current()) setWindowServerManifest(win, nextManifest);
       });
     }
-    if (!reconnectOverlay.isShown(win)) showConnectionLoading(win, attempt, "Opening Omnigent…");
+    if (!reconnectOverlay.isShown(win)) showConnectionLoading(win, attempt, "Opening Zof Neutral…");
     await loadServerDocument(win, target, signal);
     assertCurrent();
     diagnostics.record("connection_result", { origin: originOf(serverUrl), outcome: "loaded" });
@@ -3195,7 +3196,7 @@ function createWindow(targetUrl, opts = {}) {
     // Tall enough that the bundled setup page (logo, Start-locally, divider,
     // URL field, Connect, and a few recents) fits without overflowing.
     minHeight: 600,
-    title: "Omnigent",
+    title: "Zof Neutral",
     backgroundColor: "#0b0b0c",
     // macOS: hide the native title bar but keep the traffic lights, inset
     // into the content. The web layer provides the drag surface + clearance
@@ -3312,7 +3313,7 @@ function createWindow(targetUrl, opts = {}) {
     }
     const choice = dialog.showMessageBoxSync(win, {
       type: "question",
-      title: "Omnigent",
+      title: "Zof Neutral",
       message: "Leave this page?",
       detail: "Changes you made may not be saved.",
       buttons: ["Leave", "Stay"],
@@ -4069,8 +4070,8 @@ async function confirmHostEnrollment(win) {
   const { response } = await dialog.showMessageBox(win, {
     type: "warning",
     icon: icon.isEmpty() ? undefined : icon,
-    title: "Omnigent",
-    message: `Allow ${host} to manage Omnigent on this machine?`,
+    title: "Zof Neutral",
+    message: `Allow ${host} to manage Zof Neutral on this machine?`,
     detail:
       `${pinned} wants to connect this machine as a runner. While connected, it ` +
       `can execute agent code and commands here on its behalf.\n\n` +
@@ -4278,8 +4279,8 @@ async function exportDiagnostics() {
   const parent = activeWindow();
   try {
     const options = {
-      title: "Export Omnigent Desktop Diagnostics",
-      defaultPath: `Omnigent-desktop-diagnostics-${new Date().toISOString().slice(0, 10)}.jsonl`,
+      title: "Export Zof Neutral Desktop Diagnostics",
+      defaultPath: `Zof-Neutral-desktop-diagnostics-${new Date().toISOString().slice(0, 10)}.jsonl`,
       filters: [{ name: "Diagnostic logs", extensions: ["jsonl"] }],
     };
     const { canceled, filePath } = parent
@@ -4291,7 +4292,7 @@ async function exportDiagnostics() {
     const options = {
       type: "error",
       title: "Could not export diagnostics",
-      message: "Omnigent could not save the desktop diagnostics.",
+      message: "Zof Neutral could not save the desktop diagnostics.",
       detail: error?.message ?? "Check that the destination is writable and try again.",
       buttons: ["OK"],
     };
@@ -4302,7 +4303,7 @@ async function exportDiagnostics() {
 
 function buildMenu() {
   const isMac = process.platform === "darwin";
-  const aboutItem = aboutMenuItem("Omnigent", () => {
+  const aboutItem = aboutMenuItem("Zof Neutral", () => {
     aboutWindow.open(activeWindow());
   });
   const settingsItem = settingsMenuItem(() => {
@@ -4329,7 +4330,7 @@ function buildMenu() {
         if (!updater.installUpdateNow()) {
           await dialog.showMessageBox(activeWindow(), {
             type: "info",
-            title: "Omnigent",
+            title: "Zof Neutral",
             message: "No update is ready to install",
             detail: "Check for updates first, then download the new version.",
             buttons: ["OK"],
@@ -6048,7 +6049,7 @@ function registerIpc() {
     if (databricksInternalFeaturesEnabled()) return null;
     const win = BrowserWindow.fromWebContents(event.sender) ?? activeWindow();
     const result = await dialog.showOpenDialog(win ?? undefined, {
-      title: "Locate the Omnigent CLI binary",
+      title: "Locate the Zof Neutral CLI binary",
       properties: ["openFile"],
     });
     if (result.canceled || result.filePaths.length === 0) return null;
@@ -6790,9 +6791,9 @@ function registerIpc() {
         return "Reconnect was declined. Wait a moment, then retry the preview to show the prompt again.";
       }
       if (pendingPreviewReconnects.has(target)) {
-        return "Finish the Arca reconnect in Omnigent, then retry the preview.";
+        return "Finish the Arca reconnect in Zof Neutral, then retry the preview.";
       }
-      return "Omnigent couldn't restore the Arca connection details. Retry the preview to reconnect.";
+      return "Zof Neutral couldn't restore the Arca connection details. Retry the preview to reconnect.";
     },
   });
 }
@@ -7065,10 +7066,10 @@ async function confirmOpenDeepLink(parent, targetOrigin) {
   const { response } = await dialog.showMessageBox(parent, {
     type: "warning",
     icon: icon.isEmpty() ? undefined : icon,
-    title: "Omnigent",
-    message: `Open this Omnigent link?`,
+    title: "Zof Neutral",
+    message: `Open this Zof Neutral link?`,
     detail:
-      `This link will connect Omnigent to ${host}.\n\n` +
+      `This link will connect Zof Neutral to ${host}.\n\n` +
       `Only open links from a server you trust — once connected, it can show ` +
       `notifications and (when you allow it) manage this machine as a runner.`,
     buttons: ["Cancel", "Open"],
@@ -7321,11 +7322,15 @@ async function handleDeepLink(raw) {
 // ---------------------------------------------------------------------------
 
 // Name drives the macOS app menu title and the notification source name.
-app.setName(isDevBuild ? "Omnigent Dev" : "Omnigent");
-if (isDevBuild) {
-  const devData = path.join(app.getPath("appData"), "Omnigent Dev");
-  fs.mkdirSync(devData, { recursive: true });
-  app.setPath("userData", devData);
+// Settings live in <appData>/Zof Neutral (or "Zof Neutral Dev"), set
+// explicitly so they never depend on the package name or share a folder with
+// an Omnigent install. The CLI's ~/.omnigent state is unaffected.
+// A release build still honours an explicit --user-data-dir.
+app.setName(appDisplayName(isDevBuild));
+if (isDevBuild || !app.commandLine.hasSwitch("user-data-dir")) {
+  const userData = userDataDir(app.getPath("appData"), isDevBuild);
+  fs.mkdirSync(userData, { recursive: true });
+  app.setPath("userData", userData);
 }
 
 // Single-instance: focus the existing window instead of opening a second.
@@ -7382,7 +7387,7 @@ if (!gotLock) {
     diagnostics.initialize(app);
     // App User Model ID so Windows attributes notifications/taskbar correctly.
     if (process.platform === "win32")
-      app.setAppUserModelId(isDevBuild ? DEV_DOMAIN : "ai.omnigent.desktop");
+      app.setAppUserModelId(appIdFor(isDevBuild));
     applyDockIcon();
     registerPermissions();
     registerLocalhostAccess();

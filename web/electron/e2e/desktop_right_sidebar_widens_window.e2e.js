@@ -200,7 +200,7 @@ it(
         step("reloaded, setting still on");
         await pause(3_000);
       });
-      const settingsFile = path.join(userDataDir, "Omnigent Dev", "settings.json");
+      const settingsFile = path.join(userDataDir, "Zof Neutral Dev", "settings.json");
       const saved = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
       assert.equal(saved.widen_window_for_right_sidebar, true);
 

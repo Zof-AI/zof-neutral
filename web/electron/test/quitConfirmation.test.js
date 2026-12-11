@@ -56,11 +56,11 @@ describe("quitPromptDetail", () => {
     );
     assert.equal(
       quitPromptDetail({ hosts: 0, localServer: true }),
-      "The local Omnigent server will stop.",
+      "The local Zof Neutral server will stop.",
     );
     assert.equal(
       quitPromptDetail({ hosts: 1, localServer: true }),
-      "Sessions running on this computer will go offline, and the local Omnigent server will stop.",
+      "Sessions running on this computer will go offline, and the local Zof Neutral server will stop.",
     );
   });
 });

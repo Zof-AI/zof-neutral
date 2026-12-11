@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Omnigents — Connect</title>
+    <title>Zof Neutral — Connect</title>
     <style>
       /* Design tokens lifted from web/src/index.css (:root and .dark) so
          this bundled page matches the web UI it hands off to. */
@@ -422,8 +422,8 @@
       type="button"
       id="cli-gear"
       class="gear-btn"
-      aria-label="Configure the Omnigent CLI"
-      title="Configure the Omnigent CLI"
+      aria-label="Configure the Zof Neutral CLI"
+      title="Configure the Zof Neutral CLI"
       hidden
     >
       <svg
@@ -447,12 +447,12 @@
     <div class="card">
       <picture>
         <source
-          srcset="../../platform-assets/logos/omnigents-logo-reverse.svg"
+          srcset="../icons/zof-mark-dark.svg"
           media="(prefers-color-scheme: dark)"
         />
-        <img class="logo" src="../../platform-assets/logos/omnigents-logo.svg" alt="Omnigents" />
+        <img class="logo" src="../icons/zof-mark.svg" alt="Zof Neutral" />
       </picture>
-      <p class="sub">Run an Omnigent server on this machine, or connect to an existing one.</p>
+      <p class="sub">Run a Zof Neutral server on this machine, or connect to an existing one.</p>
       <div id="local-section">
         <!-- Always enabled: when the CLI is missing this opens the settings
              modal (install / set path) instead of failing to start. -->
@@ -496,10 +496,10 @@
       </div>
     </div>
 
-    <!-- Omnigent CLI settings, opened from the gear. Hidden by default. -->
+    <!-- Zof Neutral CLI settings, opened from the gear. Hidden by default. -->
     <div class="modal-overlay" id="cli-modal" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-label="Omnigent CLI settings">
-        <p class="modal-title">Omnigent CLI</p>
+      <div class="modal" role="dialog" aria-modal="true" aria-label="Zof Neutral CLI settings">
+        <p class="modal-title">Zof Neutral CLI</p>
         <p class="cli-note" id="cli-status"></p>
         <p class="cli-note" id="cli-managed" hidden>
           Managed by your organization. Host enrollment uses <code>isaac omni</code>.
@@ -507,16 +507,16 @@
         <div id="cli-install" hidden>
           <p>
             <a
-              href="https://omnigent.ai/quickstart/install#install-omnigent"
+              href="https://github.com/Zof-AI/zof-neutral#quick-start"
               target="_blank"
               rel="noreferrer"
-              >Install the Omnigent CLI ↗</a
+              >Install the Zof Neutral CLI ↗</a
             >
           </p>
           <p>Already installed it? Re-detect, or set the path below.</p>
           <button type="button" id="cli-redetect">Re-detect</button>
         </div>
-        <p id="cli-path-label">Path to the Omnigent CLI</p>
+        <p id="cli-path-label">Path to the Zof Neutral CLI</p>
         <div class="path-row" id="cli-path-row">
           <input
             id="cli-path"
@@ -832,8 +832,8 @@
         cliStatus.textContent = installed
           ? status.version
             ? `Found: ${status.version}`
-            : "Omnigent CLI found."
-          : "Omnigent CLI not found.";
+            : "Zof Neutral CLI found."
+          : "Zof Neutral CLI not found.";
         cliPathInput.placeholder = status.path || "/path/to/omni";
         // Draw the eye to the (otherwise quiet) gear when the CLI is missing,
         // unless policy disabled the gear entirely.
@@ -858,7 +858,7 @@
         if (result && result.accepted) {
           cliPathNote.textContent = result.version
             ? `Found: ${result.version}`
-            : "Found the Omnigent CLI.";
+            : "Found the Zof Neutral CLI.";
           // Clear the value so the field reverts to showing the (now-updated)
           // resolved path as its placeholder.
           cliPathInput.value = "";
@@ -866,7 +866,7 @@
           return true;
         }
         cliPathNote.className = "cli-note bad";
-        cliPathNote.textContent = "That path is not a runnable Omnigent CLI.";
+        cliPathNote.textContent = "That path is not a runnable Zof Neutral CLI.";
         return false;
       }
 
@@ -922,7 +922,7 @@
           if (!cliInstalled) {
             if (cliCustomizationDisabled) {
               err.textContent =
-                "The Omnigent CLI was not found. CLI customization is disabled by your organization.";
+                "The Zof Neutral CLI was not found. CLI customization is disabled by your organization.";
             } else {
               openCliModal();
             }

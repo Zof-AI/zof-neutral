@@ -106,14 +106,14 @@ The same picker and fixtures run in headless Chromium in the regular UI CI suite
 ```bash
 # From the repository root after installing dependencies:
 pnpm --filter web run build
-pnpm --filter omnigent-desktop-electron run build:overlay
+pnpm --filter zof-neutral-desktop run build:overlay
 OMNIGENT_PYTHON="$PWD/.venv/bin/python" \
   node --test --test-concurrency=1 web/electron/e2e/desktop_design_prompt.e2e.js
 ```
 
 Run on an interactive desktop and keep the test app foregrounded for its native
 focus assertions. `OMNIGENT_DESKTOP_EXECUTABLE` may point to a packaged
-**Omnigent Dev** binary (`pnpm run build`); a release build accepts no debugger,
+**Zof Neutral Dev** binary (`pnpm run build`); a release build accepts no debugger,
 so Playwright can't attach to it.
 `OMNIGENT_DESKTOP_COMPOSITED_VIDEO=1` records the native window on macOS (requires
 Screen Recording permission). Set `OMNIGENT_DESKTOP_RECORD_DIR` outside the
@@ -141,7 +141,7 @@ localhost permission lasts only until the desktop app restarts.
 ```sh
 # From the repository root, after installing Python and desktop dependencies:
 pnpm --filter web run build
-pnpm --filter omnigent-desktop-electron run build:overlay
+pnpm --filter zof-neutral-desktop run build:overlay
 OMNIGENT_PYTHON="$PWD/.venv/bin/python" \
   node --test web/electron/e2e/desktop_ssh_preview.e2e.js
 ```

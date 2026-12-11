@@ -756,12 +756,12 @@ async function runSshConnect(ctx) {
     let login = await signIn({ ...full, openExternal: openSafely });
     if (!login.ok && login.missingCli) {
       if (!(await full.askInstall())) {
-        return { ok: false, canceled: true, error: `Omnigent isn't installed on ${destination}.` };
+        return { ok: false, canceled: true, error: `Zof Neutral isn't installed on ${destination}.` };
       }
       if (full.isCanceled()) return canceledResult();
       const installer = full.readInstallScript();
       if (!installer)
-        return { ok: false, error: "This build doesn't include the Omnigent installer." };
+        return { ok: false, error: "This build doesn't include the Zof Neutral installer." };
       onStatus({ step: "installing" });
       const install = await session.exec(installScript(), {
         stdin: installer,
@@ -774,15 +774,15 @@ async function runSshConnect(ctx) {
         return {
           ok: false,
           error: install.timedOut
-            ? `Installing Omnigent on ${destination} timed out.`
-            : `Installing Omnigent on ${destination} failed: ${detail || `exit code ${install.code}`}`,
+            ? `Installing Zof Neutral on ${destination} timed out.`
+            : `Installing Zof Neutral on ${destination} failed: ${detail || `exit code ${install.code}`}`,
         };
       }
       login = await signIn({ ...full, openExternal: openSafely });
     }
     if (!login.ok) {
       return login.missingCli
-        ? { ok: false, error: `Omnigent still isn't on the PATH on ${destination}.` }
+        ? { ok: false, error: `Zof Neutral still isn't on the PATH on ${destination}.` }
         : login;
     }
 
@@ -799,8 +799,8 @@ async function runSshConnect(ctx) {
       return {
         ok: false,
         error: host.timedOut
-          ? `Starting the Omnigent host on ${destination} timed out.`
-          : `Starting the Omnigent host on ${destination} failed: ${detail || `exit code ${host.code}`}`,
+          ? `Starting the Zof Neutral host on ${destination} timed out.`
+          : `Starting the Zof Neutral host on ${destination} failed: ${detail || `exit code ${host.code}`}`,
       };
     }
     const identity = readArcaIdentity(host.stdout, serverUrl, full.onIdentityUnavailable);
