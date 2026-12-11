@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentProps, type ElementRef } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { userAvatarStyle, userInitials } from "@/lib/userBadge";
+import { AVATAR_INITIALS_CLASS, userAvatarStyle, userInitials } from "@/lib/userBadge";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,7 +26,7 @@ export const FactoryAvatar = forwardRef<
       className={cn("size-5 after:hidden", className)}
     >
       <AvatarFallback
-        className="text-[0.5625rem] font-semibold text-white"
+        className={cn("text-[0.5625rem] font-semibold", AVATAR_INITIALS_CLASS)}
         style={userAvatarStyle(colorKey ?? name)}
       >
         {userInitials(name)}

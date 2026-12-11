@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import { contrastRatio, parseColor, type Rgb } from "./colorContrast";
 import { PALETTES } from "./themePalette";
-import { AVATAR_TEXT_LIGHTNESS_THRESHOLD, userAvatarStyle, userColor } from "./userBadge";
+import {
+  AVATAR_INITIALS_CLASS,
+  AVATAR_TEXT_LIGHTNESS_THRESHOLD,
+  userAvatarStyle,
+  userColor,
+} from "./userBadge";
 
 // Relative to the vitest root (web/), as in omniTheme.test.ts.
 const css = readFileSync("src/index.css", "utf8");
@@ -56,11 +61,18 @@ describe("avatar initials contrast", () => {
     expect(contrastRatio(pickedText(background), background)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("derives the text colour from the avatar's own colour", () => {
-    const style = userAvatarStyle("ada@example.com");
-    expect(style.backgroundColor).toBe(userColor("ada@example.com"));
-    expect(style.color).toBe(
-      `oklch(from ${userColor("ada@example.com")} clamp(0, calc((${AVATAR_TEXT_LIGHTNESS_THRESHOLD} - l) * 1000), 1) 0 0)`,
+  it("hands the avatar colour to CSS and keeps no inline text colour", () => {
+    expect(userAvatarStyle("ada@example.com")).toEqual({
+      backgroundColor: userColor("ada@example.com"),
+      "--avatar-bg": userColor("ada@example.com"),
+    });
+    expect(AVATAR_INITIALS_CLASS).toBe("avatar-initials text-white");
+  });
+
+  it("picks black or white only where relative colours are supported", () => {
+    const flat = css.replace(/\s+/g, " ");
+    expect(flat).toContain(
+      `@supports (color: oklch(from red l c h)) { .avatar-initials { color: oklch(from var(--avatar-bg) clamp(0, calc((${AVATAR_TEXT_LIGHTNESS_THRESHOLD} - l) * 1000), 1) 0 0); } }`,
     );
   });
 });

@@ -17,7 +17,7 @@ import {
   type RoomAgent,
   type RoomAgentStatus,
 } from "@/lib/roomMembers";
-import { userAvatarStyle, userInitials } from "@/lib/userBadge";
+import { AVATAR_INITIALS_CLASS, userAvatarStyle, userInitials } from "@/lib/userBadge";
 import { cn } from "@/lib/utils";
 
 /** An agent's logo, or Zof's mark, sized by ``className``. */
@@ -41,7 +41,10 @@ export function RoomAgentMark({
 export function RoomPersonAvatar({ id, name }: { id: string; name: string }) {
   return (
     <Avatar size="sm" aria-label={name}>
-      <AvatarFallback className="font-medium text-white" style={userAvatarStyle(id)}>
+      <AvatarFallback
+        className={cn("font-medium", AVATAR_INITIALS_CLASS)}
+        style={userAvatarStyle(id)}
+      >
         {userInitials(name)}
       </AvatarFallback>
     </Avatar>
@@ -53,7 +56,10 @@ export function RoomPersonInitials({ id, name }: { id: string; name: string }) {
   return (
     <span
       aria-hidden
-      className="flex size-3.5 shrink-0 items-center justify-center rounded-full text-[7px] font-medium leading-none text-white"
+      className={cn(
+        "flex size-3.5 shrink-0 items-center justify-center rounded-full text-[7px] font-medium leading-none",
+        AVATAR_INITIALS_CLASS,
+      )}
       style={userAvatarStyle(id)}
     >
       {userInitials(name)}

@@ -2927,6 +2927,15 @@ body {
   animation: otto-blink 3.4s ease-in-out infinite;
 }
 
+/* Avatar initials: black or white by the avatar colour's lightness (0.5636 is where both reach
+ * the same contrast; userBadgeContrast.test.ts checks every colour token). Browsers without
+ * relative colours keep text-white. */
+@supports (color: oklch(from red l c h)) {
+  .avatar-initials {
+    color: oklch(from var(--avatar-bg) clamp(0, calc((0.5636 - l) * 1000), 1) 0 0);
+  }
+}
+
 /* Zof's scanner avatar sweeps its visor while Zof works (ZofScannerIcon.tsx). */
 @keyframes zof-scan {
   0%,

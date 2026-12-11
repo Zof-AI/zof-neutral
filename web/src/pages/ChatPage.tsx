@@ -238,7 +238,6 @@ export type { ConversationScroller } from "@/components/chat/chatBubbleParts";
 import {
   type ConversationScroller,
   RoomTagsContext,
-  SessionOwnerContext,
   SessionSharedContext,
   computeIsTurnActive,
   computeIsWorking,
@@ -1348,58 +1347,56 @@ export function ChatPage() {
 
   return (
     <SessionSharedContext.Provider value={isSessionShared}>
-      <SessionOwnerContext.Provider value={sessionOwner}>
-        <RoomTagsContext.Provider value={roomTags}>
-          <ZofCheckScope
+      <RoomTagsContext.Provider value={roomTags}>
+        <ZofCheckScope
+          sessionId={effectiveConvId}
+          repository={activeSession?.zofVerificationRepository}
+          canStart={
+            !permissionPending &&
+            isEditorLevel(permissionLevel) &&
+            !isComposerReadOnly(permissionLevel, readOnlyReason, sendDisabledReason)
+          }
+        >
+          <SessionLayout mainAgent={mainAgent} />
+        </ZofCheckScope>
+        <ReconnectSessionDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          localReconnect={localReconnect}
+          arcaReconnect={arcaReconnect}
+          conversationId={effectiveConvId}
+          serverUrl={getCliServerUrl()}
+          wrapper={activeConv?.labels?.["omnigent.wrapper"]}
+          harness={activeSession?.harness}
+          state={reconnectState}
+          isOwner={reconnectIsOwner}
+          // Source prefill for the Clone tab's fork form. Mirrors AppShell's
+          // ForkSessionDialog wiring; the title additionally falls back to the
+          // sidebar row, which ChatPage has at hand.
+          sourceTitle={activeConv?.title ?? activeSession?.title}
+          sourceWorkspace={activeSession?.workspace}
+          sourceHostId={activeSession?.hostId}
+          sourceGitBranch={activeSession?.gitBranch}
+        />
+        {((isUnboundFork && forkSourceId) || canResumeOnLocalHost) && (
+          <ResumeWithDirectoryDialog
+            open={resumeDirDialogOpen}
+            onOpenChange={setResumeDirDialogOpen}
             sessionId={effectiveConvId}
-            repository={activeSession?.zofVerificationRepository}
-            canStart={
-              !permissionPending &&
-              isEditorLevel(permissionLevel) &&
-              !isComposerReadOnly(permissionLevel, readOnlyReason, sendDisabledReason)
-            }
-          >
-            <SessionLayout mainAgent={mainAgent} />
-          </ZofCheckScope>
-          <ReconnectSessionDialog
-            open={dialogOpen}
-            onOpenChange={setDialogOpen}
-            localReconnect={localReconnect}
-            arcaReconnect={arcaReconnect}
-            conversationId={effectiveConvId}
+            // Fork clone prefills from its source; a host-less session has none
+            // and prefills from its own recorded host/workspace/branch instead.
+            sourceSessionId={isUnboundFork ? forkSourceId : null}
+            prefill={{
+              hostId: activeSession?.hostId ?? null,
+              workspace: activeSession?.workspace ?? null,
+              gitBranch: activeSession?.gitBranch ?? null,
+            }}
             serverUrl={getCliServerUrl()}
             wrapper={activeConv?.labels?.["omnigent.wrapper"]}
             harness={activeSession?.harness}
-            state={reconnectState}
-            isOwner={reconnectIsOwner}
-            // Source prefill for the Clone tab's fork form. Mirrors AppShell's
-            // ForkSessionDialog wiring; the title additionally falls back to the
-            // sidebar row, which ChatPage has at hand.
-            sourceTitle={activeConv?.title ?? activeSession?.title}
-            sourceWorkspace={activeSession?.workspace}
-            sourceHostId={activeSession?.hostId}
-            sourceGitBranch={activeSession?.gitBranch}
           />
-          {((isUnboundFork && forkSourceId) || canResumeOnLocalHost) && (
-            <ResumeWithDirectoryDialog
-              open={resumeDirDialogOpen}
-              onOpenChange={setResumeDirDialogOpen}
-              sessionId={effectiveConvId}
-              // Fork clone prefills from its source; a host-less session has none
-              // and prefills from its own recorded host/workspace/branch instead.
-              sourceSessionId={isUnboundFork ? forkSourceId : null}
-              prefill={{
-                hostId: activeSession?.hostId ?? null,
-                workspace: activeSession?.workspace ?? null,
-                gitBranch: activeSession?.gitBranch ?? null,
-              }}
-              serverUrl={getCliServerUrl()}
-              wrapper={activeConv?.labels?.["omnigent.wrapper"]}
-              harness={activeSession?.harness}
-            />
-          )}
-        </RoomTagsContext.Provider>
-      </SessionOwnerContext.Provider>
+        )}
+      </RoomTagsContext.Provider>
     </SessionSharedContext.Provider>
   );
 }

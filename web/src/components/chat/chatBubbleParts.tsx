@@ -29,7 +29,6 @@ import {
   RepeatIcon,
   SplitIcon,
   SquareTerminalIcon,
-  UserRoundIcon,
   XIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -159,9 +158,6 @@ function sliceByCodePoint(str: string, limit: number): string {
 // Author labels render only in a shared session; ChatPage provides the
 // value and UserBubble reads it, so the gate lives in one place.
 export const SessionSharedContext = createContext(false);
-
-/** The session owner's id; an unattributed message in a shared room is theirs, sent before sharing. */
-export const SessionOwnerContext = createContext<string | null>(null);
 
 /** What the session routes tags to, so sent tags render as chips; null where the page doesn't know. */
 export const RoomTagsContext = createContext<RoomTags | null>(null);
@@ -645,24 +641,18 @@ function MessageAuthorHeader({
   author,
   sessionId,
 }: {
-  author: string | undefined;
+  author: string;
   sessionId: string | null | undefined;
 }) {
   // Same query as the room header, so the name costs no extra request.
   const members = useRoomMembers(sessionId);
-  const name = author
-    ? (members?.people.find((person) => person.id === author)?.name ?? author)
-    : "Someone";
+  const name = members?.people.find((person) => person.id === author)?.name ?? author;
   return (
     <div
       data-testid="message-author"
       className="mb-1 flex min-w-0 max-w-full items-center gap-1.5 pe-1 text-[11px] leading-4 text-muted-foreground"
     >
-      {author ? (
-        <RoomPersonInitials id={author} name={name} />
-      ) : (
-        <UserRoundIcon aria-hidden className="size-3.5 shrink-0" />
-      )}
+      <RoomPersonInitials id={author} name={name} />
       <span className="min-w-0 truncate">{name}</span>
     </div>
   );
@@ -1278,7 +1268,6 @@ function UserBubble({
   const sessionId = useScopedConversationId();
   // Author labels only matter once the session is shared with someone else.
   const isSessionShared = useContext(SessionSharedContext);
-  const sessionOwner = useContext(SessionOwnerContext);
   const editSentMessage = useContext(EditSentMessageContext);
   // - input_image: `imagePreview` picks the variant — an uploaded file, an
   //   imported inline data URI, an in-flight upload chip, or a placeholder
@@ -1377,14 +1366,6 @@ function UserBubble({
   // Badge OTHER contributors' messages only (never your own).
   const author = bubble.createdBy;
   const showAuthorBadge = shouldShowAuthorBadge(author, getCurrentAuthorId(), isSessionShared);
-  // An unattributed message predates sharing, so it is the owner's; "Someone" only if the owner is unknown too.
-  const shownAuthor = author ?? sessionOwner ?? undefined;
-  const showAuthorHeader =
-    showAuthorBadge ||
-    (isSessionShared &&
-      author === undefined &&
-      !bubble.pending &&
-      (shownAuthor === undefined || shownAuthor !== getCurrentAuthorId()));
   // Edit copies the text of a message you sent, shared session or not; single-user
   // messages carry no author. A pending message counts once the server has it.
   const canEdit =
@@ -1405,7 +1386,7 @@ function UserBubble({
       onClick={toggleActions}
     >
       <div className="ml-auto flex w-fit max-w-full flex-col items-end">
-        {showAuthorHeader && <MessageAuthorHeader author={shownAuthor} sessionId={sessionId} />}
+        {showAuthorBadge && author && <MessageAuthorHeader author={author} sessionId={sessionId} />}
         <div
           data-testid="user-message-body"
           className={cn(

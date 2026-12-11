@@ -7,7 +7,7 @@ import type { MessageContentBlock } from "@/lib/blocks";
 import type { Bubble } from "@/lib/renderItems";
 import { AUTOMATION_CONTEXT_NOTE } from "@/lib/systemMessage";
 import { FileViewerContext } from "@/shell/FileViewerContext";
-import { SessionOwnerContext, SessionSharedContext } from "@/components/chat/chatBubbleParts";
+import { SessionSharedContext } from "@/components/chat/chatBubbleParts";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { EditSentMessageContext, type SentMessage } from "@/components/chat/editSentMessage";
 import type * as IdentityModule from "@/lib/identity";
@@ -774,14 +774,12 @@ describe("UserBubble edit button", () => {
 });
 
 describe("UserBubble author header", () => {
-  function renderShared(bubble: Bubble, shared = true, owner: string | null = null) {
+  function renderShared(bubble: Bubble, shared = true) {
     return render(
       <QueryClientProvider client={new QueryClient()}>
         <FileViewerContext.Provider value={FILE_VIEWER_NOOP}>
           <SessionSharedContext.Provider value={shared}>
-            <SessionOwnerContext.Provider value={owner}>
-              <BubbleView bubble={bubble} />
-            </SessionOwnerContext.Provider>
+            <BubbleView bubble={bubble} />
           </SessionSharedContext.Provider>
         </FileViewerContext.Provider>
       </QueryClientProvider>,
@@ -806,21 +804,18 @@ describe("UserBubble author header", () => {
     );
   });
 
-  it("labels an unattributed message with the session owner, who wrote it before sharing", () => {
-    renderShared(userBubble("hello"), true, "grace.hopper@example.com");
-    const header = screen.getByTestId("message-author");
-    expect(within(header).getByText("grace.hopper@example.com")).toBeVisible();
-    expect(within(header).getByText("GH")).toBeInTheDocument();
-  });
-
-  it("shows no author header on an unattributed message when the viewer owns the session", () => {
-    renderShared(userBubble("hello"), true, "me@example.com");
-    expect(screen.queryByTestId("message-author")).toBeNull();
-  });
-
-  it('shows "Someone" when even the session owner is unknown', () => {
+  // createdBy is also missing on older history and on agent-written user-role prompts, so never guess.
+  it("shows no name label on a message with no author in a shared room", () => {
     renderShared(userBubble("hello"));
-    expect(within(screen.getByTestId("message-author")).getByText("Someone")).toBeVisible();
+    expect(screen.queryByTestId("message-author")).toBeNull();
+    expect(screen.queryByText("Someone")).toBeNull();
+  });
+
+  it("labels no one on a side chat's first prompt, which the parent agent wrote", () => {
+    renderShared(
+      userBubble("Investigate the flaky checkout test", { itemId: "side_first_prompt" }),
+    );
+    expect(screen.queryByTestId("message-author")).toBeNull();
   });
 
   it("shows no author header on own messages", () => {
