@@ -17,7 +17,12 @@ import {
   setSessionMentions,
 } from "@/lib/sessionDrafts";
 import type { MentionState, SessionMention, TaggedMentions } from "@/lib/composerMentions";
-import { composerMentionTargets, ZOF_MENTION, type RoomMention } from "@/lib/roomMembers";
+import {
+  composerMentionTargets,
+  ZOF_MENTION,
+  type RoomMembers,
+  type RoomMention,
+} from "@/lib/roomMembers";
 import { routedTagSpans, ZOF_ADDRESS } from "@/lib/roomTags";
 import { useMentionBrowser } from "./useMentionBrowser";
 
@@ -790,6 +795,38 @@ describe("useMentionBrowser room members", () => {
     expect(opened).toEqual(["server"]);
     expect(result.current.text).toBe("fix the bug ");
     expect(result.current.mention).toBeNull();
+  });
+
+  it("opens the invite from a room that says zof: false while server info is silent", () => {
+    const opened: string[] = [];
+    const members: RoomMembers = {
+      people: [{ id: "u1", name: "Leila Arden", role: null }],
+      agents: [],
+      zof: false,
+      addable: [],
+    };
+    const { result } = renderHook(() => {
+      const [text, setText] = useState("ship it @");
+      const [mention, setMention] = useState<MentionState | null>({ query: "", start: 8, end: 9 });
+      const browser = useMentionBrowser({
+        mention,
+        setMention,
+        mentionEntries: [],
+        roomMentions: [...composerMentionTargets(members, "claude-native", null)],
+        text,
+        setText,
+        textareaRef: { current: null },
+        onZofInvite: (situation) => opened.push(situation),
+      });
+      return { text, browser };
+    });
+    expect(result.current.browser.roomRows[0]).toMatchObject({
+      name: "Zof",
+      hint: "Not connected",
+    });
+    act(() => void result.current.browser.handleKeyDown(key("Enter")));
+    expect(opened).toEqual(["server"]);
+    expect(result.current.text).toBe("ship it ");
   });
 
   it("reaches the not-connected Zof row with the arrow keys", () => {

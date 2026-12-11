@@ -3,7 +3,7 @@ import { authenticatedFetch } from "./identity";
 import { apiErrorFromResponse } from "./sessionsApi";
 import type { ReplySpeaker } from "./conversationItems";
 import { nativeCodingAgentForHarness } from "./nativeCodingAgents";
-import { atMessageStart, zofRoutesAt, type RoomTags } from "./roomTags";
+import { zofRoutesAt, type RoomTags } from "./roomTags";
 import type { ThirdEyeSituation } from "./zofThirdEye";
 
 export type RoomAgentStatus = "working" | "idle" | "offline";
@@ -239,14 +239,11 @@ function zofMentionRows(
   zofSituation: ThirdEyeSituation | null | undefined,
 ): RoomMention[] {
   if (!tags.native || sessionHarness === "zof") return [];
-  if (zofSituation) return [{ ...ZOF_MENTION, hint: ZOF_NOT_CONNECTED_HINT, invite: zofSituation }];
-  if (tags.zof) {
-    return [
-      { ...ZOF_MENTION, routesAt: (text, start, end) => zofRoutesAt(text, start, end, tags) },
-    ];
-  }
-  // Not known to be unconnected (fails open, as the send path does): a leading @Zof still reaches it.
-  return [{ ...ZOF_MENTION, routesAt: (text, start) => atMessageStart(text, start) }];
+  // The room's zof: false is the server's word that no @Zof reaches Zof here.
+  const invite = zofSituation ?? (tags.zof ? null : "server");
+  if (invite) return [{ ...ZOF_MENTION, hint: ZOF_NOT_CONNECTED_HINT, invite }];
+  // Connected, or not known yet (fails open, as the send path does).
+  return [{ ...ZOF_MENTION, routesAt: (text, start, end) => zofRoutesAt(text, start, end, tags) }];
 }
 
 /**

@@ -146,14 +146,18 @@ describe("composerMentionTargets", () => {
     expect(targets[0]).toMatchObject({ hint: "Not connected", invite: "connection" });
   });
 
-  it("fails open while it isn't known whether Zof is connected", () => {
+  it("treats a room that says zof: false as not connected even when server info is silent", () => {
     const members = parse({ people: [leila], agents: [claude], zof: false });
     const targets = composerMentionTargets(members, "claude-native", null);
+    expect(rows(targets)).toEqual(["zof:Zof", "agent:Claude Code"]);
+    expect(targets[0]).toMatchObject({ hint: "Not connected", invite: "server" });
+    expect(targets[0]!.routesAt).toBeUndefined();
+  });
+
+  it("fails open only when neither the room nor the server has answered", () => {
+    const targets = composerMentionTargets(null, "claude-native", null);
     expect(targets[0]).toMatchObject({ name: "Zof", hint: "Check this change" });
     expect(targets[0]!.invite).toBeUndefined();
-    // Only a leading @Zof reaches Zof's direct answer without the room's service.
-    expect(targets[0]!.routesAt?.("@", 0, 1)).toBe(true);
-    expect(targets[0]!.routesAt?.("hi @", 3, 4)).toBe(false);
   });
 
   it("never offers Zof in a Zof session or without a native coding agent", () => {
