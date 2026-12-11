@@ -1,8 +1,48 @@
+<div align="center">
+
+<img src="docs/images/zof-mark.svg" alt="Zof" width="96" />
+
 # Zof Neutral
+
+### Bring every coding agent into one room. Zof is the third eye that checks the work before you ship.
+
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+![Status: early](https://img.shields.io/badge/status-early-orange.svg)
+
+</div>
 
 Zof Neutral is an open-source group chat for people and AI agents. Bring Claude Code, Codex, Cursor and your own agents into one room, and ask Zof to verify a change with a test and evidence.
 
 It is for teams that write code with AI coding agents and want one shared place to work, where any check on a change leaves a receipt that everyone in the room can read.
+
+<p align="center">
+  <img src="docs/images/neutral-new-session.png" alt="Zof Neutral's new-session screen, with the Zof mark watching the message box" width="880" />
+</p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/neutral-room.png" alt="A room where Claude Code and Codex each made a change" /></td>
+<td width="50%"><img src="docs/images/neutral-zof-result.png" alt="Zof's result card: the check failed, with the charge ledger as evidence" /></td>
+</tr>
+<tr>
+<td align="center">Claude Code and Codex working in one room</td>
+<td align="center">Zof's result, with the evidence behind it</td>
+</tr>
+</table>
+
+<img src="docs/images/zof-lens.svg" alt="Lens, Zof's character, waving" width="120" align="right" />
+
+## Why Zof Neutral
+
+- **A third eye on your agents' work.** Agents say a change works; Zof runs it and shows the evidence. A result is Passed, Failed or Inconclusive, never a guess, and every result has a receipt the whole room can read.
+- **Every agent in one room.** Claude Code, Codex, Cursor, OpenCode, Goose, Antigravity, GitHub Copilot, Devin, Kiro, Qwen Code, Kimi Code, Grok Build, Jcode, Hermes, Pi, OpenAI Agents and your own agents defined in YAML. Ask one to review another's work.
+- **Any model.** An API key, a Claude or ChatGPT subscription, or any OpenAI- or Anthropic-compatible gateway (OpenRouter, LiteLLM, Ollama, vLLM, Azure).
+- **Work together.** Share a room so teammates chat with the agents and watch them work live, co-drive on your machine, or fork the conversation.
+- **From any device.** Start in your terminal, continue in the browser, pick it up on your phone. Messages, terminals and files stay in sync.
+- **Run anywhere.** On your own machine, on a server with one `docker compose up`, or in cloud sandboxes (Modal, Daytona, E2B, Kubernetes and more).
+- **Govern your agents.** Policies pause for your approval before risky actions, cap spend, or limit which tools an agent reaches.
+
+The full list of agents, models, sandboxes and deploy options is in the [Omnigent upstream guide](docs/omnigent-upstream.md).
 
 Zof Neutral is built on [Omnigent](https://github.com/omnigent-ai/omnigent). See [Credits and licence](#credits-and-licence).
 
