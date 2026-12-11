@@ -33,11 +33,11 @@ const DEFAULT_TIMEOUT_MS = 10000;
 const LOGIN_TIMEOUT_MS = 305000;
 
 /**
- * One-liner shown on the setup page when the CLI is missing. Mirrors the
- * install instructions in the repo root README.
+ * Shown on the setup page when the CLI is missing: the README quick start's
+ * source install, since upstream's installer would install Omnigent, not Zof Neutral.
  */
 const INSTALL_COMMAND =
-  "curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh";
+  "git clone https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral && uv sync --extra all --group dev";
 
 /**
  * Strip a trailing slash so URL comparisons survive the difference between
