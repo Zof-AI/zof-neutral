@@ -208,7 +208,7 @@ def register_zof_check_routes(
 ) -> Callable[..., Coroutine[Any, Any, PostedCheck]]:
     """Register the posted-check routes; return the checker for server-posted changes.
 
-    The returned ``resolve_check(session_id, item_id, repo, *, start)`` does no access
+    The returned ``resolve_check(session_id, room_id, item_id, repo, *, start)`` does no access
     check: its caller has already authorized the person who asked for the check.
     """
     starting: dict[str, asyncio.Task[PostedCheck]] = {}

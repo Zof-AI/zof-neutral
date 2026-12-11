@@ -1053,7 +1053,6 @@ class RoomService:
 
     async def combined_check(self, room: str, agents: Any) -> None:
         """Combine every agent's change in a temporary worktree and verify that commit."""
-        from omnigent.server import zof_verification
 
         lock = self._check_locks.setdefault(room, asyncio.Lock())
         async with lock:
@@ -1094,12 +1093,10 @@ class RoomService:
                 )
                 return
             commit = combined["commit"]
-            repo = zof_verification.verification_repository()
-            if repo is None or self.start_posted_check is None:
+            repo, why = await self._room_repository(room)
+            if repo is None:
                 await self.post_zof(
-                    room,
-                    f"Combined the changes from {names} as {commit[:12]}. Commit verification "
-                    "isn't set up on this Neutral server, so Zof can't test it.",
+                    room, f"Combined the changes from {names} as {commit[:12]}. {why}"
                 )
                 return
             if not combined.get("pushed"):
@@ -1116,13 +1113,27 @@ class RoomService:
             )
             await self._follow_check(room, source.id, repo)
 
+    async def _room_repository(self, room: str) -> tuple[str | None, str]:
+        """The repository Zof verifies for this room, or why there is none."""
+        from omnigent.server import zof_room_binding, zof_verification
+
+        if self.start_posted_check is None or not zof_verification.verification_configured():
+            return (
+                None,
+                "Commit verification isn't set up on this Neutral server, so Zof can't test it.",
+            )
+        binding = await zof_room_binding.room_binding(room)
+        if isinstance(binding, zof_room_binding.Bound):
+            return binding.repo.lower(), ""
+        return None, binding.message
+
     async def _follow_check(self, room: str, source: str, repo: str) -> None:
         assert self.start_posted_check is not None
-        check = await self.start_posted_check(room, source, repo, start=True)
+        check = await self.start_posted_check(room, room, source, repo, start=True)
         deadline = time.monotonic() + _CHECK_TIMEOUT_S
         while check.status == "running" and time.monotonic() < deadline:
             await asyncio.sleep(_CHECK_POLL_S)
-            check = await self.start_posted_check(room, source, repo, start=False)
+            check = await self.start_posted_check(room, room, source, repo, start=False)
         if check.status == "passed":
             await self.post_zof(room, f"Retest passed. {_ledger_sentence(check)}")
         elif check.status == "failed":
@@ -1193,4 +1204,4 @@ def _ledger_sentence(check: Any) -> str:
 def _verification_configured() -> bool:
     from omnigent.server import zof_verification
 
-    return zof_verification.verification_repository() is not None
+    return zof_verification.verification_configured()

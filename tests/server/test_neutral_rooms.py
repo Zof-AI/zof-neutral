@@ -260,7 +260,7 @@ class _CheckRoom(RoomService):
     def __init__(self, store, runner, check_states):
         self.states = list(check_states)
 
-        async def start(room, source, repo, *, start):
+        async def start(room, room_id, source, repo, *, start):
             status = self.states.pop(0)
             return SimpleNamespace(
                 status=status, ledger_charges=1 if status == "passed" else 2, reason=None
@@ -283,10 +283,18 @@ def _room_texts(store, room):
     ]
 
 
+def _bind(monkeypatch, repo="example/payments-demo"):
+    from omnigent.server import zof_room_binding
+
+    async def binding(room_id, lookup=None, *, fresh=False):
+        return zof_room_binding.Bound(repo, None) if repo else zof_room_binding.Unbound()
+
+    monkeypatch.setattr("omnigent.server.zof_verification.verification_configured", lambda: True)
+    monkeypatch.setattr(zof_room_binding, "room_binding", binding)
+
+
 def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monkeypatch):
-    monkeypatch.setattr(
-        "omnigent.server.zof_verification.verification_repository", lambda: "example/payments-demo"
-    )
+    _bind(monkeypatch)
     monkeypatch.setattr("omnigent.server.neutral_rooms._CHECK_POLL_S", 0)
     room = store.create_conversation(title="Payment retries").id
     combined = "c" * 40
@@ -317,9 +325,7 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
 
 
 def test_combined_check_reports_a_conflict_without_verifying(store, monkeypatch):
-    monkeypatch.setattr(
-        "omnigent.server.zof_verification.verification_repository", lambda: "example/payments-demo"
-    )
+    _bind(monkeypatch)
     room = store.create_conversation(title="Payment retries").id
 
     def runner(session, step, payload):
@@ -401,3 +407,23 @@ def test_reserved_room_agent_prefix_is_rejected():
     with pytest.raises(OmnigentError):
         reject_direct_response_id("room_agent_" + "0" * 32)
     reject_direct_response_id("resp_ordinary")
+
+
+def test_combined_check_names_a_room_with_no_repository(store, monkeypatch):
+    from omnigent.server.zof_room_binding import NO_REPOSITORY
+
+    _bind(monkeypatch, repo=None)
+    room = store.create_conversation(title="Payment retries").id
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": ("a" if session == room else "b") * 40, "head": "0" * 40}
+        return {"commit": "c" * 40, "conflicts": [], "pushed": True}
+
+    service = _CheckRoom(store, runner, [])
+    default = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    member = RoomAgent("claude", "claude-native", "theo", "member-session")
+    asyncio.run(service.combined_check(room, [default, member]))
+    assert _room_texts(store, room) == [
+        f"Combined the changes from Codex and Claude Code as {'c' * 12}. {NO_REPOSITORY}"
+    ]
