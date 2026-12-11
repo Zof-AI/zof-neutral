@@ -60,7 +60,7 @@ def test_zof_tag_anywhere_is_a_zof_request(text):
     "text",
     [
         "@codex ask @zof about retries",
-        "mail me at amin@zof.ai",
+        "mail me at ada@zof.ai",
         "see @zof.ai for docs",
         "@zofbot hello",
         "check this @zof",
