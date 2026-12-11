@@ -1226,7 +1226,7 @@ describe("index.css body text tokens", () => {
   const mobileMap = cssSource.match(
     new RegExp(String.raw`${layoutVariantRule(":root", "max-md")}[^}]*\}`),
   )?.[0];
-  const BODY_LINE_HEIGHT_RATIO = 1.6;
+  const BODY_LINE_HEIGHT_RATIO = 1.5;
   const CAPTION_LINE_HEIGHT_RATIO = 1.3;
 
   it("derives the caption step from the body step on desktop", () => {

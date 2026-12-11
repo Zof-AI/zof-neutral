@@ -1241,9 +1241,9 @@ describe("ToolCard shell terminal theme", () => {
     writeTerminalThemeMode("dark");
     const terminal = renderExpandedShell({ themeColors: true });
     // The theme's own dark colors, here the default palette's.
-    expect(terminal.style.getPropertyValue("--background")).toBe("#0a0a0a");
+    expect(terminal.style.getPropertyValue("--background")).toBe("#141414");
     // Selected text takes the dark side's selection color, not the light app's.
-    expect(terminal.style.getPropertyValue("--selection-foreground")).toBe("#fafafa");
+    expect(terminal.style.getPropertyValue("--selection-foreground")).toBe("#f7f7f7");
   });
 });
 

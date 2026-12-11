@@ -142,10 +142,10 @@ describe("customTheme", () => {
     const theme = createCustomThemeFromPalette(PALETTES[0]);
     const variants = deriveCustomTheme({ ...theme, contrast: 53 });
 
-    expect(variants.light.selectionBackground).toBe("rgba(23, 23, 23, 0.15)");
-    expect(variants.light.selectionForeground).toBe("#171717");
-    expect(variants.dark.selectionBackground).toBe("rgba(250, 250, 250, 0.15)");
-    expect(variants.dark.selectionForeground).toBe("#fafafa");
+    expect(variants.light.selectionBackground).toBe("rgba(15, 15, 15, 0.15)");
+    expect(variants.light.selectionForeground).toBe("#0f0f0f");
+    expect(variants.dark.selectionBackground).toBe("rgba(255, 255, 255, 0.15)");
+    expect(variants.dark.selectionForeground).toBe("#f7f7f7");
   });
 
   it("tints the text selection with a custom accent, like the sidebar's active row", () => {

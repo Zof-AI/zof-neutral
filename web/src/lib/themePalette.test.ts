@@ -160,20 +160,20 @@ describe("themePalette", () => {
   it("uses the Zof Mono palette for the default swatch and surfaces", () => {
     const omni = PALETTES.find((palette) => palette.id === "omni")!;
     expect(omni.tokens.light).toMatchObject({
-      primary: "#171717",
+      primary: "#0f0f0f",
       brandAccent: "#171717",
-      foreground: "#171717",
+      foreground: "#0f0f0f",
       background: "#ffffff",
-      card: "#ffffff",
-      muted: "#f5f5f5",
+      card: "#f7f7f7",
+      muted: "#efefef",
     });
     expect(omni.tokens.dark).toMatchObject({
-      primary: "#fafafa",
+      primary: "#ffffff",
       brandAccent: "#fafafa",
-      foreground: "#fafafa",
-      background: "#0a0a0a",
-      card: "#171717",
-      muted: "#262626",
+      foreground: "#f7f7f7",
+      background: "#141414",
+      card: "#1b1b1b",
+      muted: "#222222",
     });
     expect(omni.light.accent).toBe(omni.tokens.light.primary);
     expect(omni.dark.accent).toBe(omni.tokens.dark.primary);
