@@ -811,8 +811,25 @@ class RoomService:
         default: RoomAgent | None,
         members: list[RoomAgent],
     ) -> None:
-        async with self._turn_locks.setdefault(room, asyncio.Lock()):
-            await self._run_turns(app, room, turns, actor, source, default, members)
+        try:
+            async with self._turn_locks.setdefault(room, asyncio.Lock()):
+                await self._run_turns(app, room, turns, actor, source, default, members)
+        finally:
+            await self._settle_room(room)
+
+    async def _settle_room(self, room: str) -> None:
+        """Tell browsers the routed message is done, unless the room's own agent is busy."""
+        from omnigent.server.routes._sessions.helpers import _session_status_from_cache
+
+        if self._turn_locks.get(room) is not None and self._turn_locks[room].locked():
+            return
+        conv = await asyncio.to_thread(self.store.get_conversation, room, label_keys=())
+        if conv is None or _session_status_from_cache(room, conv.live_status) == "running":
+            return
+        # Stream only: the room's own status cache stays the runner's.
+        session_stream.publish(
+            room, {"type": "session.status", "conversation_id": room, "status": "idle"}
+        )
 
     async def _run_turns(
         self,

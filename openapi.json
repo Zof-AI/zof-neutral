@@ -8340,6 +8340,98 @@
         "title": "RetryEvent",
         "type": "object"
       },
+      "RoomAgentStatusEvent": {
+        "description": "A coding agent in a shared room started or finished a turn.",
+        "properties": {
+          "agent_key": {
+            "description": "The agent's key in the room, e.g. `\"claude\"`.",
+            "title": "Agent Key",
+            "type": "string"
+          },
+          "agent_name": {
+            "description": "Its display name, e.g. `\"Claude Code\"`.",
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "conversation_id": {
+            "description": "The room, e.g. `\"conv_abc123\"`.",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "sequence_number": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequence Number"
+          },
+          "status": {
+            "description": "`\"working\"` or `\"idle\"`.",
+            "enum": [
+              "working",
+              "idle"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "const": "room.agent_status",
+            "description": "Always `\"room.agent_status\"`.",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "conversation_id",
+          "agent_key",
+          "agent_name",
+          "status"
+        ],
+        "title": "RoomAgentStatusEvent",
+        "type": "object"
+      },
+      "RoomMembersChangedEvent": {
+        "description": "An agent joined or left a shared room; clients read its members again.",
+        "properties": {
+          "conversation_id": {
+            "description": "The room, e.g. `\"conv_abc123\"`.",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "sequence_number": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequence Number"
+          },
+          "type": {
+            "const": "room.members_changed",
+            "description": "Always `\"room.members_changed\"`.",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "conversation_id"
+        ],
+        "title": "RoomMembersChangedEvent",
+        "type": "object"
+      },
       "RoutingDecisionData": {
         "description": "Data payload for an intelligent model-router decision item.\n\nEmitted by the server-side smart routing path at the START of an\nadvised turn and persisted\nas a display-only transcript item so the model the router chose shows\nin the conversation flow the moment the turn begins. Listed in\n`NON_CONTENT_ITEM_TYPES` so the agent loop's history filter\nskips it \u2014 the brain never sees (or answers) its own router note. The\nrunner's harness-input builder also drops every non\nmessage/function_call type, a second guarantee it stays out of the\nmodel's context.",
         "properties": {
@@ -9476,6 +9568,8 @@
             "response.reasoning_summary_text.delta": "#/components/schemas/ReasoningSummaryTextDeltaEvent",
             "response.reasoning_text.delta": "#/components/schemas/ReasoningTextDeltaEvent",
             "response.retry": "#/components/schemas/RetryEvent",
+            "room.agent_status": "#/components/schemas/RoomAgentStatusEvent",
+            "room.members_changed": "#/components/schemas/RoomMembersChangedEvent",
             "session.agent_changed": "#/components/schemas/SessionAgentChangedEvent",
             "session.background_tasks": "#/components/schemas/SessionBackgroundTasksEvent",
             "session.btw_sidechat": "#/components/schemas/SessionBtwSidechatEvent",
@@ -9575,6 +9669,12 @@
           },
           {
             "$ref": "#/components/schemas/SessionPresenceEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RoomAgentStatusEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RoomMembersChangedEvent"
           },
           {
             "$ref": "#/components/schemas/SessionResourceCreatedEvent"
