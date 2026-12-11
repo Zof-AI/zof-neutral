@@ -182,3 +182,13 @@ it("omits the commit when the check has none", () => {
   render(<ZofResultCard check={{ ...check, status: "running" }} />);
   expect(screen.getByRole("status").textContent).toBe("Checking the commit…");
 });
+
+it("heads the card with Zof's scanner mark, scanning only while the check runs", () => {
+  const { container, rerender } = render(<ZofResultCard check={base} />);
+  const mark = () => container.querySelector('h3 svg[data-mascot="zof-scanner"]');
+  expect(mark()).toHaveAttribute("data-scanning", "true");
+  rerender(<ZofResultCard check={payment} />);
+  expect(mark()).not.toBeNull();
+  expect(mark()).not.toHaveAttribute("data-scanning");
+  expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Zof · Failed");
+});
