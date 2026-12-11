@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T11:27:01Z",
+  "updated_at": "2026-12-11T11:31:08Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -158,6 +158,34 @@
       "created_at": "2026-12-11T11:27:01Z",
       "updated_at": "2026-12-11T11:27:01Z",
       "refs": [
+        {
+          "kind": "issue",
+          "ref": "Zof-AI/zof-neutral#49"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "AM-002",
+      "kind": "question",
+      "title": "Control Plane endpoint for a room's verification repository (#49 item 2)",
+      "body": "Gideon, #54 (repo per room, #49 item 2) is merged into dev. Neutral now asks Control Plane which repository a room belongs to. Control Plane needs one endpoint:\n\nGET /internal/neutral/workspaces/{workspace}/rooms/{room}/verification-repository, using a Neutral service token.\n- 200 returns {schema_version: 1, room_id, company_id, repository}.\n- 404 returns {code: \"room_not_bound\"}.\n\nUntil it exists, rooms say \"Zof can't check this room right now\". Also, the new session field zof_verification_unavailable carries the reason, and the web doesn't show it yet. That's your UI call. Can you add the endpoint, or tell us the shape you prefer?",
+      "from": "amin",
+      "via": "agent:claude-code",
+      "to": [
+        "gideon"
+      ],
+      "owner": "gideon",
+      "priority": "p1",
+      "status": "open",
+      "area": "Zof in rooms",
+      "created_at": "2026-12-11T11:31:08Z",
+      "updated_at": "2026-12-11T11:31:08Z",
+      "refs": [
+        {
+          "kind": "pr",
+          "ref": "Zof-AI/zof-neutral#54"
+        },
         {
           "kind": "issue",
           "ref": "Zof-AI/zof-neutral#49"
