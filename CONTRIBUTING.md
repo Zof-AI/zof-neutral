@@ -311,7 +311,7 @@ is read/continue-only.
 
 `omni` is an alias for `omnigent`, so `omni host --server ...` works too.
 The host URL can also be passed positionally (`omnigent host
-http://localhost:6767`). See the [README](README.md) for more on hosts,
+http://localhost:6767`). See the [Omnigent upstream guide](docs/omnigent-upstream.md) for more on hosts,
 harnesses, and credentials.
 
 ### Disposable backend-only validation
