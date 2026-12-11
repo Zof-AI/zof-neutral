@@ -1,3 +1,4 @@
+import { ZofScannerIcon } from "@/components/icons/ZofScannerIcon";
 import { useResolvedThemeMode } from "@/components/theme/useResolvedThemeMode";
 import { withBasePath } from "@/lib/basePath";
 import type { ReplySpeaker } from "@/lib/conversationItems";
@@ -11,25 +12,65 @@ const logos = {
 } satisfies Record<ReplySpeaker, { light: string; dark: string }>;
 
 /** The agent's mark as its replies show it, sized by ``className``. */
-export function SpeakerMark({ speaker, className }: { speaker: ReplySpeaker; className?: string }) {
+export function SpeakerMark({
+  speaker,
+  className,
+  size = 32,
+}: {
+  speaker: ReplySpeaker;
+  className?: string;
+  size?: number;
+}) {
   const theme = useResolvedThemeMode();
   return (
     <img
       src={withBasePath(logos[speaker][theme])}
       alt=""
       title={speaker}
-      width={32}
-      height={32}
+      width={size}
+      height={size}
       className={className}
     />
   );
 }
 
-export function ReplySpeakerLogo({ speaker }: { speaker: ReplySpeaker }) {
+/** The agent's identity hue; Zof has none so green stays reserved for Passed. */
+export function speakerHue(speaker: ReplySpeaker): string | null {
+  if (speaker === "Codex") return "var(--agent-codex)";
+  if (speaker === "Zof") return null;
+  return "var(--agent-claude)";
+}
+
+/** Logo, name and identity rule above a reply; the enclosing group already names the speaker. */
+export function ReplySpeakerHeader({
+  speaker,
+  working = false,
+}: {
+  speaker: ReplySpeaker;
+  working?: boolean;
+}) {
+  const hue = speakerHue(speaker);
   return (
-    <SpeakerMark
-      speaker={speaker}
-      className="absolute start-0 top-0 size-7 rounded-md object-contain sm:size-8"
-    />
+    <div aria-hidden="true" className="mb-1.5 flex min-w-0 items-center gap-2">
+      {speaker === "Zof" ? (
+        <ZofScannerIcon scanning={working} className="size-5 shrink-0" />
+      ) : (
+        <SpeakerMark
+          speaker={speaker}
+          size={20}
+          className="size-5 shrink-0 rounded object-contain"
+        />
+      )}
+      <span className="shrink-0 text-[12px] font-medium leading-4 text-muted-foreground">
+        {speaker}
+      </span>
+      {hue && (
+        <span
+          data-testid="speaker-rule"
+          className="h-px w-8 shrink-0"
+          style={{ backgroundColor: hue }}
+        />
+      )}
+    </div>
   );
 }

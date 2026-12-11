@@ -549,7 +549,7 @@ it.each(["live", "history"] as const)(
     const groups = screen.getAllByRole("group", { name: /^Reply from/ });
     const expected = [
       ["Codex", /\/agent-logos\/codex(?:-dark)?\.png$/],
-      ["Zof", /\/zof-mark(?:-dark)?\.png$/],
+      ["Zof", null],
       ["Codex", /\/agent-logos\/codex(?:-dark)?\.png$/],
       ["Claude Code", /\/agent-logos\/claude\.png$/],
       ["Claude Agent SDK", /\/agent-logos\/claude\.png$/],
@@ -559,10 +559,15 @@ it.each(["live", "history"] as const)(
     );
     for (const [index, [speaker, file]] of expected.entries()) {
       const reply = within(groups[index]!);
+      expect(reply.getByText(speaker)).toBeVisible();
+      if (file === null) {
+        // Zof's avatar is the scanner mark, drawn inline so it can scan while Zof works.
+        expect(groups[index]!.querySelector('svg[data-mascot="zof-scanner"]')).not.toBeNull();
+        continue;
+      }
       const logo = reply.getByTitle(speaker);
       expect(logo).toHaveAttribute("src", expect.stringMatching(file));
       expect(logo).toHaveAttribute("alt", "");
-      expect(reply.queryByText(speaker)).toBeNull();
     }
     expect(within(groups[0]!).getByText("I can ask @Zof.")).toBeVisible();
     expect(within(groups[1]!).getByText("One debit is recorded.")).toBeVisible();

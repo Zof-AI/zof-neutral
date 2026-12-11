@@ -216,6 +216,9 @@
 }
 
 :root {
+  /* Agent identity hues, used only beside the agent's name (AA on every surface, see ReplySpeakerLogo.test.tsx). */
+  --agent-claude: #a84d2b;
+  --agent-codex: #3560c0;
   /* User-controlled UI font size (see Appearance settings /
    * lib/uiFontPreferences.ts). Stored as a discrete px value and overridden at
    * runtime on documentElement. It feeds typography tokens only. */
@@ -371,6 +374,8 @@
 .dark {
   --app-shell-bg: var(--background);
   --session-composer-mask-bg: var(--app-shell-bg);
+  --agent-claude: #d97757;
+  --agent-codex: #7aa2f7;
   --foreground-tertiary: rgb(245 245 244 / 24%);
   --sidebar-surface-image:
     linear-gradient(transparent 35%, rgb(255 255 255 / 6%)),
@@ -2920,6 +2925,25 @@ body {
   transform-box: fill-box;
   transform-origin: center;
   animation: otto-blink 3.4s ease-in-out infinite;
+}
+
+/* Zof's scanner avatar sweeps its visor while Zof works (ZofScannerIcon.tsx). */
+@keyframes zof-scan {
+  0%,
+  100% {
+    transform: translateX(-34px);
+  }
+  50% {
+    transform: translateX(34px);
+  }
+}
+[data-scanning="true"] .zof-scan-dot {
+  animation: zof-scan 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-scanning="true"] .zof-scan-dot {
+    animation: none;
+  }
 }
 
 @keyframes zof-lens-wave {

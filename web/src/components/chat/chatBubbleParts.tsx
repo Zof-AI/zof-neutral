@@ -29,13 +29,15 @@ import {
   RepeatIcon,
   SplitIcon,
   SquareTerminalIcon,
+  UserRoundIcon,
   XIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { LOOP_TIMER_ORIGIN } from "@/lib/sessionTimersApi";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { userColor, userColorTint, userInitials } from "@/lib/userBadge";
+import { RoomPersonInitials } from "@/components/RoomMembers";
+import { useRoomMembers } from "@/lib/roomMembers";
+import { userColorTint } from "@/lib/userBadge";
 import {
   Message,
   MessageActions,
@@ -633,6 +635,34 @@ export function stripGatedSubagentRoutingChips(
       showsRoutingDecisionChip(b.routing?.scope, subagentRoutingOverride),
   );
   return shown.length === bubbles.length ? bubbles : shown;
+}
+
+/** Initials and name above another person's message; the room's member name wins over the email. */
+function MessageAuthorHeader({
+  author,
+  sessionId,
+}: {
+  author: string | undefined;
+  sessionId: string | null | undefined;
+}) {
+  // Same query as the room header, so the name costs no extra request.
+  const members = useRoomMembers(sessionId);
+  const name = author
+    ? (members?.people.find((person) => person.id === author)?.name ?? author)
+    : "Someone";
+  return (
+    <div
+      data-testid="message-author"
+      className="mb-1 flex min-w-0 max-w-full items-center gap-1.5 pe-1 text-[11px] leading-4 text-muted-foreground"
+    >
+      {author ? (
+        <RoomPersonInitials id={author} name={name} />
+      ) : (
+        <UserRoundIcon aria-hidden className="size-3.5 shrink-0" />
+      )}
+      <span className="min-w-0 truncate">{name}</span>
+    </div>
+  );
 }
 
 // Whether a user bubble should carry the author's avatar badge (and the
@@ -1343,6 +1373,9 @@ function UserBubble({
   // Badge OTHER contributors' messages only (never your own).
   const author = bubble.createdBy;
   const showAuthorBadge = shouldShowAuthorBadge(author, getCurrentAuthorId(), isSessionShared);
+  // In a shared room an unattributed message still names its sender, as "Someone".
+  const showAuthorHeader =
+    showAuthorBadge || (isSessionShared && author === undefined && !bubble.pending);
   // Edit copies the text of a message you sent, shared session or not; single-user
   // messages carry no author. A pending message counts once the server has it.
   const canEdit =
@@ -1363,7 +1396,7 @@ function UserBubble({
       onClick={toggleActions}
     >
       <div className="ml-auto flex w-fit max-w-full flex-col items-end">
-        {/* Keep the avatar beside the attachments and text as one aligned message. */}
+        {showAuthorHeader && <MessageAuthorHeader author={author} sessionId={sessionId} />}
         <div
           data-testid="user-message-body"
           className={cn(
@@ -1383,26 +1416,6 @@ function UserBubble({
                 </span>
               </TooltipTrigger>
               <TooltipContent>Sent by /loop</TooltipContent>
-            </Tooltip>
-          )}
-          {showAuthorBadge && author && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Avatar
-                  size="sm"
-                  data-testid="message-author"
-                  aria-label={author}
-                  className="shrink-0"
-                >
-                  <AvatarFallback
-                    className="font-medium text-white"
-                    style={{ backgroundColor: userColor(author) }}
-                  >
-                    {userInitials(author)}
-                  </AvatarFallback>
-                </Avatar>
-              </TooltipTrigger>
-              <TooltipContent>{author}</TooltipContent>
             </Tooltip>
           )}
           <div className="flex min-w-0 max-w-full flex-col items-end gap-1.5">
@@ -1469,7 +1482,10 @@ function UserBubble({
             {(text || fileChips.length > 0) && (
               <MessageContent
                 data-testid="user-message-content"
-                className={flashing ? "animate-message-highlight" : undefined}
+                className={cn(
+                  "max-w-[min(560px,100%)] border border-border group-[.is-user]:bg-card group-[.is-user]:px-3.5 group-[.is-user]:py-2.5 group-[.is-user]:ring-0",
+                  flashing && "animate-message-highlight",
+                )}
                 // Another contributor's bubble takes their avatar color at low
                 // alpha instead of the default bg-muted.
                 style={
