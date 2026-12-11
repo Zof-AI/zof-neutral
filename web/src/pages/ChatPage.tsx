@@ -5533,7 +5533,7 @@ function ComposerImpl(
                   />
                 </SessionControlPortal>
               )}
-              <FreeFlowButton sessionId={composerSessionId} />
+              <FreeFlowButton key={composerSessionId ?? "none"} sessionId={composerSessionId} />
             </>
           ),
           trailing: (

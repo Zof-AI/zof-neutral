@@ -2715,6 +2715,36 @@ body {
   animation: typing-bubble-enter 220ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
+@keyframes typing-row-enter {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@keyframes typing-row-exit {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@utility animate-typing-row-enter {
+  animation: typing-row-enter 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@utility animate-typing-row-exit {
+  animation: typing-row-exit 150ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
 @keyframes free-flow-pulse {
   0%,
   100% {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BotIcon, PlusIcon } from "lucide-react";
 import { SpeakerMark } from "@/components/blocks/ReplySpeakerLogo";
@@ -13,6 +13,7 @@ import {
   roomMembersKey,
   roomMemberSummary,
   roomTypingText,
+  type RoomMembers,
   useRoomMembers,
   type RoomAgent,
   type RoomAgentStatus,
@@ -271,36 +272,61 @@ export function TypingDots({ className }: { className?: string }) {
   );
 }
 
+const TYPING_EXIT_MS = 150;
+
 /** One bubble per room agent that is working, just above the composer. */
 export function RoomTypingIndicator({ sessionId }: { sessionId: string | null }) {
   const members = useRoomMembers(sessionId);
   const text = roomTypingText(members);
-  if (!text || !members) return null;
+  // Keep the last typing snapshot while the row eases out.
+  const lastTyping = useRef<{ text: string; members: RoomMembers } | null>(null);
+  const [, setExited] = useState(0);
+  if (text && members) lastTyping.current = { text, members };
+  const typing = !!text && !!members;
+
+  useEffect(() => {
+    if (typing || !lastTyping.current) return;
+    const timer = setTimeout(() => {
+      lastTyping.current = null;
+      setExited((count) => count + 1);
+    }, TYPING_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [typing]);
+
+  const shown = typing ? { text, members } : lastTyping.current;
+  if (!shown || !shown.text || !shown.members) return null;
   return (
-    // Zero-height anchor: bubbles rise above the composer without moving it.
-    <div className="pointer-events-none relative mx-3 h-0">
-      <div
-        role="status"
-        aria-live="polite"
-        data-testid="room-typing"
-        className="absolute inset-x-0 bottom-0 flex select-none flex-wrap gap-2 pb-1"
-      >
-        <span className="sr-only">{text}</span>
-        {members.agents
-          .filter((agent) => agent.status === "working")
-          .map((agent) => (
-            <div
-              key={agent.key}
-              aria-hidden
-              data-testid="room-typing-bubble"
-              className="flex items-center gap-1.5 animate-typing-bubble-enter motion-reduce:animate-none"
-            >
-              <RoomAgentMark harness={agent.harness} className="size-4" />
-              <span className="rounded-full bg-muted px-2.5 py-1.5">
-                <TypingDots />
-              </span>
-            </div>
-          ))}
+    // The row grows in place so the last transcript line is never covered.
+    <div
+      className={cn(
+        "pointer-events-none mx-3 grid motion-reduce:animate-none",
+        typing ? "animate-typing-row-enter" : "animate-typing-row-exit",
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="room-typing"
+          className="flex select-none flex-wrap gap-2 pb-1"
+        >
+          <span className="sr-only">{shown.text}</span>
+          {shown.members.agents
+            .filter((agent) => agent.status === "working")
+            .map((agent) => (
+              <div
+                key={agent.key}
+                aria-hidden
+                data-testid="room-typing-bubble"
+                className="flex items-center gap-1.5"
+              >
+                <RoomAgentMark harness={agent.harness} className="size-4" />
+                <span className="rounded-full bg-muted px-2.5 py-1.5">
+                  <TypingDots />
+                </span>
+              </div>
+            ))}
+        </div>
       </div>
     </div>
   );

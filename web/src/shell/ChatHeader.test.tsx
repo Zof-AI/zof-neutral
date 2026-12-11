@@ -14,6 +14,7 @@ import { SERVER_INFO_OFFLINE_FALLBACK } from "@/lib/bootCapabilities";
 import type { ServerInfo } from "@/lib/capabilities";
 import { resetUiFeatureOverridesForTests, writeUiFeatureOverride } from "@/lib/uiFeatureOverrides";
 import { useFeatureFlagsPickerStore } from "@/store/featureFlagsPicker";
+import * as identity from "@/lib/identity";
 import { ChatHeader } from "./ChatHeader";
 import { claimChatPaneViewToggleHost, releaseChatPaneViewToggleHost } from "./chatPaneToolbarHost";
 import {
@@ -207,6 +208,22 @@ describe("ChatHeader — deployed Share presentation", () => {
       "share-button-glassy",
     );
     expect(share.querySelector(".lucide-user-plus")).not.toBeNull();
+  });
+});
+
+describe("ChatHeader — room controls", () => {
+  it("shows room members but leaves Free Flow to the composer", async () => {
+    vi.spyOn(identity, "authenticatedFetch").mockImplementation(async () =>
+      Response.json({
+        people: [{ id: "u1", name: "Leila Arden", role: "owner" }],
+        agents: [],
+        zof: true,
+        addable: [],
+      }),
+    );
+    renderHeader({ sidebarOpen: true, conversationId: "conv_room" });
+    expect(await screen.findByTestId("room-members-trigger")).toBeInTheDocument();
+    expect(screen.queryByTestId("free-flow-trigger")).toBeNull();
   });
 });
 

@@ -253,4 +253,34 @@ describe("FreeFlowButton", () => {
     });
     expect(screen.getByTestId("free-flow-trigger")).toHaveTextContent("Free Flow");
   });
+
+  it("does not flash for a run that is already done on first load", async () => {
+    vi.spyOn(identity, "authenticatedFetch").mockResolvedValue(
+      Response.json(withFlow({ ...running, state: "done" })),
+    );
+    renderButton();
+    const trigger = await screen.findByTestId("free-flow-trigger");
+    expect(trigger).toHaveTextContent("Free Flow");
+    expect(trigger).not.toHaveTextContent("Done");
+  });
+
+  it("starts clean when the session changes", async () => {
+    vi.spyOn(identity, "authenticatedFetch").mockImplementation(async (path) =>
+      Response.json(String(path).includes("conv_a") ? withFlow(running) : members),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = (id: string) => (
+      <QueryClientProvider client={client}>
+        <FreeFlowButton key={id} sessionId={id} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view("conv_a"));
+    expect(await screen.findByText("Turn 3 of 12")).toBeInTheDocument();
+    rerender(view("conv_b"));
+    const trigger = await screen.findByRole("button", { name: "Free Flow" });
+    await waitFor(() => expect(trigger).toHaveTextContent("Free Flow"));
+    expect(trigger).not.toHaveTextContent(/Done|Stopped/);
+    const panel = await openPanel();
+    expect(within(panel).getByRole("textbox", { name: "Free Flow goal" })).toHaveValue("");
+  });
 });

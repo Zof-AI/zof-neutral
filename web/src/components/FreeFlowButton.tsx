@@ -101,7 +101,12 @@ export function FreeFlowButton({ sessionId }: { sessionId: string | null }) {
                 aria-hidden
                 className="size-2 shrink-0 rounded-full bg-emerald-500 animate-free-flow-pulse motion-reduce:animate-none"
               />
-              <span className="min-w-0 truncate text-ui font-normal">
+              <span
+                className={cn(
+                  "min-w-0 truncate text-ui font-normal",
+                  COMPOSER_COLLAPSED_LABEL_CLASS,
+                )}
+              >
                 Turn {turn} of {flow.max}
               </span>
             </>
