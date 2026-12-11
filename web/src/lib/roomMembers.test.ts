@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { parseRoomMembers, roomMemberSummary, type RoomMembers } from "./roomMembers";
+
+const agent = (key: string, name: string, harness: string, status = "idle") => ({
+  key,
+  name,
+  harness,
+  agent_name: `${harness}-ui`,
+  status,
+  default: key === "claude-code",
+  added_by: "u1",
+  added_by_name: "Leila Arden",
+  session_id: null,
+  removable: key !== "claude-code",
+});
+
+const parse = (body: unknown) => parseRoomMembers(body) as RoomMembers;
+
+describe("parseRoomMembers", () => {
+  it("reads the members and skips malformed rows", () => {
+    const members = parse({
+      people: [{ id: "u1", name: "Leila Arden", role: "owner" }, { id: "u2" }, null],
+      agents: [agent("codex", "Codex", "codex-native", "busy"), { key: "x" }],
+      zof: true,
+      addable: [{ harness: "claude-native", name: "Claude Code" }, { name: "?" }],
+    });
+    expect(members).toEqual({
+      people: [{ id: "u1", name: "Leila Arden", role: "owner" }],
+      agents: [
+        {
+          key: "codex",
+          name: "Codex",
+          harness: "codex-native",
+          // An unknown status is not taken as working.
+          status: "offline",
+          isDefault: false,
+          addedByName: "Leila Arden",
+          removable: true,
+        },
+      ],
+      zof: true,
+      addable: [{ harness: "claude-native", name: "Claude Code" }],
+    });
+    expect(parseRoomMembers({ agents: [] })).toBeNull();
+  });
+});
+
+describe("roomMemberSummary", () => {
+  it("counts Zof as an agent when it answers in the room", () => {
+    const people = [{ id: "u1", name: "Leila Arden" }];
+    const agents = [agent("claude-code", "Claude Code", "claude-native")];
+    expect(roomMemberSummary(parse({ people, agents, zof: true }))).toBe("1 person · 2 agents");
+    expect(roomMemberSummary(parse({ people, agents, zof: false }))).toBe("1 person · 1 agent");
+  });
+});

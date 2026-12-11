@@ -1,0 +1,154 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import * as identity from "@/lib/identity";
+import { RoomMembersButton } from "./RoomMembers";
+
+const ROOM = "conv_room";
+
+const members = {
+  people: [
+    { id: "u1", name: "Leila Arden", role: "owner" },
+    { id: "u2", name: "Theo Vale", role: "member" },
+  ],
+  agents: [
+    {
+      key: "claude-code",
+      name: "Claude Code",
+      harness: "claude-native",
+      agent_name: "claude-native-ui",
+      status: "idle",
+      default: true,
+      added_by: "u1",
+      added_by_name: "Leila Arden",
+      session_id: ROOM,
+      removable: false,
+    },
+    {
+      key: "codex",
+      name: "Codex",
+      harness: "codex-native",
+      agent_name: "codex-native-ui",
+      status: "working",
+      default: false,
+      added_by: "u2",
+      added_by_name: "Theo Vale",
+      session_id: null,
+      removable: true,
+    },
+  ],
+  zof: true,
+  addable: [
+    { harness: "claude-native", name: "Claude Code" },
+    { harness: "codex-native", name: "Codex" },
+  ],
+};
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function renderButton() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <TooltipProvider>
+        <RoomMembersButton sessionId={ROOM} />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  );
+}
+
+async function openPanel() {
+  fireEvent.click(await screen.findByTestId("room-members-trigger"));
+  return screen.findByTestId("room-members-panel");
+}
+
+describe("RoomMembersButton", () => {
+  it("renders nothing when the server has no shared rooms", async () => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockResolvedValue(new Response(null, { status: 404 }));
+    const { container } = renderButton();
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(`/v1/sessions/${ROOM}/members`, {
+        signal: expect.any(AbortSignal),
+      }),
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("counts people and agents, Zof included, and lists each member", async () => {
+    vi.spyOn(identity, "authenticatedFetch").mockResolvedValue(Response.json(members));
+    renderButton();
+    expect(await screen.findByText("2 people · 3 agents")).toBeInTheDocument();
+    const panel = await openPanel();
+    expect(
+      within(panel)
+        .getAllByTestId("room-person")
+        .map((row) => row.textContent),
+    ).toEqual(["LALeila Ardenowner", "TVTheo Vale"]);
+    expect(
+      within(panel)
+        .getAllByTestId("room-agent")
+        .map((row) => row.textContent),
+    ).toEqual([
+      "Zof",
+      "Claude CodedefaultIdle · added by Leila Arden",
+      "CodexWorking · added by Theo ValeRemove",
+    ]);
+    expect(within(panel).getAllByRole("button", { name: /^Remove/ })).toHaveLength(1);
+  });
+
+  it("adds and removes agents, then reads the members again", async () => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockImplementation(async (_path, init) =>
+        init?.method === "POST"
+          ? Response.json(members.agents[1], { status: 201 })
+          : init?.method === "DELETE"
+            ? new Response(null, { status: 204 })
+            : Response.json(members),
+      );
+    renderButton();
+    const panel = await openPanel();
+    fireEvent.click(within(panel).getByRole("button", { name: "Remove Codex" }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(`/v1/sessions/${ROOM}/agents/codex`, { method: "DELETE" }),
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Add agent" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Codex" }));
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(`/v1/sessions/${ROOM}/agents`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ harness: "codex-native" }),
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.filter(([path]) => path === `/v1/sessions/${ROOM}/members`),
+      ).toHaveLength(3),
+    );
+  });
+
+  it("shows the server's reason when adding fails", async () => {
+    vi.spyOn(identity, "authenticatedFetch").mockImplementation(async (_path, init) =>
+      init?.method === "POST"
+        ? Response.json(
+            { error: { code: "agent_limit", message: "This room already has Codex." } },
+            { status: 409 },
+          )
+        : Response.json(members),
+    );
+    renderButton();
+    const panel = await openPanel();
+    fireEvent.click(within(panel).getByRole("button", { name: "Add agent" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Codex" }));
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "This room already has Codex.",
+    );
+  });
+});
