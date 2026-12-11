@@ -179,6 +179,8 @@ def test_room_context_joins_a_member_message_only_on_delivery(store):
     _say(store, room, "assistant", "Receipt change is ready.", agent="codex-native-ui")
     member = store.create_conversation(title="Claude Code in Payment retries")
     store.set_labels(member.id, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    listed = RoomAgent("claude", "claude-native", "theo", member.id)
+    store.set_labels(room, {member_label("claude"): encode_member(listed)})
     member = store.get_conversation(member.id)
     text = [{"type": "input_text", "text": "Add retries."}]
     body = SessionEventInput(type="message", data={"role": "user", "content": text})
@@ -308,7 +310,7 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
             }
         assert step == "combine"
         assert payload["commits"] == ["a" * 40, "b" * 40]
-        assert payload["branch"] == f"neutral/{room[:8]}/combined"
+        assert payload["branch"] == f"neutral/{room}/combined"
         return {"commit": combined, "conflicts": [], "pushed": True}
 
     service = _CheckRoom(store, runner, ["running", "passed"])
@@ -427,3 +429,39 @@ def test_combined_check_names_a_room_with_no_repository(store, monkeypatch):
     assert _room_texts(store, room) == [
         f"Combined the changes from Codex and Claude Code as {'c' * 12}. {NO_REPOSITORY}"
     ]
+
+
+def test_a_room_without_members_keeps_todays_path_for_several_tags():
+    assert plan_turns("@Claude Code, fix it. @Zof, retest.", CODEX, []) is None
+
+
+def test_clients_cannot_write_room_labels():
+    from omnigent.errors import OmnigentError
+    from omnigent.server.routes._sessions.helpers import _reject_server_reserved_label_seed
+
+    for label in (MEMBER_ROOM_LABEL, MEMBER_KEY_LABEL, member_label("x"), "neutral.seen.x"):
+        with pytest.raises(OmnigentError):
+            _reject_server_reserved_label_seed({label: "v"})
+        with pytest.raises(OmnigentError):
+            _reject_server_reserved_label_seed({label: "v"}, at_creation=True)
+
+
+def test_a_forged_member_entry_never_reaches_someone_elses_session(store):
+    room = store.create_conversation(title="Payment retries").id
+    victim = store.create_conversation(title="Private work").id
+    forged = RoomAgent("x", "codex-native", "attacker", victim)
+    service = _Recorder(store)
+    # The victim's session doesn't point back to this room.
+    assert asyncio.run(service._genuine(room, forged)) is False
+    store.set_labels(victim, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "x"})
+    assert asyncio.run(service._genuine(room, forged)) is True  # no permission store here
+    # A session that claims a room which doesn't list it gets no context.
+    stranger = store.create_conversation(title="Mine")
+    store.set_labels(stranger.id, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    _say(store, room, "user", "secret plan", by="leila")
+    body = SessionEventInput(
+        type="message", data={"role": "user", "content": [{"type": "input_text", "text": "hi"}]}
+    )
+    conv = store.get_conversation(stranger.id)
+    sent = asyncio.run(RoomService(store, None).with_room_context(conv, body))
+    assert sent is body

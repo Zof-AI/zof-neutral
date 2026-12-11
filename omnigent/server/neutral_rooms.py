@@ -268,6 +268,8 @@ def plan_turns(
     isn't in the room takes the #45/#51 paths, unless Zof is asked to test a room
     whose agents have changes to combine.
     """
+    if not members:
+        return None
     agents = ([default] if default else []) + members
     turns = split_turns(text, agents)
     if not turns:
@@ -452,6 +454,9 @@ class RoomService:
         self._idle: dict[str, asyncio.TimerHandle] = {}
         self._working: dict[tuple[str, str], int] = {}
         self._check_locks: dict[str, asyncio.Lock] = {}
+        # Membership changes and routed turns run one at a time per room.
+        self._member_locks: dict[str, asyncio.Lock] = {}
+        self._turn_locks: dict[str, asyncio.Lock] = {}
 
     # -- membership -------------------------------------------------------
 
@@ -518,7 +523,8 @@ class RoomService:
             "default": agent.default,
             "added_by": agent.added_by,
             "added_by_name": names.get(agent.added_by or "", agent.added_by),
-            "session_id": agent.session_id,
+            # Only the person whose session it is can open it.
+            "session_id": agent.session_id if viewer == agent.added_by else None,
             "removable": (not agent.default)
             and viewer is not None
             and viewer in {agent.added_by, owner},
@@ -539,9 +545,14 @@ class RoomService:
             ],
         }
 
-    def add(
+    async def add(
         self, conv: Conversation, actor: str, harness: str, model: str | None = None
     ) -> RoomAgent:
+        async with self._member_locks.setdefault(conv.id, asyncio.Lock()):
+            fresh = await asyncio.to_thread(self.store.get_conversation, conv.id)
+            return await asyncio.to_thread(self._add, fresh or conv, actor, harness, model)
+
+    def _add(self, conv: Conversation, actor: str, harness: str, model: str | None) -> RoomAgent:
         if harness not in ROOM_AGENT_NAMES:
             raise OmnigentError("This agent can't join a room yet.", code=ErrorCode.INVALID_INPUT)
         if default_agent(conv, None) is None:
@@ -564,6 +575,11 @@ class RoomService:
         return agent
 
     async def remove(self, app: Any, conv: Conversation, actor: str, key: str) -> None:
+        async with self._member_locks.setdefault(conv.id, asyncio.Lock()):
+            fresh = await asyncio.to_thread(self.store.get_conversation, conv.id)
+            await self._remove(app, fresh or conv, actor, key)
+
+    async def _remove(self, app: Any, conv: Conversation, actor: str, key: str) -> None:
         agent = next((a for a in room_members(conv.labels) if a.key == key), None)
         if agent is None:
             raise OmnigentError("That agent isn't in this room.", code=ErrorCode.NOT_FOUND)
@@ -574,7 +590,7 @@ class RoomService:
                 code=ErrorCode.FORBIDDEN,
             )
         await asyncio.to_thread(self.store.delete_label, conv.id, member_label(key))
-        if agent.session_id is not None:
+        if agent.session_id is not None and await self._genuine(conv.id, agent):
             # Its branch and worktree stay; past replies keep their bylines.
             await self._stop(app, agent)
             with contextlib.suppress(Exception):
@@ -603,6 +619,8 @@ class RoomService:
             if default is None:
                 return body
             room, key = conv.id, default.key
+        elif not await self._member_of(room, key, conv.id):
+            return body
         if not isinstance(body.data.get("content"), list):
             return body
         context, newest = await asyncio.to_thread(
@@ -690,7 +708,23 @@ class RoomService:
                 continue
             agent = next((a for a in members if a.key == turn.target), None)
             if agent is not None and agent.session_id is None:
-                created = await self._create_member(request, conv, agent)
+                async with self._member_locks.setdefault(room, asyncio.Lock()):
+                    fresh = await asyncio.to_thread(self.store.get_conversation, room)
+                    now = next(
+                        (
+                            a
+                            for a in room_members(fresh.labels if fresh else {})
+                            if a.key == agent.key
+                        ),
+                        None,
+                    )
+                    if now is None:
+                        raise OmnigentError(
+                            f"{agent.name} was removed from this room.", code=ErrorCode.CONFLICT
+                        )
+                    created = now
+                    if now.session_id is None:
+                        created = await self._create_member(request, conv, now)
                 members = [created if a.key == created.key else a for a in members]
         (stored,) = await asyncio.to_thread(self.store.append, room, [user])
         if not stored.deduplicated:
@@ -745,15 +779,17 @@ class RoomService:
             title=f"{agent.name} in {conv.title or 'a room'}",
             host_id=host_id,
             workspace=conv.workspace,
-            git=SessionGitOptions(branch_name=f"neutral/{conv.id[:8]}/{agent.key}"),
+            git=SessionGitOptions(branch_name=f"neutral/{conv.id}/{agent.key}"),
             model_override=agent.model,
-            labels={
-                **native.presentation_labels,
-                MEMBER_ROOM_LABEL: conv.id,
-                MEMBER_KEY_LABEL: agent.key,
-            },
+            labels=dict(native.presentation_labels),
         )
         session = await create(request, adder, body)
+        # Server-owned: clients can't set neutral.* labels.
+        await asyncio.to_thread(
+            self.store.set_labels,
+            session.id,
+            {MEMBER_ROOM_LABEL: conv.id, MEMBER_KEY_LABEL: agent.key},
+        )
         created = RoomAgent(
             agent.key, agent.harness, adder, session.id, added_at=agent.added_at, model=agent.model
         )
@@ -766,6 +802,19 @@ class RoomService:
     # -- running turns ----------------------------------------------------
 
     async def _run(
+        self,
+        app: Any,
+        room: str,
+        turns: list[Turn],
+        actor: str,
+        source: str,
+        default: RoomAgent | None,
+        members: list[RoomAgent],
+    ) -> None:
+        async with self._turn_locks.setdefault(room, asyncio.Lock()):
+            await self._run_turns(app, room, turns, actor, source, default, members)
+
+    async def _run_turns(
         self,
         app: Any,
         room: str,
@@ -798,6 +847,32 @@ class RoomService:
                 )
                 return
 
+    async def _member_of(self, room: str, key: str, session: str) -> bool:
+        """Whether *room* lists *session* as its agent *key*, and its adder may still edit."""
+        conv = await asyncio.to_thread(self.store.get_conversation, room)
+        if conv is None:
+            return False
+        agent = next((a for a in room_members(conv.labels) if a.key == key), None)
+        return (
+            agent is not None
+            and agent.session_id == session
+            and agent.added_by is not None
+            and await asyncio.to_thread(self._still_allowed, agent.added_by, room)
+        )
+
+    async def _genuine(self, room: str, agent: RoomAgent) -> bool:
+        """Whether *agent*'s session points back to *room* and belongs to its adder."""
+        if agent.session_id is None or agent.added_by is None:
+            return False
+        labels = await asyncio.to_thread(
+            self.store.get_labels, agent.session_id, (MEMBER_ROOM_LABEL, MEMBER_KEY_LABEL)
+        )
+        if labels.get(MEMBER_ROOM_LABEL) != room or labels.get(MEMBER_KEY_LABEL) != agent.key:
+            return False
+        if self.permissions is None:
+            return True
+        return await asyncio.to_thread(self.owner, agent.session_id) == agent.added_by
+
     def _still_allowed(self, actor: str, room: str) -> bool:
         conv = self.store.get_conversation(room, label_keys=())
         if conv is None or conv.archived:
@@ -815,6 +890,17 @@ class RoomService:
 
         if agent.session_id is None:
             raise OmnigentError(f"{agent.name} has no session", code=ErrorCode.CONFLICT)
+        if not agent.default:
+            # It runs as its adder, so both the session and the adder's access must hold.
+            if not await self._genuine(room, agent) or not await asyncio.to_thread(
+                self._still_allowed, agent.added_by or "", room
+            ):
+                await self.post_zof(
+                    room,
+                    f"{agent.name} can't take this turn: the person who added it no longer "
+                    "has access to this room.",
+                )
+                return
         session = agent.session_id
         self._cancel_idle(session)
         self._working[(room, agent.key)] = self._working.get((room, agent.key), 0) + 1
@@ -844,6 +930,13 @@ class RoomService:
                     )
                 await asyncio.sleep(1)
             items = await self._wait_turn(session, cursor, sent.id)
+            if items is None:
+                await self.post_zof(
+                    room,
+                    f"{agent.name} is still working after {_TURN_TIMEOUT_S // 60} minutes. "
+                    "Its reply will stay in its own session.",
+                )
+                return
             if not agent.default:
                 await self._mirror_reply(room, agent, items)
             await self._post_changes(room, agent)
@@ -863,7 +956,8 @@ class RoomService:
 
     async def _wait_turn(
         self, session: str, cursor: str | None, sent: str | None = None
-    ) -> list[ConversationItem]:
+    ) -> list[ConversationItem] | None:
+        """The turn's items once it settles, or ``None`` when it outlasts the timeout."""
         from omnigent.server.routes._sessions.helpers import _session_status_from_cache
 
         deadline = time.monotonic() + _TURN_TIMEOUT_S
@@ -902,7 +996,7 @@ class RoomService:
             # Two quiet polls after a reply; a turn that ends without text waits longer.
             if (replied and settled >= 2) or settled >= 10:
                 return items
-        return []
+        return None
 
     async def _mirror_reply(
         self, room: str, agent: RoomAgent, items: list[ConversationItem]
@@ -966,7 +1060,12 @@ class RoomService:
         if not isinstance(data, dict):
             return None
         if response.status_code != 200:
-            return {"error": str(data.get("detail") or "The agent's host could not do this.")}
+            detail = data.get("detail") if data.get("error") == "room_git" else None
+            return {
+                "error": detail
+                if isinstance(detail, str)
+                else "The agent's computer couldn't do this."
+            }
         return data
 
     async def snapshot(self, room: str, agent: RoomAgent) -> dict[str, Any] | None:
@@ -1076,7 +1175,7 @@ class RoomService:
                 "combine",
                 {
                     "commits": [commit for _, commit in snaps],
-                    "branch": f"neutral/{room[:8]}/combined",
+                    "branch": f"neutral/{room}/combined",
                 },
             )
             names = " and ".join(agent.name for agent, _ in snaps)

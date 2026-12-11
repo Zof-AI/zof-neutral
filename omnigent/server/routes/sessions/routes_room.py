@@ -57,7 +57,7 @@ def register_room_routes(
         conv, user_id = await room_for(request, session_id, LEVEL_EDIT)
         if user_id is None:
             raise OmnigentError("Sign in to add an agent.", code=ErrorCode.FORBIDDEN)
-        agent = await asyncio.to_thread(rooms.add, conv, user_id, body.harness, body.model)
+        agent = await rooms.add(conv, user_id, body.harness, body.model)
         owner = await asyncio.to_thread(rooms.owner, conv.id)
         return await asyncio.to_thread(rooms.describe, conv.id, agent, user_id, owner)
 

@@ -12091,6 +12091,9 @@ def _reject_server_reserved_label_seed(
     from omnigent.session_recovery import reject_recovery_labels
 
     reject_recovery_labels(labels)
+    # Room membership and an agent's place in a room are written by the server only.
+    if any(key.startswith("neutral.") for key in labels):
+        raise OmnigentError("Room labels are server-owned", code=ErrorCode.INVALID_INPUT)
     from omnigent.mcp_selection import MCP_SELECTION_PREFIX
 
     if any(key.startswith(MCP_SELECTION_PREFIX) for key in labels):
