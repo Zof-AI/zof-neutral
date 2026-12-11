@@ -68,6 +68,9 @@ export interface MessageItem extends BaseItem {
   phase?: string;
 }
 
+/** Turn id of a message routed to, or answered by, one agent in a shared room. */
+export const ROOM_AGENT_TURN = /^room_agent_[0-9a-f]{32}$/;
+
 /** Speaker names shown on individual assistant replies. */
 export type ReplySpeaker = "Claude Code" | "Claude Agent SDK" | "Codex" | "Zof";
 
@@ -81,7 +84,11 @@ export function replySpeaker(item: {
   if (typeof item.response_id !== "string") return undefined;
   // Match the registered agent and its turn format. Model slugs and room
   // defaults can also appear in imported or proxied conversations.
-  if (item.model === "claude-native-ui" && /^resp_claude_[0-9a-f]{32}$/.test(item.response_id))
+  // A room member agent's reply is mirrored into the room under a room turn id.
+  if (
+    item.model === "claude-native-ui" &&
+    (/^resp_claude_[0-9a-f]{32}$/.test(item.response_id) || ROOM_AGENT_TURN.test(item.response_id))
+  )
     return "Claude Code";
   if (item.model === "claude-advisory" && /^resp_[0-9a-f]{24}$/.test(item.response_id))
     return "Claude Agent SDK";
