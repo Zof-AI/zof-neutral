@@ -194,7 +194,7 @@
   /* App-default interface/body text — every control, label, and menu item. */
   --font-weight-normal: 450;
   --text-ui: 1rem;
-  --text-ui--line-height: 1.6;
+  --text-ui--line-height: 1.5;
   --text-message: var(--text-ui);
   --text-message--line-height: var(--text-ui--line-height);
   /* Captions, descriptions, and sub/group titles stay 1px below body text
@@ -207,6 +207,12 @@
    * vendor markup (streamdown's image-fallback) on the caption tier too. */
   --text-xs: var(--text-sm);
   --text-xs--line-height: var(--text-sm--line-height);
+  /* Arcas motion: durations and the ease-out its transitions share. */
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
@@ -425,6 +431,27 @@
   --chart-4: oklch(0.75 0.16 70);
   --chart-5: oklch(0.65 0.008 240);
   --tooltip-bg: #2a2440;
+}
+
+/* Arcas brand tokens for the default palette only; every other palette keeps the
+   shared :root/.dark values above. */
+:root:not(.dark):not([data-theme]) {
+  --primary-cta: #0f0f0f;
+  --primary-hover: #333333;
+  --foreground-tertiary: #676767;
+  --destructive: #c23236;
+  --success: #26744a;
+  --warning: #8a6100;
+}
+
+.dark:not([data-theme]) {
+  --primary-cta: #ffffff;
+  --primary-hover: #d4d4d4;
+  --primary-cta-foreground: #0f0f0f;
+  --foreground-tertiary: #999999;
+  --destructive: #ff8a82;
+  --success: #5cc78e;
+  --warning: #e0b25a;
 }
 
 /* Main-sidebar item labels use the same text-ui semantic step as Appearance
@@ -2580,6 +2607,13 @@ body {
 /* Prose shares one limit in ordinary replies and replies with wide content. */
 .chat-markdown > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
   max-width: var(--chat-prose-width, 80ch);
+}
+
+/* Agent prose sits half a pixel under body text (13.5px at the default 14px) with
+   looser leading, and still follows the Appearance font size. */
+.chat-markdown {
+  font-size: calc(var(--text-ui) - 0.5px);
+  line-height: 1.65;
 }
 
 /* Streamdown puts list markers inside the text, so a wrapped line starts under the
