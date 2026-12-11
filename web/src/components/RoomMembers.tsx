@@ -12,6 +12,7 @@ import {
   roomAgentSpeaker,
   roomMembersKey,
   roomMemberSummary,
+  roomTypingText,
   useRoomMembers,
   type RoomAgent,
   type RoomAgentStatus,
@@ -251,6 +252,22 @@ function AgentRow({
           Remove
         </Button>
       )}
+    </div>
+  );
+}
+
+/** "Claude Code is typing…" just above the composer while a room agent works. */
+export function RoomTypingIndicator({ sessionId }: { sessionId: string | null }) {
+  const text = roomTypingText(useRoomMembers(sessionId));
+  if (!text) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="room-typing"
+      className="mx-3 select-none px-1 pb-1 text-xs text-muted-foreground"
+    >
+      {text}
     </div>
   );
 }

@@ -995,6 +995,21 @@ export interface SessionPresenceEvent {
   viewers: SessionViewer[];
 }
 
+/** `room.agent_status` — a coding agent in a shared room started or finished work. */
+export interface RoomAgentStatusEvent {
+  type: "room_agent_status";
+  conversationId: string;
+  agentKey: string;
+  agentName: string;
+  status: "working" | "idle";
+}
+
+/** `room.members_changed` — people or agents joined or left the room. */
+export interface RoomMembersChangedEvent {
+  type: "room_members_changed";
+  conversationId: string;
+}
+
 /**
  * `session.superseded` — this conversation was superseded and the client
  * should follow to `targetConversationId`.
@@ -1117,6 +1132,8 @@ export type StreamEvent =
   | SessionTerminalActivityEvent
   | SessionModelOptionsEvent
   | SessionPresenceEvent
+  | RoomAgentStatusEvent
+  | RoomMembersChangedEvent
   | SessionBtwSidechatEvent
   | BrowserActionRequestEvent
   | UiOpenFileEvent;

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { authenticatedFetch } from "./identity";
 import { apiErrorFromResponse } from "./sessionsApi";
 import type { ReplySpeaker } from "./conversationItems";
@@ -145,6 +145,36 @@ export function useRoomMembers(sessionId: string | null | undefined): RoomMember
     retry: 1,
   });
   return data ?? null;
+}
+
+/** Apply a live status to the cached members; an agent the cache doesn't know means re-read them. */
+export function applyRoomAgentStatus(
+  client: QueryClient,
+  sessionId: string,
+  agentKey: string,
+  status: RoomAgentStatus,
+): void {
+  const key = roomMembersKey(sessionId);
+  const members = client.getQueryData<RoomMembers | null>(key);
+  if (!members) return;
+  if (!members.agents.some((agent) => agent.key === agentKey)) {
+    void client.invalidateQueries({ queryKey: key });
+    return;
+  }
+  const next: RoomMembers = {
+    ...members,
+    agents: members.agents.map((agent) => (agent.key === agentKey ? { ...agent, status } : agent)),
+  };
+  client.setQueryData(key, next);
+}
+
+/** "Codex is typing…" for the room's working agents, or ``null`` when none is. */
+export function roomTypingText(members: RoomMembers | null): string | null {
+  const names = members?.agents.filter((agent) => agent.status === "working").map((a) => a.name);
+  if (!names?.length) return null;
+  const who =
+    names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${who} ${names.length === 1 ? "is" : "are"} typing…`;
 }
 
 /** Someone in the room the composer's "@" menu can name: Zof, an agent or a person. */

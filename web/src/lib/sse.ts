@@ -54,6 +54,8 @@ import type {
   SessionInputConsumedEvent,
   SessionInterruptedEvent,
   SessionPresenceEvent,
+  RoomAgentStatusEvent,
+  RoomMembersChangedEvent,
   SessionResource,
   SessionResourceCreatedEvent,
   SessionResourceDeletedEvent,
@@ -1034,6 +1036,25 @@ export function parseEvent(rawType: string, data: Record<string, unknown>): Stre
       conversationId,
       viewers,
     } satisfies SessionPresenceEvent;
+  }
+
+  if (eventType === "room.agent_status") {
+    const { conversation_id: conversationId, agent_key: agentKey, status } = data;
+    if (typeof conversationId !== "string" || !conversationId) return null;
+    if (typeof agentKey !== "string" || !agentKey) return null;
+    if (status !== "working" && status !== "idle") return null;
+    return {
+      type: "room_agent_status",
+      conversationId,
+      agentKey,
+      agentName: typeof data.agent_name === "string" ? data.agent_name : agentKey,
+      status,
+    } satisfies RoomAgentStatusEvent;
+  }
+  if (eventType === "room.members_changed") {
+    const conversationId = data.conversation_id;
+    if (typeof conversationId !== "string" || !conversationId) return null;
+    return { type: "room_members_changed", conversationId } satisfies RoomMembersChangedEvent;
   }
 
   if (eventType === "ui.open_file") {

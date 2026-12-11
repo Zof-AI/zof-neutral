@@ -1,8 +1,12 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import {
+  applyRoomAgentStatus,
   parseRoomMembers,
+  roomMembersKey,
   roomMemberSummary,
   roomMentionTargets,
+  roomTypingText,
   type RoomMembers,
 } from "./roomMembers";
 
@@ -85,5 +89,40 @@ describe("roomMentionTargets", () => {
       "person:Leila Arden",
       "person:Theo Vale",
     ]);
+  });
+});
+
+describe("room agent status", () => {
+  const members = () =>
+    parse({
+      people: [],
+      agents: [
+        agent("claude-code", "Claude Code", "claude-native", "working"),
+        agent("codex", "Codex", "codex-native"),
+      ],
+      zof: true,
+    });
+
+  it("names the working agents", () => {
+    expect(roomTypingText(null)).toBeNull();
+    expect(roomTypingText(members())).toBe("Claude Code is typing…");
+    const client = new QueryClient();
+    client.setQueryData(roomMembersKey("room"), members());
+    applyRoomAgentStatus(client, "room", "codex", "working");
+    expect(roomTypingText(client.getQueryData(roomMembersKey("room")) ?? null)).toBe(
+      "Claude Code and Codex are typing…",
+    );
+    applyRoomAgentStatus(client, "room", "claude-code", "idle");
+    applyRoomAgentStatus(client, "room", "codex", "idle");
+    expect(roomTypingText(client.getQueryData(roomMembersKey("room")) ?? null)).toBeNull();
+    client.clear();
+  });
+
+  it("re-reads the members for an agent it does not know yet", async () => {
+    const client = new QueryClient();
+    client.setQueryData(roomMembersKey("room"), members());
+    applyRoomAgentStatus(client, "room", "cursor", "working");
+    expect(client.getQueryState(roomMembersKey("room"))?.isInvalidated).toBe(true);
+    client.clear();
   });
 });

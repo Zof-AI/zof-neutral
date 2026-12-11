@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import * as identity from "@/lib/identity";
-import { RoomMembersButton } from "./RoomMembers";
+import { parseEvent } from "@/lib/sse";
+import { handleSessionEvent, initChatStore } from "@/store/chatStore";
+import { RoomMembersButton, RoomTypingIndicator } from "./RoomMembers";
 
 const ROOM = "conv_room";
 
@@ -150,5 +152,59 @@ describe("RoomMembersButton", () => {
     expect(await within(panel).findByRole("alert")).toHaveTextContent(
       "This room already has Codex.",
     );
+  });
+});
+
+describe("RoomTypingIndicator", () => {
+  it("follows the members' status, then the room's live agent status events", async () => {
+    vi.spyOn(identity, "authenticatedFetch").mockImplementation(async () => Response.json(members));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    initChatStore(client);
+    render(
+      <QueryClientProvider client={client}>
+        <RoomTypingIndicator sessionId={ROOM} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByTestId("room-typing")).toHaveTextContent("Codex is typing…");
+
+    const status = (agent_key: string, value: string, conversation_id = ROOM) => {
+      const event = parseEvent("room.agent_status", {
+        conversation_id,
+        agent_key,
+        agent_name: agent_key,
+        status: value,
+      });
+      expect(event).not.toBeNull();
+      act(() => handleSessionEvent(event!, ROOM));
+    };
+    // The query cache tells its readers on the next tick.
+    const typing = async (text: string) =>
+      waitFor(() => expect(screen.getByTestId("room-typing")).toHaveTextContent(text));
+    status("claude-code", "working");
+    await typing("Claude Code and Codex are typing…");
+    // A frame about another room leaves this one alone.
+    status("claude-code", "idle", "conv_other");
+    status("codex", "idle");
+    await typing("Claude Code is typing…");
+    status("claude-code", "idle");
+    await waitFor(() => expect(screen.queryByTestId("room-typing")).toBeNull());
+    expect(parseEvent("room.agent_status", { conversation_id: ROOM, agent_key: "x" })).toBeNull();
+  });
+
+  it("re-reads the members when the room says they changed", async () => {
+    const fetch = vi
+      .spyOn(identity, "authenticatedFetch")
+      .mockImplementation(async () => Response.json(members));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    initChatStore(client);
+    render(
+      <QueryClientProvider client={client}>
+        <RoomTypingIndicator sessionId={ROOM} />
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId("room-typing");
+    const event = parseEvent("room.members_changed", { conversation_id: ROOM });
+    act(() => handleSessionEvent(event!, ROOM));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
   });
 });
