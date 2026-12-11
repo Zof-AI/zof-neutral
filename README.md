@@ -19,16 +19,11 @@ It is for teams that write code with AI coding agents and want one shared place 
   <img src="docs/images/neutral-new-session.png" alt="Zof Neutral's new-session screen, with the Zof mark watching the message box" width="880" />
 </p>
 
-<table>
-<tr>
-<td width="50%"><img src="docs/images/neutral-room.png" alt="A room where Claude Code and Codex each made a change" /></td>
-<td width="50%"><img src="docs/images/neutral-zof-result.png" alt="Zof's result card: the check failed, with the charge ledger as evidence" /></td>
-</tr>
-<tr>
-<td align="center">Claude Code and Codex working in one room</td>
-<td align="center">Zof's result, with the evidence behind it</td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/images/neutral-room.png" alt="A room: Codex added a function, then asking @Zof shows the invite to add Zof as a third eye" width="880" />
+  <br />
+  <sub>An agent made the change. Asking <code>@Zof</code> in a room without Zof brings in Lens with an invite to add a third eye.</sub>
+</p>
 
 <img src="docs/images/zof-lens.svg" alt="Lens, Zof's character, waving" width="120" align="right" />
 
