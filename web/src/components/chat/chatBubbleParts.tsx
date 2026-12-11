@@ -27,9 +27,9 @@ import {
   Loader2Icon,
   PencilIcon,
   RepeatIcon,
-  SparklesIcon,
   SplitIcon,
   SquareTerminalIcon,
+  WorkflowIcon,
   XIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -972,7 +972,7 @@ function RoomTurnLine({ text }: { text: string }) {
       data-testid="room-turn-line"
       className="my-1 flex items-center justify-center gap-1.5 text-sm text-muted-foreground animate-typing-bubble-enter motion-reduce:animate-none"
     >
-      <SparklesIcon className="size-3.5 shrink-0" aria-hidden />
+      <WorkflowIcon className="size-3.5 shrink-0" aria-hidden />
       <span>{roomTurnLabel(text)}</span>
     </div>
   );

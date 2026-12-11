@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, SparklesIcon, SquareIcon } from "lucide-react";
+import { CheckIcon, SquareIcon, WorkflowIcon } from "lucide-react";
 import { RoomAgentMark, TypingDots } from "@/components/RoomMembers";
 import { Button } from "@/components/ui/button";
 import { COMPOSER_COLLAPSED_LABEL_CLASS } from "@/components/composer/ChatComposer";
@@ -130,7 +130,7 @@ export function FreeFlowButton({ sessionId }: { sessionId: string | null }) {
               ) : flash === "Stopped" ? (
                 <SquareIcon className="size-3 shrink-0" aria-hidden />
               ) : (
-                <SparklesIcon className="size-3 shrink-0" aria-hidden />
+                <WorkflowIcon className="size-3 shrink-0" aria-hidden />
               )}
               <span
                 key={flash ?? "idle"}
