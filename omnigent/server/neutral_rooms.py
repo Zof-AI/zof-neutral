@@ -964,7 +964,14 @@ class RoomService:
             )
             # A member made a moment ago has no runner yet; its input waits for one.
             deadline = time.monotonic() + _LAUNCH_TIMEOUT_S
+            woken = False
             while not await startup.deliver_pending(app, session):
+                if not woken:
+                    woken = True
+                    refused = await self._wake(app, session)
+                    if refused is not None:
+                        await self.post_zof(room, f"{agent.name} didn't start: {refused}")
+                        return f"{agent.name} didn't start"
                 if time.monotonic() > deadline:
                     await self.post_zof(
                         room, f"{agent.name} didn't start. Check that its computer is online."
@@ -998,6 +1005,39 @@ class RoomService:
                 _publish_status(room, agent, "idle")
             if not agent.default:
                 self._schedule_idle_stop(app, agent)
+
+    async def _wake(self, app: Any, session: str) -> str | None:
+        """Relaunch a stopped agent's runner on its host; the host's reason if it refuses.
+
+        A member stopped when idle, or whose host restarted, keeps a binding to a runner
+        that is gone, and its saved input waits for that runner forever. A runner that
+        never connected is still starting, so it is left alone.
+        """
+        from omnigent.server.routes._sessions.helpers import _launch_runner_on_host
+
+        conv = await asyncio.to_thread(self.store.get_conversation, session, label_keys=())
+        state = getattr(app, "state", None)
+        hosts = getattr(state, "host_registry", None)
+        tunnels = getattr(state, "tunnel_registry", None)
+        if (
+            conv is None
+            or conv.archived
+            or conv.host_id is None
+            or conv.runner_last_seen is None
+            or hosts is None
+            or (conv.runner_id is not None and tunnels is not None and tunnels.get(conv.runner_id))
+        ):
+            return None
+        connection = hosts.get(conv.host_id)
+        if connection is None:
+            return None
+        attempt = await _launch_runner_on_host(conv, self.store, hosts, connection)
+        if attempt.error_code is not None:
+            _logger.warning(
+                "room agent relaunch refused session=%s code=%s", session, attempt.error_code
+            )
+            return attempt.error or "its computer refused to start it."
+        return None
 
     def _latest_item(self, session: str) -> str | None:
         rows = self.store.list_items(session, order="desc", limit=1).data

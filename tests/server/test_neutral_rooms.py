@@ -639,3 +639,55 @@ def test_an_agent_that_never_starts_names_the_skipped_steps(store, monkeypatch):
         "Claude Code didn't start. Check that its computer is online.",
         "Zof's retest didn't run because Claude Code didn't start.",
     ]
+
+
+@pytest.mark.parametrize(
+    ("last_seen", "tunnel", "launches"),
+    [
+        (1796998877, None, True),  # stopped idle, or its host restarted
+        (None, None, False),  # never connected yet: still starting
+        (1796998877, object(), False),  # its runner is up
+    ],
+)
+def test_a_stopped_member_is_relaunched_on_its_host(
+    store, monkeypatch, last_seen, tunnel, launches
+):
+    from omnigent.server.routes._sessions import helpers
+
+    conv = SimpleNamespace(
+        archived=False, host_id="host", runner_id="runner_old", runner_last_seen=last_seen
+    )
+    monkeypatch.setattr(store, "get_conversation", lambda *args, **kwargs: conv)
+    launched = []
+
+    async def launch(conv, conversation_store, hosts, connection):
+        launched.append(conv.runner_id)
+        return SimpleNamespace(error_code=None, error=None)
+
+    monkeypatch.setattr(helpers, "_launch_runner_on_host", launch)
+    app = SimpleNamespace(
+        state=SimpleNamespace(
+            host_registry={"host": object()},
+            tunnel_registry={"runner_old": tunnel} if tunnel else {},
+        )
+    )
+    assert asyncio.run(RoomService(store, None)._wake(app, "member")) is None
+    assert launched == (["runner_old"] if launches else [])
+
+
+def test_a_relaunch_the_host_refuses_says_why(store, monkeypatch):
+    from omnigent.server.routes._sessions import helpers
+
+    conv = SimpleNamespace(archived=False, host_id="host", runner_id="r", runner_last_seen=1)
+    monkeypatch.setattr(store, "get_conversation", lambda *args, **kwargs: conv)
+
+    async def launch(conv, conversation_store, hosts, connection):
+        return SimpleNamespace(
+            error_code="harness_not_configured", error="Claude Code isn't set up."
+        )
+
+    monkeypatch.setattr(helpers, "_launch_runner_on_host", launch)
+    app = SimpleNamespace(
+        state=SimpleNamespace(host_registry={"host": object()}, tunnel_registry={})
+    )
+    assert asyncio.run(RoomService(store, None)._wake(app, "m")) == "Claude Code isn't set up."
