@@ -2366,7 +2366,7 @@ def register_events_routes(
         ):
             body = await rooms.with_room_context(conv, body)
             if human_input:
-                rooms.watch_default_turn(conv)
+                await rooms.watch_default_turn(conv)
 
         async def _wake_bound_runner_for_control(
             wake_conv: Any,

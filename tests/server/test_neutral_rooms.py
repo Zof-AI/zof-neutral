@@ -594,3 +594,25 @@ def test_a_turn_that_succeeds_after_an_old_failure_lets_zof_check(store, monkeyp
     assert turns is not None
     asyncio.run(service._run(None, room, turns, "leila", "src", CODEX, [claude]))
     assert service.checks == 1
+
+
+def test_a_plain_message_to_the_default_agent_chips_only_its_own_changes(store):
+    # "@Codex hi" in a room with members goes to the room's own runner, and the
+    # server watches that turn. An older uncommitted edit must not become its chip.
+    room = store.create_conversation(title="Payment retries").id
+    store.set_labels(
+        room,
+        {"omnigent.wrapper": "codex-native-ui", member_label("claude"): encode_member(CLAUDE)},
+    )
+    conv = store.get_conversation(room)
+    assert conv is not None
+    old_edit = "c" * 40
+    service = _TurnRoom(store, _snapshots(old_edit, old_edit, files=[{"path": "fixture.py"}]))
+
+    async def scenario():
+        await service.watch_default_turn(conv)
+        await asyncio.gather(*service._tasks)
+
+    asyncio.run(scenario())
+    assert [step for _, step, _ in service.calls] == ["snapshot", "snapshot"]
+    assert store.list_items(room).data == []

@@ -67,6 +67,8 @@ _CONTEXT_MESSAGES = 20
 _CONTEXT_CHARS = 8000
 _LAUNCH_TIMEOUT_S = 180
 _TURN_POLL_S = 1.5
+# How long a message waits for the snapshot its turn's chip is diffed from.
+_START_SNAPSHOT_S = 10.0
 _TURN_TIMEOUT_S = 30 * 60
 # A member left idle this long is stopped; the next tag starts it again.
 IDLE_STOP_S = 15 * 60
@@ -639,13 +641,18 @@ class RoomService:
             _held_context.pop(next(iter(_held_context)))
         return body
 
-    def watch_default_turn(self, conv: Conversation) -> None:
-        """Show the default agent working and post its changes when its turn ends."""
+    async def watch_default_turn(self, conv: Conversation) -> None:
+        """Show the default agent working and post its changes when its turn ends.
+
+        Await this before the message goes to the runner: it records the tree the
+        turn starts from.
+        """
         if not room_members(conv.labels) or conv.labels.get(MEMBER_ROOM_LABEL):
             return
         agent = default_agent(conv, None)
         if agent is None:
             return
+        start = await self.turn_start(conv.id, agent)
 
         async def watch() -> None:
             cursor = await asyncio.to_thread(self._latest_item, conv.id)
@@ -653,7 +660,7 @@ class RoomService:
             _publish_status(conv.id, agent, "working")
             try:
                 await self._wait_turn(conv.id, cursor)
-                await self._post_changes(conv.id, agent)
+                await self._post_changes(conv.id, agent, start)
             finally:
                 left = self._working.get((conv.id, agent.key), 1) - 1
                 if left:
@@ -941,8 +948,7 @@ class RoomService:
             failed_before = await asyncio.to_thread(
                 self.store.get_labels, session, (_LAST_TASK_ERROR_AT_LABEL_KEY,)
             )
-            # The tree as the turn finds it, so the chip shows only what this turn changes.
-            before = await self.snapshot(room, agent)
+            before = await self.turn_start(room, agent)
             startup = session_inputs(app)
             if startup is None:
                 raise OmnigentError("Messages can't be delivered here.", code=ErrorCode.CONFLICT)
@@ -1118,6 +1124,18 @@ class RoomService:
             "snapshot",
             {"ref": f"refs/neutral/{room}/{agent.key}", "base": ""},
         )
+
+    async def turn_start(self, room: str, agent: RoomAgent) -> dict[str, Any] | None:
+        """Snapshot the tree as a turn finds it, so its chip shows only what it changes.
+
+        ``None`` when the agent's runner can't answer quickly; the chip then falls
+        back to the agent's last snapshot.
+        """
+        try:
+            return await asyncio.wait_for(self.snapshot(room, agent), _START_SNAPSHOT_S)
+        except TimeoutError:
+            _logger.warning("room turn-start snapshot timed out room=%s agent=%s", room, agent.key)
+            return None
 
     async def _post_changes(
         self, room: str, agent: RoomAgent, start: dict[str, Any] | None = None
