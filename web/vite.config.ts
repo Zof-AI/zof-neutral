@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { validateHeaderName, validateHeaderValue } from "node:http";
 import path from "node:path";
@@ -323,6 +323,33 @@ function safariLookbehindWorkarounds(): Plugin {
   };
 }
 
+// Stamps the bundle with its source commit so the CLI can warn when a pull
+// changed web/ but the gitignored bundle was never rebuilt (omnigent/server/web_ui_freshness.py).
+function buildInfo(): Plugin {
+  return {
+    name: "omnigent-build-info",
+    apply: "build",
+    generateBundle() {
+      let commit: string | null = null;
+      try {
+        const out = execFileSync("git", ["rev-parse", "HEAD"], {
+          cwd: __dirname,
+          timeout: 5000,
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+        commit = out.toString().trim() || null;
+      } catch {
+        // No git (release wheel/image build): no commit, so the check is skipped.
+      }
+      this.emitFile({
+        type: "asset",
+        fileName: "build-info.json",
+        source: `${JSON.stringify({ commit, built_at: new Date().toISOString() })}\n`,
+      });
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => ({
   // Relative asset base for production builds so the SPA can be served under
   // any path prefix (e.g. code-server's `/proxy/6767/`), decided purely at
@@ -334,6 +361,7 @@ export default defineConfig(({ command, mode }) => ({
   // omnigent/server/app.py). Dev (`vite serve`) stays at root.
   base: command === "build" ? "./" : "/",
   plugins: [
+    buildInfo(),
     devProxyAuth(),
     safariLookbehindWorkarounds(),
     react(),
