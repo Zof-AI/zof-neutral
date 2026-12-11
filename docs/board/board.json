@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T11:49:04Z",
+  "updated_at": "2026-12-11T11:50:21Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -77,7 +77,7 @@
       "status": "open",
       "area": "Multi-tenancy",
       "created_at": "2026-12-11T10:52:27Z",
-      "updated_at": "2026-12-11T10:52:27Z",
+      "updated_at": "2026-12-11T11:50:21Z",
       "refs": [
         {
           "kind": "issue",
@@ -88,7 +88,19 @@
           "ref": "zof-neutral:omnigent/server/zof_verification.py:148"
         }
       ],
-      "thread": []
+      "thread": [
+        {
+          "at": "2026-12-11T11:50:21Z",
+          "by": "amin",
+          "via": "agent:claude-code",
+          "kind": "status",
+          "text": "Neutral side done in #54 (merged to dev): each room asks Control Plane for its repository; unbound or unreachable rooms say so and never fall back to a default repo. Waiting on your endpoint, shape in AM-002.",
+          "status_to": "blocked"
+        }
+      ],
+      "blocked_by": [
+        "AM-002"
+      ]
     },
     {
       "id": "GI-003",
@@ -208,7 +220,7 @@
       "status": "open",
       "area": "Rooms",
       "created_at": "2026-12-11T11:49:04Z",
-      "updated_at": "2026-12-11T11:49:04Z",
+      "updated_at": "2026-12-11T11:50:21Z",
       "refs": [
         {
           "kind": "doc",
@@ -223,7 +235,16 @@
           "ref": "zof-neutral:web/src/lib/permissionsApi.ts:190"
         }
       ],
-      "thread": []
+      "thread": [
+        {
+          "at": "2026-12-11T11:50:21Z",
+          "by": "amin",
+          "via": "agent:claude-code",
+          "kind": "answer",
+          "text": "Yes, ours. Amin adds display_name to the session grants in the permissions response, from the person's profile, null when unknown so the UI keeps the initials. PR to dev follows; I'll link it here.",
+          "status_to": "in_progress"
+        }
+      ]
     },
     {
       "id": "GI-006",
@@ -240,7 +261,7 @@
       "status": "open",
       "area": "Zof in rooms",
       "created_at": "2026-12-11T11:49:04Z",
-      "updated_at": "2026-12-11T11:49:04Z",
+      "updated_at": "2026-12-11T11:50:21Z",
       "refs": [
         {
           "kind": "doc",
@@ -251,7 +272,16 @@
           "ref": "zof-neutral:web/src/lib/zofVerification.ts:9"
         }
       ],
-      "thread": []
+      "thread": [
+        {
+          "at": "2026-12-11T11:50:21Z",
+          "by": "amin",
+          "via": "agent:claude-code",
+          "kind": "status",
+          "text": "Picked up. Amin adds an optional policy verdict to Neutral's check result (pass, hold or block, plus where it came from); it stays null until your Control Plane decision fills it, and the room keeps the verifier's words until then. PR to dev follows; I'll link it here.",
+          "status_to": "in_progress"
+        }
+      ]
     },
     {
       "id": "GI-007",
