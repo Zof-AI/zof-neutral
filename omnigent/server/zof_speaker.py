@@ -35,6 +35,7 @@ from omnigent.server.routes._sessions.helpers import (
 )
 from omnigent.server.schemas import SessionEventInput
 from omnigent.server.startup_inputs import StartupInputContext
+from omnigent.server.zof_verification import ZofVerificationClient, ZofVerificationError
 from omnigent.server.zof_workspace_answers import (
     ADDRESS,
     GENERIC_NOTICE,
@@ -128,6 +129,31 @@ def absent_agent_notice(name: str) -> str:
         f"{name} isn't in this room, so no agent received this message. "
         f"To ask {name}, open the session menu next to the title, choose Fork session "
         f"and pick {name}, or start a new session with {name}."
+    )
+
+
+# Recorded verification starts only from a posted commit link. Advice must not
+# stand in for a verdict on a revision someone typed, as in "@Zof, verify this 1a2b3c4".
+_TYPED_CHECK = re.compile(
+    r"^(?:please\s+)?(?:verify|check|test|re-?test)\b.*?\b((?=[0-9a-f]*\d)[0-9a-f]{7,40})\b",
+    re.I | re.S,
+)
+
+
+def typed_check_notice(question: str) -> str | None:
+    match = _TYPED_CHECK.match(ADDRESS.sub("", question, count=1).lstrip(" ,:!?").strip())
+    if not match:
+        return None
+    try:
+        repo = ZofVerificationClient.from_env().repo
+    except ZofVerificationError:
+        return (
+            f"Commit verification isn't set up on this Neutral server, so Zof can't verify "
+            f"{match.group(1)[:12]}. Ask your Neutral administrator to turn it on."
+        )
+    return (
+        "Zof verifies a posted commit, not a typed ID. Post the full commit link from "
+        f"github.com/{repo}, choose Reply on that message and send @Zof, check this."
     )
 
 
@@ -236,15 +262,16 @@ async def answer_as_zof(
         # sender-bound reference. Raw personal answers never enter the shared transcript.
         # direct_question admits a non-Zof tag only for an agent absent from this room.
         absent = _tagged_agent(question)
+        fixed = absent_agent_notice(absent[0]) if absent else typed_check_notice(question)
         workspace = (
             None
-            if absent
+            if fixed
             else await workspace_turn(
                 cast(Request, request), auth, room, actor, source, question, recheck
             )
         )
-        if absent:
-            answer = absent_agent_notice(absent[0])
+        if fixed:
+            answer = fixed
         elif workspace is None:
             try:
                 settings = load_settings()

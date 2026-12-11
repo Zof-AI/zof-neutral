@@ -11,7 +11,7 @@ from omnigent.entities.conversation import ConversationItem
 from omnigent.harnesses.codex_native.forwarder import _post_agent_message, _post_status
 from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
 from omnigent.server.auth import LEVEL_READ
-from omnigent.server.zof_speaker import absent_agent_notice
+from omnigent.server.zof_speaker import absent_agent_notice, typed_check_notice
 from omnigent.zof.copilot_client import ADVISORY_NOTICE
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import (
@@ -289,3 +289,33 @@ async def test_tag_for_absent_agent_is_not_answered_by_the_room_agent(
         assert reply["model"] == "zof"
         assert reply["content"][0]["text"] == absent_agent_notice("Claude")
         assert ADVISORY_NOTICE not in reply["content"][0]["text"]
+
+
+async def test_typed_revision_check_is_not_answered_with_advice(accounts_app, db_uri, monkeypatch):
+    monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
+    monkeypatch.setenv("ZOF_TENANT_ID", "fixture-tenant")
+    monkeypatch.delenv("ZOF_VERIFICATION_URL", raising=False)
+    app = accounts_app.app
+    editor = "editor@example.test"
+    question = "@zof verify this c16fda4566e0573085302756564145045d842924"
+    copilot = AsyncMock(return_value="It passed.")
+    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        sid, cookies, _ = await _shared_advisory_room(client, db_uri, "codex-native", [editor])
+        runner = install_recording_runner(monkeypatch)
+        async with runner.client:
+            sent = await client.post(
+                f"/v1/sessions/{sid}/events", headers=cookies[editor], json=message(question)
+            )
+            assert sent.status_code == 202, sent.text
+            assert not runner.requests
+        copilot.assert_not_awaited()
+        opened = await client.get(
+            f"/v1/sessions/{sid}/items", headers=cookies[editor], params={"order": "asc"}
+        )
+        opened.raise_for_status()
+        _, reply = [row for row in opened.json()["data"] if row["type"] == "message"]
+        assert reply["model"] == "zof"
+        assert reply["content"][0]["text"] == typed_check_notice(question)
