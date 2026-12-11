@@ -648,6 +648,14 @@ function* processEvent(
       return;
     }
 
+    case "room_agent_changes":
+      yield {
+        type: event.type,
+        ctx: ctx(state, event.itemId, event.responseId),
+        changes: event.changes,
+      };
+      return;
+
     case "private_workspace_answer":
       if (roomId)
         yield {

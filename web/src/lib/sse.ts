@@ -12,6 +12,7 @@ import { parseNativePermissionDelivery } from "./nativePermissionDelivery";
 import {
   assistantMessagePhase,
   replySpeaker,
+  roomAgentChanges,
   terminalCommandSubmission,
   workspaceAnswerReference,
   zofCheckMarker,
@@ -1415,6 +1416,8 @@ function parseOutputItem(data: Record<string, unknown>): StreamEvent | null {
   const reference = workspaceAnswerReference(rec);
   if (reference !== null)
     return { type: "private_workspace_answer", itemId, responseId, reference };
+  const changes = roomAgentChanges(rec);
+  if (changes !== null) return { type: "room_agent_changes", itemId, responseId, changes };
   // Task markers place and fold like sub-agent markers, so they share the notice kind.
   if (readSubagentActivity(rec) || readTaskActivity(rec)) {
     return {

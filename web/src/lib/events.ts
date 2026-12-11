@@ -1,6 +1,7 @@
 import type {
   AssistantMessagePhase,
   ReplySpeaker,
+  RoomAgentChanges,
   TerminalCommandSubmission,
 } from "./conversationItems";
 import type { NativePermissionDelivery } from "./nativePermissionDelivery";
@@ -1074,6 +1075,7 @@ export type StreamEvent =
   | ToolOutputDelta
   | NativeToolCall
   | { type: "private_workspace_answer"; itemId: string; responseId: string; reference: string }
+  | { type: "room_agent_changes"; itemId: string; responseId: string; changes: RoomAgentChanges }
   | SlashCommand
   | RoutingDecision
   | TerminalCommandEvent

@@ -50,6 +50,7 @@ import {
   type TerminalCommandItem,
   assistantMessagePhase,
   replySpeaker,
+  roomAgentChanges,
   isCompactionItem,
   isErrorItem,
   isFunctionCallItem,
@@ -287,6 +288,8 @@ function itemToBlock(
   const reference = workspaceAnswerReference(data);
   if (roomId && reference !== null)
     return { type: "private_workspace_answer", ctx: ctxFor(item), reference, roomId };
+  const changes = roomAgentChanges(data);
+  if (changes !== null) return { type: "room_agent_changes", ctx: ctxFor(item), changes };
   const check = zofCheckMarker(data);
   if (check?.resultItemId)
     return { type: "zof_receipt", ctx: ctxFor(item), sourceItemId: check.sourceItemId };

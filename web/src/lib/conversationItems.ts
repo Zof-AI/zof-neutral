@@ -293,6 +293,59 @@ export function zofCheckMarker(
   };
 }
 
+export interface RoomAgentFileChange {
+  path: string;
+  added: number;
+  removed: number;
+  patch: string;
+  truncated: boolean;
+}
+
+/** The files a room member agent changed for one reply. */
+export interface RoomAgentChanges {
+  agentName: string | null;
+  files: RoomAgentFileChange[];
+}
+
+const lineCount = (value: unknown) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0;
+
+export function roomAgentChanges(item: Record<string, unknown>): RoomAgentChanges | null {
+  if (
+    item.type !== "resource_event" ||
+    item.event_type !== "neutral.room_agent.changes" ||
+    item.resource_type !== "room_agent_changes" ||
+    typeof item.id !== "string" ||
+    !item.id ||
+    typeof item.response_id !== "string" ||
+    !item.response_id
+  )
+    return null;
+  const resource = item.resource;
+  if (resource === null || typeof resource !== "object" || !("files" in resource)) return null;
+  if (!Array.isArray(resource.files)) return null;
+  const files = resource.files.flatMap((raw: unknown): RoomAgentFileChange[] => {
+    if (raw === null || typeof raw !== "object") return [];
+    const file = raw as Record<string, unknown>;
+    if (typeof file.path !== "string" || !file.path) return [];
+    return [
+      {
+        path: file.path,
+        added: lineCount(file.added),
+        removed: lineCount(file.removed),
+        patch: typeof file.patch === "string" ? file.patch : "",
+        truncated: file.truncated === true,
+      },
+    ];
+  });
+  if (files.length === 0) return null;
+  const agentName =
+    "agent_name" in resource && typeof resource.agent_name === "string" && resource.agent_name
+      ? resource.agent_name
+      : null;
+  return { agentName, files };
+}
+
 export function isMessageItem(item: ConversationItem): item is MessageItem {
   return item.type === "message";
 }

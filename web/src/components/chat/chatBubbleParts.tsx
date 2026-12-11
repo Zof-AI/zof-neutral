@@ -66,6 +66,7 @@ import {
 } from "@/components/blocks/StatusBlocks";
 import { SystemMessageView } from "@/components/blocks/SystemMessage";
 import { PrivateWorkspaceAnswer } from "@/components/blocks/PrivateWorkspaceAnswer";
+import { RoomAgentChangesView } from "@/components/blocks/RoomAgentChanges";
 import { ActivityNotice } from "@/components/blocks/TaskActivityMessage";
 import { TicketUpdatePreview } from "./TicketUpdateCards";
 import { parseTicketUpdateMessage } from "@/lib/ticketUpdateMessage";
@@ -647,7 +648,11 @@ export function bubbleKey(bubble: Bubble): string {
   if (bubble.kind === "compaction") return `compaction:${bubble.itemId}`;
   if (bubble.kind === "zof_receipt") return `zof_receipt:${bubble.itemId}`;
   if (bubble.kind === "routing_decision") return `routing_decision:${bubble.itemId}`;
-  if (bubble.kind === "subagent_activity" || bubble.kind === "private_workspace_answer") {
+  if (
+    bubble.kind === "subagent_activity" ||
+    bubble.kind === "private_workspace_answer" ||
+    bubble.kind === "room_agent_changes"
+  ) {
     return `${bubble.kind}:${bubble.itemId}`;
   }
   return `assistant:${bubble.stableId}`;
@@ -1004,6 +1009,8 @@ export const BubbleView = memo(
     if (bubble.kind === "private_workspace_answer")
       return <PrivateWorkspaceAnswer roomId={bubble.roomId} reference={bubble.reference} />;
     if (bubble.kind === "zof_receipt") return <ZofResultMessage check={bubble.receipt} />;
+    if (bubble.kind === "room_agent_changes")
+      return <RoomAgentChangesView changes={bubble.changes} />;
     if (bubble.kind === "compaction_loading") {
       return <CompactionLoadingIndicator createdAtS={bubble.createdAtS} />;
     }
