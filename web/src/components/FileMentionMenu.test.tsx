@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ZOF_MENTION } from "@/lib/roomMembers";
 import { FileMentionMenu } from "./FileMentionMenu";
 
 afterEach(cleanup);
@@ -69,5 +70,24 @@ describe("room members", () => {
   it("has no room heading when the room has nobody else to name", () => {
     render(<FileMentionMenu {...props} />);
     expect(screen.queryByText("In this room")).toBeNull();
+  });
+
+  it("shows Zof with its mark and what it does, named for screen readers", () => {
+    const onPick = vi.fn();
+    render(
+      <FileMentionMenu
+        {...props}
+        loading={false}
+        activeIndex={0}
+        roomMembers={[ZOF_MENTION]}
+        onPickRoomMember={onPick}
+      />,
+    );
+    const row = screen.getByRole("option", { name: "Zof, Check this change" });
+    expect(row).toHaveAttribute("aria-selected", "true");
+    expect(row.querySelector('svg[data-mascot="zof"]')).not.toBeNull();
+    expect(row).toHaveTextContent("ZofCheck this change");
+    row.click();
+    expect(onPick).toHaveBeenCalledWith(ZOF_MENTION);
   });
 });

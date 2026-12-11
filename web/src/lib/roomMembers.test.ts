@@ -5,7 +5,9 @@ import {
   parseRoomMembers,
   roomMembersKey,
   roomMemberSummary,
+  composerMentionTargets,
   roomMentionTargets,
+  roomTagsOf,
   roomTypingText,
   type RoomMembers,
 } from "./roomMembers";
@@ -89,6 +91,67 @@ describe("roomMentionTargets", () => {
       "person:Leila Arden",
       "person:Theo Vale",
     ]);
+  });
+});
+
+describe("composerMentionTargets", () => {
+  const leila = { id: "u1", name: "Leila Arden" };
+  const claude = agent("claude-code", "Claude Code", "claude-native");
+  const rows = (targets: readonly { kind: string; name: string }[]) =>
+    targets.map(({ name, kind }) => `${kind}:${name}`);
+
+  it("offers Zof and the session's agent in a session that isn't a room", () => {
+    const targets = composerMentionTargets(null, "codex-native");
+    expect(rows(targets)).toEqual(["zof:Zof", "agent:Codex"]);
+    expect(targets[0]).toMatchObject({ hint: "Check this change" });
+    expect(targets[0]!.routesAt?.("hi @", 3, 4)).toBe(true);
+    expect(targets[0]!.routesAt?.("@codex ask @", 11, 12)).toBe(false);
+  });
+
+  it("offers Zof even in a room with one agent and one person", () => {
+    const members = parse({ people: [leila], agents: [claude], zof: true });
+    expect(rows(composerMentionTargets(members, "claude-native"))).toEqual([
+      "zof:Zof",
+      "agent:Claude Code",
+    ]);
+  });
+
+  it("lists the room's agents and #66's people", () => {
+    const members = parse({
+      people: [leila, { id: "u2", name: "Theo Vale" }],
+      agents: [claude, agent("codex", "Codex", "codex-native")],
+      zof: true,
+    });
+    expect(rows(composerMentionTargets(members, "claude-native"))).toEqual([
+      "zof:Zof",
+      "agent:Claude Code",
+      "agent:Codex",
+      "person:Leila Arden",
+      "person:Theo Vale",
+    ]);
+  });
+
+  it("leaves Zof out where the server wouldn't route it to Zof", () => {
+    const members = parse({ people: [leila], agents: [claude], zof: false });
+    expect(rows(composerMentionTargets(members, "claude-native"))).toEqual(["agent:Claude Code"]);
+    expect(rows(composerMentionTargets(null, "zof"))).toEqual([]);
+    // Zof's direct path needs a native coding agent.
+    expect(rows(composerMentionTargets(null, "claude-sdk"))).toEqual([]);
+  });
+});
+
+describe("roomTagsOf", () => {
+  it("routes by the session's agents, the default one flagged", () => {
+    const codex = agent("codex", "Codex", "codex-native");
+    expect(roomTagsOf(parse({ people: [], agents: [codex], zof: true }), "codex-native")).toEqual({
+      zof: true,
+      native: true,
+      agents: [{ key: "codex", name: "Codex", harness: "codex-native", isDefault: false }],
+    });
+    expect(roomTagsOf(null, "claude-sdk")).toEqual({ zof: true, native: false, agents: [] });
+    expect(roomTagsOf(parse({ people: [], agents: [], zof: false }), "codex-native").zof).toBe(
+      false,
+    );
   });
 });
 

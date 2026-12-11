@@ -164,16 +164,17 @@ const mentionTokensFacet = Facet.define<readonly string[], readonly string[]>({
  */
 function tokenDecorationField<Value>(
   facet: Facet<Value, Value>,
-  mark: Decoration,
+  mark: Decoration | ((value: Value) => Decoration),
   findSpans: (text: string, value: Value) => readonly TokenSpan[],
   atomic: boolean,
 ): Extension {
-  const build = (state: EditorState): DecorationSet =>
-    Decoration.set(
-      findSpans(state.doc.toString(), state.facet(facet)).map((span) =>
-        mark.range(span.start, span.end),
-      ),
+  const build = (state: EditorState): DecorationSet => {
+    const value = state.facet(facet);
+    const painted = typeof mark === "function" ? mark(value) : mark;
+    return Decoration.set(
+      findSpans(state.doc.toString(), value).map((span) => painted.range(span.start, span.end)),
     );
+  };
   return StateField.define<DecorationSet>({
     create: build,
     update(decorations, transaction) {
@@ -233,7 +234,7 @@ function documentCommandToken(props: ComposerInputProps): CommandToken {
   const token = props.commandToken ?? null;
   if (token === null || typeof token === "string") return token;
   const start = normalizeLineBreaks((props.value ?? "").slice(0, token.start)).length;
-  return { token: token.token, start };
+  return { ...token, start };
 }
 
 /** Paints the draft's leading command token, checked against the editor's own text. */
@@ -242,9 +243,14 @@ function commandTokenField(environment: CodeMirrorComposerEnvironment): Extensio
     class: environment.commandTokenClass,
     attributes: { "data-testid": "composer-command-token" },
   });
+  const mentionMark = Decoration.mark({
+    class: environment.mentionTokenClass,
+    attributes: { "data-testid": "composer-command-token" },
+  });
   return tokenDecorationField(
     commandTokenFacet,
-    mark,
+    (token) =>
+      token !== null && typeof token !== "string" && token.kind === "mention" ? mentionMark : mark,
     (text, token) => {
       const span = leadingCommandSpan(text, token);
       return span ? [span] : [];

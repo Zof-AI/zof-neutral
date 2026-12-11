@@ -2,6 +2,8 @@ import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { authenticatedFetch } from "./identity";
 import { apiErrorFromResponse } from "./sessionsApi";
 import type { ReplySpeaker } from "./conversationItems";
+import { nativeCodingAgentForHarness } from "./nativeCodingAgents";
+import { zofRoutesAt, type RoomTags } from "./roomTags";
 
 export type RoomAgentStatus = "working" | "idle" | "offline";
 
@@ -186,7 +188,19 @@ export interface RoomMention {
   harness?: string;
   /** The person's id, for their initials color. */
   personId?: string;
+  /** A short line after the name, e.g. what Zof does. */
+  hint?: string;
+  /** Offered only where a tag put in place of the typed ``@query`` would route. */
+  routesAt?: (text: string, start: number, end: number) => boolean;
 }
+
+/** Zof's row in the composer's "@" menu. */
+export const ZOF_MENTION: RoomMention = {
+  id: "zof",
+  name: "Zof",
+  kind: "zof",
+  hint: "Check this change",
+};
 
 const NO_ROOM_MENTIONS: readonly RoomMention[] = [];
 
@@ -210,4 +224,61 @@ export function roomMentionTargets(members: RoomMembers | null): readonly RoomMe
       personId: person.id,
     })),
   ];
+}
+
+/**
+ * Every "@" menu row the composer offers: Zof where an @Zof would reach it, the
+ * room's agents or else the session's own agent, then the room's people when there are others.
+ */
+export function composerMentionTargets(
+  members: RoomMembers | null,
+  sessionHarness: string | null | undefined,
+): readonly RoomMention[] {
+  const tags = roomTagsOf(members, sessionHarness);
+  // Zof is offered only where the server would route an @Zof to it.
+  const zof: RoomMention[] =
+    tags.zof && tags.native
+      ? [{ ...ZOF_MENTION, routesAt: (text, start, end) => zofRoutesAt(text, start, end, tags) }]
+      : [];
+  const native = nativeCodingAgentForHarness(sessionHarness);
+  const agents: RoomMention[] = members?.agents.length
+    ? members.agents.map((agent) => ({
+        id: `agent:${agent.key}`,
+        name: agent.name,
+        kind: "agent",
+        harness: agent.harness,
+      }))
+    : native && sessionHarness
+      ? [
+          {
+            id: `agent:${sessionHarness}`,
+            name: native.displayName,
+            kind: "agent",
+            harness: sessionHarness,
+          },
+        ]
+      : [];
+  // A lone person is the viewer, with nobody else to name.
+  const people =
+    members && members.people.length > 1
+      ? roomMentionTargets(members).filter((member) => member.kind === "person")
+      : [];
+  return [...zof, ...agents, ...people];
+}
+
+/** What the server routes a session's tags by; see `routedTagSpans`. */
+export function roomTagsOf(
+  members: RoomMembers | null,
+  sessionHarness: string | null | undefined,
+): RoomTags {
+  return {
+    zof: members?.zof !== false && sessionHarness !== "zof",
+    native: nativeCodingAgentForHarness(sessionHarness) !== undefined,
+    agents: (members?.agents ?? []).map(({ key, name, harness, isDefault }) => ({
+      key,
+      name,
+      harness,
+      isDefault,
+    })),
+  };
 }

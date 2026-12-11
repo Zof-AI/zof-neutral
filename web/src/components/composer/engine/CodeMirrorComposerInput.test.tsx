@@ -699,6 +699,14 @@ describe("CodeMirrorComposerInput command token", () => {
     expect(commandMarks(container)).toEqual([["!", COMMAND_TOKEN_CLASS]]);
   });
 
+  it("paints a placed mention-style token, such as a leading @Zof, as a mention pill", () => {
+    const { container } = mount({
+      value: "@Zof hi",
+      commandToken: { token: "@Zof", start: 0, kind: "mention" },
+    });
+    expect(commandMarks(container)).toEqual([["@Zof", MENTION_TOKEN_CLASS]]);
+  });
+
   it("places a token by the value's offset when the editor folds its CRLF line breaks", () => {
     const view = mount({ value: "\r\n!ls", commandToken: { token: "!", start: 2 } });
     expect(commandMarks(view.container)).toEqual([["!", COMMAND_TOKEN_CLASS]]);

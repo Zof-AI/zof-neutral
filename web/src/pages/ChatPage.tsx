@@ -237,6 +237,7 @@ export {
 export type { ConversationScroller } from "@/components/chat/chatBubbleParts";
 import {
   type ConversationScroller,
+  RoomTagsContext,
   SessionSharedContext,
   computeIsTurnActive,
   computeIsWorking,
@@ -307,7 +308,7 @@ import {
 } from "@/components/SlashCommandMenu";
 import { FileMentionMenu } from "@/components/FileMentionMenu";
 import { RoomTypingIndicator } from "@/components/RoomMembers";
-import { roomMentionTargets, useRoomMembers } from "@/lib/roomMembers";
+import { composerMentionTargets, roomTagsOf, useRoomMembers } from "@/lib/roomMembers";
 import { FileDropOverlay } from "@/components/FileDropOverlay";
 import { FilePathAwareMessageResponse } from "@/components/blocks/ChatMarkdown";
 import { ComposerMicButton } from "@/components/ComposerMicButton";
@@ -849,6 +850,11 @@ export function ChatPage() {
     viewerOwnsSession && sessionConvId ? { kind: "session", id: sessionConvId } : null,
   );
   const isSessionShared = isSessionSharedWithOthers(sessionOwner, viewerId, ownerGrants);
+  // Sent tags render as chips only where the server routes them; display-only. The store's
+  // conversation keys the composer's members query too, so this adds no request.
+  const roomMembers = useRoomMembers(useChatStore((s) => s.conversationId));
+  const chatHarness = useChatStore((s) => s.sessionHarness);
+  const roomTags = useMemo(() => roomTagsOf(roomMembers, chatHarness), [roomMembers, chatHarness]);
 
   // The open session's derived liveness — the single signal the chat
   // surface switches on to pick the right affordance (normal chat, a
@@ -1341,54 +1347,56 @@ export function ChatPage() {
 
   return (
     <SessionSharedContext.Provider value={isSessionShared}>
-      <ZofCheckScope
-        sessionId={effectiveConvId}
-        repository={activeSession?.zofVerificationRepository}
-        canStart={
-          !permissionPending &&
-          isEditorLevel(permissionLevel) &&
-          !isComposerReadOnly(permissionLevel, readOnlyReason, sendDisabledReason)
-        }
-      >
-        <SessionLayout mainAgent={mainAgent} />
-      </ZofCheckScope>
-      <ReconnectSessionDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        localReconnect={localReconnect}
-        arcaReconnect={arcaReconnect}
-        conversationId={effectiveConvId}
-        serverUrl={getCliServerUrl()}
-        wrapper={activeConv?.labels?.["omnigent.wrapper"]}
-        harness={activeSession?.harness}
-        state={reconnectState}
-        isOwner={reconnectIsOwner}
-        // Source prefill for the Clone tab's fork form. Mirrors AppShell's
-        // ForkSessionDialog wiring; the title additionally falls back to the
-        // sidebar row, which ChatPage has at hand.
-        sourceTitle={activeConv?.title ?? activeSession?.title}
-        sourceWorkspace={activeSession?.workspace}
-        sourceHostId={activeSession?.hostId}
-        sourceGitBranch={activeSession?.gitBranch}
-      />
-      {((isUnboundFork && forkSourceId) || canResumeOnLocalHost) && (
-        <ResumeWithDirectoryDialog
-          open={resumeDirDialogOpen}
-          onOpenChange={setResumeDirDialogOpen}
+      <RoomTagsContext.Provider value={roomTags}>
+        <ZofCheckScope
           sessionId={effectiveConvId}
-          // Fork clone prefills from its source; a host-less session has none
-          // and prefills from its own recorded host/workspace/branch instead.
-          sourceSessionId={isUnboundFork ? forkSourceId : null}
-          prefill={{
-            hostId: activeSession?.hostId ?? null,
-            workspace: activeSession?.workspace ?? null,
-            gitBranch: activeSession?.gitBranch ?? null,
-          }}
+          repository={activeSession?.zofVerificationRepository}
+          canStart={
+            !permissionPending &&
+            isEditorLevel(permissionLevel) &&
+            !isComposerReadOnly(permissionLevel, readOnlyReason, sendDisabledReason)
+          }
+        >
+          <SessionLayout mainAgent={mainAgent} />
+        </ZofCheckScope>
+        <ReconnectSessionDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          localReconnect={localReconnect}
+          arcaReconnect={arcaReconnect}
+          conversationId={effectiveConvId}
           serverUrl={getCliServerUrl()}
           wrapper={activeConv?.labels?.["omnigent.wrapper"]}
           harness={activeSession?.harness}
+          state={reconnectState}
+          isOwner={reconnectIsOwner}
+          // Source prefill for the Clone tab's fork form. Mirrors AppShell's
+          // ForkSessionDialog wiring; the title additionally falls back to the
+          // sidebar row, which ChatPage has at hand.
+          sourceTitle={activeConv?.title ?? activeSession?.title}
+          sourceWorkspace={activeSession?.workspace}
+          sourceHostId={activeSession?.hostId}
+          sourceGitBranch={activeSession?.gitBranch}
         />
-      )}
+        {((isUnboundFork && forkSourceId) || canResumeOnLocalHost) && (
+          <ResumeWithDirectoryDialog
+            open={resumeDirDialogOpen}
+            onOpenChange={setResumeDirDialogOpen}
+            sessionId={effectiveConvId}
+            // Fork clone prefills from its source; a host-less session has none
+            // and prefills from its own recorded host/workspace/branch instead.
+            sourceSessionId={isUnboundFork ? forkSourceId : null}
+            prefill={{
+              hostId: activeSession?.hostId ?? null,
+              workspace: activeSession?.workspace ?? null,
+              gitBranch: activeSession?.gitBranch ?? null,
+            }}
+            serverUrl={getCliServerUrl()}
+            wrapper={activeConv?.labels?.["omnigent.wrapper"]}
+            harness={activeSession?.harness}
+          />
+        )}
+      </RoomTagsContext.Provider>
     </SessionSharedContext.Provider>
   );
 }
@@ -3535,7 +3543,8 @@ function ComposerImpl(
   // Shared selection/chip/keyboard glue (see useMentionBrowser); the token state stays here.
   // Sharing keeps this composer and the launcher from drifting. ``setText`` also flags the
   // draft dirty so attach/drill participate in draft persistence.
-  const roomMentions = roomMentionTargets(useRoomMembers(conversationId));
+  const composerRoomMembers = useRoomMembers(conversationId);
+  const roomMentions = composerMentionTargets(composerRoomMembers, sessionHarness);
   const {
     mentionIndex,
     mentionOpen,
@@ -3619,6 +3628,7 @@ function ComposerImpl(
       : ownerOnlyShellHarness(sessionHarness, permissionLevel),
     classifyValue: outgoingClassifyText,
     mentionTokens: draft.quotes.length === 0 ? mentionTokens : [],
+    zofTags: roomTagsOf(composerRoomMembers, sessionHarness),
     textareaRef: tailTextareaRef,
     textareaNode: tailTextareaNode,
     sendContext: { ...sendContext, quotes: draft.quotes },
