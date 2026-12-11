@@ -1,4 +1,4 @@
-"""Git steps a Neutral room asks of an agent's host: snapshot, per-turn diff, and combine.
+"""Git steps a Neutral room asks of an agent's host: snapshot, diff, combine and share.
 
 Each coding agent in a room works in its own worktree on its own branch. The server
 asks the agent's runner to record the working tree as a commit (without touching the
@@ -237,6 +237,140 @@ async def combine(
     return {"commit": combined, "conflicts": [], "pushed": pushed}
 
 
+# A room's own branches on the remote: ``<space>/<room>/<agent key>``. The server picks
+# the space (see ``publish_branch`` in ``omnigent.server.neutral_rooms``).
+_KEY = r"[A-Za-z0-9._-]{1,80}"
+_PUBLISH_BRANCH = re.compile(rf"(?:neutral|neutral-wip)/{_KEY}/{_KEY}")
+_PUBLISH_PREFIX = re.compile(rf"(?:neutral|neutral-wip)/{_KEY}/")
+_AGENT_KEY = re.compile(_KEY)
+# Trial merges are pairwise, so the number of agents is kept small.
+MAX_TRIAL_AGENTS = 12
+MAX_PATHS = 200
+_CONFLICT_START = "<<<<<<< "
+_CONFLICT_END = ">>>>>>> "
+
+
+def _room_name(value: str, pattern: re.Pattern[str]) -> bool:
+    return bool(pattern.fullmatch(value)) and ".." not in value and not value.startswith("-")
+
+
+async def _has_origin(top: Path) -> bool:
+    return "origin" in (await _git(["remote"], top)).split()
+
+
+async def publish(workspace: Path, commit: str, branch: str) -> dict[str, Any]:
+    """Push *commit* to the room's *branch* on ``origin``, replacing the agent's last turn.
+
+    The agent's worktree, index and branch are untouched. A remote that refuses the
+    push is reported, never raised, so the agent's turn still counts.
+    """
+    if not _SHA.fullmatch(commit):
+        raise RoomGitError("Invalid revision.")
+    if not _room_name(branch, _PUBLISH_BRANCH):
+        raise RoomGitError("Invalid branch name.")
+    top = await _top_level(workspace)
+    if not await _has_origin(top):
+        return {"pushed": False, "sha": None, "reason": "no_remote"}
+    # The branch belongs to this agent alone, so its new turn replaces the last one.
+    result = await asyncio.to_thread(
+        _git_sync, ["push", "--force", "origin", f"{commit}:refs/heads/{branch}"], top
+    )
+    if result.code != 0:
+        return {"pushed": False, "sha": None, "reason": "rejected"}
+    return {"pushed": True, "sha": commit, "reason": None}
+
+
+def _conflict_lines(text: str) -> list[int] | None:
+    """Where the first conflict sits in *text*: its first and last line, 1-based."""
+    start = middle = None
+    for number, line in enumerate(text.splitlines(), start=1):
+        if start is None and line.startswith(_CONFLICT_START):
+            start = number
+        elif start is not None and line.startswith("======="):
+            middle = number
+            break
+    if start is None or middle is None or middle <= start + 1:
+        return None
+    # The lines between "<<<<<<<" and "=======" are the conflicting lines as one side
+    # has them, numbered as the file reads without the markers.
+    return [start, middle - 2]
+
+
+async def _pair_conflicts(top: Path, first: str, second: str) -> list[dict[str, Any]] | None:
+    """Files *first* and *second* both changed in conflicting ways; ``None`` if git can't say."""
+    merged = await asyncio.to_thread(
+        _git_sync,
+        ["merge-tree", "--write-tree", "--name-only", "--no-messages", first, second],
+        top,
+    )
+    if merged.code == 0:
+        return []
+    if merged.code != 1:
+        return None
+    lines = merged.stdout.splitlines()
+    if not lines or not _SHA.fullmatch(lines[0].strip()):
+        return None
+    tree = lines[0].strip()
+    paths = list(dict.fromkeys(line for line in lines[1:] if line))
+    files = []
+    for path in paths[:MAX_FILES]:
+        shown = await asyncio.to_thread(_git_sync, ["show", f"{tree}:{path}"], top)
+        lines_at = _conflict_lines(shown.stdout) if shown.code == 0 else None
+        files.append({"path": path, "lines": lines_at})
+    return files
+
+
+async def trial_merge(workspace: Path, prefix: str, keys: list[str]) -> dict[str, Any]:
+    """Fetch every agent's shared turn and merge each pair in memory.
+
+    Nothing in the checkout changes: ``git merge-tree --write-tree`` only writes
+    objects. ``checked`` is false when there is no remote or git can't merge this
+    way, so a caller never reads that as "no conflicts".
+    """
+    if not _room_name(prefix, _PUBLISH_PREFIX):
+        raise RoomGitError("Invalid branch name.")
+    if len(keys) > MAX_TRIAL_AGENTS or not all(_room_name(key, _AGENT_KEY) for key in keys):
+        raise RoomGitError("Invalid agent name.")
+    top = await _top_level(workspace)
+    unchecked: dict[str, Any] = {"checked": False, "heads": {}, "pairs": []}
+    if not await _has_origin(top):
+        return {**unchecked, "reason": "no_remote"}
+    local = f"refs/neutral/remote/{prefix}"
+    fetched = await asyncio.to_thread(
+        _git_sync,
+        ["fetch", "--no-tags", "--prune", "origin", f"+refs/heads/{prefix}*:{local}*"],
+        top,
+    )
+    if fetched.code != 0:
+        return {**unchecked, "reason": "fetch"}
+    heads: dict[str, str] = {}
+    for key in keys:
+        found = await asyncio.to_thread(
+            _git_sync, ["rev-parse", "--verify", "--quiet", f"{local}{key}^{{commit}}"], top
+        )
+        if found.code == 0 and _SHA.fullmatch(found.stdout.strip()):
+            heads[key] = found.stdout.strip()
+    pairs = []
+    ordered = list(heads.items())
+    for index, (first, first_sha) in enumerate(ordered):
+        for second, second_sha in ordered[index + 1 :]:
+            files = await _pair_conflicts(top, first_sha, second_sha)
+            if files is None:
+                return {**unchecked, "reason": "git"}
+            if files:
+                pairs.append({"a": first, "b": second, "paths": files})
+    return {"checked": True, "heads": heads, "pairs": pairs}
+
+
+async def changed_paths(workspace: Path, before: str, after: str) -> list[str]:
+    """The paths *after* changed relative to *before*, at most :data:`MAX_PATHS`."""
+    if not (_SHA.fullmatch(before) and _SHA.fullmatch(after)):
+        raise RoomGitError("Invalid revision.")
+    top = await _top_level(workspace)
+    names = await _git(["diff", "--name-only", "--no-renames", before, after, "--"], top)
+    return [line for line in names.splitlines() if line][:MAX_PATHS]
+
+
 def _remove_tree(path: Path) -> None:
     import shutil
 
@@ -305,3 +439,41 @@ def register_neutral_room_routes(app: FastAPI, workspace_for: Any) -> None:
         except RoomGitError as exc:
             return failed(exc)
         return JSONResponse(result)
+
+    @app.post("/v1/sessions/{session_id}/neutral/publish")
+    async def neutral_publish(session_id: str, request: Request) -> JSONResponse:
+        data = await body(request)
+        try:
+            result = await publish(
+                await workspace(session_id),
+                str(data.get("commit", "")),
+                str(data.get("branch", "")),
+            )
+        except RoomGitError as exc:
+            return failed(exc)
+        return JSONResponse(result)
+
+    @app.post("/v1/sessions/{session_id}/neutral/trial_merge")
+    async def neutral_trial_merge(session_id: str, request: Request) -> JSONResponse:
+        data = await body(request)
+        keys = data.get("keys")
+        try:
+            if not isinstance(keys, list) or not all(isinstance(k, str) for k in keys):
+                raise RoomGitError("Invalid agent name.")
+            result = await trial_merge(
+                await workspace(session_id), str(data.get("prefix", "")), keys
+            )
+        except RoomGitError as exc:
+            return failed(exc)
+        return JSONResponse(result)
+
+    @app.post("/v1/sessions/{session_id}/neutral/paths")
+    async def neutral_paths(session_id: str, request: Request) -> JSONResponse:
+        data = await body(request)
+        try:
+            paths = await changed_paths(
+                await workspace(session_id), str(data.get("from", "")), str(data.get("to", ""))
+            )
+        except RoomGitError as exc:
+            return failed(exc)
+        return JSONResponse({"paths": paths})
