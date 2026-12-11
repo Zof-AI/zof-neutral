@@ -1,4 +1,5 @@
 import { useZofTranscriptBlocks } from "./ZofCheckAction";
+import { useHasThirdEyeInvites, ZofThirdEyeRoom } from "@/components/zof/ZofThirdEyeRoom";
 import {
   memo,
   startTransition,
@@ -469,6 +470,7 @@ function TranscriptImpl({
 
   const showWorkingIndicator =
     !sandboxFailed && shouldShowWorkingIndicator(display.showsWorking, display.bubbles);
+  const hasThirdEyeInvites = useHasThirdEyeInvites(display.conversationId);
   const hasPinnedBanner = display.hasTasks;
   return (
     <TaskMarkersProvider value={taskMarkers}>
@@ -521,7 +523,10 @@ function TranscriptImpl({
             {!hasMoreHistory && !loadingConversation && conversationId && (
               <FactorySessionIdentity sessionId={conversationId} />
             )}
-            {display.bubbles.length === 0 && !showWorkingIndicator && !display.mcpStartupActive ? (
+            {display.bubbles.length === 0 &&
+            !showWorkingIndicator &&
+            !display.mcpStartupActive &&
+            !hasThirdEyeInvites ? (
               sandboxLaunching || sandboxFailed ? (
                 <RunnerStartingIndicator variant="hero" />
               ) : (
@@ -571,6 +576,12 @@ function TranscriptImpl({
                     </MessageContent>
                   </Message>
                 ))}
+                {/* Unsent @Zof messages with Neutral's invite card, and the once-per-room nudge. */}
+                <ZofThirdEyeRoom
+                  conversationId={display.conversationId}
+                  blocks={blocks}
+                  showsWorking={display.showsWorking}
+                />
                 {/* Working… shimmer, lit for the whole busy turn. */}
                 <WorkingIndicatorRow
                   key={display.conversationId ?? "landing"}

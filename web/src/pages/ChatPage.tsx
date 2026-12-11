@@ -152,6 +152,9 @@ import {
   usesNativeSideChatFork,
 } from "@/lib/sideChat";
 import { type ComposerSendOptions, shouldQueueSend } from "@/lib/messageQueue";
+import { zofThirdEyeSend } from "@/lib/zofThirdEye";
+import { useZofThirdEyeVariant } from "@/hooks/useZofThirdEyeVariant";
+import { addThirdEyeInvite } from "@/store/zofThirdEyeStore";
 import { formatLoopInterval, looksLikeCommand, parseLoopCommand } from "@/lib/loopCommand";
 import {
   cancelSessionTimer,
@@ -1011,7 +1014,7 @@ export function ChatPage() {
   // in the queue until the host is back.
   const sendReconnectsArca = isUnreachable && liveness.kind === "host_offline" && reconnectsArca;
 
-  const onSend = useCallback(
+  const forwardSend = useCallback(
     (
       text: string,
       files?: File[],
@@ -1094,6 +1097,19 @@ export function ChatPage() {
       reconnect,
       navigate,
     ],
+  );
+  // An @Zof message Zof can't take is answered here with an invite card and never reaches the agent.
+  const thirdEyeVariant = useZofThirdEyeVariant();
+  const onSend = useMemo(
+    () =>
+      zofThirdEyeSend(
+        forwardSend,
+        () => (effectiveConvId && !isTempConvId(effectiveConvId) ? thirdEyeVariant : null),
+        (text, variant) => {
+          if (effectiveConvId) addThirdEyeInvite(effectiveConvId, text, variant);
+        },
+      ),
+    [forwardSend, thirdEyeVariant, effectiveConvId],
   );
 
   const onSendSlashCommand = useCallback(

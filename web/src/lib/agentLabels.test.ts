@@ -25,3 +25,17 @@ describe("fetchHarnessCatalog", () => {
     expect(catalog.fileMentionHarnesses).toEqual(new Set(["claude-sdk"]));
   });
 });
+
+describe("fetchHarnessCatalog zofListed", () => {
+  it("says whether the server lists the zof harness, which it drops when Zof isn't set up", async () => {
+    vi.mocked(authenticatedFetch).mockResolvedValue(
+      Response.json({ data: [{ id: "zof", label: "Zof" }] }),
+    );
+    expect((await fetchHarnessCatalog()).zofListed).toBe(true);
+
+    vi.mocked(authenticatedFetch).mockResolvedValue(
+      Response.json({ data: [{ id: "codex", label: "Codex" }] }),
+    );
+    expect((await fetchHarnessCatalog()).zofListed).toBe(false);
+  });
+});
