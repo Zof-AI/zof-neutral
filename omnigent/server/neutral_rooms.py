@@ -59,6 +59,8 @@ CHANGES_EVENT = "neutral.room_agent.changes"
 CHANGES_RESOURCE = "room_agent_changes"
 STATUS_EVENT = "room.agent_status"
 MEMBERS_EVENT = "room.members_changed"
+# The origin of a turn the room starts itself, e.g. Free Flow's; no person typed it.
+ROOM_TURN_ORIGIN = "neutral_room"
 
 # Agents a person can add, with the names the room shows (the #48 logos use them).
 ROOM_AGENT_NAMES = {"claude-native": "Claude Code", "codex-native": "Codex"}
@@ -233,29 +235,30 @@ def _tag_at(text: str, at: int, aliases: list[tuple[str, Turn]]) -> tuple[Turn, 
     return None
 
 
-def split_turns(text: str, agents: list[RoomAgent]) -> list[Turn]:
-    """Split a message that starts with a tag into ordered turns.
-
-    Only a tag that starts the message or a sentence (after ``.``, ``!``, ``?`` or a
-    line break) routes; a mid-sentence ``@Codex`` is plain text. Returns ``[]`` when
-    the message doesn't start with a known tag.
-    """
-    aliases = _aliases(agents)
-    start = len(text) - len(text.lstrip())
-    first = _tag_at(text, start, aliases)
-    if first is None:
-        return []
-    cuts = [(start, first[0])]
+def sentence_tags(text: str, aliases: list[tuple[str, Turn]]) -> list[tuple[int, Turn]]:
+    """Known tags that start the text or a sentence (after ``.``, ``!``, ``?`` or a
+    line break), with their positions; a mid-sentence ``@Codex`` is plain text."""
+    tags = []
     for match in re.finditer("@", text):
         at = match.start()
-        if at <= start:
-            continue
         before = text[:at].rstrip(" \t")
-        if not before or before[-1] not in ".!?\n":
+        if before and before[-1] not in ".!?\n":
             continue
         tagged = _tag_at(text, at, aliases)
         if tagged is not None:
-            cuts.append((at, tagged[0]))
+            tags.append((at, tagged[0]))
+    return tags
+
+
+def split_turns(text: str, agents: list[RoomAgent]) -> list[Turn]:
+    """Split a message that starts with a tag into ordered turns.
+
+    Only a tag that starts the message or a sentence routes. Returns ``[]`` when
+    the message doesn't start with a known tag.
+    """
+    cuts = sentence_tags(text, _aliases(agents))
+    if not cuts or cuts[0][0] != len(text) - len(text.lstrip()):
+        return []
     turns = []
     for index, (at, target) in enumerate(cuts):
         end = cuts[index + 1][0] if index + 1 < len(cuts) else len(text)
@@ -354,11 +357,13 @@ def unseen_context(
     key: str,
     *,
     exclude: set[str] | None = None,
+    limit: int = _CONTEXT_CHARS,
 ) -> tuple[str | None, str | None]:
     """The room messages agent *key* hasn't seen, oldest first, and the newest item id.
 
     Read through the same projection as ``GET /items``, so receipt details stay
-    masked. Private workspace answers and pending inputs are left out.
+    masked. Private workspace answers, pending inputs and the room's own turn
+    lines are left out. The context fits in *limit* characters, newest kept.
     """
     labels = store.get_labels(room, (SEEN_LABEL_PREFIX + key,))
     seen = labels.get(SEEN_LABEL_PREFIX + key)
@@ -375,6 +380,7 @@ def unseen_context(
             or not isinstance(data, MessageData)
             or data.is_meta
             or data.phase == "commentary"
+            or data.origin == ROOM_TURN_ORIGIN
         ):
             continue
         picked.append(item)
@@ -388,13 +394,13 @@ def unseen_context(
             lines.append(f"{_speaker(item, names)}: {text}")
     if not lines:
         return None, newest
-    body = "\n".join(lines)[-_CONTEXT_CHARS:]
-    return (
+    intro = (
         "You are one of several coding agents and people in a shared Neutral room. "
         "These room messages arrived since your last turn, oldest first. Use them as "
-        "context; answer only the message addressed to you.\n" + body,
-        newest,
+        "context; answer only the message addressed to you.\n"
     )
+    body = "\n".join(lines)
+    return intro + body[max(len(body) - max(limit - len(intro), 0), 0) :], newest
 
 
 def mark_seen(store: ConversationStore, room: str, key: str, item_id: str | None) -> None:
@@ -460,6 +466,12 @@ _HELD_CONTEXT_MAX = 512
 _held_context: dict[tuple[str, str], str] = {}
 
 
+def _hold_context(session_id: str, stable_id: str, context: str) -> None:
+    _held_context[(session_id, stable_id)] = context
+    while len(_held_context) > _HELD_CONTEXT_MAX:
+        _held_context.pop(next(iter(_held_context)))
+
+
 def take_room_context(session_id: str, stable_id: object) -> dict[str, object] | None:
     """The hidden room-context block for a message on its way to the harness, once."""
     from omnigent.inner.native_attachments import room_context_block
@@ -468,6 +480,24 @@ def take_room_context(session_id: str, stable_id: object) -> dict[str, object] |
         return None
     context = _held_context.pop((session_id, stable_id), None)
     return None if context is None else room_context_block(context)
+
+
+def without_room_origin(body: SessionEventInput) -> SessionEventInput:
+    """*body* without the room's turn origin: only the room sets it, never a client."""
+    if body.data.get("origin") != ROOM_TURN_ORIGIN:
+        return body
+    data = {key: value for key, value in body.data.items() if key != "origin"}
+    return body.model_copy(update={"data": data})
+
+
+def _live_host(hosts: Any, conv: Conversation, user: str) -> Any:
+    """The connected computer *user*'s agents run on: the room's own, else any of theirs."""
+    from omnigent.stores.host_store import host_is_live
+
+    room_host = hosts.get_host(conv.host_id) if conv.host_id else None
+    if room_host is not None and room_host.user_id == user and host_is_live(room_host):
+        return room_host
+    return next((host for host in hosts.list_hosts(user) if host_is_live(host)), None)
 
 
 class RoomService:
@@ -566,15 +596,21 @@ class RoomService:
         }
 
     def members(self, conv: Conversation, viewer: str | None) -> dict[str, Any]:
+        from omnigent.server.neutral_free_flow import free_flow_running, free_flow_state
         from omnigent.zof.copilot_client import load_settings
 
         owner = self.owner(conv.id)
         default = default_agent(conv, owner)
         agents = ([default] if default else []) + room_members(conv.labels)
+        flow = free_flow_state(conv.labels)
+        if flow and flow.get("state") == "running" and not free_flow_running(conv.id):
+            # A label left over from before a restart.
+            flow = {**flow, "state": "stopped"}
         return {
             "people": self.people(conv.id),
             "agents": [self.describe(conv.id, agent, viewer, owner) for agent in agents],
             "zof": load_settings() is not None or _verification_configured(),
+            "free_flow": flow,
             "addable": [
                 {"harness": harness, "name": name} for harness, name in ROOM_AGENT_NAMES.items()
             ],
@@ -658,8 +694,12 @@ class RoomService:
             return body
         if not isinstance(body.data.get("content"), list):
             return body
+        # A turn the room started holds its own notice already (see agent_turn).
+        given = body.data.get("stable_id")
+        held = _held_context.get((conv.id, given)) if isinstance(given, str) else None
+        limit = _CONTEXT_CHARS - len(held) - 2 if held else _CONTEXT_CHARS
         context, newest = await asyncio.to_thread(
-            unseen_context, self.store, self.permissions, room, key
+            unseen_context, self.store, self.permissions, room, key, limit=limit
         )
         await asyncio.to_thread(mark_seen, self.store, room, key, newest)
         if context is None:
@@ -668,9 +708,7 @@ class RoomService:
         if not isinstance(stable_id, str) or not re.fullmatch(r"[0-9a-f]{32}", stable_id):
             stable_id = uuid4().hex
             body = body.model_copy(update={"data": {**body.data, "stable_id": stable_id}})
-        _held_context[(conv.id, stable_id)] = context
-        while len(_held_context) > _HELD_CONTEXT_MAX:
-            _held_context.pop(next(iter(_held_context)))
+        _hold_context(conv.id, stable_id, f"{held}\n\n{context}" if held else context)
         return body
 
     async def watch_default_turn(self, conv: Conversation) -> None:
@@ -715,6 +753,7 @@ class RoomService:
         actor: str,
         turns: list[Turn],
     ) -> dict[str, Any]:
+        from omnigent.server.neutral_free_flow import free_flow_running
         from omnigent.server.routes._sessions.helpers import (
             _build_new_item,
             _publish_input_consumed,
@@ -741,34 +780,27 @@ class RoomService:
             )
         owner = await asyncio.to_thread(self.owner, room)
         members = room_members(conv.labels)
+        # During Free Flow the run holds the room's turns; its agents read the
+        # message on their next turn instead of queuing behind the whole run.
+        flowing = free_flow_running(room)
         # Members are created here, inside the request, with the person who added
         # each one as its owner: it runs on their host with their login.
-        for turn in turns:
+        for turn in [] if flowing else turns:
             if turn.kind != "agent":
                 continue
             agent = next((a for a in members if a.key == turn.target), None)
             if agent is not None and agent.session_id is None:
                 async with self._member_locks.setdefault(room, asyncio.Lock()):
-                    fresh = await asyncio.to_thread(self.store.get_conversation, room)
-                    now = next(
-                        (
-                            a
-                            for a in room_members(fresh.labels if fresh else {})
-                            if a.key == agent.key
-                        ),
-                        None,
-                    )
-                    if now is None:
-                        raise OmnigentError(
-                            f"{agent.name} was removed from this room.", code=ErrorCode.CONFLICT
-                        )
-                    created = now
-                    if now.session_id is None:
-                        created = await self._create_member(request, conv, now)
+                    created = await self.ensure_member_session(request, conv, agent)
                 members = [created if a.key == created.key else a for a in members]
         (stored,) = await asyncio.to_thread(self.store.append, room, [user])
         if not stored.deduplicated:
             _publish_input_consumed(room, stored, cleared_pending_id=source)
+        if flowing:
+            await self.post_zof(
+                room, "Free Flow is running. The agents will see your message on their next turn."
+            )
+            return {"queued": False, "item_id": stored.id}
         app = request.app
         default = default_agent(conv, owner)
         typed = typed_message(body.data.get("content"))
@@ -781,11 +813,40 @@ class RoomService:
         task.add_done_callback(self._tasks.discard)
         return {"queued": False, "item_id": stored.id}
 
+    async def ensure_member_session(
+        self, request: Any, conv: Conversation, agent: RoomAgent
+    ) -> RoomAgent:
+        """The member with a session, started on its owner's host if it has none yet.
+
+        The caller holds the room's member lock.
+        """
+        fresh = await asyncio.to_thread(self.store.get_conversation, conv.id)
+        now = next(
+            (a for a in room_members(fresh.labels if fresh else {}) if a.key == agent.key), None
+        )
+        if now is None:
+            raise OmnigentError(
+                f"{agent.name} was removed from this room.", code=ErrorCode.CONFLICT
+            )
+        return now if now.session_id is not None else await self._create_member(request, conv, now)
+
+    def on_room_host(self, app: Any, conv: Conversation, actor: str) -> bool:
+        """Whether *actor*'s agents run on the room's own connected computer."""
+        hosts = getattr(app.state, "host_store", None)
+        host = _live_host(hosts, conv, actor) if hosts is not None else None
+        return host is not None and host.host_id == conv.host_id
+
+    def ready_harnesses(self, app: Any, conv: Conversation, actor: str) -> list[str]:
+        """The agents that are ready on *actor*'s connected computer."""
+        hosts = getattr(app.state, "host_store", None)
+        host = _live_host(hosts, conv, actor) if hosts is not None else None
+        ready = (host.configured_harnesses if host else None) or {}
+        return [harness for harness in ROOM_AGENT_NAMES if ready.get(harness) is True]
+
     async def _create_member(
         self, request: Any, conv: Conversation, agent: RoomAgent
     ) -> RoomAgent:
         from omnigent.server.schemas import SessionCreateRequest, SessionGitOptions
-        from omnigent.stores.host_store import host_is_live
 
         app = request.app
         adder = agent.added_by
@@ -799,14 +860,8 @@ class RoomService:
                 f"{agent.name} isn't available on this server.", code=ErrorCode.NOT_FOUND
             )
         hosts = getattr(app.state, "host_store", None)
-        host_id = None
-        if hosts is not None:
-            room_host = hosts.get_host(conv.host_id) if conv.host_id else None
-            if room_host is not None and room_host.user_id == adder and host_is_live(room_host):
-                host_id = room_host.host_id
-            else:
-                live = [host for host in hosts.list_hosts(adder) if host_is_live(host)]
-                host_id = live[0].host_id if live else None
+        host = _live_host(hosts, conv, adder) if hosts is not None else None
+        host_id = host.host_id if host else None
         if host_id is None or not conv.workspace:
             name = _display_names(self.permissions, [adder]).get(adder, adder)
             raise OmnigentError(
@@ -896,7 +951,7 @@ class RoomService:
                     return
                 if turn.kind == "agent" and turn.target in agents:
                     stopped = await self.agent_turn(
-                        app, room, agents[turn.target], turn.text, actor, files
+                        app, room, agents[turn.target], turn.text, actor, files=files
                     )
                     if stopped is not None:
                         # Later steps build on this one, so they don't run on top of it.
@@ -965,6 +1020,19 @@ class RoomService:
             actor, room, LEVEL_EDIT, self.permissions, self.store, conversation=conv
         )
 
+    async def _withdraw(self, session: str, input_id: str) -> None:
+        """Remove a saved turn input no runner has taken, so it isn't delivered later."""
+        try:
+            await asyncio.to_thread(
+                self.store.transition_pending_input,
+                session,
+                input_id,
+                expected="in_progress",
+                status=None,
+            )
+        except Exception:
+            _logger.exception("Could not withdraw room turn input %s in %s", input_id, session)
+
     async def agent_turn(
         self,
         app: Any,
@@ -973,10 +1041,13 @@ class RoomService:
         text: str,
         actor: str,
         files: list[dict[str, Any]] | None = None,
+        notice: str | None = None,
     ) -> str | None:
         """Run *agent*'s turn; ``None`` when it finished, else why it didn't, for a sentence.
 
-        The reason reads after "because", as in "Claude Code's turn failed".
+        The reason reads after "because", as in "Claude Code's turn failed". A *notice*
+        reaches only the agent, as hidden context joined on delivery (see
+        :meth:`with_room_context`); *text* is then marked as the room's, not *actor*'s.
         """
         from omnigent.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
         from omnigent.server.startup_inputs import session_inputs
@@ -998,6 +1069,8 @@ class RoomService:
         self._cancel_idle(session)
         self._working[(room, agent.key)] = self._working.get((room, agent.key), 0) + 1
         _publish_agent_status(room, agent, "working")
+        unsent: str | None = None
+        held: str | None = None
         try:
             cursor = await asyncio.to_thread(self._latest_item, session)
             failed_before = await asyncio.to_thread(
@@ -1008,16 +1081,22 @@ class RoomService:
             if startup is None:
                 raise OmnigentError("Messages can't be delivered here.", code=ErrorCode.CONFLICT)
             shared = await asyncio.to_thread(self._share_files, room, session, files or [])
-            event = SessionEventInput(
-                type="message",
-                data={"role": "user", "content": [*shared, {"type": "input_text", "text": text}]},
-            )
+            data: dict[str, Any] = {
+                "role": "user",
+                "content": [*shared, {"type": "input_text", "text": text}],
+            }
+            if notice is not None:
+                held = uuid4().hex
+                data |= {"stable_id": held, "origin": ROOM_TURN_ORIGIN}
+                _hold_context(session, held, notice)
+            event = SessionEventInput(type="message", data=data)
             # The default agent's own session gets the turn as the person who sent it;
             # a member runs as the person who added it, on their host.
             sender = actor if agent.default else agent.added_by
             sent = await startup.enqueue(
                 session, event, user_id=sender, headers=Headers({}), first=False
             )
+            unsent = sent.id
             # A member made a moment ago has no runner yet; its input waits for one.
             deadline = time.monotonic() + _LAUNCH_TIMEOUT_S
             woken = False
@@ -1034,6 +1113,7 @@ class RoomService:
                     )
                     return f"{agent.name} didn't start"
                 await asyncio.sleep(1)
+            unsent = None
             items = await self._wait_turn(session, cursor, sent.id)
             if items is None:
                 await self.post_zof(
@@ -1061,6 +1141,12 @@ class RoomService:
                 _publish_agent_status(room, agent, "idle")
             if not agent.default:
                 self._schedule_idle_stop(app, agent)
+            if unsent is not None:
+                # A turn that ended or was stopped before delivery mustn't arrive later.
+                await self._withdraw(session, unsent)
+            if held is not None:
+                # Taken on delivery; one never delivered mustn't linger.
+                _held_context.pop((session, held), None)
 
     def _share_files(
         self, room: str, session: str, files: list[dict[str, Any]]
@@ -1097,7 +1183,8 @@ class RoomService:
     async def _wake(self, app: Any, session: str) -> bool | str:
         """Relaunch a stopped agent's runner on its host.
 
-        ``True`` when it relaunched, ``False`` when there was nothing to relaunch, and
+        ``True`` when it relaunched (or its runner came back), ``False`` when there was
+        nothing to relaunch, and
         the host's reason when it refused. A member stopped when idle, or whose host
         restarted, keeps a binding to a runner that is gone, and its saved input waits
         for that runner forever. A session whose startup is pending is still starting,
@@ -1105,7 +1192,11 @@ class RoomService:
         last-seen stamp can't tell them apart: a clean tunnel close, as on a host
         restart, clears it too.
         """
+        from omnigent.host.frames import HARNESS_NOT_CONFIGURED_ERROR_CODE, classify_launch_refusal
+        from omnigent.server.managed_hosts import is_move_claim
+        from omnigent.server.routes import sessions as session_routes
         from omnigent.server.routes._sessions.helpers import _launch_runner_on_host
+        from omnigent.server.routes._sessions.orchestration import _host_launch_failure_message
 
         conv = await asyncio.to_thread(
             self.store.get_conversation, session, label_keys=(STARTUP_LABEL,)
@@ -1125,13 +1216,37 @@ class RoomService:
         connection = hosts.get(conv.host_id)
         if connection is None:
             return False
-        attempt = await _launch_runner_on_host(conv, self.store, hosts, connection)
-        if attempt.error_code is not None:
-            _logger.warning(
-                "room agent relaunch refused session=%s code=%s", session, attempt.error_code
+        # Like a person's message: a runner that is reconnecting gets a short grace.
+        if (
+            conv.runner_id is not None
+            and await session_routes._wait_for_host_bound_runner_client(
+                session,
+                getattr(state, "runner_router", None),
+                tunnels,
+                runner_id=conv.runner_id,
+                timeout_s=session_routes._HOST_BOUND_RUNNER_CONNECT_GRACE_S,
+                runner_exit_reports=None,
+                host_conn=connection,
+                host_registry=hosts,
+                conversation_store=self.store,
             )
-            return attempt.error or "its computer refused to start it."
-        return True
+            is not None
+        ):
+            return True
+        attempt = await _launch_runner_on_host(conv, self.store, hosts, connection)
+        # No runner is coming: the host refused, or a move took the session.
+        if not (attempt.error or attempt.error_code or is_move_claim(attempt.runner_id)):
+            return True
+        _logger.warning(
+            "room agent relaunch refused session=%s code=%s", session, attempt.error_code
+        )
+        code = classify_launch_refusal(attempt.error_code, attempt.error, conv.workspace)
+        if code is None:
+            return "its computer refused to start it."
+        # Only a categorical refusal's reason is safe to show, as on the message path.
+        return _host_launch_failure_message(
+            attempt.error if code == HARNESS_NOT_CONFIGURED_ERROR_CODE else None, code
+        )
 
     def _latest_item(self, session: str) -> str | None:
         rows = self.store.list_items(session, order="desc", limit=1).data
@@ -1381,8 +1496,12 @@ class RoomService:
             self._schedule_idle_stop(app, agent)
         return snap
 
-    async def combined_check(self, app: Any, room: str, agents: Any) -> None:
-        """Combine every agent's change in a temporary worktree and verify that commit."""
+    async def combined_check(self, app: Any, room: str, agents: Any) -> str | None:
+        """Combine every agent's change in a temporary worktree and verify that commit.
+
+        Returns the check's outcome (``passed``, ``failed``, ``running`` or
+        ``inconclusive``), or ``None`` when nothing was checked.
+        """
 
         lock = self._check_locks.setdefault(room, asyncio.Lock())
         async with lock:
@@ -1390,7 +1509,7 @@ class RoomService:
             default = next((agent for agent in started if agent.default), None)
             if default is None or len(started) < 1:
                 await self.post_zof(room, "There is no change in this room to test yet.")
-                return
+                return None
             snaps = []
             for agent in [default, *[a for a in started if not a.default]]:
                 snap = await self._awake_snapshot(app, room, agent)
@@ -1399,7 +1518,7 @@ class RoomService:
                         "error"
                     ) or f"{agent.name}'s computer isn't connected."
                     await self.post_zof(room, f"Couldn't read {agent.name}'s change: {reason}")
-                    return
+                    return None
                 snaps.append((agent, snap["commit"]))
             combined = await self._runner_call(
                 default.session_id or room,
@@ -1413,7 +1532,7 @@ class RoomService:
             if not combined or combined.get("error"):
                 reason = (combined or {}).get("error") or "The room's computer isn't connected."
                 await self.post_zof(room, f"Couldn't combine the changes from {names}: {reason}")
-                return
+                return None
             if combined.get("conflicts"):
                 paths = ", ".join(combined["conflicts"][:5])
                 await self.post_zof(
@@ -1421,14 +1540,14 @@ class RoomService:
                     f"The changes from {names} conflict in {paths}, "
                     "so they can't be tested together yet.",
                 )
-                return
+                return None
             commit = combined["commit"]
             repo, why = await self._room_repository(room)
             if repo is None:
                 await self.post_zof(
                     room, f"Combined the changes from {names} as {commit[:12]}. {why}"
                 )
-                return
+                return None
             if not combined.get("pushed"):
                 await self.post_zof(
                     room,
@@ -1436,12 +1555,12 @@ class RoomService:
                     "for verification. Check that the repository has an origin "
                     "the room's computer can push to.",
                 )
-                return
+                return None
             source = await self.post_zof(
                 room,
                 f"Testing the combined change from {names}.\n\nhttps://github.com/{repo}/commit/{commit}",
             )
-            await self._follow_check(room, source.id, repo)
+            return await self._follow_check(room, source.id, repo)
 
     async def _room_repository(self, room: str) -> tuple[str | None, str]:
         """The repository Zof verifies for this room, or why there is none."""
@@ -1457,7 +1576,7 @@ class RoomService:
             return binding.repo.lower(), ""
         return None, binding.message
 
-    async def _follow_check(self, room: str, source: str, repo: str) -> None:
+    async def _follow_check(self, room: str, source: str, repo: str) -> str:
         assert self.start_posted_check is not None
         check = await self.start_posted_check(room, room, source, repo, start=True)
         deadline = time.monotonic() + _CHECK_TIMEOUT_S
@@ -1466,16 +1585,19 @@ class RoomService:
             check = await self.start_posted_check(room, room, source, repo, start=False)
         if check.status == "passed":
             await self.post_zof(room, f"Retest passed. {_ledger_sentence(check)}")
-        elif check.status == "failed":
+            return "passed"
+        if check.status == "failed":
             await self.post_zof(
                 room, f"The combined change failed the check. {_ledger_sentence(check)}"
             )
-        elif check.status == "running":
+            return "failed"
+        if check.status == "running":
             await self.post_zof(
                 room, "The check is still running. Its result will show on the receipt above."
             )
-        else:
-            await self.post_zof(room, f"The check was inconclusive. {check.reason or ''}".strip())
+            return "running"
+        await self.post_zof(room, f"The check was inconclusive. {check.reason or ''}".strip())
+        return "inconclusive"
 
     # -- idle agents --------------------------------------------------------
 
@@ -1499,8 +1621,9 @@ class RoomService:
 
         self._idle[session] = loop.call_later(IDLE_STOP_S, stop)
 
-    async def _stop(self, app: Any, agent: RoomAgent) -> None:
-        """Stop an idle member's process. Stop isn't sticky: the next tag starts it again."""
+    async def _stop(self, app: Any, agent: RoomAgent, kind: str = "stop_session") -> None:
+        """Stop an idle member's process, or with ``kind="interrupt"`` end the agent's
+        running turn. Stop isn't sticky: the next tag starts it again."""
         from omnigent.server.startup_inputs import StartupInputContext
 
         startup = getattr(app.state, "startup_inputs", None)
@@ -1509,7 +1632,7 @@ class RoomService:
             return
         context = StartupInputContext(app, Headers({}), agent.added_by, uuid4().hex)
         try:
-            await dispatch(context, agent.session_id, SessionEventInput(type="stop_session"))
+            await dispatch(context, agent.session_id, SessionEventInput(type=kind))
         except Exception:
             _logger.info("could not stop idle room agent %s", agent.session_id, exc_info=True)
 

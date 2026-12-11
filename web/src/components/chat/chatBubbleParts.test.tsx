@@ -2440,3 +2440,37 @@ it.each([
     client.clear();
   },
 );
+
+describe("room turn lines", () => {
+  const turn = (text: string, origin?: string) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <BubbleView
+        bubble={{
+          kind: "user",
+          itemId: "turn_1",
+          content: [{ type: "input_text", text }],
+          ...(origin ? { origin } : {}),
+        }}
+        isLastAssistant={false}
+      />
+    </QueryClientProvider>
+  );
+
+  it("shows a Free Flow turn as a quiet centered line, not a bubble", () => {
+    render(turn("Free Flow: Codex's turn. Pick up the plan.", "neutral_room"));
+    expect(screen.getByTestId("room-turn-line")).toHaveTextContent("Free Flow · Codex's turn");
+    expect(screen.queryByText(/Pick up the plan/)).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("falls back to a plain label when the text has another shape", () => {
+    render(turn("Something else", "neutral_room"));
+    expect(screen.getByTestId("room-turn-line")).toHaveTextContent(/^Free Flow$/);
+  });
+
+  it("keeps the normal bubble without that origin", () => {
+    render(turn("Free Flow: Codex's turn. Hi."));
+    expect(screen.queryByTestId("room-turn-line")).toBeNull();
+    expect(screen.getByText(/Codex's turn/)).toBeInTheDocument();
+  });
+});

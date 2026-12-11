@@ -95,6 +95,16 @@ Zof reports facts. The policy verdict ("Hold") belongs to the Control Plane (ite
 
 The bubble shape, composer layout and branding are unchanged.
 
+## Free Flow
+
+A person types one goal and presses Go. The agents plan and split the work among themselves, with no roles. Each hands over by starting a sentence with another agent's tag and ends every reply with `Status: working` or `Status: done`. When every agent is done, Zof runs the combined check and, on a pass, posts a link to open the pull request. A person opens it.
+
+- **Who takes part:** the room's own agent and the agents of the person who pressed Go. Go adds the agents ready on their computer. Agents other people added stay out: they run on those people's computers and logins.
+- **Where it runs:** on the room's computer, because the combine runs there. If the person's agents would run elsewhere, Go says "Free Flow runs on the room's computer. Ask the room's owner to start it."
+- **Limits:** 12 turns and 45 minutes. Stop and the time limit end the current turn too. An agent that fails, can't start or is removed is out of the run, and the others go on. The run stops when no agent is left.
+- **People during a run:** a message is saved and the agents read it on their next turn. It doesn't queue its own turns.
+- **One server:** the run lives in the server process, like the status below. A restart ends it and the room shows it as stopped.
+
 ## What's left
 
 - **Agents on another computer.** The combine runs on the room's computer. An agent whose worktree is on another machine must push its branch first. Zof says so when it can't find a commit.

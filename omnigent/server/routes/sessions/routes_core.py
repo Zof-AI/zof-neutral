@@ -900,6 +900,9 @@ def register_core_routes(
         """Save a checked first input; a create runs this under its undo guard."""
         if event is None:
             return
+        from omnigent.server.neutral_rooms import without_room_origin
+
+        event = without_room_origin(event)
         startup = request.app.state.startup_inputs
         form = (
             await request.form()

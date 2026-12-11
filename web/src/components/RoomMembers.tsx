@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BotIcon, PlusIcon } from "lucide-react";
 import { SpeakerMark } from "@/components/blocks/ReplySpeakerLogo";
@@ -13,6 +13,7 @@ import {
   roomMembersKey,
   roomMemberSummary,
   roomTypingText,
+  type RoomMembers,
   useRoomMembers,
   type RoomAgent,
   type RoomAgentStatus,
@@ -256,18 +257,82 @@ function AgentRow({
   );
 }
 
-/** "Claude Code is typing…" just above the composer while a room agent works. */
-export function RoomTypingIndicator({ sessionId }: { sessionId: string | null }) {
-  const text = roomTypingText(useRoomMembers(sessionId));
-  if (!text) return null;
+/** Three dots that bounce in turn; still under reduced motion. */
+export function TypingDots({ className }: { className?: string }) {
   return (
+    <span aria-hidden className={cn("flex items-center gap-[3px]", className)}>
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          style={{ animationDelay: `${delay}ms` }}
+          className="size-1 rounded-full bg-muted-foreground animate-typing-dot motion-reduce:animate-none"
+        />
+      ))}
+    </span>
+  );
+}
+
+const TYPING_EXIT_MS = 150;
+
+/** One bubble per room agent that is working, just above the composer. */
+export function RoomTypingIndicator({ sessionId }: { sessionId: string | null }) {
+  const members = useRoomMembers(sessionId);
+  const text = roomTypingText(members);
+  // Keep the last typing snapshot while the row eases out.
+  const lastTyping = useRef<{ text: string; members: RoomMembers } | null>(null);
+  const [, setExited] = useState(0);
+  const [typingSession, setTypingSession] = useState(sessionId);
+  if (typingSession !== sessionId) {
+    setTypingSession(sessionId);
+    lastTyping.current = null;
+  }
+  if (text && members) lastTyping.current = { text, members };
+  const typing = !!text && !!members;
+
+  useEffect(() => {
+    if (typing || !lastTyping.current) return;
+    const timer = setTimeout(() => {
+      lastTyping.current = null;
+      setExited((count) => count + 1);
+    }, TYPING_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [typing]);
+
+  const shown = typing ? { text, members } : lastTyping.current;
+  if (!shown || !shown.text || !shown.members) return null;
+  return (
+    // The row grows in place so the last transcript line is never covered.
     <div
-      role="status"
-      aria-live="polite"
-      data-testid="room-typing"
-      className="mx-3 select-none px-1 pb-1 text-xs text-muted-foreground"
+      className={cn(
+        "pointer-events-none mx-3 grid motion-reduce:animate-none",
+        typing ? "animate-typing-row-enter" : "animate-typing-row-exit",
+      )}
     >
-      {text}
+      <div className="min-h-0 overflow-hidden">
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="room-typing"
+          className="flex select-none flex-wrap gap-2 pb-1"
+        >
+          <span className="sr-only">{shown.text}</span>
+          {shown.members.agents
+            .filter((agent) => agent.status === "working")
+            .map((agent) => (
+              <div
+                key={agent.key}
+                aria-hidden
+                data-testid="room-typing-bubble"
+                className="flex items-center gap-1.5"
+              >
+                <RoomAgentMark harness={agent.harness} className="size-4" />
+                <span className="rounded-full bg-muted px-2.5 py-1.5">
+                  <TypingDots />
+                </span>
+              </div>
+            ))}
+        </div>
+      </div>
     </div>
   );
 }

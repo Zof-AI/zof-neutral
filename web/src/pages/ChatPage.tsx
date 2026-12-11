@@ -307,6 +307,7 @@ import {
   SlashCommandMenu,
 } from "@/components/SlashCommandMenu";
 import { FileMentionMenu } from "@/components/FileMentionMenu";
+import { FreeFlowButton } from "@/components/FreeFlowButton";
 import { RoomTypingIndicator } from "@/components/RoomMembers";
 import { composerMentionTargets, roomTagsOf, useRoomMembers } from "@/lib/roomMembers";
 import { FileDropOverlay } from "@/components/FileDropOverlay";
@@ -5532,6 +5533,7 @@ function ComposerImpl(
                   />
                 </SessionControlPortal>
               )}
+              <FreeFlowButton key={composerSessionId ?? "none"} sessionId={composerSessionId} />
             </>
           ),
           trailing: (

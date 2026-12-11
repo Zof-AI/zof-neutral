@@ -1703,6 +1703,10 @@ def register_events_routes(
             control and internal transient events.
         :raises OmnigentError: 404 if no session exists.
         """
+        if isinstance(request, Request):
+            from omnigent.server.neutral_rooms import without_room_origin
+
+            body = without_room_origin(body)
         # A report must not land on a replica that hands the session off before it is written.
         handoffs_at_request = handoff_count(session_id)
         start_fire_stage("owner_authorization", session_id=session_id)

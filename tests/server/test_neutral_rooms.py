@@ -7,13 +7,16 @@ from typing import cast
 import pytest
 
 from omnigent.entities.conversation import MessageData
+from omnigent.errors import ErrorCode, OmnigentError
 from omnigent.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
 from omnigent.server.neutral_rooms import (
     MEMBER_KEY_LABEL,
     MEMBER_ROOM_LABEL,
+    ROOM_TURN_ORIGIN,
     RoomAgent,
     RoomService,
     Turn,
+    _held_context,
     encode_member,
     member_label,
     next_key,
@@ -547,6 +550,105 @@ def test_a_turn_that_changes_nothing_posts_no_chip_over_older_edits(store, monke
     assert [item.type for item in store.list_items(room).data] == []
 
 
+class _Delivers(_Startup):
+    """Delivers like a native agent: the held context joins on the way, the text echoes back."""
+
+    def __init__(self, service, store, *, lose=False, fail=False):
+        self.service, self.store = service, store
+        self.lose, self.fail = lose, fail
+        self.event = None
+        self.notices: list[str | None] = []
+
+    async def enqueue(self, session, event, **kwargs):
+        self.event = event
+        if self.fail:
+            raise OmnigentError("The input couldn't be saved.", code=ErrorCode.CONFLICT)
+        return SimpleNamespace(id="sent")
+
+    async def deliver_pending(self, app, session):
+        from omnigent.server.routes._sessions.helpers import _build_new_item
+
+        if self.lose:
+            # As after a restart, or on a replica that never held it.
+            _held_context.clear()
+        conv = self.store.get_conversation(session)
+        body = await self.service.with_room_context(conv, self.event)
+        block = take_room_context(session, body.data["stable_id"])
+        self.notices.append(block and block["source_metadata"]["room_context"])
+        echo = {key: body.data[key] for key in ("role", "content", "origin")}
+        item = _build_new_item(SessionEventInput(type="message", data=echo), "resp_turn")
+        self.store.append(session, [item])
+        return True
+
+
+def test_a_turn_notice_reaches_only_the_agent(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    for notice in ("Free Flow. Goal: add retries.", "Your turn in Free Flow."):
+        turn = service.agent_turn(None, room, codex, "Codex's turn.", "leila", notice=notice)
+        assert asyncio.run(turn) is None
+        assert startup.notices[-1] == notice
+    # The room shows the short line, marked as the room's; the notices never land.
+    assert _room_texts(store, room) == ["Codex's turn.", "Codex's turn."]
+    assert {item.data.origin for item in store.list_items(room).data} == {ROOM_TURN_ORIGIN}
+    # Other agents aren't told about the room's own turn lines either.
+    assert unseen_context(store, None, room, "claude")[0] is None
+
+
+def test_a_lost_notice_still_delivers_the_turn_text(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store, lose=True)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    turn = service.agent_turn(
+        None, room, codex, "Codex's turn. End with a status.", "leila", notice="b"
+    )
+    assert asyncio.run(turn) is None
+    assert startup.notices == [None]
+    assert _room_texts(store, room) == ["Codex's turn. End with a status."]
+
+
+def test_a_turn_that_cannot_be_saved_holds_no_notice(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store, fail=True)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    with pytest.raises(OmnigentError):
+        asyncio.run(
+            service.agent_turn(None, room, codex, "Codex's turn.", "leila", notice="brief")
+        )
+    assert take_room_context(room, startup.event.data["stable_id"]) is None
+
+
+def test_a_members_turn_notice_joins_its_room_context(store, monkeypatch):
+    room = store.create_conversation(title="Payment retries").id
+    _say(store, room, "assistant", "x" * 9000, agent="codex-native-ui")
+    _say(store, room, "assistant", "Receipt change is ready.", agent="codex-native-ui")
+    member = store.create_conversation(title="Claude Code in Payment retries").id
+    store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
+    claude = RoomAgent("claude", "claude-native", "theo", member)
+    store.set_labels(room, {member_label("claude"): encode_member(claude)})
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    startup = _Delivers(service, store)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    brief = "Free Flow. Goal: add retries."
+    assert (
+        asyncio.run(service.agent_turn(None, room, claude, "Your turn.", "theo", notice=brief))
+        is None
+    )
+    (notice,) = startup.notices
+    # The brief comes whole, then the room's newest messages, all within the notice's limit.
+    assert notice.startswith(brief + "\n\n")
+    assert notice.endswith("Codex: Receipt change is ready.")
+    assert len(notice) <= 8000
+    assert brief not in "".join(_room_texts(store, room))
+
+
 def test_a_chip_shows_only_what_the_turn_changed(store, monkeypatch):
     monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
     room = store.create_conversation(title="Payment retries").id
@@ -625,10 +727,14 @@ def test_a_plain_message_to_the_default_agent_chips_only_its_own_changes(store):
 
 
 def test_an_agent_that_never_starts_names_the_skipped_steps(store, monkeypatch):
-    class _Offline(_Startup):
-        ready = False
+    from omnigent.server.startup_inputs import ManagedStartupInputs
 
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Offline())
+    class _Offline(ManagedStartupInputs):
+        async def deliver_pending(self, app, session):
+            return False
+
+    startup = _Offline(store, None)
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
     monkeypatch.setattr("omnigent.server.neutral_rooms._LAUNCH_TIMEOUT_S", 0)
     room = store.create_conversation(title="Payment retries").id
     member = store.create_conversation(title="Claude").id
@@ -643,6 +749,124 @@ def test_an_agent_that_never_starts_names_the_skipped_steps(store, monkeypatch):
         "Claude Code didn't start. Check that its computer is online.",
         "Zof's retest didn't run because Claude Code didn't start.",
     ]
+    # The saved turn is withdrawn, so a runner that comes back later doesn't get it.
+    assert store.list_pending_inputs(member) == []
+
+
+async def _runner_gone(*args, **kwargs):
+    return None
+
+
+def _restarted_host(store, monkeypatch, *, host_online, refusal=None):
+    """A room on a host that came back without its runner, as after a restart."""
+
+    class _NoRunner(_Startup):
+        ready = False
+
+    startup = _NoRunner()
+    launches = []
+
+    async def launch(conv, conversation_store, host_registry, host_conn):
+        launches.append((conv.id, conv.runner_id, host_conn))
+        startup.ready = True
+        return SimpleNamespace(runner_id="runner_new", error=refusal, error_code=None)
+
+    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: startup)
+    monkeypatch.setattr(
+        "omnigent.server.routes.sessions._wait_for_host_bound_runner_client", _runner_gone
+    )
+    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", launch)
+    host = SimpleNamespace(host_id="a" * 32)
+    room = store.create_conversation(
+        title="Payment retries", host_id=host.host_id, workspace="/repo", runner_id="runner_old"
+    ).id
+    store.touch_runner_liveness(["runner_old"], now=1796998877)
+    registry = SimpleNamespace(get=lambda host_id: host if host_online else None)
+    app = SimpleNamespace(state=SimpleNamespace(host_registry=registry))
+    return app, room, host, launches
+
+
+def test_a_turn_relaunches_a_runner_gone_from_an_online_host(store, monkeypatch):
+    app, room, host, launches = _restarted_host(store, monkeypatch, host_online=True)
+    monkeypatch.setattr("omnigent.server.neutral_rooms._LAUNCH_TIMEOUT_S", 2)
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    assert asyncio.run(service.agent_turn(app, room, codex, "@Codex hi", "leila")) is None
+    assert launches == [(room, "runner_old", host)]
+    assert _room_texts(store, room) == []
+
+
+def test_a_refused_relaunch_ends_the_turn_without_the_hosts_text(store, monkeypatch):
+    refusal = "harness 'codex' is not configured on host 'laptop'"
+    app, room, _, launches = _restarted_host(store, monkeypatch, host_online=True, refusal=refusal)
+    monkeypatch.setattr("omnigent.server.neutral_rooms._LAUNCH_TIMEOUT_S", 2)
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    assert asyncio.run(service.agent_turn(app, room, codex, "hi", "leila")) == (
+        "Codex didn't start"
+    )
+    assert len(launches) == 1
+    assert _room_texts(store, room) == ["Codex didn't start: its computer refused to start it."]
+
+
+def test_a_turn_on_an_offline_host_still_says_it_did_not_start(store, monkeypatch):
+    app, room, _, launches = _restarted_host(store, monkeypatch, host_online=False)
+    monkeypatch.setattr("omnigent.server.neutral_rooms._LAUNCH_TIMEOUT_S", 0)
+    service = _TurnRoom(store, _snapshots("a" * 40))
+    codex = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    assert asyncio.run(service.agent_turn(app, room, codex, "hi", "leila")) == (
+        "Codex didn't start"
+    )
+    assert launches == []
+    assert _room_texts(store, room) == ["Codex didn't start. Check that its computer is online."]
+
+
+def test_ready_harnesses_lists_agents_ready_on_the_actors_live_host(store):
+    import time
+
+    from omnigent.stores.host_store import Host
+
+    now = int(time.time())
+
+    def host(host_id, user, status, harnesses):
+        return Host(host_id, host_id, user, status, now, now, configured_harnesses=harnesses)
+
+    ready = {"claude-native": True, "codex-native": "needs-auth", "pi": True}
+    hosts = SimpleNamespace(
+        get_host=lambda host_id: None,
+        list_hosts=lambda user: [
+            host("off", user, "offline", {"codex-native": True}),
+            host("on", user, "online", ready),
+        ],
+    )
+    app = SimpleNamespace(state=SimpleNamespace(host_store=hosts))
+    conv = store.create_conversation(title="Room")
+    service = RoomService(store, None)
+    assert service.ready_harnesses(app, conv, "theo") == ["claude-native"]
+    assert service.ready_harnesses(SimpleNamespace(state=SimpleNamespace()), conv, "theo") == []
+
+
+def test_on_room_host_needs_the_actor_on_the_rooms_live_computer(store):
+    import dataclasses
+    import time
+
+    from omnigent.stores.host_store import Host
+
+    now = int(time.time())
+    room_host = Host("room", "room", "theo", "online", now, now)
+    own_host = Host("laptop", "laptop", "leila", "online", now, now)
+    hosts = SimpleNamespace(
+        get_host=lambda host_id: room_host if host_id == "room" else None,
+        list_hosts=lambda user: [h for h in (room_host, own_host) if h.user_id == user],
+    )
+    app = SimpleNamespace(state=SimpleNamespace(host_store=hosts))
+    conv = dataclasses.replace(store.create_conversation(title="Room"), host_id="room")
+    service = RoomService(store, None)
+    assert service.on_room_host(app, conv, "theo")
+    # Leila's agents would run on her laptop, away from the room's change.
+    assert not service.on_room_host(app, conv, "leila")
+    room_host = dataclasses.replace(room_host, status="offline")
+    assert not service.on_room_host(app, conv, "theo")
 
 
 @pytest.mark.parametrize(
@@ -665,6 +889,7 @@ def test_a_stopped_member_is_relaunched_on_its_host(
         host_id="host",
         runner_id="runner_old",
         runner_last_seen=last_seen,
+        workspace="/repo",
         labels=startup,
     )
     monkeypatch.setattr(store, "get_conversation", lambda *args, **kwargs: conv)
@@ -672,9 +897,12 @@ def test_a_stopped_member_is_relaunched_on_its_host(
 
     async def launch(conv, conversation_store, hosts, connection):
         launched.append(conv.runner_id)
-        return SimpleNamespace(error_code=None, error=None)
+        return SimpleNamespace(runner_id="runner_new", error_code=None, error=None)
 
     monkeypatch.setattr(helpers, "_launch_runner_on_host", launch)
+    monkeypatch.setattr(
+        "omnigent.server.routes.sessions._wait_for_host_bound_runner_client", _runner_gone
+    )
     app = SimpleNamespace(
         state=SimpleNamespace(
             host_registry={"host": object()},
@@ -689,16 +917,26 @@ def test_a_relaunch_the_host_refuses_says_why(store, monkeypatch):
     from omnigent.server.routes._sessions import helpers
 
     conv = SimpleNamespace(
-        archived=False, host_id="host", runner_id="r", runner_last_seen=1, labels={}
+        archived=False,
+        host_id="host",
+        runner_id="r",
+        runner_last_seen=1,
+        workspace="/repo",
+        labels={},
     )
     monkeypatch.setattr(store, "get_conversation", lambda *args, **kwargs: conv)
 
     async def launch(conv, conversation_store, hosts, connection):
         return SimpleNamespace(
-            error_code="harness_not_configured", error="Claude Code isn't set up."
+            runner_id="runner_new",
+            error_code="harness_not_configured",
+            error="Claude Code isn't set up.",
         )
 
     monkeypatch.setattr(helpers, "_launch_runner_on_host", launch)
+    monkeypatch.setattr(
+        "omnigent.server.routes.sessions._wait_for_host_bound_runner_client", _runner_gone
+    )
     app = SimpleNamespace(
         state=SimpleNamespace(host_registry={"host": object()}, tunnel_registry={})
     )
@@ -778,7 +1016,12 @@ def _stopped_member(store, monkeypatch, room, hosts):
 
     # As after a host restart: the runner's tunnel closed and cleared its stamp.
     stopped = SimpleNamespace(
-        archived=False, host_id="host", runner_id="runner_old", runner_last_seen=None, labels={}
+        archived=False,
+        host_id="host",
+        runner_id="runner_old",
+        runner_last_seen=None,
+        workspace="/repo",
+        labels={},
     )
     read = store.get_conversation
     monkeypatch.setattr(
@@ -792,9 +1035,12 @@ def _stopped_member(store, monkeypatch, room, hosts):
     async def launch(conv, conversation_store, hosts, connection):
         launched.append(conv.runner_id)
         tunnels["runner_old"] = object()
-        return SimpleNamespace(error_code=None, error=None)
+        return SimpleNamespace(runner_id="runner_old", error_code=None, error=None)
 
     monkeypatch.setattr(helpers, "_launch_runner_on_host", launch)
+    monkeypatch.setattr(
+        "omnigent.server.routes.sessions._wait_for_host_bound_runner_client", _runner_gone
+    )
 
     def runner(session, step, payload):
         if step == "snapshot":
