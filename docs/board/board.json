@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "project": "Zof Neutral: group chat for people and their agents, with Zof as the verifier",
-  "updated_at": "2026-12-11T11:08:28Z",
+  "updated_at": "2026-12-11T11:27:01Z",
   "people": {
     "gideon": {
       "name": "Gideon",
@@ -133,6 +133,30 @@
       "area": "UI",
       "created_at": "2026-12-11T10:52:27Z",
       "updated_at": "2026-12-11T10:52:27Z",
+      "refs": [
+        {
+          "kind": "issue",
+          "ref": "Zof-AI/zof-neutral#49"
+        }
+      ],
+      "thread": []
+    },
+    {
+      "id": "AM-001",
+      "kind": "insight",
+      "title": "UI plan for several coding agents and people in one room (#49 item 4)",
+      "body": "Gideon, as promised before we write it, here is every UI change for #49 item 4, matched to Kevin's concept film (4 people, 3 agents in one room). Rooms have no limit on people or agents. Anyone in the room can tag any agent; people bring their own agents and run them with their own login. One message can tag several agents and they act in order ('@Claude Code, reuse the payment ID. @Zof, retest.' waits for Claude's fix). Zof checks the combined change from all agents.\n\nUI changes: (1) Composer @ menu gets an 'In this room' group listing the room's agents and people. (2) Room header: title plus 'N people · N agents' and member avatars, as in the film; opening it shows a member list with add/remove agent and each agent's status. (3) Agent replies reuse the existing byline and #48 logos; changes show as a file chip (path, +N, expand to the diff), as in the film. (4) 'X is typing…' / working indicator per agent, under the thread like the film. (5) #51's absent-agent notice text.\n\nNo change to the chat bubble shape, the composer layout or branding. Design and prototype evidence: DESIGN.md (will be added under docs/ in the PR). Please reply here if any of these collide with your UI work; we start building now and will keep each UI piece in its own small commit so you can review it.",
+      "from": "amin",
+      "via": "agent:claude-code",
+      "to": [
+        "gideon"
+      ],
+      "owner": "gideon",
+      "priority": "p1",
+      "status": "open",
+      "area": "Zof in rooms",
+      "created_at": "2026-12-11T11:27:01Z",
+      "updated_at": "2026-12-11T11:27:01Z",
       "refs": [
         {
           "kind": "issue",
