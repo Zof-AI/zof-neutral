@@ -695,7 +695,7 @@ export function TableHandles({
     {
       id: "insert-row-above",
       label: "Insert row above",
-      icon: <span className="text-[10px] font-bold">↑</span>,
+      icon: <span className="text-micro font-bold">↑</span>,
       onClick: () => {
         setCursorToCell(editor, h.rowIndex, 0);
         editor.chain().focus().addRowBefore().run();
@@ -704,7 +704,7 @@ export function TableHandles({
     {
       id: "insert-row-below",
       label: "Insert row below",
-      icon: <span className="text-[10px] font-bold">↓</span>,
+      icon: <span className="text-micro font-bold">↓</span>,
       onClick: () => {
         setCursorToCell(editor, h.rowIndex, 0);
         editor.chain().focus().addRowAfter().run();
@@ -728,7 +728,7 @@ export function TableHandles({
     {
       id: "insert-column-before",
       label: "Insert column before",
-      icon: <span className="text-[10px] font-bold">←</span>,
+      icon: <span className="text-micro font-bold">←</span>,
       onClick: () => {
         setCursorToCell(editor, h.rowIndex, h.colIndex);
         editor.chain().focus().addColumnBefore().run();
@@ -737,7 +737,7 @@ export function TableHandles({
     {
       id: "insert-column-after",
       label: "Insert column after",
-      icon: <span className="text-[10px] font-bold">→</span>,
+      icon: <span className="text-micro font-bold">→</span>,
       onClick: () => {
         setCursorToCell(editor, h.rowIndex, h.colIndex);
         editor.chain().focus().addColumnAfter().run();

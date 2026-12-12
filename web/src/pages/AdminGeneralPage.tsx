@@ -79,8 +79,13 @@ export function AdminGeneralPage() {
 
   if (!nestedAgentsEnabled && !advisorAvailable) return null;
   return (
-    <PageScroll maxWidthClassName="max-w-4xl" contentClassName="px-4 md:px-8" extraBottom="2.5rem">
-      <h1 className="text-2xl font-medium">Admin settings</h1>
+    <PageScroll
+      maxWidthClassName="max-w-4xl"
+      contentClassName="px-4 md:px-8"
+      extraBottom="2.5rem"
+      extraTop="0.75rem"
+    >
+      <h1 className="text-xl font-semibold tracking-tight">Admin settings</h1>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">Server-wide settings for all users.</p>
       {!canManage ? (
         <p className="text-ui text-muted-foreground">

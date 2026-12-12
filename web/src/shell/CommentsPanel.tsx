@@ -263,7 +263,7 @@ export function CommentsPanel({
                       <>
                         Address All
                         {addressCount > 0 && (
-                          <span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums">
+                          <span className="rounded-full bg-muted px-1.5 text-micro tabular-nums">
                             {addressCount}
                           </span>
                         )}
@@ -308,7 +308,7 @@ export function CommentsPanel({
             >
               {t === "open" ? "Open" : "Sent"}
               {count > 0 && (
-                <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums">
+                <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-micro tabular-nums">
                   {count}
                 </span>
               )}
@@ -336,7 +336,7 @@ export function CommentsPanel({
           (canEdit ? (
             <div className="space-y-2 border-b border-border px-3 py-2">
               {activeSelection.anchor_content && (
-                <div className="truncate rounded bg-muted/40 px-2 py-1 font-mono text-[10px] text-muted-foreground">
+                <div className="truncate rounded bg-muted/40 px-2 py-1 font-mono text-micro text-muted-foreground">
                   <span className="text-foreground/60">Selection: </span>
                   {displayAnchorContent(activeSelection.anchor_content).split("\n")[0]}
                 </div>
@@ -572,7 +572,7 @@ function CommentCard({
             <button
               type="button"
               aria-expanded={expanded}
-              className="cursor-pointer text-[10px] font-medium text-link hover:underline"
+              className="cursor-pointer text-micro font-medium text-link hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
                 setExpanded((v) => !v);
@@ -606,13 +606,11 @@ function CommentCard({
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <span className="text-[10px] text-muted-foreground/70">
+            <span className="text-micro text-muted-foreground/70">
               {formatCommentTime(c.created_at, now)}
             </span>
             {statusLabel && (
-              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] w-fit">
-                {statusLabel}
-              </span>
+              <span className="rounded bg-muted px-1.5 py-0.5 text-micro w-fit">{statusLabel}</span>
             )}
           </div>
           {(onEdit || onDelete || onCopyLink) && (

@@ -192,3 +192,10 @@ it("heads the card with Zof's scanner mark, scanning only while the check runs",
   expect(mark()).not.toHaveAttribute("data-scanning");
   expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Zof · Failed");
 });
+
+it("sits on the shared borderless card surface", () => {
+  render(<ZofResultCard check={payment} />);
+  const card = screen.getByRole("region", { name: "Zof verification result" });
+  expect(card.className).toContain("rounded-[var(--radius-card)]");
+  expect(card.className).not.toMatch(/\bborder\b/);
+});

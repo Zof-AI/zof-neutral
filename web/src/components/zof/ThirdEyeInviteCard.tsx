@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CARD_SURFACE } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { withBasePath } from "@/lib/basePath";
 import { copyText } from "@/lib/clipboard";
 import {
@@ -98,13 +100,18 @@ export function ThirdEyeInviteCard({
   return (
     <section
       aria-label="Zof"
-      className="flex max-w-md flex-col gap-3 rounded-[12px] border border-border bg-card p-[18px] text-card-foreground"
+      className={cn(
+        CARD_SURFACE,
+        "flex max-w-md flex-col gap-3 px-(--density-card-x) py-(--density-card-y)",
+      )}
     >
       <div className="flex items-center gap-3">
         <ZofLens />
-        <h3 className="text-[15px] font-semibold">Add a third eye before you ship</h3>
+        <h3 className="text-[calc(var(--text-ui)+1px)] font-medium">
+          Add a third eye before you ship
+        </h3>
       </div>
-      <p className="text-sm leading-normal text-muted-foreground">
+      <p className="text-ui leading-[1.45] text-muted-foreground">
         Your agents built it. Zof runs the change and checks it really works, with the evidence to
         show for it. {NOT_CONNECTED[context]}
       </p>
@@ -116,7 +123,7 @@ export function ThirdEyeInviteCard({
               Not now
             </Button>
           </div>
-          <p className="text-xs leading-normal text-muted-foreground">{FOOT[variant]}</p>
+          <p className="text-meta leading-normal text-muted-foreground">{FOOT[variant]}</p>
           {onSendAnyway && (
             <Button
               variant="link"

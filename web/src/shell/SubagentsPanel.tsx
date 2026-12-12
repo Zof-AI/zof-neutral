@@ -613,7 +613,7 @@ function SubagentRow({
                   <span
                     data-testid="subagent-routed-model"
                     title={`Smart routing picked ${child.routed_model}`}
-                    className="shrink-0 truncate font-mono text-[10px] text-muted-foreground"
+                    className="shrink-0 truncate font-mono text-micro text-muted-foreground"
                   >
                     {shortModelName(child.routed_model)}
                   </span>

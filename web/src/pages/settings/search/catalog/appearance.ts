@@ -266,6 +266,15 @@ export const PROJECT_FOLDER_PAGINATION_ENTRY = settingsEntry({
   presence: { pageSize: { states: ["collapsed"] } },
 });
 
+export const DENSITY_ENTRY = settingsEntry({
+  id: "density",
+  section: "appearance",
+  label: "Density",
+  description: "How much space rows, cards and settings use. Phones keep full-size touch targets.",
+  keywords: ["compact", "comfortable", "spacious", "spacing", "padding", "dense", "layout"],
+  choices: ["Compact", "Comfortable", "Spacious"],
+});
+
 export const APPEARANCE_SETTINGS = [
   THEME_MODE_ENTRY,
   TERMINAL_THEME_ENTRY,
@@ -273,6 +282,7 @@ export const APPEARANCE_SETTINGS = [
   PANE_CORNERS_ENTRY,
   UI_FONT_SIZE_ENTRY,
   UI_FONT_FAMILY_ENTRY,
+  DENSITY_ENTRY,
   CODE_FONT_SIZE_ENTRY,
   CODE_FONT_FAMILY_ENTRY,
   CODE_FONT_WEIGHT_ENTRY,

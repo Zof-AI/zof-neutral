@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/renderWithQueryClient";
-import { ZOF_TESTS_HIDDEN_STORAGE_KEY } from "@/lib/zofTests";
+import { ZOF_TESTS, ZOF_TESTS_HIDDEN_STORAGE_KEY } from "@/lib/zofTests";
 import { ZofTestsSection } from "./ZofTestsSection";
 
 const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
@@ -28,20 +28,22 @@ const CONNECTED = {
 };
 
 const ROUTES: Record<string, string> = {
-  Website: "https://console.example.test/routines/new",
-  "Mobile app": "https://console.example.test/mobile-tests",
-  "Desktop app": "https://console.example.test/routines/new?target=desktop",
-  "Security and pentest": "https://console.example.test/security/assessments/new",
-  "AI agent red-team": "https://console.example.test/agent-testing/red-team/new",
-  "Code checks": "https://console.example.test/run/new",
+  "Test my checkout flow": "https://console.example.test/routines/new",
+  "Test my Android app": "https://console.example.test/mobile-tests",
+  "Try my app on a clean machine": "https://console.example.test/routines/new?target=desktop",
+  "Find my security holes": "https://console.example.test/security/assessments/new",
+  "Red-team my AI agent": "https://console.example.test/agent-testing/red-team/new",
+  "Check this pull request": "https://console.example.test/run/new",
 };
 
 describe("ZofTestsSection", () => {
   it("shows six tests and the connect bar when not connected", async () => {
     answer(200, { connected: false, reason: "workspace_not_bound" });
     renderWithQueryClient(<ZofTestsSection placement="home" />);
-    expect(screen.getByRole("heading", { name: /Tests/ })).toBeTruthy();
-    for (const title of Object.keys(ROUTES)) expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "See what Zof can test" })).toBeTruthy();
+    for (const title of Object.keys(ROUTES)) {
+      expect(screen.getByRole("button", { name: new RegExp(title) }).textContent).toContain("Try");
+    }
     expect(
       await screen.findByText(
         "Free to try. Bring your own model if you like. Neutral keeps working without Zof.",
@@ -49,6 +51,18 @@ describe("ZofTestsSection", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Connect to Zof" })).toBeTruthy();
     expect(screen.queryByText(/Open in Zof/)).toBeNull();
+    expect(screen.queryByText("Open ↗")).toBeNull();
+  });
+
+  it("keeps each card's full description in its accessible name", async () => {
+    answer(200, { connected: false });
+    renderWithQueryClient(<ZofTestsSection placement="home" />);
+    await screen.findByRole("button", { name: new RegExp(ZOF_TESTS[0]!.title) });
+    for (const test of ZOF_TESTS) {
+      const card = screen.getByRole("button", { name: new RegExp(test.title) });
+      expect(card.textContent).toContain(test.description);
+      expect(screen.getByText(test.description).getAttribute("title")).toBe(test.description);
+    }
   });
 
   it("treats a failed status read as not connected, never an error", async () => {
@@ -66,7 +80,7 @@ describe("ZofTestsSection", () => {
     expect(screen.queryByText(/in this room/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.queryByText("Add a third eye before you ship")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Mobile app/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Test my Android app/ }));
     expect(screen.getByText("Add a third eye before you ship")).toBeTruthy();
   });
 
@@ -82,7 +96,9 @@ describe("ZofTestsSection", () => {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
     }
-    expect(screen.getAllByText("Open in Zof ↗")).toHaveLength(6);
+    expect(screen.getAllByText("Open ↗")).toHaveLength(6);
+    expect(screen.queryByText("Try")).toBeNull();
+    expect(screen.queryByText(/Open in Zof/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Connect to Zof" })).toBeNull();
   });
 
@@ -91,24 +107,26 @@ describe("ZofTestsSection", () => {
     renderWithQueryClient(<ZofTestsSection placement="home" />);
     await screen.findByText(/Connected to Example Co/);
     expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /Test my checkout flow/ })).toHaveLength(0);
+    expect(screen.queryByText("Open ↗")).toBeNull();
   });
 
   it("remembers Hide on the home screen", async () => {
     answer(200, { connected: false });
     const { unmount } = renderWithQueryClient(<ZofTestsSection placement="home" />);
     fireEvent.click(screen.getByRole("button", { name: "Hide" }));
-    expect(screen.queryByText("Website")).toBeNull();
+    expect(screen.queryByText("Test my checkout flow")).toBeNull();
     expect(window.localStorage.getItem(ZOF_TESTS_HIDDEN_STORAGE_KEY)).toBe("true");
     unmount();
     renderWithQueryClient(<ZofTestsSection placement="home" />);
-    expect(screen.queryByText("Website")).toBeNull();
+    expect(screen.queryByText("Test my checkout flow")).toBeNull();
   });
 
   it("always shows on the Tests page and can bring it back to the home screen", async () => {
     window.localStorage.setItem(ZOF_TESTS_HIDDEN_STORAGE_KEY, "true");
     answer(200, { connected: false });
     renderWithQueryClient(<ZofTestsSection placement="page" />);
-    expect(screen.getByText("Website")).toBeTruthy();
+    expect(screen.getByText("Test my checkout flow")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Hide" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show on home" }));
     await waitFor(() =>

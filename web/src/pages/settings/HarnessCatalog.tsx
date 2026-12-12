@@ -477,7 +477,7 @@ function PluginPage({
           <PlugIcon className="size-5 text-muted-foreground" />
         </span>
         <div className="flex min-w-0 flex-col">
-          <h1 className="truncate text-2xl font-medium">{plugin.name}</h1>
+          <h1 className="truncate text-xl font-semibold tracking-tight">{plugin.name}</h1>
           <span className="text-sm text-muted-foreground">{pluginDetail(plugin, mcps.length)}</span>
         </div>
       </div>
@@ -565,7 +565,7 @@ function SkillPage({
       <SettingsOwner entry={HARNESS_SKILL_ENTRIES.entry(harness)} part="back">
         <BackButton label={backLabel} onClick={onBack} />
       </SettingsOwner>
-      <h1 className="truncate text-2xl font-medium">{name}</h1>
+      <h1 className="truncate text-xl font-semibold tracking-tight">{name}</h1>
       {query.isPending ? (
         <Notice>Loading skill contents…</Notice>
       ) : query.error ? (

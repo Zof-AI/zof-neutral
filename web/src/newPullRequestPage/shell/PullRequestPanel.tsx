@@ -1215,7 +1215,7 @@ function PullRequestCommentCard({
           <Badge
             variant="outline"
             title="Opened this pull request"
-            className="h-4 shrink-0 rounded-full px-1.5 text-[10px] font-normal text-muted-foreground"
+            className="h-4 shrink-0 rounded-full px-1.5 text-micro font-normal text-muted-foreground"
           >
             Author
           </Badge>
@@ -3797,8 +3797,8 @@ export function PullRequestPanelDetails({
             title={`This repository is on ${remote.label}`}
             hint={
               <>
-                Its pull requests are on <span className="font-mono">{remote.host}</span>. Zof Neutral
-                can’t show {remote.label} pull requests here yet.
+                Its pull requests are on <span className="font-mono">{remote.host}</span>. Zof
+                Neutral can’t show {remote.label} pull requests here yet.
               </>
             }
           >
@@ -3833,8 +3833,8 @@ export function PullRequestPanelDetails({
                 for GitLab or{" "}
                 <span className="font-mono">gh auth login --hostname {panelState.remoteHost}</span>{" "}
                 for GitHub Enterprise. For a GitHub SSH alias, run{" "}
-                <span className="font-mono">git config --local zof-neutral.gitprovider github</span> in
-                this checkout, then refresh for installation or sign-in help.
+                <span className="font-mono">git config --local zof-neutral.gitprovider github</span>{" "}
+                in this checkout, then refresh for installation or sign-in help.
               </>
             )
           }

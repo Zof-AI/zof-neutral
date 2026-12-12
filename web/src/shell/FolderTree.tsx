@@ -1025,7 +1025,7 @@ function FileRowItem({
               >
                 <span
                   className={cn(
-                    "rounded px-1 py-0.5 font-mono text-[10px]",
+                    "rounded px-1 py-0.5 font-mono text-micro",
                     isDeleted
                       ? "bg-destructive/10 text-destructive"
                       : fileStatus === "created"

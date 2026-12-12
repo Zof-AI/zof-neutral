@@ -14,7 +14,7 @@ export function AgentCostTag({
   return (
     <span
       data-testid="subagent-cost"
-      className={cn("shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground", className)}
+      className={cn("shrink-0 font-mono text-micro tabular-nums text-muted-foreground", className)}
     >
       {label}
     </span>
