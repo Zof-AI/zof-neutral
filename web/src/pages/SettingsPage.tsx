@@ -80,6 +80,15 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { PageScroll } from "@/components/PageScroll";
+import {
+  applyStoredDensity,
+  DENSITY_CHOICES,
+  DENSITY_LABELS,
+  DENSITY_STORAGE_KEY,
+  readDensity,
+  setDensity,
+  useDensity,
+} from "@/lib/densityPreferences";
 import { SettingsGroup } from "@/components/SettingsGroup";
 import { SettingsLabel } from "@/components/SettingsLabel";
 import { ProactiveAgentSettingControl } from "@/components/ProactiveAgentSettingControl";
@@ -141,6 +150,7 @@ import {
   DEFAULT_WORKSPACE_TAB_ENTRY,
   PROJECT_FOLDER_PAGINATION_ENTRY,
   SESSION_ROW_QUICK_ACTIONS_ENTRY,
+  DENSITY_ENTRY,
   UI_FONT_FAMILY_ENTRY,
   UI_FONT_SIZE_ENTRY,
   WORKSPACE_PANEL_DEFAULT_ENTRY,
@@ -514,6 +524,7 @@ export function SettingsPage() {
       maxWidthClassName="max-w-4xl"
       contentClassName="px-4 md:px-8"
       extraBottom="2.5rem"
+      extraTop="0.75rem"
       // Reserve the scrollbar's width so the centered column doesn't shift when
       // switching between a page or tab that scrolls and one that doesn't.
       className="[scrollbar-gutter:stable]"
@@ -561,11 +572,11 @@ function Section({
 }) {
   return (
     <section>
-      <h1 className="text-2xl font-medium">{title}</h1>
+      <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
       {description && (
         <p className="mt-1 text-sm text-muted-foreground max-md:hidden">{description}</p>
       )}
-      <div className="mt-6">{children}</div>
+      <div className="mt-4">{children}</div>
     </section>
   );
 }
@@ -767,11 +778,7 @@ function PaneCornersControl() {
 
 function PaneCornersRow() {
   if (!usePaneCorners().available) return null;
-  return (
-    <div className="mt-4 border-t border-border pt-4">
-      <PaneCornersControl />
-    </div>
-  );
+  return <PaneCornersControl />;
 }
 
 /** Default surface for terminal-first transcripts without a per-tab choice. */
@@ -1352,6 +1359,7 @@ function AppearanceSection() {
         for (const key of [
           "zof-neutral:ui-font-size",
           "zof-neutral:ui-font-family",
+          DENSITY_STORAGE_KEY,
           "zof-neutral:code-font-size",
           "zof-neutral:code-font-family",
           "zof-neutral:code-font-weight",
@@ -1379,6 +1387,7 @@ function AppearanceSection() {
       notifyHiddenPickerAgentsChanged();
     }
     applyStoredUiFontSize();
+    setDensity(readDensity());
 
     // Remount the controls so they re-read the freshly-cleared defaults from
     // localStorage rather than keeping their stale seeded state.
@@ -1407,6 +1416,7 @@ function AppearanceSection() {
       if (themeMode && isThemeMode(themeMode)) setTheme(themeMode);
       applyStoredUiFontSize();
       applyUiFontFamily(readUiFontFamily());
+      applyStoredDensity();
       reloadThemePalette();
       applyCustomTheme(readCustomTheme());
 
@@ -1419,64 +1429,43 @@ function AppearanceSection() {
 
   return (
     <Section title="Appearance" description="Choose how Zof Neutral looks on this device.">
-      <div className="flex flex-col gap-6">
-        <div key={resetKey} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-(--density-stack-gap)">
+        <div key={resetKey} className="flex flex-col gap-(--density-stack-gap)">
           <SettingsGroup title="Theme" testId="settings-group-theme">
             <ModeControl />
-            <div className="mt-4 border-t border-border pt-4">
-              <TerminalThemeControl />
-            </div>
-            <div className="mt-4 border-t border-border pt-4">
-              <ColorThemeControl />
-            </div>
+            <TerminalThemeControl />
+            <ColorThemeControl />
             <PaneCornersRow />
           </SettingsGroup>
 
           <SettingsGroup title="Chat defaults" testId="settings-group-chat">
             <TranscriptViewDefaultControl />
-            <div className="mt-4 border-t border-border pt-4">
-              <HideUnconfiguredHarnessesControl />
-            </div>
-            <div className="mt-4 border-t border-border pt-4">
-              <PickerVisibilitySetting />
-            </div>
-            <div className="mt-4 border-t border-border pt-4">
-              <FoldAssistantNarrationControl />
-            </div>
-            <div className="mt-4 border-t border-border pt-4">
-              <PeerSessionMessageDisplayControl />
-            </div>
+            <HideUnconfiguredHarnessesControl />
+            <PickerVisibilitySetting />
+            <FoldAssistantNarrationControl />
+            <PeerSessionMessageDisplayControl />
           </SettingsGroup>
 
           <SettingsGroup title="Workspace" testId="settings-group-workspace">
             <WorkspacePanelDefaultControl />
-            <div className="mt-4 border-t border-border pt-4">
-              <WorkspaceTabsControl />
-            </div>
+            <WorkspaceTabsControl />
           </SettingsGroup>
 
           <SettingsGroup title="Sidebar" testId="settings-group-sidebar">
             <SessionRowQuickActionsControl />
-            <div className="mt-4 border-t border-border pt-4">
-              <ProjectFolderPaginationControl />
-            </div>
+            <ProjectFolderPaginationControl />
           </SettingsGroup>
 
           <SettingsGroup title="Interface typography" testId="settings-group-interface-type">
             <UiFontSizeControl />
-            <div className="mt-4 border-t border-border pt-4">
-              <UiFontFamilyControl />
-            </div>
+            <UiFontFamilyControl />
+            <DensityControl />
           </SettingsGroup>
 
           <SettingsGroup title="Code typography" testId="settings-group-code-type">
             <UiCodeFontSizeControl />
-            <div className="mt-4 border-t border-border pt-4">
-              <UiCodeFontFamilyControl />
-            </div>
-            <div className="mt-4 border-t border-border pt-4">
-              <UiCodeFontWeightControl />
-            </div>
+            <UiCodeFontFamilyControl />
+            <UiCodeFontWeightControl />
           </SettingsGroup>
         </div>
 
@@ -1567,8 +1556,8 @@ function AppearanceSection() {
           <DialogHeader>
             <DialogTitle>Import settings</DialogTitle>
             <DialogDescription>
-              Choose an exported Zof Neutral settings file to apply. This will overwrite your current
-              appearance and preference settings.
+              Choose an exported Zof Neutral settings file to apply. This will overwrite your
+              current appearance and preference settings.
             </DialogDescription>
           </DialogHeader>
           {importError && (
@@ -1608,14 +1597,8 @@ function GitSection() {
     <Section title="Git" description="Configure how Zof Neutral works with Git.">
       <SettingsGroup title="Worktrees" testId="settings-group-worktrees">
         <AlwaysUseWorktreeControl />
-        <div className="mt-4 border-t border-border pt-4">
-          <DefaultBaseBranchControl />
-        </div>
-        {archiveWorktreeCleanup && (
-          <div className="mt-4 border-t border-border pt-4">
-            <DeleteWorktreesOnArchiveControl />
-          </div>
-        )}
+        <DefaultBaseBranchControl />
+        {archiveWorktreeCleanup && <DeleteWorktreesOnArchiveControl />}
       </SettingsGroup>
     </Section>
   );
@@ -1653,10 +1636,10 @@ function IntegrationsSection() {
       }
     >
       <SettingsGroup title="Connections" testId="settings-group-integrations">
-        {providers.map((provider, index) => {
+        {providers.map((provider) => {
           const Panel = CONNECTION_PANELS[provider];
           return Panel ? (
-            <div key={provider} className={cn(index > 0 && "mt-4 border-t border-border pt-4")}>
+            <div key={provider}>
               <Panel configured={configured.includes(provider)} />
             </div>
           ) : null;
@@ -2407,12 +2390,10 @@ function GeneralSection() {
   const pullRequestsV2 = usePullRequestsV2();
   return (
     <Section title="General" description="Configure general Zof Neutral behavior.">
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-(--density-stack-gap)">
         <SettingsGroup title="Composer" testId="settings-group-composer">
           <ComposerSendShortcutControl />
-          <div className="mt-4 border-t border-border pt-4">
-            <AlwaysSteerControl />
-          </div>
+          <AlwaysSteerControl />
         </SettingsGroup>
         {isFeatureEnabled(info, "project_kanban") && (
           <SettingsGroup title="Projects" testId="settings-group-projects">
@@ -2421,14 +2402,8 @@ function GeneralSection() {
         )}
         <SettingsGroup title="Sessions" testId="settings-group-sessions">
           <BackgroundSessionTitlesControl />
-          {titleInstructions && (
-            <div className="mt-4 border-t border-border pt-4">
-              <SessionTitleInstructionsControl />
-            </div>
-          )}
-          <div className="mt-4 border-t border-border pt-4">
-            <OpenSubagentsInPanelControl />
-          </div>
+          {titleInstructions && <SessionTitleInstructionsControl />}
+          <OpenSubagentsInPanelControl />
         </SettingsGroup>
         <SettingsGroup title="Notifications" testId="settings-group-notifications">
           <HoldNotificationsForBackgroundWorkControl />
@@ -2459,12 +2434,12 @@ function GeneralSection() {
             {globalShortcut && <GlobalShortcutControl />}
             {globalShortcut && isFeatureEnabled(info, "floating_composer") && (
               // Empty, and hidden, unless the shell can change the panel's shortcut by id.
-              <div className="mt-4 border-t border-border pt-4 empty:hidden">
+              <div className="empty:hidden">
                 <GlobalShortcutControl shortcutId="floatingComposer" />
               </div>
             )}
             {widenWindowForRightSidebar && (
-              <div className={cn(globalShortcut && "mt-4 border-t border-border pt-4")}>
+              <div>
                 <WidenWindowForRightSidebarControl />
               </div>
             )}
@@ -2623,6 +2598,42 @@ function UiFontSizeControl() {
           </StepperButton>
         </SettingsOwner>
       </div>
+    </SettingsItem>
+  );
+}
+
+/** Compact / Comfortable / Spacious spacing on this device, through the `--density-*` tokens. */
+function DensityControl() {
+  const density = useDensity();
+  return (
+    <SettingsItem entry={DENSITY_ENTRY} className="flex items-center justify-between gap-4">
+      <SettingsEntryLabel entry={DENSITY_ENTRY} className="flex-1" />
+      <SettingsOwner entry={DENSITY_ENTRY}>
+        <Select
+          value={density}
+          onValueChange={(next) => {
+            const choice = DENSITY_CHOICES.find((value) => value === next);
+            if (choice) setDensity(choice);
+          }}
+          componentId="settings.appearance.density"
+          valueHasNoPii
+        >
+          <SelectTrigger
+            {...settingsControlProps(DENSITY_ENTRY)}
+            data-testid="density-select"
+            className="w-36 shrink-0 sm:w-56"
+          >
+            <SelectValue>{DENSITY_LABELS[density]}</SelectValue>
+          </SelectTrigger>
+          <SelectContent {...settingsOverlayProps(DENSITY_ENTRY)}>
+            {DENSITY_CHOICES.map((choice) => (
+              <SelectItem key={choice} value={choice} data-testid={`density-${choice}`}>
+                {DENSITY_LABELS[choice]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingsOwner>
     </SettingsItem>
   );
 }
@@ -3170,26 +3181,24 @@ function UpdatesSection() {
               </div>
             </SettingsItem>
 
-            <div className="mt-4 border-t border-border pt-4">
-              <SettingsItem
-                entry={INSTALL_UPDATES_ON_QUIT_ENTRY}
-                className="flex items-center justify-between gap-4"
-              >
-                <SettingsLabel
-                  label={INSTALL_UPDATES_ON_QUIT_ENTRY.label}
-                  labelId={settingsLabelId(INSTALL_UPDATES_ON_QUIT_ENTRY)}
-                  descriptionId={settingsDescriptionId(INSTALL_UPDATES_ON_QUIT_ENTRY)}
-                  description={INSTALL_UPDATES_ON_QUIT_ENTRY.description}
-                />
-                <Switch
-                  {...settingsControlProps(INSTALL_UPDATES_ON_QUIT_ENTRY)}
-                  checked={config.autoInstall}
-                  onCheckedChange={(checked) => void persistConfig({ autoInstall: checked })}
-                  disabled={saving}
-                  componentId="settings.updates.auto_install"
-                />
-              </SettingsItem>
-            </div>
+            <SettingsItem
+              entry={INSTALL_UPDATES_ON_QUIT_ENTRY}
+              className="flex items-center justify-between gap-4"
+            >
+              <SettingsLabel
+                label={INSTALL_UPDATES_ON_QUIT_ENTRY.label}
+                labelId={settingsLabelId(INSTALL_UPDATES_ON_QUIT_ENTRY)}
+                descriptionId={settingsDescriptionId(INSTALL_UPDATES_ON_QUIT_ENTRY)}
+                description={INSTALL_UPDATES_ON_QUIT_ENTRY.description}
+              />
+              <Switch
+                {...settingsControlProps(INSTALL_UPDATES_ON_QUIT_ENTRY)}
+                checked={config.autoInstall}
+                onCheckedChange={(checked) => void persistConfig({ autoInstall: checked })}
+                disabled={saving}
+                componentId="settings.updates.auto_install"
+              />
+            </SettingsItem>
           </SettingsGroup>
 
           <SettingsGroup title="Actions" testId="settings-group-update-actions">
@@ -3293,7 +3302,7 @@ function AccountSection() {
 
   return (
     <Section title="Account">
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-(--density-stack-gap)">
         <div className="flex items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border">
             <UserCogIcon className="size-5" />
@@ -3498,12 +3507,9 @@ function ImportSection() {
       title="Import sessions"
       description="Import local chats from a connected machine. Already imported sessions are skipped."
     >
-      <div className="flex flex-col gap-3">
-        <h2 className="text-ui font-medium">Import from a machine</h2>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <ImportSessionsPanel />
-        </div>
-      </div>
+      <SettingsGroup title="Import from a machine" testId="settings-group-import">
+        <ImportSessionsPanel />
+      </SettingsGroup>
     </Section>
   );
 }

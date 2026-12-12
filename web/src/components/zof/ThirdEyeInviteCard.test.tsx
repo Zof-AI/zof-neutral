@@ -36,6 +36,13 @@ function arm(container: HTMLElement): Element {
 }
 
 describe("ThirdEyeInviteCard", () => {
+  it("sits on the shared borderless card surface", () => {
+    render(<ThirdEyeInviteCard variant="connect" onNotNow={() => {}} />);
+    const card = screen.getByRole("region", { name: "Zof" });
+    expect(card.className).toContain("rounded-[var(--radius-card)]");
+    expect(card.className).not.toMatch(/\bborder\b/);
+  });
+
   it("says workspace instead of room outside a room, collapsed too", () => {
     const { rerender } = render(
       <ThirdEyeInviteCard variant="server" onNotNow={() => {}} context="workspace" />,

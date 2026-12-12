@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ZofScannerIcon } from "@/components/icons/ZofScannerIcon";
+import { CARD_SURFACE } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { ZofCheck } from "@/lib/zofVerification";
 import {
@@ -44,7 +45,7 @@ export function EvidenceTable({ check }: { check: ZofCheck }) {
       )}
       {!!entries.length && (
         <table aria-label="Charge ledger" className="w-full border-collapse text-left">
-          <thead className="text-[11px] text-muted-foreground">
+          <thead className="text-micro text-muted-foreground">
             <tr className="border-b border-border">
               <th scope="col" className="py-1 pr-3 font-normal">
                 Charge
@@ -124,7 +125,7 @@ export function CheckingRow({ check, startedAt }: { check: ZofCheck; startedAt?:
         )}
       </span>
       {elapsed && (
-        <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+        <span className="ml-auto shrink-0 font-mono text-micro tabular-nums text-muted-foreground">
           {elapsed}
         </span>
       )}
@@ -150,10 +151,13 @@ export function ZofResultCard({
   return (
     <section
       aria-label="Zof verification result"
-      className="min-w-0 max-w-[min(560px,100%)] space-y-2 rounded-md border border-border bg-card px-3 py-2.5 text-sm text-card-foreground"
+      className={cn(
+        CARD_SURFACE,
+        "min-w-0 max-w-[min(560px,100%)] space-y-2.5 px-(--density-card-x) py-(--density-card-y) text-sm",
+      )}
     >
       <div className="flex min-w-0 items-center justify-between gap-2">
-        <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+        <h3 className="flex min-w-0 items-center gap-2 text-[calc(var(--text-ui)+1px)] font-medium">
           <ZofScannerIcon scanning={running} className="size-5 shrink-0" />
           <span className="min-w-0">
             Zof
@@ -190,7 +194,7 @@ export function ZofResultCard({
       )}
       <footer
         className={cn(
-          "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs",
+          "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-meta",
           !running && "border-t border-border pt-2",
         )}
       >

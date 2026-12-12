@@ -17,7 +17,7 @@ export function StackDepthPill({ level, className }: { level: number; className?
       aria-label={name}
       title={name}
       className={cn(
-        "pr-stack-depth inline-flex h-4 min-w-4 shrink-0 items-center justify-center self-center rounded-full bg-background px-[3px] font-sans text-[10px] leading-none text-foreground tabular-nums ring-1 ring-border ring-inset",
+        "pr-stack-depth inline-flex h-4 min-w-4 shrink-0 items-center justify-center self-center rounded-full bg-background px-[3px] font-sans text-micro leading-none text-foreground tabular-nums ring-1 ring-border ring-inset",
         className,
       )}
     >

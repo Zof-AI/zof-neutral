@@ -206,7 +206,7 @@ export function SpaceCommentsButton({
         >
           <MessageSquareIcon className="size-4" />
           {count > 0 && (
-            <span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums">{count}</span>
+            <span className="rounded-full bg-muted px-1.5 text-micro tabular-nums">{count}</span>
           )}
         </Button>
       </TooltipTrigger>

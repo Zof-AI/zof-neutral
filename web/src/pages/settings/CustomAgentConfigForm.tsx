@@ -145,7 +145,7 @@ export function CustomAgentConfigForm({
         />
       </SettingsOwner>
       <div className="mb-6 flex items-start justify-between gap-4">
-        <h1 className="min-w-0 break-words text-2xl font-medium">{name}</h1>
+        <h1 className="min-w-0 break-words text-xl font-semibold tracking-tight">{name}</h1>
         <Button
           {...settingsControlProps(CUSTOM_AGENT_DETAIL_ENTRY, "delete")}
           variant="ghost"

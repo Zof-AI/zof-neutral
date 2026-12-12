@@ -40,8 +40,10 @@ describe("ZofTestsSection", () => {
   it("shows six tests and the connect bar when not connected", async () => {
     answer(200, { connected: false, reason: "workspace_not_bound" });
     renderWithQueryClient(<ZofTestsSection placement="home" />);
-    expect(screen.getByRole("heading", { name: /Tests/ })).toBeTruthy();
-    for (const title of Object.keys(ROUTES)) expect(screen.getByText(title)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "See what Zof can test" })).toBeTruthy();
+    for (const title of Object.keys(ROUTES)) {
+      expect(screen.getByRole("button", { name: new RegExp(title) }).textContent).toContain("Try");
+    }
     expect(
       await screen.findByText(
         "Free to try. Bring your own model if you like. Neutral keeps working without Zof.",
@@ -49,6 +51,7 @@ describe("ZofTestsSection", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Connect to Zof" })).toBeTruthy();
     expect(screen.queryByText(/Open in Zof/)).toBeNull();
+    expect(screen.queryByText("Open ↗")).toBeNull();
   });
 
   it("treats a failed status read as not connected, never an error", async () => {
@@ -82,7 +85,9 @@ describe("ZofTestsSection", () => {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
     }
-    expect(screen.getAllByText("Open in Zof ↗")).toHaveLength(6);
+    expect(screen.getAllByText("Open ↗")).toHaveLength(6);
+    expect(screen.queryByText("Try")).toBeNull();
+    expect(screen.queryByText(/Open in Zof/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Connect to Zof" })).toBeNull();
   });
 
@@ -91,6 +96,8 @@ describe("ZofTestsSection", () => {
     renderWithQueryClient(<ZofTestsSection placement="home" />);
     await screen.findByText(/Connected to Example Co/);
     expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /Website/ })).toHaveLength(0);
+    expect(screen.queryByText("Open ↗")).toBeNull();
   });
 
   it("remembers Hide on the home screen", async () => {

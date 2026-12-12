@@ -104,7 +104,7 @@ export function McpServerList({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="flex cursor-pointer items-center gap-0.5 rounded-full border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted/80"
+                className="flex cursor-pointer items-center gap-0.5 rounded-full border border-border bg-muted px-1.5 py-0.5 font-mono text-micro text-muted-foreground hover:bg-muted/80"
                 onClick={(e) => e.stopPropagation()}
               >
                 <ServerIcon className="size-2.5 shrink-0" />
@@ -140,7 +140,7 @@ export function McpServerList({
           <span
             key={srv.name}
             title={srv.description ?? srv.name}
-            className="flex items-center gap-0.5 rounded-full border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+            className="flex items-center gap-0.5 rounded-full border border-border bg-muted px-1.5 py-0.5 font-mono text-micro text-muted-foreground"
           >
             <ServerIcon className="size-2.5 shrink-0" />
             {srv.name}
@@ -154,7 +154,7 @@ export function McpServerList({
 /** Small uppercase section label inside the agent-info popover. */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+    <span className="text-micro font-medium uppercase tracking-wider text-muted-foreground/70">
       {children}
     </span>
   );
@@ -1241,7 +1241,7 @@ function SessionPoliciesSection({ sessionId }: { sessionId: string }) {
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="flex cursor-pointer items-center gap-0.5 rounded-full border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted/80"
+                    className="flex cursor-pointer items-center gap-0.5 rounded-full border border-border bg-muted px-1.5 py-0.5 font-mono text-micro text-muted-foreground hover:bg-muted/80"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <ShieldCheckIcon className="size-2.5 shrink-0" />
@@ -1491,7 +1491,7 @@ export function AgentInfoContent({
       {versionFooter && (
         <div className="py-3">
           <span
-            className="font-mono text-[10px] text-muted-foreground/70"
+            className="font-mono text-micro text-muted-foreground/70"
             data-testid="agent-info-versions"
           >
             {versionFooter}

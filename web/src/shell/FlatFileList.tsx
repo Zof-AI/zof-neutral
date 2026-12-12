@@ -156,7 +156,7 @@ function FileListItem({
         <span className={cn("flex shrink-0 items-center justify-end", ROW_META_SLOT_CLASS)}>
           {((file.lines_added ?? 0) !== 0 || (file.lines_removed ?? 0) !== 0) && (
             <span
-              className="font-mono text-[10px]"
+              className="font-mono text-micro"
               aria-label={[
                 file.lines_added !== null && `${file.lines_added} lines added`,
                 file.lines_removed !== null && `${file.lines_removed} removed`,
@@ -177,7 +177,7 @@ function FileListItem({
         <span className={cn("flex shrink-0 items-center justify-center", ROW_STATUS_SLOT_CLASS)}>
           <span
             className={cn(
-              "rounded px-1 py-0.5 font-mono text-[10px]",
+              "rounded px-1 py-0.5 font-mono text-micro",
               isDeleted
                 ? "bg-destructive/10 text-destructive"
                 : file.status === "created"

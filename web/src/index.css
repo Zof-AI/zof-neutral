@@ -207,6 +207,14 @@
    * vendor markup (streamdown's image-fallback) on the caption tier too. */
   --text-xs: var(--text-sm);
   --text-xs--line-height: var(--text-sm--line-height);
+  /* Metadata and label tiers, 2px and 3px below body text, floored at 11px so
+   * nothing user-facing gets smaller. */
+  --text-meta: max(11px, calc(var(--text-ui) - 2px));
+  --text-meta--line-height: 1.35;
+  --text-micro: max(11px, calc(var(--text-ui) - 3px));
+  --text-micro--line-height: 1.3;
+  /* The shared Card surface. */
+  --radius-card: 22px;
   /* Zof Mono motion: durations and the ease-out its transitions share. */
   --duration-micro: 80ms;
   --duration-quick: 150ms;
@@ -2039,7 +2047,9 @@ html[data-electron-mac] .breadcrumb-folder {
   padding-right: max(1rem, var(--zof-neutral-safe-right));
 }
 :is([data-ios-native], [data-android-native]) .chat-tasks-preview {
-  margin-top: calc(var(--zof-neutral-header-height) + max(0px, var(--zof-neutral-safe-top) - 0.5rem));
+  margin-top: calc(
+    var(--zof-neutral-header-height) + max(0px, var(--zof-neutral-safe-top) - 0.5rem)
+  );
 }
 
 /* Settings pages scroll under the mobile header's fade, like the session header. */
@@ -2284,6 +2294,35 @@ html[data-electron-mac] .breadcrumb-folder {
   }
 }
 
+/* Spacing density (Appearance › Density); the :root values are Comfortable. */
+:root {
+  --density-row-x: 16px;
+  --density-row-y: 10px;
+  --density-card-x: 22px;
+  --density-card-y: 20px;
+  --density-stack-gap: 24px;
+}
+
+/* Any element can carry it: embedded, the scope root does. Compact applies on
+ * desktop only, so phone rows keep their 44px touch targets. */
+[data-density="compact"] {
+  @variant md {
+    --density-row-x: 12px;
+    --density-row-y: 6px;
+    --density-card-x: 16px;
+    --density-card-y: 14px;
+    --density-stack-gap: 16px;
+  }
+}
+
+[data-density="spacious"] {
+  --density-row-x: 20px;
+  --density-row-y: 14px;
+  --density-card-x: 26px;
+  --density-card-y: 24px;
+  --density-stack-gap: 32px;
+}
+
 /* Desktop-only typography mapping. Tailwind text utilities read these tokens,
  * while the fixed 16px root keeps every spacing/size utility geometrically
  * stable. Typed multiplication preserves each Tailwind text step relative to
@@ -2297,6 +2336,8 @@ html[data-electron-mac] .breadcrumb-folder {
     /* Body and caption sizes use the raw preference; the anchor is only
      * for title ratios. Captions stay 1px below body text. */
     --text-sm: calc(var(--desktop-ui-font-size) - 1px);
+    --text-meta: max(11px, calc(var(--desktop-ui-font-size) - 2px));
+    --text-micro: max(11px, calc(var(--desktop-ui-font-size) - 3px));
     --text-ui: var(--desktop-ui-font-size);
     --text-base: var(--desktop-ui-font-size);
     /* Title steps keep the anchor so each stays on its Tailwind ratio. */
@@ -2323,6 +2364,8 @@ body {
     --zof-neutral-header-height: 76px;
     --ui-ramp-anchor: var(--mobile-ui-font-size);
     --text-sm: calc(var(--mobile-ui-font-size) - 1px);
+    --text-meta: max(11px, calc(var(--mobile-ui-font-size) - 2px));
+    --text-micro: max(11px, calc(var(--mobile-ui-font-size) - 3px));
     --text-ui: var(--mobile-ui-font-size);
     --text-base: var(--mobile-ui-font-size);
     --text-lg: calc(var(--ui-ramp-anchor) * 1.125);

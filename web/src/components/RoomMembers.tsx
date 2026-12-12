@@ -167,7 +167,7 @@ export function RoomMembersButton({ sessionId }: { sessionId: string }) {
             <RoomPersonAvatar id={person.id} name={person.name} />
             <span className="min-w-0 flex-1 truncate">{person.name}</span>
             {person.role === "owner" && (
-              <span className="shrink-0 text-[10px] text-muted-foreground">owner</span>
+              <span className="shrink-0 text-micro text-muted-foreground">owner</span>
             )}
           </div>
         ))}
@@ -244,7 +244,7 @@ function AgentRow({
         <div className="flex items-center gap-1.5">
           <span className="truncate">{agent.name}</span>
           {agent.isDefault && (
-            <span className="shrink-0 rounded border border-border px-1 text-[10px] text-muted-foreground">
+            <span className="shrink-0 rounded border border-border px-1 text-micro text-muted-foreground">
               default
             </span>
           )}

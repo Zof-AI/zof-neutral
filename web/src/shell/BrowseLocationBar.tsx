@@ -112,7 +112,7 @@ export function BrowseLocationBar({
         onConfirm={onNavigate}
       />
       {error && (
-        <span className="truncate text-[10px] text-destructive" data-testid="browse-location-error">
+        <span className="truncate text-micro text-destructive" data-testid="browse-location-error">
           {error}
         </span>
       )}

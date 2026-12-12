@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { CARD_SURFACE } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 interface SettingsGroupProps {
@@ -10,7 +11,11 @@ interface SettingsGroupProps {
   testId?: string;
 }
 
-/** General-style Settings group: subsection title above one outlined card. */
+// Hand-built rows get the SettingsRow padding, so every row in a group shares one geometry.
+const ROWS =
+  "divide-y divide-border [&>:not([data-slot=settings-row])]:px-(--density-row-x) [&>:not([data-slot=settings-row])]:py-(--density-row-y)";
+
+/** A quiet section heading above one filled card of hairline-divided rows. */
 export function SettingsGroup({
   title,
   children,
@@ -19,11 +24,11 @@ export function SettingsGroup({
   testId,
 }: SettingsGroupProps) {
   return (
-    <section className={cn("flex flex-col gap-3", className)} data-testid={testId}>
-      <h2 className="text-ui font-medium">{title}</h2>
+    <section className={cn("flex flex-col gap-2", className)} data-testid={testId}>
+      <h2 className="px-1 text-meta font-medium text-muted-foreground">{title}</h2>
       <div
         data-slot="settings-group-card"
-        className={cn("rounded-xl border border-border bg-card p-4", contentClassName)}
+        className={cn(CARD_SURFACE, "overflow-hidden", ROWS, contentClassName)}
       >
         {children}
       </div>

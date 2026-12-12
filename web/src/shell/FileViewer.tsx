@@ -1948,7 +1948,7 @@ function FileViewerBody({
                   <ChevronLeftIcon className="size-4" />
                 </Button>
               </KeyboardShortcutTooltip>
-              <span className="text-[10px] text-muted-foreground tabular-nums">
+              <span className="text-micro text-muted-foreground tabular-nums">
                 {currentNavIdx + 1}/{navigableFiles.length}
               </span>
               <KeyboardShortcutTooltip label="Next file" keys={[ALT_KEY, ARROW_RIGHT_KEY]}>

@@ -251,7 +251,7 @@ function RevisionFields({
     <form className="flex flex-col gap-1.5 text-ui" onSubmit={submit} noValidate>
       <div className="flex items-center gap-1.5">
         <InputGroup className="h-7 min-w-0 flex-1">
-          <InputGroupAddon className="border-r border-input py-0 pr-2 text-[10px] font-semibold tracking-wide uppercase">
+          <InputGroupAddon className="border-r border-input py-0 pr-2 text-micro font-semibold tracking-wide uppercase">
             Base
           </InputGroupAddon>
           <InputGroupInput
@@ -273,7 +273,7 @@ function RevisionFields({
           …
         </span>
         <InputGroup className="h-7 min-w-0 flex-1">
-          <InputGroupAddon className="border-r border-input py-0 pr-2 text-[10px] font-semibold tracking-wide uppercase">
+          <InputGroupAddon className="border-r border-input py-0 pr-2 text-micro font-semibold tracking-wide uppercase">
             Head
           </InputGroupAddon>
           <InputGroupInput

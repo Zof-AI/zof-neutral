@@ -77,7 +77,7 @@ function WorkflowAutomationRow({ automation, now }: { automation: ScheduledTask;
               {automation.name}
             </Link>
             {paused && (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-micro font-medium text-muted-foreground">
                 Paused
               </span>
             )}

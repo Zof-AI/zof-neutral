@@ -142,8 +142,9 @@ export function SharingPage() {
         maxWidthClassName="max-w-4xl"
         contentClassName="px-4 md:px-8"
         extraBottom="2.5rem"
+        extraTop="0.75rem"
       >
-        <h1 className="mb-2 text-2xl font-medium">Session sharing</h1>
+        <h1 className="mb-2 text-xl font-semibold tracking-tight">Session sharing</h1>
         <p className="text-ui text-muted-foreground">
           You don't have permission to manage session sharing.
         </p>
@@ -197,10 +198,15 @@ export function SharingPage() {
   }
 
   return (
-    <PageScroll maxWidthClassName="max-w-4xl" contentClassName="px-4 md:px-8" extraBottom="2.5rem">
+    <PageScroll
+      maxWidthClassName="max-w-4xl"
+      contentClassName="px-4 md:px-8"
+      extraBottom="2.5rem"
+      extraTop="0.75rem"
+    >
       <div>
         <div className="mb-6">
-          <h1 className="text-2xl font-medium">Session sharing</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Session sharing</h1>
           <p className="mt-1 text-sm text-muted-foreground max-md:hidden">
             Control sharing server-wide. Mode and visibility defaults affect new shares; public
             permission limits also affect existing public grants. Changes apply immediately.
@@ -216,7 +222,7 @@ export function SharingPage() {
                 The sharing mode is managed by this deployment and can't be changed here.
               </p>
             )}
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-(--density-stack-gap)">
               <SettingsGroup title="Sharing mode" testId="settings-group-sharing-mode">
                 <SettingsItem
                   entry={SHARING_MODE_ENTRY}
@@ -308,7 +314,7 @@ export function SharingPage() {
 
                 <SettingsItem
                   entry={PUBLIC_MAX_PERMISSION_ENTRY}
-                  className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4"
+                  className="flex items-center justify-between gap-4"
                 >
                   <SettingsEntryLabel
                     entry={PUBLIC_MAX_PERMISSION_ENTRY}
@@ -350,10 +356,7 @@ export function SharingPage() {
                   </Select>
                 </SettingsItem>
 
-                <SettingsItem
-                  entry={DEFAULT_PUBLIC_SESSIONS_ENTRY}
-                  className="mt-4 border-t border-border pt-4"
-                >
+                <SettingsItem entry={DEFAULT_PUBLIC_SESSIONS_ENTRY}>
                   <DefaultPublicBlocked sharingOff={sharingOff} reason={defaultPublicBlockedReason}>
                     <div className="flex items-center justify-between gap-4">
                       <SettingsEntryLabel

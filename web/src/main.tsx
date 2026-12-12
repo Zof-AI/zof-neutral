@@ -32,6 +32,7 @@ import {
   applyUiFontFamily,
   readUiFontFamily,
 } from "./lib/uiFontPreferences";
+import { applyStoredDensity } from "./lib/densityPreferences";
 import { migrateLegacyProjectFolderPagination } from "./lib/projectFolderPaginationPreferences";
 import { applyThemePalette, readThemePalette } from "./lib/themePalette";
 import { applyCustomTheme, readCustomTheme } from "./lib/customTheme";
@@ -104,6 +105,7 @@ hideNativeChatTerminalBar();
 // keeps its viewport-specific default.
 applyStoredUiFontSize();
 applyUiFontFamily(readUiFontFamily());
+applyStoredDensity();
 
 // The standalone sidebar font size control was removed. Clear its legacy value
 // so sidebar items follow the shared desktop interface size.

@@ -798,7 +798,7 @@ describe("UserBubble author header", () => {
     const header = screen.getByTestId("message-author");
     expect(within(header).getByText("ada.lovelace@example.com")).toBeVisible();
     // Readable beside the 11px name: a 20px circle with 10px semibold initials.
-    expect(within(header).getByText("AL")).toHaveClass("size-5", "text-[10px]", "font-semibold");
+    expect(within(header).getByText("AL")).toHaveClass("size-5", "text-micro", "font-semibold");
     // The name sits above the bubble, not beside it.
     expect(header.compareDocumentPosition(screen.getByTestId("user-message-body"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,

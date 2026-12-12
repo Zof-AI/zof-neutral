@@ -4,12 +4,14 @@ import {
   Code2Icon,
   FlaskConicalIcon,
   GlobeIcon,
+  LightbulbIcon,
   type LucideIcon,
   MonitorIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CARD_SURFACE, CardTile } from "@/components/ui/card";
 import { useThirdEyeAdmin } from "@/hooks/useZofThirdEyeVariant";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { cn } from "@/lib/utils";
@@ -21,7 +23,6 @@ import {
   ZOF_STATUS_QUERY_KEY,
   ZOF_TESTS,
   type ZofConnected,
-  type ZofTest,
   type ZofTestKind,
   zofTestUrl,
 } from "@/lib/zofTests";
@@ -36,21 +37,6 @@ const ICONS: Record<ZofTestKind, LucideIcon> = {
   code: Code2Icon,
 };
 
-const CARD =
-  "flex min-h-11 flex-col items-start gap-2 rounded-xl border border-border bg-card p-[18px] text-left text-card-foreground transition-colors hover:border-foreground/25 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-
-function CardBody({ test, openInZof }: { test: ZofTest; openInZof: boolean }) {
-  const Icon = ICONS[test.kind];
-  return (
-    <>
-      <Icon className="size-5 text-foreground" aria-hidden="true" />
-      <span className="font-semibold text-foreground">{test.title}</span>
-      <span className="text-[13px] leading-normal text-muted-foreground">{test.description}</span>
-      {openInZof && <span className="mt-auto pt-1 text-[13px] font-medium">Open in Zof ↗</span>}
-    </>
-  );
-}
-
 /** The @-menu's own "Zof · Not connected" card; mounted only once asked for. */
 function ZofExplainer({ onClose }: { onClose: () => void }) {
   const info = useServerInfo();
@@ -60,7 +46,7 @@ function ZofExplainer({ onClose }: { onClose: () => void }) {
   return <ThirdEyeInviteCard variant={variant} onNotNow={onClose} context="workspace" />;
 }
 
-/** "Tests · run by Zof": on the home screen under the composer, and as the /tests page. */
+/** "See what Zof can test": on the home screen under the composer, and as the /tests page. */
 export function ZofTestsSection({ placement }: { placement: "home" | "page" }) {
   const hidden = useZofTestsHidden();
   const [explainerOpen, setExplainerOpen] = useState(false);
@@ -82,10 +68,14 @@ export function ZofTestsSection({ placement }: { placement: "home" | "page" }) {
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <HeadingTag id="zof-tests-heading" className="text-lg font-semibold text-foreground">
-            Tests <span className="text-sm font-normal text-muted-foreground">· run by Zof</span>
+          <HeadingTag
+            id="zof-tests-heading"
+            className="flex items-center gap-2.5 text-[calc(var(--text-ui)+1px)] font-medium text-foreground"
+          >
+            <LightbulbIcon className="size-[18px] shrink-0 text-warning" aria-hidden="true" />
+            See what Zof can test
           </HeadingTag>
-          <p className="text-[13px] leading-normal text-muted-foreground">
+          <p className="text-sm leading-normal text-muted-foreground">
             {connected
               ? `Connected to ${connected.companyName ?? "your Zof company"} · usage comes from your Zof credits.`
               : "Zof runs your app the way a customer would and shows the evidence. Connect your company’s Zof account to start."}
@@ -94,7 +84,7 @@ export function ZofTestsSection({ placement }: { placement: "home" | "page" }) {
         {placement === "home" ? (
           <Button
             variant="ghost"
-            className="min-h-11 shrink-0 text-[13px] font-normal text-muted-foreground"
+            className="min-h-11 shrink-0 text-sm font-normal text-muted-foreground"
             onClick={() => setZofTestsHidden(true)}
           >
             Hide
@@ -103,7 +93,7 @@ export function ZofTestsSection({ placement }: { placement: "home" | "page" }) {
           hidden && (
             <Button
               variant="ghost"
-              className="min-h-11 shrink-0 text-[13px] font-normal text-muted-foreground"
+              className="min-h-11 shrink-0 text-sm font-normal text-muted-foreground"
               onClick={() => setZofTestsHidden(false)}
             >
               Show on home
@@ -111,40 +101,42 @@ export function ZofTestsSection({ placement }: { placement: "home" | "page" }) {
           )
         )}
       </div>
-      <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ZOF_TESTS.map((test) => {
           const href = connected ? zofTestUrl(test, connected.consoleOrigin) : null;
+          const Icon = ICONS[test.kind];
+          const content = {
+            icon: <Icon aria-hidden="true" />,
+            title: test.title,
+            description: test.description,
+          };
           return (
             <li key={test.kind} className="flex">
               {href ? (
-                <a
+                <CardTile
+                  {...content}
+                  pill="Open ↗"
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cn(CARD, "w-full")}
-                >
-                  <CardBody test={test} openInZof />
-                </a>
+                />
               ) : connected ? (
-                <div className={cn(CARD, "w-full hover:border-border hover:bg-card")}>
-                  <CardBody test={test} openInZof={false} />
-                </div>
+                <CardTile {...content} />
               ) : (
-                <button
-                  type="button"
-                  className={cn(CARD, "w-full")}
-                  onClick={() => setExplainerOpen(true)}
-                >
-                  <CardBody test={test} openInZof={false} />
-                </button>
+                <CardTile {...content} pill="Try" onClick={() => setExplainerOpen(true)} />
               )}
             </li>
           );
         })}
       </ul>
       {!connected && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card/60 px-[18px] py-3.5">
-          <p className="text-[13px] text-muted-foreground">
+        <div
+          className={cn(
+            CARD_SURFACE,
+            "flex flex-wrap items-center justify-between gap-4 px-(--density-card-x) py-3",
+          )}
+        >
+          <p className="text-sm text-muted-foreground">
             Free to try. Bring your own model if you like. Neutral keeps working without Zof.
           </p>
           <Button
