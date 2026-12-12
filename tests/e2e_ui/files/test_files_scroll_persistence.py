@@ -249,7 +249,7 @@ def seeded_html_sessions(
 def _open_html_artifact(page: Page, base_url: str, session_id: str) -> int:
     """Open plan.html from the Files panel, scroll to step 25, and return the offset."""
     # The autouse baseline opens the panel only for tests that take ``page`` directly.
-    page.add_init_script("window.localStorage.setItem('omnigent:default-workspace-panel', 'open')")
+    page.add_init_script("window.localStorage.setItem('zof-neutral:default-workspace-panel', 'open')")
     page.goto(f"{base_url}/c/{session_id}?view=explore")
     rail = page.get_by_role("complementary", name="Workspace")
     row = rail.get_by_role("button", name=re.compile(r"plan\.html")).first
@@ -338,7 +338,7 @@ def test_html_preview_scroll_survives_tab_switch(
     )
     expect(preview.locator("html")).to_have_css("opacity", "1", timeout=10_000)
     # The runtime never ran to remove the style, so its own expiry showed the page.
-    expect(preview.locator("style[data-omni-restore-hide]")).to_have_count(1)
+    expect(preview.locator("style[data-zof-neutral-restore-hide]")).to_have_count(1)
     preview.locator("#reviewed").click()
     expect(preview.locator("#reviewed")).to_be_checked()
 

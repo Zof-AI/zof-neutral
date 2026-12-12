@@ -10,7 +10,7 @@ import type * as SessionsApiModule from "@/lib/sessionsApi";
 import type * as ScheduledTasksApiModule from "@/lib/scheduledTasksApi";
 import { deleteScheduledTask } from "@/lib/scheduledTasksApi";
 import type { ServerInfo } from "@/lib/capabilities";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setZofNeutralHostConfig } from "@/lib/host";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
 import { USER_SESSION_TITLE_MAX_CHARS } from "@/lib/sessionTitles";
@@ -170,7 +170,7 @@ function openMenu() {
 }
 
 beforeEach(() => {
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
   mocks.isMobile = false;
   mocks.projects = [{ id: "project-1", name: "Sprint 42" }];
   vi.clearAllMocks();
@@ -250,7 +250,7 @@ describe("HeaderConversationMenu", () => {
       fireEvent.click(screen.getByTestId("header-open-session-window"));
       expect(open).toHaveBeenCalledWith(
         "",
-        "omnigent-session-conv-1",
+        "zof-neutral-session-conv-1",
         "popup,width=960,height=820",
       );
       expect(popup.location.href).toBe("/c/conv-1?window=session");
@@ -768,26 +768,26 @@ describe("HeaderConversationMenu", () => {
     // The mobile chat header shows no title of its own (the native shells hide
     // the breadcrumb), so the menu itself has to name the session.
     mocks.isMobile = true;
-    renderMenu({ workingDirectory: "/Users/ajay/projects/omni" });
+    renderMenu({ workingDirectory: "/Users/ajay/projects/zof-neutral" });
     openMenu();
     const label = screen.getByText("Quarterly planning");
     expect(label.closest('[data-slot="dropdown-menu-label"]')).toBeInTheDocument();
-    const directory = screen.getByLabelText("Working directory: /Users/ajay/projects/omni");
-    expect(directory).toHaveTextContent("omni");
+    const directory = screen.getByLabelText("Working directory: /Users/ajay/projects/zof-neutral");
+    expect(directory).toHaveTextContent("zof-neutral");
     expect(directory.querySelector("svg")).toHaveClass("lucide-folder");
     expect(directory.closest('[data-slot="dropdown-menu-label"]')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("header-move-to-project"));
     expect(screen.queryByText("Quarterly planning")).toBeNull();
-    expect(screen.queryByText("omni")).toBeNull();
+    expect(screen.queryByText("zof-neutral")).toBeNull();
   });
 
   it("omits the title header on desktop, where the breadcrumb already shows it", () => {
-    renderMenu({ workingDirectory: "/Users/ajay/projects/omni" });
+    renderMenu({ workingDirectory: "/Users/ajay/projects/zof-neutral" });
     openMenu();
 
     expect(screen.queryByText("Quarterly planning")).toBeNull();
-    expect(screen.queryByText("omni")).toBeNull();
+    expect(screen.queryByText("zof-neutral")).toBeNull();
   });
 
   it("sizes the trigger and rows for touch on mobile only", () => {
@@ -910,7 +910,7 @@ describe("HeaderConversationMenu", () => {
     // menu, which reported them under these ids. An owner-managed session no
     // longer renders that menu, so this path has to carry the series forward.
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setZofNeutralHostConfig({ analytics });
     mocks.isMobile = true;
     const onShare = vi.fn();
     const onAgentInfo = vi.fn();
@@ -937,7 +937,7 @@ describe("HeaderConversationMenu", () => {
 
   it("reports nothing for the desktop kebab, a different surface", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setZofNeutralHostConfig({ analytics });
     renderMenu({ onShare: () => {} });
 
     openMenu();
@@ -947,7 +947,7 @@ describe("HeaderConversationMenu", () => {
 
   it("emits nothing when a disabled Share is selected", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setZofNeutralHostConfig({ analytics });
     mocks.isMobile = true;
     const onShare = vi.fn();
     renderMenu({ onShare, shareDisabled: true });
@@ -962,7 +962,7 @@ describe("HeaderConversationMenu", () => {
     renderMenu({
       conversation: {
         ...CONVERSATION,
-        labels: { "omnigent.pinned": "1700000000000" },
+        labels: { "zof_neutral.pinned": "1700000000000" },
       },
       shareDisabled: true,
       shareDisabledReason: "Sharing is unavailable from a local server.",
@@ -983,7 +983,7 @@ describe("HeaderConversationMenu desktop menu commands", () => {
 
   beforeEach(() => {
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         kind: "electron",
         onDesktopCommand: (callback: CommandListener) => {
           sendCommand = callback;
@@ -996,7 +996,7 @@ describe("HeaderConversationMenu desktop menu commands", () => {
 
   afterEach(() => {
     resetDesktopCommandsForTests();
-    Reflect.deleteProperty(window, "omnigentDesktop");
+    Reflect.deleteProperty(window, "zofNeutralDesktop");
   });
 
   it("pins the shown session from Session → Pin and reports its pinned state", async () => {
@@ -1152,7 +1152,7 @@ describe("automations started from this session", () => {
   });
 
   it("deletes the automation that runs from a session before the session", async () => {
-    renderWithInfo({}, { ...AGENT_SESSION, labels: { "omnigent.scheduled_task_source": "st_1" } });
+    renderWithInfo({}, { ...AGENT_SESSION, labels: { "zof_neutral.scheduled_task_source": "st_1" } });
     openMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 

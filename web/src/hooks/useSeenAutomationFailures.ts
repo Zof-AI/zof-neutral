@@ -57,7 +57,7 @@ function createStore(key: string, persist: boolean) {
 /** Browser-local read state, isolated by backend, mount path and viewer. */
 export function useSeenAutomationFailures(scope: string, persist: boolean) {
   const store = useMemo(() => {
-    const key = `omnigent:seen-automation-failures:v1:${scope}`;
+    const key = `zof-neutral:seen-automation-failures:v1:${scope}`;
     let existing = stores.get(key);
     if (!existing) {
       existing = createStore(key, persist);

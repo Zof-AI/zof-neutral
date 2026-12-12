@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.harnesses.claude_native.bridge import (
     ClaudeTerminalDialog,
     ClaudeUserPromptPending,
     write_tmux_target,

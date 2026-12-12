@@ -20,7 +20,7 @@ import {
   reactRouterRouting,
   RoutingProvider,
   useRebasePath,
-  type OmnigentLinkProps,
+  type ZofNeutralLinkProps,
   type RoutingApi,
 } from "@/lib/routing";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -186,7 +186,7 @@ function SubagentRevealProbe() {
   );
 }
 
-const CancelingHostLink = forwardRef<HTMLAnchorElement, OmnigentLinkProps>(
+const CancelingHostLink = forwardRef<HTMLAnchorElement, ZofNeutralLinkProps>(
   function CancelingHostLink({ onClick, ...props }, ref) {
     const BaseLink = reactRouterRouting.Link;
     return (
@@ -344,7 +344,7 @@ function headerSnapshot() {
         ?.getAttribute("data-header-menu-target") ?? null,
     transcript: transcriptNode()?.textContent ?? "",
     railState: rail?.getAttribute("data-state") ?? null,
-    railWidth: rail?.style.getPropertyValue("--omnigent-reserved-width") ?? null,
+    railWidth: rail?.style.getPropertyValue("--zof-neutral-reserved-width") ?? null,
     railResizeDisabled:
       rail?.querySelector('[aria-label="Resize panel"]')?.getAttribute("aria-disabled") ?? null,
   };
@@ -480,7 +480,7 @@ describe("ChatPage warm switch", () => {
           const session = {
             ...qc.getQueryData<Session>(["session", id])!,
             harness: id === "conv_b" ? harness : "claude-sdk",
-            labels: id === "conv_b" ? { "omnigent.wrapper": wrapper } : {},
+            labels: id === "conv_b" ? { "zof_neutral.wrapper": wrapper } : {},
             hostId: "host_example",
             workspace: "/workspace/example",
           };
@@ -576,7 +576,7 @@ describe("ChatPage warm switch", () => {
   it.each([false, true])(
     "uses the host routing prefix for the real sidebar and chat (canceled: %s)",
     async (canceled) => {
-      const basename = "/ml/omnigent-embed";
+      const basename = "/ml/zof-neutral-embed";
       const rows = sessionRowsPage([conversation("conv_a"), conversation("conv_b")]);
       stubSidebarFetch(rows);
       const routing = basenamedRouting(
@@ -1340,7 +1340,7 @@ describe("ChatPage warm switch", () => {
     );
     useChatStore.setState({ setCodexApprovalMode: setPermission, setCodexPlanMode: setPlan });
     renderWarmComposer({
-      session: { harness: "codex-native", labels: { "omnigent.wrapper": "codex-native-ui" } },
+      session: { harness: "codex-native", labels: { "zof_neutral.wrapper": "codex-native-ui" } },
     });
     fireEvent.keyDown(screen.getByRole("button", { name: "Add" }), { key: "ArrowDown" });
     fireEvent.click(screen.getByTestId("composer-plan-action"));
@@ -1520,7 +1520,7 @@ describe("warm switch panel mask", () => {
     });
     writeSessionWorkspaceState("conv_b", { open: true });
     const browserSetActive = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("zofNeutralDesktop", {
       kind: "electron",
       browserSetActive,
       browserOpenOrNavigate: vi.fn(),
@@ -1541,7 +1541,7 @@ describe("warm switch panel mask", () => {
 
   it("suppresses the native browser view while masked and restores it after", async () => {
     const browserSetSuppressed = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("omnigentDesktop", { browserSetSuppressed });
+    vi.stubGlobal("zofNeutralDesktop", { browserSetSuppressed });
     await renderOpenPanels();
     // The shell's mount resync already pushed the resting state; watch the mask
     // window in isolation.
@@ -1645,7 +1645,7 @@ describe("warm switch main column with the tabs sidebar", () => {
         const beta = client.getQueryData<Session>(["session", "conv_b"])!;
         client.setQueryData(["session", "conv_b"], {
           ...beta,
-          labels: { "omnigent.ui": "terminal" },
+          labels: { "zof_neutral.ui": "terminal" },
         });
       },
       undefined,
@@ -1671,7 +1671,7 @@ describe("warm switch main column with the tabs sidebar", () => {
           const session = client.getQueryData<Session>(["session", id])!;
           client.setQueryData(["session", id], {
             ...session,
-            labels: { "omnigent.ui": "terminal" },
+            labels: { "zof_neutral.ui": "terminal" },
           });
         }
       },

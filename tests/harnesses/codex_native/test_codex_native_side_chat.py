@@ -1,7 +1,7 @@
 """Unit tests for Codex ``/side`` ephemeral side-chat support.
 
 Each test verifies one piece of the mechanism against the real forwarder code
-and the real ``side_chat`` helpers, with the app-server and Omnigent HTTP calls
+and the real ``side_chat`` helpers, with the app-server and Zof Neutral HTTP calls
 faked. No live Codex is needed.
 """
 
@@ -19,11 +19,11 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import app_server as codex_app_server
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native import side_chat
-from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
-from omnigent.harnesses.codex_native.bridge import (
+from zof_neutral.harnesses.codex_native import app_server as codex_app_server
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native import side_chat
+from zof_neutral.harnesses.codex_native.app_server import CodexAppServerResponseError
+from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     codex_home_for_bridge_dir,
     read_child_usage_baselines,
@@ -142,10 +142,10 @@ def test_an_attachment_never_reads_as_a_side_command() -> None:
 
 @pytest.mark.parametrize("attachment_type", ["input_file", "input_image", "image"])
 def test_side_command_rejects_attachments(attachment_type: str) -> None:
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     attachment = {"type": attachment_type, "file_id": "attached-file"}
-    with pytest.raises(OmnigentError, match="attachments") as error:
+    with pytest.raises(ZofNeutralError, match="attachments") as error:
         side_chat.side_chat_question_from_content([*_text_items("/side explain this"), attachment])
     assert error.value.http_status == 400
     assert (
@@ -425,16 +425,16 @@ async def test_open_side_chat_aborts_when_context_or_fork_fails(failure: str) ->
 
 
 # --------------------------------------------------------------------------- #
-# is_omnigent_side_fork — discriminator
+# is_zof_neutral_side_fork — discriminator
 # --------------------------------------------------------------------------- #
-def test_is_omnigent_side_fork_discriminates_fork_from_system_ephemeral() -> None:
-    assert side_chat.is_omnigent_side_fork(
+def test_is_zof_neutral_side_fork_discriminates_fork_from_system_ephemeral() -> None:
+    assert side_chat.is_zof_neutral_side_fork(
         _fork_started(thread_id="s", forked_from="thread_parent")
     )
     # system/housekeeping ephemeral (no forkedFromId) must NOT match
-    assert not side_chat.is_omnigent_side_fork(_fork_started(thread_id="sys", forked_from=None))
+    assert not side_chat.is_zof_neutral_side_fork(_fork_started(thread_id="sys", forked_from=None))
     # non-thread/started
-    assert not side_chat.is_omnigent_side_fork({"method": "turn/started", "params": {}})
+    assert not side_chat.is_zof_neutral_side_fork({"method": "turn/started", "params": {}})
 
 
 # --------------------------------------------------------------------------- #
@@ -873,7 +873,7 @@ def test_codex_native_subagent_wrapper_is_recognized() -> None:
     wake would inject "[System: sub-agent … finished …]" into the chat the user
     is reading.
     """
-    from omnigent.runner.subagent_work import (
+    from zof_neutral.runner.subagent_work import (
         is_codex_native_subagent_wrapper,
     )
 
@@ -919,10 +919,10 @@ async def test_resume_side_chat_keeps_its_thread_and_saved_context(
             "cumulative_cache_read_input_tokens": 30,
         },
         "labels": {
-            "omnigent.wrapper": "codex-native-ui-subagent",
-            "omnigent.codex_native.subagent_thread_id": thread_id,
-            "omnigent.codex_native.agent_nickname": "Side chat",
-            "omnigent.closed": "true",
+            "zof_neutral.wrapper": "codex-native-ui-subagent",
+            "zof_neutral.codex_native.subagent_thread_id": thread_id,
+            "zof_neutral.codex_native.agent_nickname": "Side chat",
+            "zof_neutral.closed": "true",
         },
     }
     if reference_boundary is not None:
@@ -1072,12 +1072,12 @@ async def test_resume_side_chat_rejects_sessions_outside_its_parent(
         "kind": "sub_agent",
         "parent_session_id": "other-parent" if foreign_parent else "conv_parent",
         "labels": {
-            "omnigent.wrapper": "codex-native-ui-subagent",
-            "omnigent.codex_native.subagent_thread_id": "thread_side",
+            "zof_neutral.wrapper": "codex-native-ui-subagent",
+            "zof_neutral.codex_native.subagent_thread_id": "thread_side",
         },
     }
     if foreign_parent:
-        child["labels"]["omnigent.codex_native.agent_nickname"] = "Side chat"
+        child["labels"]["zof_neutral.codex_native.agent_nickname"] = "Side chat"
     codex_client = _FakeCodexClient({})
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(lambda request: httpx.Response(200, json=child)),
@@ -1103,9 +1103,9 @@ async def test_resume_side_chat_failure_remains_retryable(tmp_path: Path) -> Non
         "kind": "sub_agent",
         "parent_session_id": "conv_parent",
         "labels": {
-            "omnigent.wrapper": "codex-native-ui-subagent",
-            "omnigent.codex_native.subagent_thread_id": "thread_side",
-            "omnigent.codex_native.agent_nickname": "Side chat",
+            "zof_neutral.wrapper": "codex-native-ui-subagent",
+            "zof_neutral.codex_native.subagent_thread_id": "thread_side",
+            "zof_neutral.codex_native.agent_nickname": "Side chat",
         },
     }
     request = AsyncMock(

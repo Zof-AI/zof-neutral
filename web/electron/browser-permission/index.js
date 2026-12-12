@@ -1,6 +1,6 @@
 "use strict";
 
-const bridge = window.omnigentBrowserPermission;
+const bridge = window.zofNeutralBrowserPermission;
 let submitted = false;
 
 function choose(choice) {

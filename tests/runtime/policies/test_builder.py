@@ -31,20 +31,20 @@ from pathlib import Path
 
 import pytest
 
-from omnigent._wrapper_labels import CLAUDE_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-from omnigent.entities import Conversation
-from omnigent.entities.pagination import PagedList, paginate_in_memory
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.runtime.policies.builder import build_policy_engine, load_verified_session_tree
-from omnigent.spec.parser import parse
-from omnigent.spec.types import (
+from zof_neutral._wrapper_labels import CLAUDE_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+from zof_neutral.entities import Conversation
+from zof_neutral.entities.pagination import PagedList, paginate_in_memory
+from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from zof_neutral.runtime.policies.builder import build_policy_engine, load_verified_session_tree
+from zof_neutral.spec.parser import parse
+from zof_neutral.spec.types import (
     AgentSpec,
     GuardrailsSpec,
     LabelDef,
     Phase,
     PhaseSelector,
 )
-from omnigent.stores.conversation_store import (
+from zof_neutral.stores.conversation_store import (
     CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY,
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_LAUNCH_LABEL_KEY,
@@ -52,7 +52,7 @@ from omnigent.stores.conversation_store import (
     SPAWN_TREE_READ_CAP,
     SpawnTreeUsage,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests.runtime.policies.conftest import make_fixed_function_policy_spec
@@ -62,7 +62,7 @@ def _rebind(store: SqlAlchemyConversationStore, conversation_id: str, agent_id: 
     """Repoint a session at another agent, as an out-of-band binding change."""
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlConversation, current_workspace_id
+    from zof_neutral.db.db_models import SqlConversation, current_workspace_id
 
     with store._conv_engine.begin() as conn:
         result = conn.execute(
@@ -128,8 +128,8 @@ name: no-guardrails
     assert engine.labels == {}
 
 
-_CLAUDE_MODE_LABEL = "omnigent.claude_native.permission_mode"
-_CODEX_MODE_LABEL = "omnigent.codex_native.approval_mode"
+_CLAUDE_MODE_LABEL = "zof_neutral.claude_native.permission_mode"
+_CODEX_MODE_LABEL = "zof_neutral.codex_native.approval_mode"
 _CLAUDE = "claude-native"
 _CODEX = "codex-native"
 _CURSOR = "cursor-native"
@@ -421,7 +421,7 @@ def test_build_pricing_uses_effective_session_harness(
 spec_version: 1
 name: custom-pricing-harness
 executor:
-  type: omnigent
+  type: zof-neutral
   config:
     harness: claude-sdk
 llm:
@@ -462,7 +462,7 @@ llm:
         }
     }
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "zof_neutral.onboarding.provider_config.load_config",
         lambda: provider_config,
     )
 
@@ -496,7 +496,7 @@ def test_build_pricing_uses_named_provider_executor_auth(
 spec_version: 1
 name: named-provider-pricing
 executor:
-  type: omnigent
+  type: zof-neutral
   config:
     harness: claude-sdk
   auth:
@@ -531,7 +531,7 @@ llm:
         }
     }
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "zof_neutral.onboarding.provider_config.load_config",
         lambda: provider_config,
     )
 
@@ -560,7 +560,7 @@ def test_build_subagent_prices_on_its_own_named_provider(
     provider, so its engine must price at $10/M even though the root's own
     executor (and the family default) would give $1/M.
     """
-    from omnigent.spec.types import AgentSpec, ExecutorSpec, LLMConfig, ProviderAuth
+    from zof_neutral.spec.types import AgentSpec, ExecutorSpec, LLMConfig, ProviderAuth
 
     leaf = AgentSpec(
         spec_version=1,
@@ -601,7 +601,7 @@ def test_build_subagent_prices_on_its_own_named_provider(
         }
     }
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "zof_neutral.onboarding.provider_config.load_config",
         lambda: provider_config,
     )
     parent = conversation_store.create_conversation()
@@ -691,17 +691,17 @@ guardrails:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("write_key", ["omnigent.zof_human_turns", "Omnigent.zóf_human_turns "])
+@pytest.mark.parametrize("write_key", ["zof_neutral.zof_human_turns", "ZofNeutral.zóf_human_turns "])
 async def test_policy_cannot_seed_or_change_a_human_turn_grant(
     tmp_path: Path, conversation_store: SqlAlchemyConversationStore, write_key: str
 ) -> None:
     from unittest.mock import Mock
 
-    from omnigent.entities.conversation import MessageData, NewConversationItem
-    from omnigent.errors import OmnigentError
-    from omnigent.policies.types import EvaluationContext
-    from omnigent.runtime.policies.engine import PolicyEngine
-    from omnigent.server.zof_turn import ZOF_TURNS_LABEL, register_zof_turn
+    from zof_neutral.entities.conversation import MessageData, NewConversationItem
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.policies.types import EvaluationContext
+    from zof_neutral.runtime.policies.engine import PolicyEngine
+    from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL, register_zof_turn
     from tests.runtime.policies.conftest import make_fixed_policy
 
     key = ZOF_TURNS_LABEL
@@ -710,7 +710,7 @@ async def test_policy_cannot_seed_or_change_a_human_turn_grant(
         "spec_version: 1\nname: user-policy\nguardrails:\n  labels:\n"
         f"    '{write_key}': claimed\n",
     )
-    with pytest.raises(OmnigentError, match="server-internal"):
+    with pytest.raises(ZofNeutralError, match="server-internal"):
         parse(agent_dir)
 
     room = conversation_store.create_conversation(runner_id="fixture-runner").id
@@ -719,7 +719,7 @@ async def test_policy_cannot_seed_or_change_a_human_turn_grant(
         name="user-policy",
         guardrails=GuardrailsSpec(labels={write_key: LabelDef(initial="claimed")}),
     )
-    with pytest.raises(OmnigentError, match="server-internal"):
+    with pytest.raises(ZofNeutralError, match="server-internal"):
         build_policy_engine(spec=spec, conversation_id=room, conversation_store=conversation_store)
     assert conversation_store.get_labels(room, (key,)) == {}
 
@@ -753,7 +753,7 @@ async def test_policy_cannot_seed_or_change_a_human_turn_grant(
         conversation_store=conversation_store,
     )
     for phase in (Phase.TOOL_CALL, Phase.TOOL_RESULT):
-        with pytest.raises(OmnigentError, match="server-internal"):
+        with pytest.raises(ZofNeutralError, match="server-internal"):
             await engine.evaluate(EvaluationContext(phase=phase, tool_name="lookup", content={}))
         assert conversation_store.get_labels(room, (key, write_key, "ordinary")) == issued
         assert engine.labels == {"visible": "team"}
@@ -1084,7 +1084,7 @@ def test_policy_seed_uses_policy_cost_while_display_uses_total_cost(
     that posts only ``total_cost_usd`` (codex/relay style) must still count
     toward the parent's enforcement total via fallback.
     """
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -1263,7 +1263,7 @@ def test_load_session_usage_merges_by_model_across_subtree(
     subtree ``total_cost_usd`` (no double-count / drop), and the display-only
     ``by_model`` must not leak into the policy engine's usage seed.
     """
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -1361,7 +1361,7 @@ def test_build_injects_subtree_usage_only_when_policy_present(
     This guards against unnecessary DB traversals (the conditional
     injection pattern) — if the policy isn't used, we skip the lookup.
     """
-    from omnigent.spec.types import GuardrailsSpec
+    from zof_neutral.spec.types import GuardrailsSpec
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -1411,7 +1411,7 @@ def test_build_subagent_subtree_usage_excludes_parent_and_siblings(
     This is the key semantic difference from cost_budget (which sees
     session-wide) vs. subagent_cost_budget (which sees only its own subtree).
     """
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -1452,7 +1452,7 @@ def test_normalize_usage_for_engine_drops_display_fields() -> None:
     enforcement cost (falling back to ``total_cost_usd`` when no enforcement
     cost exists).
     """
-    from omnigent.runtime.policies.builder import _normalize_usage_for_engine
+    from zof_neutral.runtime.policies.builder import _normalize_usage_for_engine
 
     # Case 1: Has both policy_cost (enforcement) and by_model (display).
     usage = {
@@ -1526,7 +1526,7 @@ def test_build_issues_one_read_and_one_tree_scan(
     Both seeds must stay correct and identical either way: session-wide
     gating from the whole tree, subtree display from the node's own subtree.
     """
-    from omnigent.spec.types import FunctionPolicySpec, FunctionRef
+    from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -1544,7 +1544,7 @@ def test_build_issues_one_read_and_one_tree_scan(
         name="subtree_budget",
         on=None,
         function=FunctionRef(
-            path="omnigent.policies.builtins.cost.subagent_cost_budget",
+            path="zof_neutral.policies.builtins.cost.subagent_cost_budget",
             arguments={"max_cost_usd": 10.0},
         ),
     )
@@ -1666,7 +1666,7 @@ def test_build_counts_archived_spend_and_inherits_approval(
     one. (This previously asserted the opposite, codifying an omission
     that let an archive-after-preload seed $0 and ALLOW over budget.)
     """
-    from omnigent.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
+    from zof_neutral.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -1693,13 +1693,13 @@ def test_build_rejects_mismatched_preloaded_conversation(
 ) -> None:
     """A preloaded row for a different session must fail closed, not mix
     one session's labels/state/usage into another's policy decision."""
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     a = conversation_store.create_conversation(title="a")
     b = conversation_store.create_conversation(title="b")
     row_b = conversation_store.get_conversation(b.id)
 
-    with pytest.raises(OmnigentError, match="does not match"):
+    with pytest.raises(ZofNeutralError, match="does not match"):
         build_policy_engine(
             spec=AgentSpec(spec_version=1, name="x"),
             conversation_id=a.id,
@@ -1776,14 +1776,14 @@ def test_deleted_after_preload_fails_closed(
     from the stale snapshot nor from empty ($0) state."""
     import asyncio
 
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     conv = conversation_store.create_conversation(title="deleted")
     conversation_store.set_session_usage(conv.id, {"total_cost_usd": 5.0})
     stale_row = conversation_store.get_conversation(conv.id)
     asyncio.run(conversation_store.delete_conversation(conv.id))
 
-    with pytest.raises(OmnigentError, match="disappeared"):
+    with pytest.raises(ZofNeutralError, match="disappeared"):
         build_policy_engine(
             spec=AgentSpec(spec_version=1, name="x"),
             conversation_id=conv.id,
@@ -1811,7 +1811,7 @@ def test_agent_rebind_after_spec_resolution_fails_closed(
     """
     import asyncio
 
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     spec = AgentSpec(spec_version=1, name="x")
     agent_a = "1" * 32
@@ -1831,7 +1831,7 @@ def test_agent_rebind_after_spec_resolution_fails_closed(
     # 1. Rebind, no preload.
     c1 = conversation_store.create_conversation(title="rebind-nopreload", agent_id=agent_a)
     _switch(c1.id, uuid.uuid4().hex)
-    with pytest.raises(OmnigentError, match="no longer resolves to agent"):
+    with pytest.raises(ZofNeutralError, match="no longer resolves to agent"):
         build_policy_engine(
             spec=spec,
             conversation_id=c1.id,
@@ -1845,7 +1845,7 @@ def test_agent_rebind_after_spec_resolution_fails_closed(
     stale_row = conversation_store.get_conversation(c2.id)
     assert stale_row.agent_id == agent_a
     _switch(c2.id, uuid.uuid4().hex)
-    with pytest.raises(OmnigentError, match="no longer resolves to agent"):
+    with pytest.raises(ZofNeutralError, match="no longer resolves to agent"):
         build_policy_engine(
             spec=spec,
             conversation_id=c2.id,
@@ -1858,7 +1858,7 @@ def test_agent_rebind_after_spec_resolution_fails_closed(
     #    guard, so an unbound session accepted any spec.
     c3 = conversation_store.create_conversation(title="unbound")
     assert conversation_store.get_conversation(c3.id).agent_id is None
-    with pytest.raises(OmnigentError, match="no longer resolves to agent"):
+    with pytest.raises(ZofNeutralError, match="no longer resolves to agent"):
         build_policy_engine(
             spec=spec,
             conversation_id=c3.id,
@@ -1869,7 +1869,7 @@ def test_agent_rebind_after_spec_resolution_fails_closed(
     # 4. No fresh row at all (deleted, no preload): also a mismatch.
     c4 = conversation_store.create_conversation(title="gone", agent_id=agent_a)
     asyncio.run(conversation_store.delete_conversation(c4.id))
-    with pytest.raises(OmnigentError, match="no longer resolves to agent"):
+    with pytest.raises(ZofNeutralError, match="no longer resolves to agent"):
         build_policy_engine(
             spec=spec,
             conversation_id=c4.id,
@@ -1893,7 +1893,7 @@ def test_delete_survives_the_hot_cache_overlay(
     the union and the union keeps whatever the left-hand (stale) cache still
     holds. The next evaluation reads that stale cache, not the store.
     """
-    from omnigent.spec.types import StateUpdate, StateUpdateAction
+    from zof_neutral.spec.types import StateUpdate, StateUpdateAction
 
     conv = conversation_store.create_conversation(title="state-delete")
     spec = AgentSpec(spec_version=1, name="x")
@@ -1931,8 +1931,8 @@ def test_delete_of_a_root_inherited_key_does_not_resurrect_from_the_snapshot(
     machinery; it pins that the diversion still produces the right answer for
     a DELETE, since only SET was previously exercised anywhere.
     """
-    from omnigent.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
-    from omnigent.spec.types import StateUpdate, StateUpdateAction
+    from zof_neutral.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
+    from zof_neutral.spec.types import StateUpdate, StateUpdateAction
 
     parent = conversation_store.create_conversation()
     conversation_store.set_session_state(parent.id, {SESSION_COST_ASK_APPROVED_STATE_KEY: 0.05})
@@ -1975,8 +1975,8 @@ def test_delete_of_the_same_key_name_on_a_top_level_session_removes_it(
     call's ops named, not by a fixed key list — an earlier, key-list-based
     version of this fix got exactly this case wrong.
     """
-    from omnigent.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
-    from omnigent.spec.types import StateUpdate, StateUpdateAction
+    from zof_neutral.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
+    from zof_neutral.spec.types import StateUpdate, StateUpdateAction
 
     root = conversation_store.create_conversation(title="root-own-approval-key")
     spec = AgentSpec(spec_version=1, name="x")
@@ -2027,7 +2027,7 @@ def test_supplied_root_is_a_hint_that_gets_verified(
        fails here);
     3. the delete/recreate case that produced the regression.
     """
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -2072,7 +2072,7 @@ def test_recreated_conversation_is_summed_in_its_new_tree(
     """
     import asyncio
 
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     old_parent = conversation_store.create_conversation(title="old-root")
     child = conversation_store.create_conversation(
@@ -2146,7 +2146,7 @@ def test_mid_build_change_fails_closed_on_every_provenance(
     """
     import asyncio
 
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     agent_a = "2" * 32
     conv = conversation_store.create_conversation(title=f"mid-build-{hazard}", agent_id=agent_a)
@@ -2167,7 +2167,7 @@ def test_mid_build_change_fails_closed_on_every_provenance(
         expected = "disappeared"
 
     store = _MutateOnTreeLoad(conversation_store, _apply)
-    with pytest.raises(OmnigentError, match=expected):
+    with pytest.raises(ZofNeutralError, match=expected):
         build_policy_engine(
             spec=AgentSpec(spec_version=1, name="x"),
             conversation_id=conv.id,
@@ -2192,7 +2192,7 @@ def test_archived_descendant_spend_counts_toward_the_displayed_total(
     blocks the user — and it belongs with the change that caused it rather
     than in a later PR.
     """
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -2285,14 +2285,14 @@ def test_engine_refuses_a_tree_assembled_across_a_change(
     """
     import asyncio
 
-    from omnigent.errors import OmnigentError
-    from omnigent.runtime.policies import builder as builder_mod
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.runtime.policies import builder as builder_mod
 
     root = conversation_store.create_conversation(title="paged-root")
     # The child must be the first page so deleting it invalidates the next cursor.
     with monkeypatch.context() as clock:
         clock.setattr(
-            "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+            "zof_neutral.stores.conversation_store.sqlalchemy_store.now_epoch",
             lambda: root.created_at + 1,
         )
         child = conversation_store.create_conversation(
@@ -2338,7 +2338,7 @@ def test_engine_refuses_a_tree_assembled_across_a_change(
     original_page_size = builder_mod._SUBTREE_USAGE_PAGE_SIZE
     builder_mod._SUBTREE_USAGE_PAGE_SIZE = 1
     try:
-        with pytest.raises(OmnigentError, match=expected):
+        with pytest.raises(ZofNeutralError, match=expected):
             build_policy_engine(
                 spec=AgentSpec(spec_version=1, name="x"),
                 conversation_id=child.id,
@@ -2365,7 +2365,7 @@ def test_ancestor_walk_discards_an_untrustworthy_chain(shape: str, links: dict[s
     returned id a cost event, so `A → B → A` notified B off a cycle and
     `C → missing-D` notified an id that is not in the tree at all.
     """
-    from omnigent.runtime.policies.builder import ancestor_ids_from_tree
+    from zof_neutral.runtime.policies.builder import ancestor_ids_from_tree
 
     tree = [
         Conversation(
@@ -2385,8 +2385,8 @@ def test_ancestor_walk_discards_an_untrustworthy_chain(shape: str, links: dict[s
 def test_direct_specs_cannot_seed_the_session_cap(
     conversation_store: SqlAlchemyConversationStore, initial: str | None
 ) -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.session_level_cap import TURN_LEVEL_CAP_LABEL
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.session_level_cap import TURN_LEVEL_CAP_LABEL
 
     key = TURN_LEVEL_CAP_LABEL
 
@@ -2395,7 +2395,7 @@ def test_direct_specs_cannot_seed_the_session_cap(
         spec_version=1,
         guardrails=GuardrailsSpec(labels={key: LabelDef(initial=initial)}),
     )
-    with pytest.raises(OmnigentError, match="server-internal"):
+    with pytest.raises(ZofNeutralError, match="server-internal"):
         build_policy_engine(
             spec=spec, conversation_id=session.id, conversation_store=conversation_store
         )
@@ -2422,7 +2422,7 @@ class _UsagePageStore(SqlAlchemyConversationStore):
     def list_spawn_tree_usage_page(
         self, root_conversation_id: str, *, limit: int, after: str | None = None
     ) -> PagedList[SpawnTreeUsage] | None:
-        from omnigent.errors import StaleCursorError
+        from zof_neutral.errors import StaleCursorError
 
         if self.decline_after_pages is not None and len(self.cursors) >= self.decline_after_pages:
             return None
@@ -2492,8 +2492,8 @@ def test_session_usage_pages_the_stores_usage_read(
     store, whose read returns ``None``, and a store without the read keep
     listing full rows.
     """
-    from omnigent.runtime.policies import builder as builder_mod
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies import builder as builder_mod
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     monkeypatch.setattr(builder_mod, "_SUBTREE_USAGE_PAGE_SIZE", 3)
     store = _UsagePageStore(db_uri)
@@ -2527,8 +2527,8 @@ def test_session_usage_lists_full_rows_when_the_store_declines_midway(
     Adding a full-row listing to the pages already read would count those
     members twice.
     """
-    from omnigent.runtime.policies import builder as builder_mod
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies import builder as builder_mod
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     monkeypatch.setattr(builder_mod, "_SUBTREE_USAGE_PAGE_SIZE", 3)
     store = _UsagePageStore(db_uri)
@@ -2546,8 +2546,8 @@ def test_session_usage_restarts_when_a_usage_page_cursor_goes_stale(
     db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A stale cursor in the store's usage read restarts the walk instead of truncating it."""
-    from omnigent.runtime.policies import builder as builder_mod
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies import builder as builder_mod
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     monkeypatch.setattr(builder_mod, "_SUBTREE_USAGE_PAGE_SIZE", 3)
     store = _UsagePageStore(db_uri)
@@ -2569,8 +2569,8 @@ def test_session_usage_reads_through_the_project_planes_guarded_store(
     db_uri: str, usage_read: bool
 ) -> None:
     """The project plane's read-only conversation store still serves the usage roll-up."""
-    from omnigent.planes.guards import CONVERSATION_READS, guard_store
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.planes.guards import CONVERSATION_READS, guard_store
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     store = _UsagePageStore(db_uri) if usage_read else SqlAlchemyConversationStore(db_uri)
     root = _seed_usage_page_tree(store)[0]
@@ -2583,7 +2583,7 @@ def test_session_usage_reads_through_the_project_planes_guarded_store(
 
 def test_session_usage_from_the_usage_read_resolves_a_stale_root(db_uri: str) -> None:
     """A root hint naming another tree is re-resolved before the usage read is summed."""
-    from omnigent.runtime.policies.builder import load_session_usage
+    from zof_neutral.runtime.policies.builder import load_session_usage
 
     store = _UsagePageStore(db_uri)
     child = _seed_usage_page_tree(store)[1]
@@ -2603,7 +2603,7 @@ def test_usage_tree_rows_sum_each_ancestor_like_full_rows(db_uri: str) -> None:
     Holds both when the store serves the usage read and when the full rows
     are listed instead.
     """
-    from omnigent.runtime.policies.builder import (
+    from zof_neutral.runtime.policies.builder import (
         _sum_subtree_usage,
         ancestor_ids_from_tree,
         load_session_usage_and_tree,

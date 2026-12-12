@@ -19,20 +19,20 @@ def test_delete_revokes_cookie_and_refresh_on_another_server(tmp_path: Path) -> 
     """Exercise CLI configuration, bootstrap, HTTP auth, and shared DB cleanup."""
     processes: list[subprocess.Popen] = []
     repo = Path(__file__).resolve().parents[3]
-    env = {k: v for k, v in os.environ.items() if not k.startswith("OMNIGENT_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("ZOF_NEUTRAL_")}
     env.update(
         {
-            "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_SKIP_WEB_UI": "true",
-            "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-            "OMNIGENT_AUTH_PROVIDER": "accounts",
-            "OMNIGENT_ACCOUNTS_BASE_URL": "http://127.0.0.1",
-            "OMNIGENT_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME": "admin",
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD": "admin-pw-12345",
-            "OMNIGENT_ACCOUNTS_AUTO_OPEN": "0",
-            "OMNIGENT_ADMIN_CREDENTIALS_PATH": str(tmp_path / "admin-creds"),
+            "ZOF_NEUTRAL_DATA_DIR": str(tmp_path / "data"),
+            "ZOF_NEUTRAL_CONFIG_HOME": str(tmp_path / "config"),
+            "ZOF_NEUTRAL_SKIP_WEB_UI": "true",
+            "ZOF_NEUTRAL_DISABLE_CATALOG_LOOKUP": "1",
+            "ZOF_NEUTRAL_AUTH_PROVIDER": "accounts",
+            "ZOF_NEUTRAL_ACCOUNTS_BASE_URL": "http://127.0.0.1",
+            "ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
+            "ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_USERNAME": "admin",
+            "ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD": "admin-pw-12345",
+            "ZOF_NEUTRAL_ACCOUNTS_AUTO_OPEN": "0",
+            "ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH": str(tmp_path / "admin-creds"),
             "XDG_CONFIG_HOME": str(tmp_path / "xdg-config"),
             "XDG_DATA_HOME": str(tmp_path / "xdg-data"),
         }
@@ -46,13 +46,13 @@ def test_delete_revokes_cookie_and_refresh_on_another_server(tmp_path: Path) -> 
                 log_path = tmp_path / f"server-{index}.log"
                 process_log_path = tmp_path / f"server-{index}-process.log"
                 process_log_path.touch()
-                env["OMNIGENT_PROCESS_LOG_FILE"] = str(process_log_path)
+                env["ZOF_NEUTRAL_PROCESS_LOG_FILE"] = str(process_log_path)
                 log = stack.enter_context(log_path.open("w"))
                 process = subprocess.Popen(
                     [
                         sys.executable,
                         "-m",
-                        "omnigent",
+                        "zof-neutral",
                         "server",
                         "--host",
                         "127.0.0.1",
@@ -75,7 +75,7 @@ def test_delete_revokes_cookie_and_refresh_on_another_server(tmp_path: Path) -> 
                     logs = log_path.read_text() + process_log_path.read_text()
                     assert process.poll() is None, logs
                     listening = re.search(
-                        r"Starting omnigent server on (127\.0\.0\.1:[1-9]\d*)",
+                        r"Starting zof-neutral server on (127\.0\.0\.1:[1-9]\d*)",
                         logs,
                     )
                     if listening is not None:

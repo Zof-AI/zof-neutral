@@ -5,7 +5,7 @@
       Root-absolute fallback base URI so the build's relative asset refs
       (./assets/...) resolve correctly on a deep-linked route (e.g. /c/<id>)
       even when served by a server that predates the base-path rewrite in
-      omnigent/server/app.py (_rewrite_web_ui_index). That rewrite turns the
+      zof_neutral/server/app.py (_rewrite_web_ui_index). That rewrite turns the
       relative refs into absolute ones and removes this tag, so fragment refs
       (inline SVG url(#id), footnote anchors) resolve against the current
       document rather than the origin root. The tag only takes effect when an
@@ -79,7 +79,7 @@
       // Only the desktop app's panel; the path must match FLOATING_COMPOSER_PATH in
       // src/lib/floatingComposer/floatingComposerRoute.ts.
       if (
-        window.omnigentDesktop?.kind === "electron" &&
+        window.zofNeutralDesktop?.kind === "electron" &&
         /\/compose\/floating\/?$/.test(location.pathname)
       ) {
         document.documentElement.classList.add("quiet-boot");

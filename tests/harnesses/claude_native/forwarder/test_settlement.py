@@ -12,8 +12,8 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import zof_neutral.harnesses.claude_native.forwarder as forwarder
+from zof_neutral.harnesses.claude_native.bridge import (
     ClaudeTranscriptItem,
     prepare_bridge_dir,
     record_hook_event,
@@ -325,7 +325,7 @@ async def test_scheduled_wake_forwards_marker_under_a_new_turn_id(
         Accept every forwarder POST, recording its payload.
 
         :param request: Outbound HTTP request from the forwarder.
-        :returns: HTTP 202 for the mock Omnigent endpoint.
+        :returns: HTTP 202 for the mock Zof Neutral endpoint.
         """
         payload = json.loads(request.content.decode("utf-8"))
         assert isinstance(payload, dict)

@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.bridge import (
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     read_bridge_state,
     write_bridge_state,

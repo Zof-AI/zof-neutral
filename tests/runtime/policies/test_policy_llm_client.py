@@ -20,17 +20,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.policies.function import FunctionPolicy, _build_event
-from omnigent.policies.types import EvaluationContext, PolicyLLMClient
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.runtime.policies.builder import (
+from zof_neutral.policies.function import FunctionPolicy, _build_event
+from zof_neutral.policies.types import EvaluationContext, PolicyLLMClient
+from zof_neutral.runtime.caps import RuntimeCaps
+from zof_neutral.runtime.policies.builder import (
     _build_policy_llm_client,
     _resolve_server_llm_connection,
     build_policy_engine,
 )
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec import parse_server_llm
-from omnigent.spec.types import (
+from zof_neutral.runtime.policies.engine import PolicyEngine
+from zof_neutral.spec import parse_server_llm
+from zof_neutral.spec.types import (
     AgentSpec,
     FunctionPolicySpec,
     FunctionRef,
@@ -39,7 +39,7 @@ from omnigent.spec.types import (
     Phase,
     PhaseSelector,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -857,10 +857,10 @@ def test_resolve_server_llm_connection_resolves_databricks_profile(
     get ``connection=None`` and fall back to env var / OpenAI
     defaults instead of the gateway.
     """
-    from omnigent.runtime.credentials.databricks import WorkspaceCreds
+    from zof_neutral.runtime.credentials.databricks import WorkspaceCreds
 
     monkeypatch.setattr(
-        "omnigent.runtime.policies.builder.resolve_databricks_workspace",
+        "zof_neutral.runtime.policies.builder.resolve_databricks_workspace",
         lambda profile: WorkspaceCreds(
             host="https://example.cloud.databricks.com",
             token="dapi-test-token",

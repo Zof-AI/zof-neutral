@@ -19,14 +19,14 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
-from omnigent.inner import _bwrap_shell_request as shell_request
-from omnigent.inner import os_env as os_env_module
-from omnigent.inner._bounded_output import CapturedOutput, _TextPrefix
-from omnigent.inner._bwrap_request_control import BwrapRequestResult, RequestCancelled
-from omnigent.inner._bwrap_shell_request import request_launcher
-from omnigent.inner.datamodel import CredentialProxySpec, OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import CallerProcessOSEnvironment, _HelperProcessClient, _PreparedHelper
-from omnigent.inner.sandbox import SandboxPolicy
+from zof_neutral.inner import _bwrap_shell_request as shell_request
+from zof_neutral.inner import os_env as os_env_module
+from zof_neutral.inner._bounded_output import CapturedOutput, _TextPrefix
+from zof_neutral.inner._bwrap_request_control import BwrapRequestResult, RequestCancelled
+from zof_neutral.inner._bwrap_shell_request import request_launcher
+from zof_neutral.inner.datamodel import CredentialProxySpec, OSEnvSandboxSpec, OSEnvSpec
+from zof_neutral.inner.os_env import CallerProcessOSEnvironment, _HelperProcessClient, _PreparedHelper
+from zof_neutral.inner.sandbox import SandboxPolicy
 from tests._helpers.polling import poll_until_async
 
 pytestmark = pytest.mark.skipif(
@@ -276,7 +276,7 @@ def _launch(case: _LaunchCase, cwd: Path) -> BwrapRequestResult:
         policy=replace(
             _policy(cwd), egress_relay_port=1234, egress_socket_path="/private/broker.sock"
         ),
-        command_env={"HTTP_PROXY": "http://omnigent:broker-secret@127.0.0.1:1234"},
+        command_env={"HTTP_PROXY": "http://zof-neutral:broker-secret@127.0.0.1:1234"},
         timeout=7,
         max_output=17,
         output_encoding="ascii",
@@ -299,7 +299,7 @@ def test_launch_delivers_private_config_and_preserves_the_relay_until_owner_comp
         alias.symlink_to(runtime, target_is_directory=True)
         monkeypatch.setattr(shell_request, "__file__", str(alias / "_bwrap_shell_request.py"))
     assert _launch(case, tmp_path) == BwrapRequestResult(b"done\r\n", b"", 0, False, "utf-8")
-    assert case.config["env"] == {"HTTP_PROXY": "http://omnigent:broker-secret@127.0.0.1:1234"}
+    assert case.config["env"] == {"HTTP_PROXY": "http://zof-neutral:broker-secret@127.0.0.1:1234"}
     assert case.config["report_encoding"] is True
     assert case.config["output_encoding"] == "ascii"
     assert case.config["relay"] == {
@@ -621,7 +621,7 @@ def test_helper_uses_only_prepared_environment_and_preserves_shell_result_semant
         assert "UNGRANTED_SECRET" not in options["command_env"]
         assert "PYTHONPATH" not in options["command_env"]
         assert (
-            options["command_env"]["HTTP_PROXY"] == "http://omnigent:broker-secret@127.0.0.1:1234"
+            options["command_env"]["HTTP_PROXY"] == "http://zof-neutral:broker-secret@127.0.0.1:1234"
         )
         assert prepared.env["HTTP_PROXY"] == "http://127.0.0.1:1234"
         if ending == "not-admitted":

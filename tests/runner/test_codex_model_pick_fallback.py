@@ -17,14 +17,14 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.harnesses.codex_native import app_server as codex_app
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.models import model_catalog_store
-from omnigent.runner.app import ResolvedSpec
-from omnigent.runner.native import orchestration as runner_native
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.entities.session_resources import SessionResourceView
+from zof_neutral.harnesses.codex_native import app_server as codex_app
+from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
+from zof_neutral.models import model_catalog_store
+from zof_neutral.runner.app import ResolvedSpec
+from zof_neutral.runner.native import orchestration as runner_native
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.conftest import (
     REAL_CODEX_LAUNCH_CATALOG,
     REAL_CODEX_REPROBED_LAUNCH_CATALOG,
@@ -107,29 +107,29 @@ async def codex_launch_harness(
 ) -> AsyncIterator[_LaunchHarness]:
     """Keep the real catalog store and launcher isolated from all live CLIs."""
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     # Catalog fingerprints also include Codex's source config and credential files.
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://runner.test")
-    monkeypatch.setattr("omnigent.config.load_effective_config", dict)
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
-    monkeypatch.setattr("omnigent.inner.codex_executor._find_codex_cli", lambda: _CODEX_PATH)
+    monkeypatch.setattr("zof_neutral.config.load_effective_config", dict)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("zof_neutral.inner.codex_executor._find_codex_cli", lambda: _CODEX_PATH)
     monkeypatch.setattr(codex_app, "_find_codex_cli", lambda: _CODEX_PATH)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.process_registry.reap_codex_native_processes_for_state_dir",
+        "zof_neutral.harnesses.codex_native.process_registry.reap_codex_native_processes_for_state_dir",
         lambda _path: None,
     )
     databrickscfg = tmp_path / "databrickscfg"
     databrickscfg.write_text("[session-provider]\nhost = https://workspace.example.com\n")
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(databrickscfg))
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda _profile: SimpleNamespace(token="workspace-token"),
     )
     workspace_models = Mock(return_value=())
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_codex_models",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_codex_models",
         workspace_models,
     )
 
@@ -286,7 +286,7 @@ async def test_equivalent_gateway_pick_launches_without_reset(
 
     assert harness.builds[0]["model"] == pick
     assert harness.builds[0]["session_id"] == _SESSION_ID
-    assert harness.app_server.env["OMNIGENT_CLIENT_SURFACE"] == "desktop"
+    assert harness.app_server.env["ZOF_NEUTRAL_CLIENT_SURFACE"] == "desktop"
     assert harness.resets == []
     assert harness.notices == []
     harness.probe.assert_not_awaited()
@@ -294,12 +294,12 @@ async def test_equivalent_gateway_pick_launches_without_reset(
 
 
 @pytest.mark.asyncio
-async def test_launch_with_omnigent_memory_turns_codex_memory_off_and_offers_its_notes(
+async def test_launch_with_zof_neutral_memory_turns_codex_memory_off_and_offers_its_notes(
     codex_launch_harness: _LaunchHarness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The memory override reaches Codex's config and the import offer its instructions."""
     harness = codex_launch_harness
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / "zof-neutral-data"))
     notes = tmp_path / "codex-home" / "memories" / "MEMORY.md"
     notes.parent.mkdir(parents=True)
     notes.write_text("# Task Group: repo\n")
@@ -359,7 +359,7 @@ async def test_profile_launch_validates_the_pick_against_its_workspace_listing(
         harness.workspace_models.return_value = live_listing
     cached_state = None if cached_listing is None else SimpleNamespace(codex_models=cached_listing)
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state", lambda _host: cached_state
+        "zof_neutral.onboarding.ucode_state.read_ucode_state", lambda _host: cached_state
     )
 
     await harness.launch()
@@ -415,7 +415,7 @@ async def test_codex_policy_hook_token_refresh_keeps_runner_responsive(
         loop_progressed.append(released.wait(timeout=1.0))
         return "test-hook-token"
 
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: token_factory)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: token_factory)
     await harness.launch()
 
     assert harness.builds[0]["ap_auth_headers"]["Authorization"] == "Bearer test-hook-token"
@@ -471,7 +471,7 @@ async def test_unavailable_pick_resets_only_after_fallback_terminal_launch(
 async def test_unavailable_pick_also_pinned_by_the_spec_launches_on_the_default(
     codex_launch_harness: _LaunchHarness,
 ) -> None:
-    """`omnigent codex --model` pins one unlisted id in both places; neither may launch."""
+    """`zof-neutral codex --model` pins one unlisted id in both places; neither may launch."""
     harness = codex_launch_harness
     assert isinstance(harness.agent_spec, AgentSpec)
     harness.agent_spec.executor.config["model"] = _RETIRED_PICK
@@ -794,7 +794,7 @@ async def test_resumed_fallback_resets_pick_only_if_preload_and_terminal_succeed
     harness.seed_catalog([{"id": _PROVIDER_DEFAULT, "isDefault": True}])
     preload = AsyncMock(side_effect=RuntimeError("preload unavailable") if preload_fails else None)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
+        "zof_neutral.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
     )
     monkeypatch.setattr(codex_app, "preload_codex_thread_for_resume", preload)
     monkeypatch.setattr(runner_native, "_codex_forward_known_thread", AsyncMock())
@@ -823,9 +823,9 @@ def _seed_fork_source(harness: _LaunchHarness, *, source_model: str, carry_histo
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     harness.snapshot["model_override"] = _FORK_PICK
     harness.snapshot["labels"] = {
-        "omnigent.fork.source_id": "conv_source",
-        "omnigent.fork.source_external_session_id": source_thread,
-        **({"omnigent.fork.carry_history": "1"} if carry_history else {}),
+        "zof_neutral.fork.source_id": "conv_source",
+        "zof_neutral.fork.source_external_session_id": source_thread,
+        **({"zof_neutral.fork.carry_history": "1"} if carry_history else {}),
     }
     harness.seed_catalog([{"id": "gpt-6.1-sol", "isDefault": True}])
     source_home = codex_native_bridge.codex_home_for_bridge_dir(
@@ -868,7 +868,7 @@ async def test_fork_onto_another_model_rebuilds_history_instead_of_cloning(
         side_effect=lambda *_args, **kwargs: kwargs["codex_home"] / "rebuilt.jsonl"
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout", rebuild
+        "zof_neutral.harnesses.codex_native.main._ensure_local_codex_resume_rollout", rebuild
     )
     preload = AsyncMock()
     monkeypatch.setattr(codex_app, "preload_codex_thread_for_resume", preload)
@@ -888,12 +888,12 @@ async def test_fork_onto_another_model_fails_when_its_history_cannot_be_rebuilt(
     codex_launch_harness: _LaunchHarness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The declined clone leaves only the rebuild, so a fresh launch would drop the history."""
-    from omnigent.harnesses.codex_native.main import _CodexResumeHistoryUnavailableError
+    from zof_neutral.harnesses.codex_native.main import _CodexResumeHistoryUnavailableError
 
     harness = codex_launch_harness
     _seed_fork_source(harness, source_model="system.ai.gpt-6-astra", carry_history=True)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout",
+        "zof_neutral.harnesses.codex_native.main._ensure_local_codex_resume_rollout",
         AsyncMock(side_effect=_CodexResumeHistoryUnavailableError("history returned 503")),
     )
 
@@ -908,11 +908,11 @@ async def test_first_message_does_not_reintroduce_retired_prelaunch_override(
     codex_launch_harness: _LaunchHarness,
 ) -> None:
     """An ordinary queued message keeps the working fallback even with an old snapshot."""
-    from omnigent._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-    from omnigent.entities.conversation import Conversation
-    from omnigent.runtime.harnesses._scaffold import MessageEvent
-    from omnigent.server.routes._sessions.orchestration import _build_native_terminal_message_event
-    from omnigent.server.schemas import SessionEventInput
+    from zof_neutral._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+    from zof_neutral.entities.conversation import Conversation
+    from zof_neutral.runtime.harnesses._scaffold import MessageEvent
+    from zof_neutral.server.routes._sessions.orchestration import _build_native_terminal_message_event
+    from zof_neutral.server.schemas import SessionEventInput
 
     harness = codex_launch_harness
     stale_snapshot = Conversation(

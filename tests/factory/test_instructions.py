@@ -15,10 +15,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.instructions import (
+from zof_neutral.entities import Conversation
+from zof_neutral.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.instructions import (
     UNTRUSTED_INPUT_NOTICE,
     WRAPPER_TAGS,
     FactoryInstructionsProvider,
@@ -26,21 +26,21 @@ from omnigent.factory.instructions import (
     identity_block,
     mandate_block,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.role_guidance import (
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.role_guidance import (
     LEAD_SKILL,
     TICKET_WORK_INSTRUCTIONS,
     helper_limit_section,
 )
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.runner.session_init_protocol import (
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     build_runner_session_init_payload,
 )
-from omnigent.server import session_instructions
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.server import session_instructions
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 
 #: The notice's bytes, so a change to its text is always a deliberate one.
@@ -157,9 +157,9 @@ def test_each_session_gets_the_mandate_then_only_its_own_identity(
         assert text(unrelated) == f"{mandate}\n\n{TICKET_WORK_INSTRUCTIONS}"
 
     # Start text is owner-written identity-level guidance, bounded and unable to replace gates.
-    from omnigent.errors import OmnigentError
-    from omnigent.factory import role_guidance
-    from omnigent.factory.work_rules import default_work_rules
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.factory import role_guidance
+    from zof_neutral.factory.work_rules import default_work_rules
 
     rules = default_work_rules().document()
     before = {role: text(role) for role in (None, reviewer.id, LEAD_IDENTITY_UUID)}
@@ -179,7 +179,7 @@ def test_each_session_gets_the_mandate_then_only_its_own_identity(
         assert "never widen it" in guidance and "or remove any structured gate" in guidance
         assert "approved" in guidance
     rules["kinds"][6]["start"]["instructions"] += "é"
-    with pytest.raises(OmnigentError, match="512 bytes"):
+    with pytest.raises(ZofNeutralError, match="512 bytes"):
         runtime.settings.update(project_id, actor_user_id=None, changes={"work_rules": rules})
     rules["kinds"][6]["start"]["instructions"] = BREAKOUTS[0]
     runtime.settings.update(project_id, actor_user_id=None, changes={"work_rules": rules})

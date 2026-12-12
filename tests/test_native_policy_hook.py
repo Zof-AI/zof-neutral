@@ -19,8 +19,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.native import native_policy_hook
-from omnigent.native.native_policy_hook import (
+from zof_neutral.native import native_policy_hook
+from zof_neutral.native.native_policy_hook import (
     TOOL_FAILED_PAYLOAD_KEY,
     _is_login_redirect_or_unauthorized,
     evaluation_response_to_hook_output,
@@ -158,18 +158,18 @@ def test_interrupted_tool_call_is_not_evaluated() -> None:
 
 
 @pytest.mark.parametrize("hook_event", ["PreToolUse", "PostToolUse", "PostToolUseFailure"])
-def test_omnigent_mcp_tools_are_skipped(hook_event: str) -> None:
+def test_zof_neutral_mcp_tools_are_skipped(hook_event: str) -> None:
     """
-    Omnigent MCP tools return None and are never sent to /policies/evaluate.
+    Zof Neutral MCP tools return None and are never sent to /policies/evaluate.
 
-    Omnigent MCP tool calls are already policy-checked by the relay path
-    (ProxyMcpManager → Omnigent /mcp endpoint → _evaluate_tool_call_policy).
+    Zof Neutral MCP tool calls are already policy-checked by the relay path
+    (ProxyMcpManager → Zof Neutral /mcp endpoint → _evaluate_tool_call_policy).
     If this guard regressed, every MCP tool call would be evaluated
     twice — once via the relay, once via this hook.
     """
     result = hook_payload_to_evaluation_request(
         hook_event,
-        {"tool_name": "mcp__omnigent__list_comments", "tool_input": {}, "tool_output": "x"},
+        {"tool_name": "mcp__zof-neutral__list_comments", "tool_input": {}, "tool_output": "x"},
     )
     # None signals the caller to skip the POST entirely.
     assert result is None
@@ -184,7 +184,7 @@ def test_connector_native_mcp_tools_are_evaluated(hook_event: str, expected_type
     Connector-native MCP tools must not be skipped by the native pre-call hook.
 
     Tools such as ``mcp__github__*`` are injected by the connector layer and
-    do not round-trip through Omnigent's MCP proxy, so this hook is their
+    do not round-trip through Zof Neutral's MCP proxy, so this hook is their
     TOOL_CALL/TOOL_RESULT policy enforcement site.
     """
     result = hook_payload_to_evaluation_request(
@@ -527,7 +527,7 @@ def _resp(status: int, location: str | None = None) -> httpx.Response:
         # Databricks Apps returns 403 "Invalid Token" for an expired bearer.
         (_resp(403), True),
         (_resp(302, "https://w.example.com/oidc/oauth2/v2.0/authorize"), True),
-        (_resp(302, "https://omnigents.example.databricksapps.com/.auth/callback"), True),
+        (_resp(302, "https://zof-neutral.example.databricksapps.com/.auth/callback"), True),
         # Unrelated redirect / success must NOT trigger a wasted token round-trip.
         (_resp(302, "https://w.example.com/some/other/page"), False),
         (_resp(302, None), False),
@@ -627,10 +627,10 @@ def test_post_evaluate_with_retry_recovers_from_429_with_stable_elicitation_id(
     assert error is None
     assert sleeps == [1.0]
     assert len(request_bodies) == 2
-    elicitation_id = request_bodies[0]["_omnigent_elicitation_id"]
+    elicitation_id = request_bodies[0]["_zof_neutral_elicitation_id"]
     assert isinstance(elicitation_id, str)
     assert elicitation_id.startswith("elicit_evaluate_")
-    assert all(body["_omnigent_elicitation_id"] == elicitation_id for body in request_bodies)
+    assert all(body["_zof_neutral_elicitation_id"] == elicitation_id for body in request_bodies)
 
 
 def test_post_evaluate_with_retry_bounds_retry_after(
@@ -690,7 +690,7 @@ def test_post_evaluate_with_retry_fails_closed_after_repeated_429(
     assert sleeps[:5] == [1.0, 2.0, 4.0, 8.0, 10.0]
     assert 170.0 <= now <= 180.0
     assert len(request_bodies) == len(sleeps) + 1
-    assert len({body["_omnigent_elicitation_id"] for body in request_bodies}) == 1
+    assert len({body["_zof_neutral_elicitation_id"] for body in request_bodies}) == 1
 
 
 def test_post_evaluate_with_retry_keeps_non_429_4xx_single_attempt(
@@ -720,7 +720,7 @@ def test_post_evaluate_with_retry_keeps_non_429_4xx_single_attempt(
     ("url", "expected_trust_env"),
     [
         ("http://127.0.0.1:6767/v1/sessions/s/policies/evaluate", False),
-        ("https://omnigent.example.com/v1/sessions/s/policies/evaluate", True),
+        ("https://zof-neutral.example.com/v1/sessions/s/policies/evaluate", True),
     ],
 )
 def test_post_evaluate_with_retry_bypasses_proxies_only_for_loopback_targets(
@@ -855,11 +855,11 @@ def test_post_evaluate_with_retry_remote_callback_honours_ambient_proxy(
     """
     A non-loopback callback still travels through the environment's proxy.
 
-    Hosted deployments reach the Omnigent server only through a corporate
+    Hosted deployments reach the Zof Neutral server only through a corporate
     proxy, so the bypass must stay limited to loopback targets. The server
     name here does not resolve; the request can only succeed via the proxy.
     """
-    url = "http://omnigent-server.corp.invalid/v1/sessions/s/policies/evaluate"
+    url = "http://zof-neutral-server.corp.invalid/v1/sessions/s/policies/evaluate"
     with _http_endpoint(200, _ALLOW_BODY) as (proxy_url, proxy_targets):
         _point_proxy_env_at(monkeypatch, proxy_url)
         resp, error = post_evaluate_with_retry(url, {}, {"event": {}}, 5.0, "evaluate-policy hook")
@@ -877,7 +877,7 @@ def test_post_evaluate_with_retry_remote_callback_honours_ambient_proxy(
         "http://localhost:6767/x",
         "http://relay.localhost/x",
         "http://[::1]:6767/x",
-        "https://omnigent.example.com/x",
+        "https://zof-neutral.example.com/x",
         "http://10.0.0.7:6767/x",
         "http://[fe80::1]:6767/x",
         "not a url",
@@ -888,22 +888,22 @@ def test_post_evaluate_with_retry_remote_callback_honours_ambient_proxy(
 )
 def test_is_loopback_url_matches_the_sdk_helper(url: str) -> None:
     """The hook's stdlib copy must classify URLs exactly like the SDK helper it mirrors."""
-    from omnigent_client._http import is_loopback_url as sdk_is_loopback_url
+    from zof_neutral_client._http import is_loopback_url as sdk_is_loopback_url
 
     assert native_policy_hook.is_loopback_url(url) is sdk_is_loopback_url(url)
 
 
 def test_policy_hook_import_does_not_load_the_sdk() -> None:
     """
-    Importing the hook module must not pull in ``omnigent_client``.
+    Importing the hook module must not pull in ``zof_neutral_client``.
 
     The hook runs as a fresh subprocess on every native tool call; the SDK
     package loads the server schemas and roughly triples that startup time.
     """
     probe = (
-        "import sys; import omnigent.native.native_policy_hook; "
+        "import sys; import zof_neutral.native.native_policy_hook; "
         "loaded = {name.partition('.')[0] for name in sys.modules}; "
-        "sys.exit(1 if 'omnigent_client' in loaded else 0)"
+        "sys.exit(1 if 'zof_neutral_client' in loaded else 0)"
     )
     result = subprocess.run(
         [sys.executable, "-c", probe],
@@ -913,7 +913,7 @@ def test_policy_hook_import_does_not_load_the_sdk() -> None:
         check=False,
     )
     assert result.returncode == 0, (
-        f"omnigent_client was imported by the hook module\n{result.stderr}"
+        f"zof_neutral_client was imported by the hook module\n{result.stderr}"
     )
 
 
@@ -1021,7 +1021,7 @@ def test_post_evaluate_with_retry_reparks_a_held_ask_poll_the_gateway_severed(
     assert resp is ok
     assert error is None
     assert len(bodies) == 3
-    assert len({body["_omnigent_elicitation_id"] for body in bodies}) == 1, (
+    assert len({body["_zof_neutral_elicitation_id"] for body in bodies}) == 1, (
         "every re-POST must re-park the same elicitation"
     )
     assert sleeps == [], "a severed held poll re-POSTs immediately"
@@ -1250,11 +1250,11 @@ def test_policy_hook_request_headers_merges_baked_auth(
     """The reader merges the executor-baked auth + routing headers.
 
     The import-free hook subprocess can't resolve credentials in-process, so
-    the executor bakes them into ``_OMNIGENT_AUTH_HEADERS``; the reader must
+    the executor bakes them into ``_ZOF_NEUTRAL_AUTH_HEADERS``; the reader must
     fold them onto ``Content-Type`` for the policy POST.
     """
     monkeypatch.setenv(
-        "_OMNIGENT_AUTH_HEADERS",
+        "_ZOF_NEUTRAL_AUTH_HEADERS",
         '{"Authorization": "Bearer tok", "X-Databricks-Org-Id": "org123"}',
     )
     assert native_policy_hook.policy_hook_request_headers() == {
@@ -1275,9 +1275,9 @@ def test_policy_hook_request_headers_tolerates_missing_or_bad_env(
     none).
     """
     if raw:
-        monkeypatch.setenv("_OMNIGENT_AUTH_HEADERS", raw)
+        monkeypatch.setenv("_ZOF_NEUTRAL_AUTH_HEADERS", raw)
     else:
-        monkeypatch.delenv("_OMNIGENT_AUTH_HEADERS", raising=False)
+        monkeypatch.delenv("_ZOF_NEUTRAL_AUTH_HEADERS", raising=False)
     assert native_policy_hook.policy_hook_request_headers() == {"Content-Type": "application/json"}
 
 
@@ -1290,8 +1290,8 @@ def test_policy_hook_wrapper_script_bakes_auth_and_routing(
     workspace routing for free — the gap that left the cursor/hermes hooks
     posting unauthenticated and unrouted.
     """
-    import omnigent.cli_auth as cli_auth
-    import omnigent.runner._entry as entry
+    import zof_neutral.cli_auth as cli_auth
+    import zof_neutral.runner._entry as entry
 
     monkeypatch.setattr(
         entry, "_make_auth_token_factory", lambda *, server_url=None: lambda: "tok"
@@ -1303,11 +1303,11 @@ def test_policy_hook_wrapper_script_bakes_auth_and_routing(
     )
 
     assert script.startswith("#!/bin/sh\n")
-    assert "_OMNIGENT_SERVER_URL=https://acme.databricks.com/api/2.0/omnigent" in script
-    assert "_OMNIGENT_SESSION_ID=conv_x" in script
+    assert "_ZOF_NEUTRAL_SERVER_URL=https://acme.databricks.com/api/2.0/omnigent" in script
+    assert "_ZOF_NEUTRAL_SESSION_ID=conv_x" in script
     # The baked headers carry BOTH the bearer and the routing header.
     line = next(
-        ln for ln in script.splitlines() if ln.startswith("export _OMNIGENT_AUTH_HEADERS=")
+        ln for ln in script.splitlines() if ln.startswith("export _ZOF_NEUTRAL_AUTH_HEADERS=")
     )
     assert "Bearer tok" in line
     assert "X-Databricks-Org-Id" in line and "org123" in line
@@ -1321,8 +1321,8 @@ def test_policy_hook_wrapper_script_omits_auth_when_unauthenticated(
     The wrapper still exports the (empty) header dict, so the reader yields
     just ``Content-Type`` — non-workspace callers are unaffected.
     """
-    import omnigent.cli_auth as cli_auth
-    import omnigent.runner._entry as entry
+    import zof_neutral.cli_auth as cli_auth
+    import zof_neutral.runner._entry as entry
 
     monkeypatch.setattr(entry, "_make_auth_token_factory", lambda *, server_url=None: None)
     monkeypatch.setattr(cli_auth, "load_databricks_org_id", lambda _url: None)
@@ -1331,7 +1331,7 @@ def test_policy_hook_wrapper_script_omits_auth_when_unauthenticated(
         "http://127.0.0.1:6767", "conv_local", "/path/hook.py"
     )
     line = next(
-        ln for ln in script.splitlines() if ln.startswith("export _OMNIGENT_AUTH_HEADERS=")
+        ln for ln in script.splitlines() if ln.startswith("export _ZOF_NEUTRAL_AUTH_HEADERS=")
     )
     assert "Bearer" not in line
     assert "X-Databricks-Org-Id" not in line
@@ -1348,7 +1348,7 @@ def test_policy_hook_reauth_remints_and_preserves_routing_header(
     workspace-routing header that travels alongside it.
     """
     monkeypatch.setattr(
-        "omnigent.runner._entry._make_auth_token_factory",
+        "zof_neutral.runner._entry._make_auth_token_factory",
         lambda _server_url: lambda: "fresh-token",
     )
     reauth = native_policy_hook.policy_hook_reauth(
@@ -1363,7 +1363,7 @@ def test_policy_hook_reauth_returns_none_without_factory(
 ) -> None:
     """No refresh mechanism (local/unauth) → ``None`` so the caller fails closed."""
     monkeypatch.setattr(
-        "omnigent.runner._entry._make_auth_token_factory",
+        "zof_neutral.runner._entry._make_auth_token_factory",
         lambda _server_url: None,
     )
     reauth = native_policy_hook.policy_hook_reauth(
@@ -1411,8 +1411,8 @@ async def test_hook_outage_grid(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: str, hook_kind: str, scenario: str
 ) -> None:
     # Real HTTP faults guard retry timing and stable decisions that isolated client stubs miss.
-    from omnigent.harnesses.claude_native import bridge as relay_bridge
-    from omnigent.harnesses.claude_native import hook as permission_hook
+    from zof_neutral.harnesses.claude_native import bridge as relay_bridge
+    from zof_neutral.harnesses.claude_native import hook as permission_hook
 
     now = 0.0
     attempts: list[tuple[float, dict[str, object]]] = []
@@ -1488,7 +1488,7 @@ async def test_hook_outage_grid(
             _point_proxy_env_at(monkeypatch, url)
             url = "https://policy.example.test/hook"
         if hook_kind == "relay":
-            from omnigent.harnesses.pi_native import bridge as pi_bridge
+            from zof_neutral.harnesses.pi_native import bridge as pi_bridge
 
             monkeypatch.setattr(pi_bridge, "_BRIDGE_ROOT", tmp_path / "pi-native")
             bridge_dir = pi_bridge.prepare_bridge_dir("conv_outage")
@@ -1560,7 +1560,7 @@ async def test_hook_outage_grid(
     if failure == "proxy":
         assert len(attempts) > 1, "a refused CONNECT must retry within the outage budget"
     else:
-        assert len({body["_omnigent_elicitation_id"] for _, body in attempts}) == 1
+        assert len({body["_zof_neutral_elicitation_id"] for _, body in attempts}) == 1
     if scenario == "held":
         assert attempts[1][0] == held_ended_at, "a healthy hold must reattach without a backoff"
 
@@ -1583,10 +1583,10 @@ async def test_policy_hook_absolute_deadline(
     fault: str,
 ) -> None:
     # A healthy-hold reset must never let the harness kill an unanswered policy gate.
-    from omnigent.harnesses.claude_native import bridge, hook
-    from omnigent.harnesses.kimi_native import bridge as kimi_bridge
-    from omnigent.harnesses.kimi_native import hook as kimi_hook
-    from omnigent.harnesses.pi_native import bridge as pi_bridge
+    from zof_neutral.harnesses.claude_native import bridge, hook
+    from zof_neutral.harnesses.kimi_native import bridge as kimi_bridge
+    from zof_neutral.harnesses.kimi_native import hook as kimi_hook
+    from zof_neutral.harnesses.pi_native import bridge as pi_bridge
 
     now = 0.0
     bodies: list[dict[str, object]] = []
@@ -1672,11 +1672,11 @@ async def test_policy_hook_absolute_deadline(
         if fault == "refresh_lock":
             # A real credential lock must not let reauthentication outlast the hook.
             fcntl = pytest.importorskip("fcntl")
-            from omnigent import cli_auth
+            from zof_neutral import cli_auth
 
-            monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "auth"))
-            monkeypatch.delenv("OMNIGENT_RUNNER_INITIAL_AUTH_TOKEN", raising=False)
-            monkeypatch.delenv("OMNIGENT_RUNNER_DELEGATED_AUTH", raising=False)
+            monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / "auth"))
+            monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_INITIAL_AUTH_TOKEN", raising=False)
+            monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_DELEGATED_AUTH", raising=False)
             cli_auth.store_token(
                 url,
                 token="expired",
@@ -1777,7 +1777,7 @@ async def test_policy_hook_absolute_deadline(
         elif fault != "refresh_lock":
             assert time.monotonic() - started < (0.8 if fault == "trickle" else 1.5)
             assert await asyncio.to_thread(disconnected.wait, 1.0), "the held HTTP call leaked"
-        assert len({body["_omnigent_elicitation_id"] for body in bodies}) == 1
+        assert len({body["_zof_neutral_elicitation_id"] for body in bodies}) == 1
     finally:
         release_lock.set()
         if lock_thread is not None:

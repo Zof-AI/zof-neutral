@@ -26,11 +26,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from omnigent.inner import _bwrap_request_control as request_control
-from omnigent.inner import _bwrap_request_init as request_init
-from omnigent.inner._bounded_output import CapturedOutput
-from omnigent.inner.bwrap_sandbox import BwrapRequestFds, BwrapSandboxBackend
-from omnigent.inner.sandbox import SandboxPolicy
+from zof_neutral.inner import _bwrap_request_control as request_control
+from zof_neutral.inner import _bwrap_request_init as request_init
+from zof_neutral.inner._bounded_output import CapturedOutput
+from zof_neutral.inner.bwrap_sandbox import BwrapRequestFds, BwrapSandboxBackend
+from zof_neutral.inner.sandbox import SandboxPolicy
 from tests._helpers.polling import poll_until
 from tests._helpers.shell_lifecycle import detached_output_command
 

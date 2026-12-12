@@ -7,12 +7,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import read_transcript_items_since
-from omnigent.harnesses.claude_native.forwarder import _external_conversation_item_event
-from omnigent.runtime import pending_inputs
-from omnigent.server.routes._sessions.orchestration import _persist_external_conversation_item
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.harnesses.claude_native.bridge import read_transcript_items_since
+from zof_neutral.harnesses.claude_native.forwarder import _external_conversation_item_event
+from zof_neutral.runtime import pending_inputs
+from zof_neutral.server.routes._sessions.orchestration import _persist_external_conversation_item
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _ENVELOPE = '<teammate-message teammate_id="reviewer">Review this</teammate-message>'
 # Completion emitted by a named Claude Agent Teams worker.
@@ -72,7 +72,7 @@ async def test_native_authorship_survives_delivery_and_retries(
     if match and internal:
         pending.append(match)
     publish = Mock()
-    monkeypatch.setattr("omnigent.runtime.session_stream.publish", publish)
+    monkeypatch.setattr("zof_neutral.runtime.session_stream.publish", publish)
     await _persist_external_conversation_item(conv.id, conv, body, store, created_by=author)
     [item] = SqlAlchemyConversationStore(db_uri).list_items(conv.id, type="message").data
     assert item.data.content == content
@@ -105,7 +105,7 @@ async def test_native_delivery_keeps_a_loop_runs_origin(
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.create_conversation(title="Loop")
     publish = Mock()
-    monkeypatch.setattr("omnigent.runtime.session_stream.publish", publish)
+    monkeypatch.setattr("zof_neutral.runtime.session_stream.publish", publish)
     transcript = tmp_path / "session.jsonl"
     for text, origin in (("check CI", "loop"), ("thanks", None), ("again", "x" * 65)):
         record = {"type": "user", "message": {"role": "user", "content": text}}

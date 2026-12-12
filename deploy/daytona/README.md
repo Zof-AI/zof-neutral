@@ -1,9 +1,9 @@
-# Omnigent on Daytona
+# Zof Neutral on Daytona
 
 [Daytona](https://www.daytona.io) sandboxes give you disposable cloud
-machines for running Omnigent hosts, two ways:
+machines for running Zof Neutral hosts, two ways:
 
-- **CLI-launched**: `omnigent sandbox create` / `connect` provisions a
+- **CLI-launched**: `zof-neutral sandbox create` / `connect` provisions a
   sandbox from your terminal, ships your local checkout into it, and
   registers it as a host with your server.
 - **Server-managed**: the server provisions a sandbox automatically
@@ -18,7 +18,7 @@ Daytona pulls and snapshots it.
 ## Prerequisites
 
 ```bash
-pip install 'omnigent[daytona]'   # installs the daytona SDK extra
+pip install 'zof-neutral[daytona]'   # installs the daytona SDK extra
 ```
 
 > [!IMPORTANT]
@@ -30,7 +30,7 @@ pip install 'omnigent[daytona]'   # installs the daytona SDK extra
 > public domains (git hosts, package managers, the major AI provider
 > APIs) that org admins **cannot modify**. Two consequences:
 >
-> 1. The in-sandbox host's dial-back to your Omnigent `server_url` is
+> 1. The in-sandbox host's dial-back to your Zof Neutral `server_url` is
 >    blocked unless that URL is on the allowlist — otherwise the
 >    launch times out with "managed host did not come online".
 > 2. The agent's LLM calls only work against an **allowlisted model
@@ -65,7 +65,7 @@ export DAYTONA_API_KEY=dtn_…
 Provision a sandbox and ship your local checkout into it:
 
 ```bash
-omnigent sandbox create --provider daytona --server https://omnigent.example.com
+zof-neutral sandbox create --provider daytona --server https://zof-neutral.example.com
 ```
 
 This pulls the host image, builds wheels from your local checkout, and
@@ -73,12 +73,12 @@ overlays them on top — so the sandbox runs *your* code, not whatever
 the image was built from. Then register it as a host with your server:
 
 ```bash
-omnigent sandbox connect --provider daytona \
+zof-neutral sandbox connect --provider daytona \
   --sandbox-id <id-printed-by-create> \
-  --server https://omnigent.example.com
+  --server https://zof-neutral.example.com
 ```
 
-`connect` runs `omnigent host` inside the sandbox (over a PTY session)
+`connect` runs `zof-neutral host` inside the sandbox (over a PTY session)
 and holds the connection open in your terminal — Ctrl-C tears it down.
 New sessions targeting that host now run in the sandbox.
 
@@ -94,18 +94,18 @@ billing until removed via the
 
 > [!NOTE]
 > On Tier 1/2 organizations the `--server` URL must pass the egress
-> allowlist or the in-sandbox `omnigent host` can't dial back — see
+> allowlist or the in-sandbox `zof-neutral host` can't dial back — see
 > the [tier note](#prerequisites) above.
 
 To inject LLM/git credentials into a CLI-launched sandbox, set
-`OMNIGENT_DAYTONA_SANDBOX_ENV` in your shell to a comma-separated list
+`ZOF_NEUTRAL_DAYTONA_SANDBOX_ENV` in your shell to a comma-separated list
 of variable names (e.g. `ANTHROPIC_API_KEY,GIT_TOKEN`) before running
 `create` — the named variables are copied from your environment into
 the sandbox at provision time.
 
 ## Server-managed sandboxes
 
-Add a `sandbox:` section to the server config (`omnigent server -c
+Add a `sandbox:` section to the server config (`zof-neutral server -c
 config.yaml`, or `<data_dir>/config.yaml`):
 
 ```yaml
@@ -122,7 +122,7 @@ happens in the background, exactly like the [Modal managed
 flow](../modal/README.md#server-managed-sandboxes) — including
 repository workspaces and the first-message rendezvous. Daytona resumes
 stopped or archived managed sandboxes in place. If a sandbox was deleted,
-Omnigent creates a replacement with a fresh workspace.
+Zof Neutral creates a replacement with a fresh workspace.
 
 Optional `daytona:` settings:
 
@@ -131,7 +131,7 @@ sandbox:
   provider: daytona
   server_url: https://your-host
   daytona:
-    image: docker.io/<you>/omnigent-host:latest  # default: official image
+    image: docker.io/<you>/zof-neutral-host:latest  # default: official image
     env: [OPENAI_API_KEY, ANTHROPIC_API_KEY, GIT_TOKEN]
     cpu: 4                   # vCPUs; default: 2
     memory: 8                # GiB; default: 4
@@ -142,22 +142,22 @@ sandbox:
 ```
 
 Create `my-secret-name` in your Daytona organization first, using the
-[Daytona dashboard](https://app.daytona.io), the SDK, or the API. Omnigent
+[Daytona dashboard](https://app.daytona.io), the SDK, or the API. Zof Neutral
 only references it by name. Daytona sets `MY_API_KEY` to an opaque
 placeholder, and its egress proxy substitutes the real value only in HTTPS
 request headers (such as `Authorization` or `X-Api-Key`) sent to hosts on
 the secret's allowlist, or to any host if the secret has no allowlist. It
 does not substitute in request bodies, query strings, or plain HTTP.
-Only requests sent through that proxy are substituted, so Omnigent adds the
+Only requests sent through that proxy are substituted, so Zof Neutral adds the
 `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` variables and Daytona's CA bundle
-variables to `OMNIGENT_RUNNER_ENV_PASSTHROUGH` in sandboxes that mount
+variables to `ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH` in sandboxes that mount
 secrets. This lets harnesses such as OpenCode verify the proxy's TLS
 certificate when calling an allowed host. Use
 `env` for values the sandbox must read directly and `secrets` for
 credentials that must never be readable as plaintext there. As with
 `env`, the in-sandbox host forwards the standard credential variables
 (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GIT_TOKEN`, …) to its runners,
-and `OMNIGENT_RUNNER_ENV_PASSTHROUGH` must name any other variable, such
+and `ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH` must name any other variable, such
 as `MY_API_KEY` (see
 [Credentials](#credentials-for-the-sandbox-llm-keys-git-tokens)).
 
@@ -171,7 +171,7 @@ to point at.
 `auto_stop_minutes` lets Daytona stop a sandbox that has been idle for
 that many minutes; the next message resumes it in place with its
 workspace. The server pushes the idle timer back every 10 minutes
-(`OMNIGENT_MANAGED_KEEPALIVE_INTERVAL_S`) while the agent works and until
+(`ZOF_NEUTRAL_MANAGED_KEEPALIVE_INTERVAL_S`) while the agent works and until
 the runner's idle timeout runs out (`runner.idle_timeout_s` in
 `sandbox.host_config`, one hour by default), so the value must be at
 least twice that interval: 20 minutes by default. New sandboxes use the
@@ -191,9 +191,9 @@ losing uncommitted changes. Sizing and auto-delete settings apply only to new
 sandboxes; resumed sandboxes keep the settings they were created with.
 
 A top-level `sandbox.host_config:` (provider-agnostic) holds verbatim
-in-sandbox `~/.omnigent/config.yaml` content — e.g. a `providers:`
+in-sandbox `~/.zof-neutral/config.yaml` content — e.g. a `providers:`
 block routing a harness through a self-hosted gateway — installed into
-the sandbox before `omnigent host` starts. The block is server-managed:
+the sandbox before `zof-neutral host` starts. The block is server-managed:
 entries injected by a previous launch are replaced or removed on the
 next launch/resume, while config created inside the sandbox survives.
 Keep secrets out via
@@ -206,24 +206,24 @@ for the shape.
 
 To skip the image build on the first managed launch, register a snapshot in the
 Daytona organization and region used by the server. Set `HOST_SHA` to the short
-commit hash from a published Omnigent host image tag.
+commit hash from a published Zof Neutral host image tag.
 
 ```sh
-daytona-v0 snapshot create "omnigent-host-${HOST_SHA}" \
-  --image "ghcr.io/omnigent-ai/omnigent-host:sha-${HOST_SHA}" \
+daytona-v0 snapshot create "zof-neutral-host-${HOST_SHA}" \
+  --image "ghcr.io/zof-ai/zof-neutral-host:sha-${HOST_SHA}" \
   --cpu 2 --memory 4 --disk 10
 ```
 
 Set `sandbox.daytona.snapshot` to the registered name in your server config,
-for example `snapshot: omnigent-host-a1b2c3d`. The snapshot supplies the image
+for example `snapshot: zof-neutral-host-a1b2c3d`. The snapshot supplies the image
 and resources, so omit `image`, `cpu`, `memory`, and `disk` from the Daytona
 block. When upgrading, register a new snapshot from the new image tag and
 update the configured name for future launches. Daytona deactivates a snapshot
-after two weeks without use. By default Omnigent creates directly from the
+after two weeks without use. By default Zof Neutral creates directly from the
 snapshot; if it is inactive, reactivate it in Daytona before retrying. To
 enable automatic reactivation, add `daytona_snapshot_reactivation` to the
-server's `OMNIGENT_FEATURES` and grant its API key `write:snapshots`.
-Omnigent then checks once per launch and polls at most once per second while
+server's `ZOF_NEUTRAL_FEATURES` and grant its API key `write:snapshots`.
+ZofNeutral then checks once per launch and polls at most once per second while
 waiting. Activation and sandbox creation share a 15-minute budget.
 
 ## Credentials for the sandbox (LLM keys, git tokens)
@@ -259,7 +259,7 @@ is identical to Modal; see the [variable table and per-plan
 recipes](../modal/README.md#llm-credentials-for-managed-sandboxes) and
 [git credentials](../modal/README.md#git-credentials-private-repositories).
 The in-sandbox host forwards the same standard set to its runners, and
-`OMNIGENT_RUNNER_ENV_PASSTHROUGH` (as an injected variable) names any
+`ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH` (as an injected variable) names any
 extras. With `DAYTONA_OUTBOUND_PROXY_URL` set, runners inherit the sandbox's
 proxy and CA variables. `HTTP_PROXY` and `HTTPS_PROXY` point to Daytona's gateway,
 which connects to the upstream proxy using the credentials in the configured URL.
@@ -273,7 +273,7 @@ server requires authentication — inject the keys for the relevant
 server, e.g. `DATABRICKS_HOST` + `DATABRICKS_TOKEN` (or
 `DATABRICKS_CLIENT_ID` / `DATABRICKS_CLIENT_SECRET`) for a
 Databricks-fronted server, by naming them in
-`OMNIGENT_DAYTONA_SANDBOX_ENV` before `create` — and the in-sandbox
+`ZOF_NEUTRAL_DAYTONA_SANDBOX_ENV` before `create` — and the in-sandbox
 host mints fresh bearer tokens from them on every reconnect. See
 [Connecting to an authenticated
 server](../modal/README.md#connecting-to-an-authenticated-server) in
@@ -298,7 +298,7 @@ the Modal guide.
   credentials: a fine-grained PAT limited to the repos a session needs,
   or a gateway token over a root provider key.
 - **All managed sandboxes share one Daytona org + API key.**
-  Cross-user isolation between Omnigent users rides entirely on
+  Cross-user isolation between Zof Neutral users rides entirely on
   Daytona's sandbox boundaries, and the shared org key can enumerate
   and delete any user's sandbox. Same single-tenant-org shape as the
   Modal provider; scope the org to this workload and nothing else.
@@ -314,7 +314,7 @@ the Modal guide.
   organizations this is almost always the egress firewall blocking the
   host's dial-back to `server_url` (see the tier note above). Verify
   with `curl <server_url>/health` inside a sandbox. On Tier 3+, check
-  `/tmp/omnigent-host.log` inside the sandbox.
+  `/tmp/zof-neutral-host.log` inside the sandbox.
 - **Slow first launch** — the initial create from a new image builds a
   Daytona snapshot (minutes); subsequent launches are seconds.
 - **"Organization is suspended: Please verify your email address"** —
@@ -325,7 +325,7 @@ the Modal guide.
 ## Lifecycle notes
 
 - **No platform lifetime cap.** Unlike Modal's 24-hour limit, Daytona
-  sandboxes run until deleted. Omnigent disables Daytona's 15-minute
+  sandboxes run until deleted. Zof Neutral disables Daytona's 15-minute
   idle auto-stop at provision time (a session host must survive gaps
   between turns) unless [`auto_stop_minutes`](#server-managed-sandboxes)
   sets a longer one, and deletes the sandbox when its session is deleted.
@@ -336,7 +336,7 @@ the Modal guide.
   [`deploy/docker/Dockerfile`](../docker/Dockerfile)
   (`--platform linux/amd64`) and push it to any registry Daytona can
   pull from, then set `sandbox.daytona.image` or
-  `OMNIGENT_DAYTONA_HOST_IMAGE`.
+  `ZOF_NEUTRAL_DAYTONA_HOST_IMAGE`.
 
 ## Environment variable reference
 
@@ -346,5 +346,5 @@ the Modal guide.
 | `DAYTONA_API_URL` | CLI machine / server | Non-default Daytona API endpoint |
 | `DAYTONA_TARGET` | CLI machine / server | Target region for new sandboxes |
 | `DAYTONA_OUTBOUND_PROXY_URL` | CLI machine / server | Upstream HTTP(S) proxy for new sandboxes and their runners. The URL may embed credentials. Resumed sandboxes keep their original proxy |
-| `OMNIGENT_DAYTONA_HOST_IMAGE` | CLI machine / server | Override the host image ref (`sandbox.daytona.image` takes precedence) |
-| `OMNIGENT_DAYTONA_SANDBOX_ENV` | CLI machine / server | Comma-separated launcher-side env var names to inject (`sandbox.daytona.env` takes precedence for managed) |
+| `ZOF_NEUTRAL_DAYTONA_HOST_IMAGE` | CLI machine / server | Override the host image ref (`sandbox.daytona.image` takes precedence) |
+| `ZOF_NEUTRAL_DAYTONA_SANDBOX_ENV` | CLI machine / server | Comma-separated launcher-side env var names to inject (`sandbox.daytona.env` takes precedence for managed) |

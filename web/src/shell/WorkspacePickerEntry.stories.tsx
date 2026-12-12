@@ -8,8 +8,8 @@ const meta = {
   tags: ["visual-snapshot"],
   args: {
     entry: {
-      name: "omni-omni",
-      path: "/Users/ajay/Desktop/omnigent-working-dir/omni-omni",
+      name: "zof-neutral-zof-neutral",
+      path: "/Users/ajay/Desktop/zof-neutral-working-dir/zof-neutral-zof-neutral",
       type: "directory",
       bytes: null,
       modified_at: 0,
@@ -38,7 +38,7 @@ export const File: Story = {
   args: {
     entry: {
       name: "README.md",
-      path: "/Users/ajay/Desktop/omnigent-working-dir/README.md",
+      path: "/Users/ajay/Desktop/zof-neutral-working-dir/README.md",
       type: "file",
       bytes: 1024,
       modified_at: 0,

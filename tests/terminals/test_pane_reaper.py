@@ -11,17 +11,17 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import terminal_resource_id
-from omnigent.harness_aliases import NATIVE_HARNESSES, native_terminal_name
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.inner.databricks_executor import DatabricksAuthError
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.native import native_cost_popup
-from omnigent.runner.app import create_runner_app
-from omnigent.runner.native import orchestration as native_runtime
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.terminals import pane_reaper
-from omnigent.terminals.pane_reaper import (
+from zof_neutral.entities.session_resources import terminal_resource_id
+from zof_neutral.harness_aliases import NATIVE_HARNESSES, native_terminal_name
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.inner.databricks_executor import DatabricksAuthError
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.native import native_cost_popup
+from zof_neutral.runner.app import create_runner_app
+from zof_neutral.runner.native import orchestration as native_runtime
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.terminals import pane_reaper
+from zof_neutral.terminals.pane_reaper import (
     _DEFAULT_IDLE_TIMEOUT_S,
     _IDLE_TIMEOUT_ENV,
     NATIVE_PANE_TERMINAL_NAMES,
@@ -31,12 +31,12 @@ from omnigent.terminals.pane_reaper import (
     resolve_native_pane_idle_timeout_s,
     resolve_sub_agent_pane_idle_timeout_s,
 )
-from omnigent.terminals.registry import TerminalRegistry
+from zof_neutral.terminals.registry import TerminalRegistry
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 
 def _pane(conv: str, name: str = "claude") -> PaneRef:
-    return PaneRef(conv, f"terminal:{name}:main", name, Path(f"/tmp/omni-test/{conv}.sock"))
+    return PaneRef(conv, f"terminal:{name}:main", name, Path(f"/tmp/zof-neutral-test/{conv}.sock"))
 
 
 class _Fakes:

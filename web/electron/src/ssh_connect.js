@@ -1,14 +1,14 @@
 "use strict";
 
 /**
- * Connect a machine the user reaches over SSH as an Omnigent host.
+ * Connect a machine the user reaches over SSH as a Zof Neutral host.
  *
  * `databricks auth login` on the remote machine waits for the browser's
  * redirect on its own `localhost:<port>`, which a laptop browser can't reach.
  * This module opens one shared OpenSSH connection (ControlMaster) with the
- * user's own `ssh` and config, runs `omnigent login` over it, forwards exactly
+ * user's own `ssh` and config, runs `zof-neutral login` over it, forwards exactly
  * the sign-in port the CLI picked, opens the sign-in link in the laptop's
- * browser, then starts `omnigent host --background` and closes the connection.
+ * browser, then starts `zof-neutral host --background` and closes the connection.
  * The host keeps its own outbound tunnel to the server afterwards.
  *
  * The CLI takes 8020, or the next free port up to 8040, and can't be told
@@ -170,7 +170,7 @@ function describeCommands(serverUrl, destination) {
 }
 
 /**
- * Find the sign-in link in one line of `omnigent login` output.
+ * Find the sign-in link in one line of `zof-neutral login` output.
  *
  * @param {string} line
  * @returns {{ url: string, port: number | null, kind: "databricks" | "server" } | null}
@@ -597,7 +597,7 @@ function createSshSession(options) {
 }
 
 /**
- * Run `omnigent login` on the remote machine, forwarding its sign-in port.
+ * Run `zof-neutral login` on the remote machine, forwarding its sign-in port.
  *
  * @returns {Promise<{ ok: true } | { ok: false, missingCli?: true, error?: string }>}
  */
@@ -773,8 +773,8 @@ async function runSshConnect(ctx) {
       return {
         ok: false,
         error: host.timedOut
-          ? `Starting the Omnigent host on ${destination} timed out.`
-          : `Starting the Omnigent host on ${destination} failed: ${detail || `exit code ${host.code}`}`,
+          ? `Starting the Zof Neutral host on ${destination} timed out.`
+          : `Starting the Zof Neutral host on ${destination} failed: ${detail || `exit code ${host.code}`}`,
       };
     }
     const identity = readArcaIdentity(host.stdout, serverUrl, full.onIdentityUnavailable);
@@ -811,7 +811,7 @@ async function runSshConnect(ctx) {
 function startSshConnect(serverUrl, destination, deps) {
   const { hooks, log = () => {} } = deps;
   const makeTempDir =
-    deps.makeTempDir ?? (() => fs.mkdtempSync(path.join(os.tmpdir(), "omni-ssh-")));
+    deps.makeTempDir ?? (() => fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-ssh-")));
   let canceled = false;
   let session = null;
   const promise = (async () => {

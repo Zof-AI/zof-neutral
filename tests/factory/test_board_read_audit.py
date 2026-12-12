@@ -9,14 +9,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.factory.beta.store import (
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.factory.beta.store import (
     BetaRateLimitError,
     BetaValueTooLargeError,
     SqlAlchemyBetaFactoryStore,
     day_of,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.factory._beta_helpers import FakeClock
 

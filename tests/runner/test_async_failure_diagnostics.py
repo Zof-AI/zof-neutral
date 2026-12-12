@@ -8,8 +8,8 @@ import logging
 import pytest
 from websockets.exceptions import ConnectionClosedOK
 
-from omnigent.debug_logging import record_to_row
-from omnigent.runner import _entry
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.runner import _entry
 
 
 @pytest.mark.asyncio

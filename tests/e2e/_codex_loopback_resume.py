@@ -19,12 +19,12 @@ from typing import Any
 
 import httpx
 
-from omnigent.harnesses.codex_native.app_server import (
+from zof_neutral.harnesses.codex_native.app_server import (
     CodexAppServerClient,
     CodexNativeAppServer,
     preload_codex_thread_for_resume,
 )
-from omnigent.harnesses.codex_native.main import _ensure_local_codex_resume_rollout
+from zof_neutral.harnesses.codex_native.main import _ensure_local_codex_resume_rollout
 
 CANARY_REPLY = "cold resume context accepted"
 
@@ -45,7 +45,7 @@ async def write_cold_resume_rollout(
         return httpx.Response(200, json={"data": items, "has_more": False})
 
     async with httpx.AsyncClient(
-        base_url="http://omnigent-server.invalid",
+        base_url="http://zof-neutral-server.invalid",
         transport=httpx.MockTransport(handler),
     ) as client:
         return await _ensure_local_codex_resume_rollout(
@@ -133,7 +133,7 @@ def clean_codex_env(home: Path) -> dict[str, str]:
         key: value
         for key, value in os.environ.items()
         if not key.startswith(
-            ("OMNIGENT", "RUNNER_", "CODEX", "ANTHROPIC", "DATABRICKS", "OPENAI")
+            ("ZOF_NEUTRAL", "RUNNER_", "CODEX", "ANTHROPIC", "DATABRICKS", "OPENAI")
         )
     }
     env.update(

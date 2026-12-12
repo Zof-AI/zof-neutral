@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const STORAGE_KEY = "omnigent:routing-key";
+const STORAGE_KEY = "zof-neutral:routing-key";
 
 async function freshKey(): Promise<string> {
   vi.resetModules();

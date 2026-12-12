@@ -21,7 +21,7 @@ describe("inboxFilterPreferences", () => {
 
   it("falls back to the default for an unknown stored value", () => {
     // A tab this build doesn't render would leave the viewer on an empty list.
-    localStorage.setItem("omnigent:inbox-filter", "mentions");
+    localStorage.setItem("zof-neutral:inbox-filter", "mentions");
     expect(readInboxFilter()).toBe("all");
   });
 

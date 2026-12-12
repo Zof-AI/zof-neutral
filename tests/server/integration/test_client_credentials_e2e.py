@@ -37,8 +37,8 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from omnigent.server.auth import LEVEL_OWNER
-from omnigent.server.device_grant_store import hash_secret
+from zof_neutral.server.auth import LEVEL_OWNER
+from zof_neutral.server.device_grant_store import hash_secret
 from tests.server.helpers import build_agent_bundle
 
 pytestmark = pytest.mark.asyncio
@@ -63,67 +63,67 @@ def _build_app(
 
     :param tmp_path: Per-test directory for HOME, the sqlite db and artifacts.
     :param monkeypatch: Fixture used to set the server's env.
-    :param machine_client: When False, leave every ``OMNIGENT_MACHINE_*``
+    :param machine_client: When False, leave every ``ZOF_NEUTRAL_MACHINE_*``
         variable unset — the grant's default-off state.
     :param device_grant: When True, enable the device grant, which shares
         ``POST /oauth/token`` with this grant — both dispatch from it.
-    :param partial_machine_config: When True, set only one ``OMNIGENT_MACHINE_*``
+    :param partial_machine_config: When True, set only one ``ZOF_NEUTRAL_MACHINE_*``
         variable, which the config parser rejects as an operator error.
     :param machine_sub: The machine client's principal.
     :returns: The built app and its permission store.
     """
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_OIDC_ISSUER", raising=False)
-    monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "accounts")
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_COOKIE_SECRET", _COOKIE_SECRET_HEX)
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_BASE_URL", "http://localhost:8000")
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD", "admin-pw-12345")
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME", "admin")
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-creds"))
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_AUTO_OPEN", "0")
+    monkeypatch.delenv("ZOF_NEUTRAL_OIDC_ISSUER", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_AUTH_PROVIDER", "accounts")
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET", _COOKIE_SECRET_HEX)
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_BASE_URL", "http://localhost:8000")
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD", "admin-pw-12345")
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_USERNAME", "admin")
+    monkeypatch.setenv("ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-creds"))
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_AUTO_OPEN", "0")
     # Device grant OFF by default. Either way /oauth/token is mounted, for
     # login-issued refresh grants; turning the device flow on just adds its own
     # grant types and endpoints beside this one.
     if device_grant:
-        monkeypatch.setenv("OMNIGENT_DEVICE_GRANT_ENABLED", "1")
+        monkeypatch.setenv("ZOF_NEUTRAL_DEVICE_GRANT_ENABLED", "1")
     else:
-        monkeypatch.delenv("OMNIGENT_DEVICE_GRANT_ENABLED", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_DEVICE_GRANT_ENABLED", raising=False)
     # Machine client — the secret is stored only as its keyed hash. Leaving
     # these unset is the grant's opt-out: /oauth/token stays mounted and
     # answers client_credentials with unsupported_grant_type.
     for var in (
-        "OMNIGENT_MACHINE_CLIENT_ID",
-        "OMNIGENT_MACHINE_CLIENT_SECRET_HASH",
-        "OMNIGENT_MACHINE_SUB",
-        "OMNIGENT_MACHINE_TOKEN_TTL",
+        "ZOF_NEUTRAL_MACHINE_CLIENT_ID",
+        "ZOF_NEUTRAL_MACHINE_CLIENT_SECRET_HASH",
+        "ZOF_NEUTRAL_MACHINE_SUB",
+        "ZOF_NEUTRAL_MACHINE_TOKEN_TTL",
     ):
         monkeypatch.delenv(var, raising=False)
     if machine_client:
-        monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_ID", _CLIENT_ID)
+        monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_CLIENT_ID", _CLIENT_ID)
         monkeypatch.setenv(
-            "OMNIGENT_MACHINE_CLIENT_SECRET_HASH", hash_secret(_CLIENT_SECRET, _COOKIE_SECRET)
+            "ZOF_NEUTRAL_MACHINE_CLIENT_SECRET_HASH", hash_secret(_CLIENT_SECRET, _COOKIE_SECRET)
         )
-        monkeypatch.setenv("OMNIGENT_MACHINE_SUB", machine_sub)
-        monkeypatch.setenv("OMNIGENT_MACHINE_TOKEN_TTL", "1800")
+        monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_SUB", machine_sub)
+        monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_TOKEN_TTL", "1800")
     if partial_machine_config:
-        monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_ID", _CLIENT_ID)
+        monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_CLIENT_ID", _CLIENT_ID)
 
     db_url = f"sqlite:///{tmp_path}/test.db"
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.runtime import init as init_runtime
-    from omnigent.runtime import telemetry
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.runtime.caps import RuntimeCaps
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.app import create_app
-    from omnigent.server.auth import create_auth_provider
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.db.utils import get_or_create_engine
+    from zof_neutral.runtime import init as init_runtime
+    from zof_neutral.runtime import telemetry
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.runtime.caps import RuntimeCaps
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.server.app import create_app
+    from zof_neutral.server.auth import create_auth_provider
+    from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+    from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from zof_neutral.stores.host_store import HostStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     get_or_create_engine(db_url)
     telemetry.init()
@@ -164,7 +164,7 @@ def _build_app(
 @pytest_asyncio.fixture
 async def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[SimpleNamespace]:
     """The app, its permission store, and an in-process HTTP client."""
-    from omnigent.db.utils import clear_engine_cache
+    from zof_neutral.db.utils import clear_engine_cache
 
     built = _build_app(tmp_path, monkeypatch)
     transport = httpx.ASGITransport(app=built.app)
@@ -182,7 +182,7 @@ async def unconfigured_env(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[httpx.AsyncClient]:
     """The same app with no machine client configured — the default deployment."""
-    from omnigent.db.utils import clear_engine_cache
+    from zof_neutral.db.utils import clear_engine_cache
 
     built = _build_app(tmp_path, monkeypatch, machine_client=False)
     transport = httpx.ASGITransport(app=built.app)
@@ -375,7 +375,7 @@ async def test_share_with_a_mixed_case_machine_subject_reaches_the_machine(
     A share typed as the machine's subject must reach the machine token, not a
     human account whose username is that subject lowercased.
     """
-    from omnigent.db.utils import clear_engine_cache
+    from zof_neutral.db.utils import clear_engine_cache
 
     built = _build_app(tmp_path, monkeypatch, machine_sub="BuildBot")
     transport = httpx.ASGITransport(app=built.app)
@@ -505,7 +505,7 @@ async def test_machine_client_still_mints_with_the_device_grant_enabled(
     They now share one endpoint and dispatch on ``grant_type``, so enabling the
     device flow leaves the machine client minting.
     """
-    from omnigent.db.utils import clear_engine_cache
+    from zof_neutral.db.utils import clear_engine_cache
 
     built = _build_app(tmp_path, monkeypatch, machine_client=True, device_grant=True)
     transport = httpx.ASGITransport(app=built.app)
@@ -538,7 +538,7 @@ async def test_malformed_machine_config_fails_startup(
     An operator who set one variable meant to enable the grant, so the deploy
     fails immediately rather than coming up healthy with the grant absent.
     """
-    from omnigent.db.utils import clear_engine_cache
+    from zof_neutral.db.utils import clear_engine_cache
 
     with pytest.raises(RuntimeError, match="must all be set"):
         _build_app(

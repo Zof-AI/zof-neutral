@@ -7,17 +7,17 @@ from typing import Any
 
 import pytest
 
-from omnigent.spaces import progress as progress_module
-from omnigent.spaces import service as service_module
-from omnigent.spaces.documents import StoreLimits
-from omnigent.spaces.progress import (
+from zof_neutral.spaces import progress as progress_module
+from zof_neutral.spaces import service as service_module
+from zof_neutral.spaces.documents import StoreLimits
+from zof_neutral.spaces.progress import (
     Delivery,
     SessionState,
     SessionStateReader,
     derive_ledger_progress,
 )
-from omnigent.spaces.service import SpaceService
-from omnigent.stores.space_store import InvalidInput, NotFound
+from zof_neutral.spaces.service import SpaceService
+from zof_neutral.stores.space_store import InvalidInput, NotFound
 from tests.spaces.conftest import EDIT, Fixture
 from tests.spaces.test_space_service import publish_actions_board
 
@@ -246,7 +246,7 @@ def test_an_independent_worker_does_not_borrow_its_creators_heartbeat(
         updated=NOW + 1,
         seen=None,
         bound=True,
-        labels={"omnigent.created_by_session_id": "s_space"},
+        labels={"zof_neutral.created_by_session_id": "s_space"},
         family="f_space",
     )
     conversations.set("s_space", status="idle", updated=NOW + 2, seen=NOW + 11 * 60)
@@ -517,7 +517,7 @@ def test_independent_sessions_and_background_work_keep_an_action_running(
         status="running",
         updated=NOW + 9,
         seen=None,
-        labels={"omnigent.created_by_session_id": "s_space"},
+        labels={"zof_neutral.created_by_session_id": "s_space"},
         family="f_space",
     )
     conversations.set("s_space", status="idle", updated=NOW + 3)
@@ -704,14 +704,14 @@ def test_the_space_session_status_ignores_the_owners_other_sessions(
 
 
 def test_the_reader_follows_a_real_conversation_store(db_uri: str) -> None:
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     store = SqlAlchemyConversationStore(db_uri)
     parent = store.create_conversation(title="Space session")
     child = store.create_conversation(title="Worker", parent_conversation_id=parent.id)
     # A session it started on its own: in its family, labelled with its creator.
     independent = store.create_conversation(
-        title="Independent worker", labels={"omnigent.created_by_session_id": parent.id}
+        title="Independent worker", labels={"zof_neutral.created_by_session_id": parent.id}
     )
     store.add_new_sibling(parent.id, independent.id, user_id=None, move_existing=True)
     store.create_conversation(title="Someone else's work")
@@ -765,8 +765,8 @@ def test_a_space_session_that_fails_on_delivery_reports_its_failure_at_once(
         status="failed",
         updated=NOW,
         labels={
-            "omnigent.last_task_error_code": "runner_failed_to_start",
-            "omnigent.last_task_error_message": "The runner could not start.",
+            "zof_neutral.last_task_error_code": "runner_failed_to_start",
+            "zof_neutral.last_task_error_message": "The runner could not start.",
         },
     )
     assert status(service, app, action_id) == ("interrupted", "runner_failed_to_start")

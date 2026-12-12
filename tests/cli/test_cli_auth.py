@@ -1,7 +1,7 @@
-"""Unit tests for CLI OIDC token storage (omnigent/cli_auth.py).
+"""Unit tests for CLI OIDC token storage (zof_neutral/cli_auth.py).
 
 Tests the store/load/clear lifecycle for session tokens persisted
-by ``omnigent login``.
+by ``zof-neutral login``.
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ import pytest
 
 def _routing_headers(*args, **kwargs) -> dict[str, str]:
     """Return ``databricks_request_headers`` minus its always-present User-Agent."""
-    from omnigent.cli_auth import databricks_request_headers
+    from zof_neutral.cli_auth import databricks_request_headers
 
     headers = databricks_request_headers(*args, **kwargs)
-    assert headers.pop("User-Agent").startswith("omnigent-")
+    assert headers.pop("User-Agent").startswith("zof-neutral-")
     return headers
 
 
@@ -27,7 +27,7 @@ def token_dir(tmp_path, monkeypatch):
     """Redirect the token file to a temp directory.
 
     Patches ``state_dir`` to return ``tmp_path`` so tests don't
-    touch ``~/.omnigent``. (The machine's own host identity and the runner
+    touch ``~/.zof-neutral``. (The machine's own host identity and the runner
     slice-key env var are isolated globally by the ``_no_ambient_host``
     autouse fixture in ``conftest.py``.)
 
@@ -36,7 +36,7 @@ def token_dir(tmp_path, monkeypatch):
     :returns: The temp directory path.
     """
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "zof_neutral.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
     return tmp_path
@@ -45,10 +45,10 @@ def token_dir(tmp_path, monkeypatch):
 def test_store_and_load_token(token_dir) -> None:
     """A stored token can be loaded back by server URL.
 
-    This is the happy path: ``omnigent login`` stores a token,
-    ``omnigent run --server`` loads it.
+    This is the happy path: ``zof-neutral login`` stores a token,
+    ``zof-neutral run --server`` loads it.
     """
-    from omnigent.cli_auth import load_token, store_token
+    from zof_neutral.cli_auth import load_token, store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -65,10 +65,10 @@ def test_store_and_load_token(token_dir) -> None:
 def test_load_returns_none_when_no_file(token_dir) -> None:
     """load_token returns None when no token file exists.
 
-    The first time a user runs ``omnigent run --server`` without
-    having run ``omnigent login``, there should be no crash.
+    The first time a user runs ``zof-neutral run --server`` without
+    having run ``zof-neutral login``, there should be no crash.
     """
-    from omnigent.cli_auth import load_token
+    from zof_neutral.cli_auth import load_token
 
     assert load_token("http://localhost:8000") is None
 
@@ -78,7 +78,7 @@ def test_load_returns_none_for_unknown_server(token_dir) -> None:
 
     A token stored for one server must not leak to another.
     """
-    from omnigent.cli_auth import load_token, store_token
+    from zof_neutral.cli_auth import load_token, store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -94,9 +94,9 @@ def test_load_returns_none_for_expired_token(token_dir) -> None:
     """load_token returns None when the stored token has expired.
 
     Expired tokens must not be used — the user needs to re-run
-    ``omnigent login``.
+    ``zof-neutral login``.
     """
-    from omnigent.cli_auth import load_token, store_token
+    from zof_neutral.cli_auth import load_token, store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -113,7 +113,7 @@ def test_clear_token(token_dir) -> None:
 
     After clearing, load_token must return None.
     """
-    from omnigent.cli_auth import clear_token, load_token, store_token
+    from zof_neutral.cli_auth import clear_token, load_token, store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -132,7 +132,7 @@ def test_trailing_slash_normalization(token_dir) -> None:
     ``http://localhost:8000/`` and ``http://localhost:8000`` must
     resolve to the same stored token.
     """
-    from omnigent.cli_auth import load_token, store_token
+    from zof_neutral.cli_auth import load_token, store_token
 
     store_token(
         server_url="http://localhost:8000/",
@@ -151,7 +151,7 @@ def test_file_permissions(token_dir) -> None:
     Tokens are sensitive — they must not be world-readable.
     """
 
-    from omnigent.cli_auth import store_token
+    from zof_neutral.cli_auth import store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -172,10 +172,10 @@ def test_file_permissions(token_dir) -> None:
 def test_store_overwrites_existing(token_dir) -> None:
     """Storing a token for the same server overwrites the old one.
 
-    Re-running ``omnigent login`` should update the token, not
+    Re-running ``zof-neutral login`` should update the token, not
     append.
     """
-    from omnigent.cli_auth import load_token, store_token
+    from zof_neutral.cli_auth import load_token, store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -198,7 +198,7 @@ def test_multiple_servers(token_dir) -> None:
 
     A user may have accounts on multiple servers.
     """
-    from omnigent.cli_auth import load_token, store_token
+    from zof_neutral.cli_auth import load_token, store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -223,10 +223,10 @@ def test_multiple_servers(token_dir) -> None:
 def test_store_and_load_databricks_record(token_dir) -> None:
     """A stored Databricks pointer record resolves back to its workspace.
 
-    ``omnigent login <apps-url>`` stores the record; the server-auth
+    ``zof-neutral login <apps-url>`` stores the record; the server-auth
     chain looks up the workspace host to mint fresh tokens.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host, store_databricks_auth
+    from zof_neutral.cli_auth import load_databricks_workspace_host, store_databricks_auth
 
     store_databricks_auth(
         server_url="https://myapp-123.aws.databricksapps.com",
@@ -253,17 +253,17 @@ def test_pointer_record_reads_as_absent_without_expiry_warning(
     """
     import logging
 
-    from omnigent.cli_auth import load_token, store_databricks_auth
+    from zof_neutral.cli_auth import load_token, store_databricks_auth
 
     # The once-per-process dedupe must not mask the warning here.
-    monkeypatch.setattr("omnigent.cli_auth._warned_expired_servers", set())
+    monkeypatch.setattr("zof_neutral.cli_auth._warned_expired_servers", set())
 
     store_databricks_auth(
         server_url="https://myapp-123.aws.databricksapps.com",
         workspace_host="https://example.databricks.com",
     )
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.cli_auth"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.cli_auth"):
         assert load_token("https://myapp-123.aws.databricksapps.com") is None
 
     expiry_warnings = [r for r in caplog.records if "expired" in r.getMessage()]
@@ -282,9 +282,9 @@ def test_expired_session_token_still_warns(token_dir, monkeypatch, caplog) -> No
     import logging
     import time as time_mod
 
-    from omnigent.cli_auth import load_token, store_token
+    from zof_neutral.cli_auth import load_token, store_token
 
-    monkeypatch.setattr("omnigent.cli_auth._warned_expired_servers", set())
+    monkeypatch.setattr("zof_neutral.cli_auth._warned_expired_servers", set())
 
     store_token(
         server_url="http://localhost:8000",
@@ -293,7 +293,7 @@ def test_expired_session_token_still_warns(token_dir, monkeypatch, caplog) -> No
         expires_at=time_mod.time() - 10,
     )
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.cli_auth"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.cli_auth"):
         assert load_token("http://localhost:8000") is None
 
     assert any("expired" in r.getMessage() for r in caplog.records), (
@@ -308,7 +308,7 @@ def test_databricks_request_headers_org_only(token_dir) -> None:
     (equivalently to ``?o=``). A record with no org id (single-workspace
     host) yields no header, so those callers are unaffected.
     """
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     # Compare routing headers only; _routing_headers drops the always-present User-Agent.
     store_databricks_auth(
@@ -332,7 +332,7 @@ def test_databricks_request_headers_org_only(token_dir) -> None:
 
 def test_databricks_request_headers_explicit_org_wins(token_dir) -> None:
     """The current URL selector overrides a stale stored workspace selector."""
-    from omnigent.cli_auth import databricks_request_headers, store_databricks_auth
+    from zof_neutral.cli_auth import databricks_request_headers, store_databricks_auth
 
     server = "https://acme.databricks.com/api/2.0/omnigent"
     store_databricks_auth(
@@ -346,7 +346,7 @@ def test_databricks_request_headers_explicit_org_wins(token_dir) -> None:
 
 def test_store_databricks_org_id_preserves_session_token(token_dir) -> None:
     """Remembering URL routing must not replace an existing login session."""
-    from omnigent.cli_auth import (
+    from zof_neutral.cli_auth import (
         load_databricks_org_id,
         load_token,
         store_databricks_org_id,
@@ -365,7 +365,7 @@ def test_store_databricks_org_id_preserves_session_token(token_dir) -> None:
 @pytest.mark.parametrize("selected_org", [None, "111"])
 def test_pinned_org_id_wins_over_stored_record(token_dir, monkeypatch, selected_org) -> None:
     """A daemon pinned to one workspace ignores later ``?o=`` launches' records."""
-    from omnigent.cli_auth import (
+    from zof_neutral.cli_auth import (
         PINNED_DATABRICKS_ORG_ENV_VAR,
         databricks_request_headers,
         load_databricks_org_id,
@@ -387,7 +387,7 @@ def test_pinned_org_id_wins_over_stored_record(token_dir, monkeypatch, selected_
 
 def test_pinned_org_id_never_applies_to_another_server(token_dir, monkeypatch) -> None:
     """A pin is server-scoped, so another server keeps its own stored selector."""
-    from omnigent.cli_auth import (
+    from zof_neutral.cli_auth import (
         PINNED_DATABRICKS_ORG_ENV_VAR,
         databricks_request_headers,
         load_databricks_org_id,
@@ -409,7 +409,7 @@ def test_pinned_org_id_never_applies_to_another_server(token_dir, monkeypatch) -
 
 def test_store_token_preserves_databricks_org_id(token_dir) -> None:
     """Refreshing a login session must retain remembered routing."""
-    from omnigent.cli_auth import (
+    from zof_neutral.cli_auth import (
         load_databricks_org_id,
         store_databricks_org_id,
         store_token,
@@ -425,7 +425,7 @@ def test_store_token_preserves_databricks_org_id(token_dir) -> None:
 
 def test_store_databricks_org_id_preserves_databricks_pointer(token_dir) -> None:
     """Remembering routing must retain the workspace used to mint credentials."""
-    from omnigent.cli_auth import (
+    from zof_neutral.cli_auth import (
         load_databricks_org_id,
         load_databricks_workspace_host,
         store_databricks_auth,
@@ -444,7 +444,7 @@ def test_store_databricks_org_id_preserves_databricks_pointer(token_dir) -> None
 
 def test_store_databricks_pointer_preserves_org_id_when_unspecified(token_dir) -> None:
     """Updating a credential pointer must retain remembered routing."""
-    from omnigent.cli_auth import (
+    from zof_neutral.cli_auth import (
         load_databricks_org_id,
         store_databricks_auth,
         store_databricks_org_id,
@@ -466,7 +466,7 @@ def test_databricks_request_headers_pairs_bearer_and_org(token_dir) -> None:
     header. A missing token or selector is omitted, so single-workspace and
     local-unauthenticated callers are unaffected.
     """
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     store_databricks_auth(
         server_url="https://acme.databricks.com/api/2.0/omnigent",
@@ -499,7 +499,7 @@ def test_databricks_request_headers_slice_key(token_dir) -> None:
     never has to reason about the deployment. On an unsharded server the key
     is dropped. When emitted, it travels alongside the bearer and ?o= header.
     """
-    from omnigent.cli_auth import databricks_request_headers, store_databricks_auth
+    from zof_neutral.cli_auth import databricks_request_headers, store_databricks_auth
 
     # Unsharded server: the slice key is DROPPED even though it was passed.
     assert _routing_headers("https://other.example.com", host_id="host_abc123") == {}
@@ -526,11 +526,11 @@ def test_databricks_request_headers_slice_key(token_dir) -> None:
 
 def test_oss_host_routing_opt_in(token_dir, monkeypatch: pytest.MonkeyPatch) -> None:
     """An OSS host and its spawned runner send the same routing key when enabled."""
-    from omnigent.host.identity import HostIdentity
-    from omnigent.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
+    from zof_neutral.host.identity import HostIdentity
+    from zof_neutral.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
 
     server = "http://localhost:8000"
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
     assert _routing_headers(server, host_id="host_explicit") == {
         "X-Databricks-Omnigent-Slice-Key": "host_explicit"
     }
@@ -541,13 +541,13 @@ def test_oss_host_routing_opt_in(token_dir, monkeypatch: pytest.MonkeyPatch) -> 
     }
     monkeypatch.delenv(RUNNER_SLICE_KEY_ENV_VAR)
     monkeypatch.setattr(
-        "omnigent.host.identity.load_host_identity_if_present",
+        "zof_neutral.host.identity.load_host_identity_if_present",
         lambda: HostIdentity(host_id="host_saved", name="saved-host"),
     )
     assert _routing_headers(server) == {"X-Databricks-Omnigent-Slice-Key": "host_saved"}
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "true")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "true")
     assert _routing_headers(server, host_id="host_explicit") == {}
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "0")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "0")
     assert _routing_headers(server, host_id="host_explicit") == {}
 
 
@@ -556,15 +556,15 @@ def test_databricks_request_headers_runner_env_default(
 ) -> None:
     """Inside a runner, an unspecified host_id defaults to the runner's own.
 
-    A runner process exports its host_id at launch (``OMNIGENT_RUNNER_SLICE_KEY``);
+    A runner process exports its host_id at launch (``ZOF_NEUTRAL_RUNNER_SLICE_KEY``);
     the builder picks it up when a caller names no host, so the runner's server
     traffic (transcript posts, uploads, policy checks) keys by host_id and
     spreads across replicas instead of piling onto the single workspace-key pod.
     An explicit host_id still wins, the env is honoured only on the workspace
     mount, and CLI / daemon callers (no such env) fall back to the machine's key.
     """
-    from omnigent.cli_auth import databricks_request_headers, store_databricks_auth
-    from omnigent.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
+    from zof_neutral.cli_auth import databricks_request_headers, store_databricks_auth
+    from zof_neutral.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
 
     store_databricks_auth(
         server_url="https://acme.databricks.com/api/2.0/omnigent",
@@ -595,14 +595,14 @@ def test_databricks_request_headers_runner_env_default(
 def test_databricks_request_headers_slice_key_kill_switch(
     token_dir, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``OMNIGENT_HOST_SLICE_KEY_ENABLED=0`` disables slice-key emission.
+    """``ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED=0`` disables slice-key emission.
 
     A per-process kill switch: slice-key emission runs in sidecar-less
     processes that can't evaluate a server-side flag, so this env var lets a bad
     rollout fall back to the server's default (workspace-id) routing without a
     redeploy. Emission is ON by default; only the exact value "0" turns it off.
     """
-    from omnigent.cli_auth import databricks_request_headers, store_databricks_auth
+    from zof_neutral.cli_auth import databricks_request_headers, store_databricks_auth
 
     store_databricks_auth(
         server_url="https://acme.databricks.com/api/2.0/omnigent",
@@ -611,20 +611,20 @@ def test_databricks_request_headers_slice_key_kill_switch(
     mount = "https://acme.databricks.com/api/2.0/omnigent"
 
     # Default (env unset): the key is emitted on the workspace mount.
-    monkeypatch.delenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", raising=False)
     assert (
         databricks_request_headers(mount, host_id="host_1")["X-Databricks-Omnigent-Slice-Key"]
         == "host_1"
     )
 
     # Kill switch flipped to "0": no key, same mount and host_id.
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "0")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "0")
     assert "X-Databricks-Omnigent-Slice-Key" not in databricks_request_headers(
         mount, host_id="host_1"
     )
 
     # Only the exact "0" disables it — any other value leaves emission on.
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
     assert (
         databricks_request_headers(mount, host_id="host_1")["X-Databricks-Omnigent-Slice-Key"]
         == "host_1"
@@ -632,7 +632,7 @@ def test_databricks_request_headers_slice_key_kill_switch(
 
 
 def test_databricks_request_headers_folds_extra_headers(token_dir, monkeypatch) -> None:
-    """OMNIGENT_DATABRICKS_EXTRA_HEADERS rides every request built via the helper.
+    """ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS rides every request built via the helper.
 
     Databricks deployments set it to opaque request-routing selector headers so
     a request pins to a specific server instance. Because it is folded into this
@@ -640,7 +640,7 @@ def test_databricks_request_headers_folds_extra_headers(token_dir, monkeypatch) 
     caller that hand-rolls a bare bearer misses them. Malformed / unset input is
     a no-op (prod-safe).
     """
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     store_databricks_auth(
         server_url="https://acme.databricks.com/api/2.0/omnigent",
@@ -649,7 +649,7 @@ def test_databricks_request_headers_folds_extra_headers(token_dir, monkeypatch) 
     )
     recorded = "https://acme.databricks.com/api/2.0/omnigent"
     monkeypatch.setenv(
-        "OMNIGENT_DATABRICKS_EXTRA_HEADERS",
+        "ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS",
         '{"x-databricks-route-hint": "instance-abc"}',
     )
     # Extra header travels alongside the bearer + ?o= routing header.
@@ -664,12 +664,12 @@ def test_databricks_request_headers_folds_extra_headers(token_dir, monkeypatch) 
         "x-databricks-route-hint": "instance-abc",
     }
     # Malformed JSON is ignored (no crash) so a bad value can't break requests.
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_EXTRA_HEADERS", "not-json")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS", "not-json")
     assert _routing_headers("https://other.example.com", bearer_token="tok") == {
         "Authorization": "Bearer tok",
     }
     # Unset (prod default) is a no-op.
-    monkeypatch.delenv("OMNIGENT_DATABRICKS_EXTRA_HEADERS", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS", raising=False)
     assert _routing_headers("https://other.example.com", bearer_token="tok") == {
         "Authorization": "Bearer tok",
     }
@@ -688,13 +688,13 @@ async def test_extra_user_agent_never_replaces_component_identity(
 
     import httpx
 
-    from omnigent.cli_auth import databricks_request_headers, open_server_client
-    from omnigent.telemetry.request_headers import CLIENT_COMPONENT_ENV_VAR, client_user_agent
+    from zof_neutral.cli_auth import databricks_request_headers, open_server_client
+    from zof_neutral.telemetry.request_headers import CLIENT_COMPONENT_ENV_VAR, client_user_agent
 
     monkeypatch.setenv(CLIENT_COMPONENT_ENV_VAR, "runner")
     runner_ua = client_user_agent()
     monkeypatch.setenv(
-        "OMNIGENT_DATABRICKS_EXTRA_HEADERS",
+        "ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS",
         json.dumps({ua_key: "caller-agent/1.0", "x-databricks-route-hint": "instance-abc"}),
     )
     url = "https://other.example.com"
@@ -722,7 +722,7 @@ def test_load_token_returns_none_for_databricks_record(token_dir) -> None:
     stores only the workspace host. If load_token returned anything here,
     the JWT path would send a garbage Authorization header.
     """
-    from omnigent.cli_auth import load_token, store_databricks_auth
+    from zof_neutral.cli_auth import load_token, store_databricks_auth
 
     store_databricks_auth(
         server_url="https://myapp-123.aws.databricksapps.com",
@@ -740,7 +740,7 @@ def test_load_databricks_host_returns_none_for_jwt_record(token_dir) -> None:
     """
     import time
 
-    from omnigent.cli_auth import load_databricks_workspace_host, store_token
+    from zof_neutral.cli_auth import load_databricks_workspace_host, store_token
 
     store_token(
         server_url="http://localhost:8000",
@@ -758,7 +758,7 @@ def test_databricks_record_normalizes_workspace_trailing_slash(token_dir) -> Non
     ``Config(host=...)`` treats ``https://ws`` and ``https://ws/`` as
     distinct cache keys in some SDK paths — store one canonical form.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host, store_databricks_auth
+    from zof_neutral.cli_auth import load_databricks_workspace_host, store_databricks_auth
 
     store_databricks_auth(
         server_url="https://myapp-123.aws.databricksapps.com/",
@@ -779,7 +779,7 @@ def test_databricks_record_overwrites_jwt_record(token_dir) -> None:
     """
     import time
 
-    from omnigent.cli_auth import (
+    from zof_neutral.cli_auth import (
         load_databricks_workspace_host,
         load_token,
         store_databricks_auth,
@@ -812,7 +812,7 @@ def test_store_token_persists_refresh_material(token_dir) -> None:
     """A refresh token stored at login survives the round trip."""
     import json
 
-    from omnigent.cli_auth import store_token
+    from zof_neutral.cli_auth import store_token
 
     store_token(
         "http://localhost:6767",
@@ -828,7 +828,7 @@ def test_store_token_persists_refresh_material(token_dir) -> None:
 def test_stored_token_status_classification(token_dir) -> None:
     """absent / expired / ok are distinguished — the host uses this to say
     "your login expired" instead of dialing into a misleading 403."""
-    from omnigent.cli_auth import store_token, stored_token_status
+    from zof_neutral.cli_auth import store_token, stored_token_status
 
     assert stored_token_status("http://localhost:6767") == "absent"
     store_token("http://localhost:6767", token="jwt", user_id="a@x", expires_at=time.time() - 10)
@@ -844,7 +844,7 @@ def test_refresh_stored_token_renews_and_rotates(token_dir, monkeypatch) -> None
 
     import httpx
 
-    from omnigent.cli_auth import load_token, refresh_stored_token, store_token
+    from zof_neutral.cli_auth import load_token, refresh_stored_token, store_token
 
     store_token(
         "http://localhost:6767",
@@ -876,7 +876,7 @@ def test_refresh_stored_token_renews_and_rotates(token_dir, monkeypatch) -> None
     assert refresh_stored_token("http://localhost:6767") == "fresh"
     assert posted["url"] == "http://localhost:6767/oauth/token"
     assert posted["data"] == {"grant_type": "refresh_token", "refresh_token": "refresh-1"}
-    assert str(posted["user_agent"]).startswith("omnigent-")
+    assert str(posted["user_agent"]).startswith("zof-neutral-")
     # Rotated pair persisted; the fresh token now loads normally.
     data = json.loads((token_dir / "auth_tokens.json").read_text())
     entry = data["http://localhost:6767"]
@@ -886,7 +886,7 @@ def test_refresh_stored_token_renews_and_rotates(token_dir, monkeypatch) -> None
 
 def test_refresh_stored_token_no_material_is_none(token_dir) -> None:
     """Nothing to refresh (no entry, or no refresh token) → None, no I/O."""
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
     assert refresh_stored_token("http://localhost:6767") is None
     store_token("http://localhost:6767", token="jwt", user_id="a@x", expires_at=time.time() - 10)
@@ -900,7 +900,7 @@ def test_refresh_stored_token_refused_leaves_entry(token_dir, monkeypatch) -> No
 
     import httpx
 
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
     store_token(
         "http://localhost:6767",
@@ -926,14 +926,14 @@ def test_refresh_404_on_loopback_is_quiet(token_dir, monkeypatch, caplog) -> Non
 
     A local/header-mode dev server has no refresh route, so a near-expiry
     token would 404 on every reconnect. That case logs at debug (no warning,
-    no misleading "run omnigent login" advice) so it doesn't spam the host
+    no misleading "run zof-neutral login" advice) so it doesn't spam the host
     daemon's reconnect loop.
     """
     import logging
 
     import httpx
 
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
     store_token(
         "http://localhost:6767",
@@ -947,7 +947,7 @@ def test_refresh_404_on_loopback_is_quiet(token_dir, monkeypatch, caplog) -> Non
         return httpx.Response(404, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx, "post", _fake_post)
-    with caplog.at_level(logging.DEBUG, logger="omnigent.cli_auth"):
+    with caplog.at_level(logging.DEBUG, logger="zof_neutral.cli_auth"):
         assert refresh_stored_token("http://localhost:6767") is None
     assert not any(r.levelno >= logging.WARNING for r in caplog.records)
     assert any(
@@ -962,15 +962,15 @@ def test_refresh_404_on_remote_warns_without_relogin_advice(
 
     A missing /oauth/token route on a real server (wrong URL, or a build
     without session refresh) is not fixed by re-login, so the warning must
-    not tell the user to run `omnigent login`.
+    not tell the user to run `zof-neutral login`.
     """
     import logging
 
     import httpx
 
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
-    url = "https://omni.example.com"
+    url = "https://zof-neutral.example.com"
     store_token(
         url,
         token="stale",
@@ -983,16 +983,16 @@ def test_refresh_404_on_remote_warns_without_relogin_advice(
         return httpx.Response(404, request=httpx.Request("POST", u))
 
     monkeypatch.setattr(httpx, "post", _fake_post)
-    with caplog.at_level(logging.WARNING, logger="omnigent.cli_auth"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.cli_auth"):
         assert refresh_stored_token(url) is None
     warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
     assert any("404" in m for m in warnings)
-    assert not any("omnigent login" in m for m in warnings)
+    assert not any("zof-neutral login" in m for m in warnings)
 
 
 def test_safe_log_url_strips_userinfo_and_query() -> None:
     """The log sanitizer drops credential-bearing URL parts, keeps identity."""
-    from omnigent.cli_auth import _safe_log_url
+    from zof_neutral.cli_auth import _safe_log_url
 
     # Userinfo and query (both can carry secrets) are removed; scheme, host,
     # port, and path (the useful, non-secret identity) are kept.
@@ -1011,9 +1011,9 @@ def test_refresh_refusal_log_redacts_url_credentials(token_dir, monkeypatch, cap
 
     import httpx
 
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
-    url = "https://user:s3cr3t@omni.example.com/api?access_token=leak"
+    url = "https://user:s3cr3t@zof-neutral.example.com/api?access_token=leak"
     store_token(
         url,
         token="stale",
@@ -1026,11 +1026,11 @@ def test_refresh_refusal_log_redacts_url_credentials(token_dir, monkeypatch, cap
         return httpx.Response(403, json={"error": "denied"}, request=httpx.Request("POST", u))
 
     monkeypatch.setattr(httpx, "post", _fake_post)
-    with caplog.at_level(logging.WARNING, logger="omnigent.cli_auth"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.cli_auth"):
         assert refresh_stored_token(url) is None
     messages = " ".join(r.getMessage() for r in caplog.records)
     assert "s3cr3t" not in messages and "leak" not in messages
-    assert "omni.example.com" in messages
+    assert "zof-neutral.example.com" in messages
 
 
 def test_refresh_stored_token_skips_when_already_fresh(token_dir, monkeypatch) -> None:
@@ -1038,7 +1038,7 @@ def test_refresh_stored_token_skips_when_already_fresh(token_dir, monkeypatch) -
     without a network call (the lock-then-recheck path)."""
     import httpx
 
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
     store_token(
         "http://localhost:6767",
@@ -1063,7 +1063,7 @@ def test_refresh_no_material_does_not_touch_lock_file(token_dir, monkeypatch) ->
     skipping its Databricks SDK fallback and leaving valid credentials
     unused.
     """
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
     store_token("http://localhost:6767", token="jwt", user_id="a@x", expires_at=time.time() - 10)
 
@@ -1078,7 +1078,7 @@ def test_refresh_no_material_does_not_touch_lock_file(token_dir, monkeypatch) ->
 def test_refresh_survives_unwritable_state_dir(token_dir, monkeypatch) -> None:
     """A lock/persist failure degrades to None instead of raising, so the
     caller can still fall back to its other credential sources."""
-    import omnigent.cli_auth as ca
+    import zof_neutral.cli_auth as ca
 
     ca.store_token(
         "http://localhost:6767",
@@ -1100,7 +1100,7 @@ def test_refresh_survives_unwritable_state_dir(token_dir, monkeypatch) -> None:
 def test_load_token_min_remaining_declines_near_expiry(token_dir) -> None:
     """A token inside the renewal window reads as unusable so the caller
     refreshes instead of sending one that lapses mid-handshake."""
-    from omnigent.cli_auth import REFRESH_MIN_REMAINING_SECONDS, load_token, store_token
+    from zof_neutral.cli_auth import REFRESH_MIN_REMAINING_SECONDS, load_token, store_token
 
     store_token(
         "http://localhost:6767",
@@ -1120,7 +1120,7 @@ def test_load_token_min_remaining_declines_near_expiry(token_dir) -> None:
 def test_load_entry_tolerates_wrong_shaped_json(token_dir) -> None:
     """A token file holding valid JSON of the wrong shape reads as empty
     rather than raising AttributeError into the caller."""
-    from omnigent.cli_auth import load_token, stored_token_status
+    from zof_neutral.cli_auth import load_token, stored_token_status
 
     for bad in ("[]", "null", '"a string"'):
         (token_dir / "auth_tokens.json").write_text(bad)
@@ -1135,7 +1135,7 @@ def test_refresh_rejects_unusable_response_fields(token_dir, monkeypatch) -> Non
 
     import httpx
 
-    from omnigent.cli_auth import refresh_stored_token, store_token
+    from zof_neutral.cli_auth import refresh_stored_token, store_token
 
     def _seed():
         store_token(
@@ -1178,10 +1178,10 @@ def test_refresh_rejects_unusable_response_fields(token_dir, monkeypatch) -> Non
 
 
 def _purge_tui_sdk_modules() -> None:
-    """Drop loaded ``omnigent_ui_sdk`` modules so the no-import assertions
+    """Drop loaded ``zof_neutral_ui_sdk`` modules so the no-import assertions
     below hold regardless of what earlier tests imported."""
     for mod_name in list(sys.modules):
-        if mod_name == "omnigent_ui_sdk" or mod_name.startswith("omnigent_ui_sdk."):
+        if mod_name == "zof_neutral_ui_sdk" or mod_name.startswith("zof_neutral_ui_sdk."):
             sys.modules.pop(mod_name, None)
 
 
@@ -1189,30 +1189,30 @@ def test_token_file_path_honors_data_dir_without_tui_sdk(tmp_path, monkeypatch) 
     """The token-path lookup must not import the prompt_toolkit-laden TUI SDK.
 
     Every CLI startup that touches auth calls this; routing it through
-    ``omnigent_ui_sdk.terminal`` (-> prompt_toolkit -> XML parsing ->
+    ``zof_neutral_ui_sdk.terminal`` (-> prompt_toolkit -> XML parsing ->
     pyexpat) crashed the CLI outright on interpreters whose ``pyexpat``
     extension cannot load.
     """
-    from omnigent.cli_auth import _token_file_path
+    from zof_neutral.cli_auth import _token_file_path
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     _purge_tui_sdk_modules()
 
     assert _token_file_path() == tmp_path / "auth_tokens.json"
-    assert "omnigent_ui_sdk.terminal" not in sys.modules, (
+    assert "zof_neutral_ui_sdk.terminal" not in sys.modules, (
         "computing the auth token path imported the TUI SDK"
     )
 
 
 def test_token_file_path_defaults_to_home_state_dir(tmp_path, monkeypatch) -> None:
-    """Without ``OMNIGENT_DATA_DIR`` the token file lives under ``~/.omnigent``."""
-    from omnigent.cli_auth import _token_file_path
+    """Without ``ZOF_NEUTRAL_DATA_DIR`` the token file lives under ``~/.zof-neutral``."""
+    from zof_neutral.cli_auth import _token_file_path
 
-    monkeypatch.delenv("OMNIGENT_DATA_DIR", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_DATA_DIR", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     _purge_tui_sdk_modules()
 
-    assert _token_file_path() == tmp_path / ".omnigent" / "auth_tokens.json"
-    assert "omnigent_ui_sdk.terminal" not in sys.modules, (
+    assert _token_file_path() == tmp_path / ".zof-neutral" / "auth_tokens.json"
+    assert "zof_neutral_ui_sdk.terminal" not in sys.modules, (
         "computing the auth token path imported the TUI SDK"
     )

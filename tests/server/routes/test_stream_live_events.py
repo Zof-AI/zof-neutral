@@ -12,9 +12,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.runtime import session_stream
-from omnigent.server import presence, shutdown_state
-from omnigent.server.routes.sessions import _stream_live_events
+from zof_neutral.runtime import session_stream
+from zof_neutral.server import presence, shutdown_state
+from zof_neutral.server.routes.sessions import _stream_live_events
 
 pytestmark = pytest.mark.asyncio
 

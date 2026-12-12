@@ -21,9 +21,9 @@ from typing import Any
 import psutil
 import pytest
 
-from omnigent.host import chrome_profile_setup
-from omnigent.host.chrome_browser_host import ChromeBrowserHost, ChromeBrowserMode
-from omnigent.host.chrome_profile_setup import (
+from zof_neutral.host import chrome_profile_setup
+from zof_neutral.host.chrome_browser_host import ChromeBrowserHost, ChromeBrowserMode
+from zof_neutral.host.chrome_profile_setup import (
     FAILURE_MESSAGES,
     REASON_ABANDONED,
     REASON_CANCELLED,
@@ -40,14 +40,14 @@ from omnigent.host.chrome_profile_setup import (
     setup_chrome_command,
     signed_in_profile,
 )
-from omnigent.runner.chrome_browser import (
+from zof_neutral.runner.chrome_browser import (
     WS_CLOSE_CHROME_BROWSER_SETTING_UP,
     CdpConnection,
     connect_cdp,
     resolve_browser_websocket_url,
 )
-from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup
-from omnigent.runner.chrome_browser_state import (
+from zof_neutral.runner.chrome_browser_profile import ChromeBrowserProfileSetup
+from zof_neutral.runner.chrome_browser_state import (
     SETUP_FAILED,
     SETUP_IDLE,
     SETUP_RUNNING,

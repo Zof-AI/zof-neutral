@@ -22,23 +22,23 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 
-from omnigent.entities import DEFAULT_ENVIRONMENT_ID
-from omnigent.entities.environment_filesystem import (
+from zof_neutral.entities import DEFAULT_ENVIRONMENT_ID
+from zof_neutral.entities.environment_filesystem import (
     DirectoryNotEmpty,
     FilesystemEntry,
     FilesystemPathNotFound,
     InvalidPath,
     PathUnreachable,
 )
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import create_os_environment
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.runner import create_runner_app
-from omnigent.runner.environment_filesystem import CallerProcessFilesystem, search_indexed_paths
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runtime.filesystem_registry import GitFilesystemRegistry
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.workspace_file_search import walk_search
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from zof_neutral.inner.os_env import create_os_environment
+from zof_neutral.inner.sandbox import SandboxPolicy
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.environment_filesystem import CallerProcessFilesystem, search_indexed_paths
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.runtime.filesystem_registry import GitFilesystemRegistry
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.workspace_file_search import walk_search
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.runner.helpers import NullServerClient
@@ -119,7 +119,7 @@ async def test_list_directory_enumeration_failure_returns_404(
         return {"error": "Directory disappeared", "exit_code": 1}
 
     monkeypatch.setattr(
-        "omnigent.runner.environment_filesystem._run_os_env_async", failed_enumeration
+        "zof_neutral.runner.environment_filesystem._run_os_env_async", failed_enumeration
     )
     resp = await client.get(
         f"/v1/sessions/conv_test/resources/environments/{DEFAULT_ENVIRONMENT_ID}/filesystem/src"
@@ -216,7 +216,7 @@ async def test_directory_listing_rejects_truncated_helper_output(
         return {"stdout": '[{"n": "partial"}\n[stdout truncated]', "exit_code": 0}
 
     monkeypatch.setattr(
-        "omnigent.runner.environment_filesystem._run_os_env_async", truncated_output
+        "zof_neutral.runner.environment_filesystem._run_os_env_async", truncated_output
     )
     with pytest.raises(RuntimeError, match="Invalid directory listing"):
         await fs.list_dir()
@@ -339,7 +339,7 @@ async def test_read_file_content_retains_byte_cap(
     absolute_path: bool,
 ) -> None:
     """Viewer reads still flag oversized text and preserve UTF-8 boundaries."""
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._MAX_READ_BYTES", 4)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._MAX_READ_BYTES", 4)
     file_path = (workspace.parent if absolute_path else workspace) / "large.txt"
     file_path.write_text("abcé\nlast line\n", encoding="utf-8")
     request_path = str(file_path) if absolute_path else file_path.name
@@ -498,7 +498,7 @@ async def test_editor_save_of_a_truncated_original_stays_in_changes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     request.addfinalizer(registry._primary_envs["conv_test"].close)
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._MAX_READ_BYTES", 5)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._MAX_READ_BYTES", 5)
     base = f"/v1/sessions/conv_test/resources/environments/{DEFAULT_ENVIRONMENT_ID}"
     response = await client.put(f"{base}/filesystem/hello.txt", json={"content": "hello"})
     assert response.status_code == 200, response.text
@@ -780,7 +780,7 @@ async def test_unconfirmed_workspace_delete_is_a_failure(
     async def unconfirmed(*args: object, **kwargs: object) -> dict[str, object]:
         return helper_result
 
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._run_os_env_async", unconfirmed)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._run_os_env_async", unconfirmed)
 
     resp = await client.delete(f"{_FS_URL}/hello.txt")
 
@@ -794,7 +794,7 @@ async def test_absolute_delete_without_exit_status_is_a_failure(
     client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A shell launch failure carries an error but no exit code."""
-    import omnigent.runner.environment_filesystem as efs
+    import zof_neutral.runner.environment_filesystem as efs
 
     real = efs._run_os_env_async
 
@@ -915,7 +915,7 @@ async def test_stat_path_with_command_substitution_does_not_execute(
     containing a command substitution must raise ``FilesystemPathNotFound``
     without creating the marker the substituted command would produce.
     """
-    from omnigent.runner.environment_filesystem import CallerProcessFilesystem
+    from zof_neutral.runner.environment_filesystem import CallerProcessFilesystem
 
     os_env = create_os_environment(
         OSEnvSpec(
@@ -950,7 +950,7 @@ async def test_stat_real_file_with_command_substitution_name(
     file-type entry with the real byte size. A shell-interpreted path would
     stat a different string and raise instead.
     """
-    from omnigent.runner.environment_filesystem import CallerProcessFilesystem
+    from zof_neutral.runner.environment_filesystem import CallerProcessFilesystem
 
     os_env = create_os_environment(
         OSEnvSpec(
@@ -1012,7 +1012,7 @@ async def test_download_returns_complete_file_past_read_cap(
     workspace: Path,
 ) -> None:
     """``?download=true`` streams the whole file where the read path truncates."""
-    from omnigent.runner.environment_filesystem import _MAX_READ_BYTES
+    from zof_neutral.runner.environment_filesystem import _MAX_READ_BYTES
 
     payload = os.urandom(_MAX_READ_BYTES + 1)
     (workspace / "big.bin").write_bytes(payload)
@@ -1166,10 +1166,10 @@ async def test_download_under_real_sandbox_refuses_masked_file(
     """
     ws = tmp_path / "workspace"
     ws.mkdir()
-    (ws / ".env").write_text("OMNI_TEST_SECRET=super-secret-value-12345")
+    (ws / ".env").write_text("ZOF_NEUTRAL_TEST_SECRET=super-secret-value-12345")
     payload = os.urandom(256 * 1024)
     (ws / "plain.bin").write_bytes(payload)
-    # The helper imports omnigent from this checkout, which the sandbox
+    # The helper imports zof-neutral from this checkout, which the sandbox
     # must be allowed to read.
     monkeypatch.setenv("PYTHONPATH", f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}")
     os_env = create_os_environment(
@@ -1819,7 +1819,7 @@ def _changed_repository(root: Path) -> None:
 
 def _observe_listing_arrivals(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     """Record each /changes listing as it joins or starts a shared scan."""
-    from omnigent.util.fresh_call_coalescer import FreshCallCoalescer
+    from zof_neutral.util.fresh_call_coalescer import FreshCallCoalescer
 
     arrivals: list[object] = []
     coalesced_run = FreshCallCoalescer.run
@@ -1840,7 +1840,7 @@ async def test_concurrent_listings_for_two_sessions_each_see_only_their_own_edit
     Both sessions here use the runner's non-Git registry, which answers per
     session; a listing for one must not be served by, or queue behind, the other's.
     """
-    from omnigent.runtime.filesystem_registry import MultiRepositoryFilesystemRegistry
+    from zof_neutral.runtime.filesystem_registry import MultiRepositoryFilesystemRegistry
 
     fs_registry = app.state.filesystem_registry
     fs_registry.record_change("hello.txt", "modified", "conv_test")
@@ -1991,7 +1991,7 @@ async def test_a_listing_queued_behind_a_long_scan_gets_a_full_repository_budget
 
     A listing that waits out a slow scan must not fail with the budget already spent.
     """
-    import omnigent.runtime.filesystem_registry as filesystem_registry_mod
+    import zof_neutral.runtime.filesystem_registry as filesystem_registry_mod
 
     _changed_repository(workspace / "alpha")
     clock = _SteppedClock()
@@ -2476,7 +2476,7 @@ async def test_content_search_live_workspace(
 )
 def test_split_glob_list_matches_the_web_client(case: dict[str, Any]) -> None:
     """The web client splits globs for the workspace API as REST does here."""
-    from omnigent.runner.environment_filesystem import split_glob_list
+    from zof_neutral.runner.environment_filesystem import split_glob_list
 
     assert split_glob_list(case["raw"]) == case["patterns"]
 
@@ -2494,7 +2494,7 @@ def test_glob_to_regex_matches_the_web_client(case: dict[str, Any]) -> None:
     """The web Files tree reads a glob alone as this search does with a name."""
     import re
 
-    from omnigent.runner.environment_filesystem import _glob_to_regex
+    from zof_neutral.runner.environment_filesystem import _glob_to_regex
 
     regex = re.compile(_glob_to_regex(case["pattern"]), re.IGNORECASE)
     assert bool(regex.match(case["path"])) is case["matches"]
@@ -2607,7 +2607,7 @@ async def test_content_search_keeps_matches_with_unicode_line_separators(
 @pytest.mark.parametrize("mode", ["missing", "timeout", "long-line"])
 def test_content_search_process_boundaries(tmp_path: Path, mode: str) -> None:
     """Exercise the sandbox script with controlled executables and a bounded timeout."""
-    from omnigent.workspace_content_search import _SEARCH_SCRIPT, collect_records
+    from zof_neutral.workspace_content_search import _SEARCH_SCRIPT, collect_records
 
     if mode != "missing":
         executable = tmp_path / "rg"
@@ -2661,7 +2661,7 @@ async def test_content_search_rejects_invalid_helper_output(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from omnigent.runner.content_search import search_content
+    from zof_neutral.runner.content_search import search_content
 
     environment = registry._primary_envs["conv_test"]
     monkeypatch.setattr(environment, "shell", AsyncMock(return_value={"stdout": stdout}))
@@ -2699,7 +2699,7 @@ async def test_content_search_read_errors_keep_partial_results(
 async def test_content_search_under_real_sandbox_keeps_readable_matches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sandbox_type: str
 ) -> None:
-    from omnigent.runner.content_search import search_content
+    from zof_neutral.runner.content_search import search_content
 
     (tmp_path / ".env").write_text("needle secret\n")
     (tmp_path / ".ignore").write_text("readable.txt\n")
@@ -3187,7 +3187,7 @@ async def test_search_scan_budget_bounds_a_no_match_walk(
         (deep / f"f{i}.txt").write_text("x")
 
     monkeypatch.setattr(
-        "omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET",
+        "zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET",
         10,
     )
     fs = CallerProcessFilesystem(
@@ -3222,7 +3222,7 @@ async def test_search_tree_of_exactly_budget_size_is_not_truncated(
     for i in range(3):
         (d / f"f{i}.txt").write_text("x")
 
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 4)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 4)
     fs = CallerProcessFilesystem(
         create_os_environment(
             OSEnvSpec(
@@ -3268,7 +3268,7 @@ async def test_search_defers_deep_noise_subtree_to_reach_later_real_dir(
     # Budget large enough for the whole real tree but far smaller than the noise
     # subtree, so a non-deferring walk would run out inside node_modules.
     monkeypatch.setattr(
-        "omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET",
+        "zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET",
         20,
     )
     fs = CallerProcessFilesystem(
@@ -3481,7 +3481,7 @@ async def test_search_finds_tracked_files_past_the_scan_budget(
         ["git", "commit", "-m", "init"], cwd=ws, check=True, capture_output=True, env=env
     )
     (ws / "zzz" / "scratch.txt").write_text("untracked")
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
     base = f"/v1/sessions/conv_git/resources/environments/{DEFAULT_ENVIRONMENT_ID}"
 
     async with _git_runner_client(ws, "conv_git") as client:
@@ -3512,7 +3512,7 @@ async def test_search_walk_skips_git_dir(tmp_path: Path, monkeypatch: pytest.Mon
     env = _git_env()
     subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True, env=env)
     (tmp_path / "zz.txt").write_text("x")
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
     fs = CallerProcessFilesystem(
         create_os_environment(
             OSEnvSpec(
@@ -3562,7 +3562,7 @@ async def test_search_from_filesystem_root_keeps_paths_intact(
     """Browsing ``/`` is allowed for an unconfined environment. The walk builds
     result paths by slicing off the root, and a root of ``/`` already ends in
     the separator — slicing one more character used to turn ``etc`` into ``tc``."""
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 60)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 60)
     fs = CallerProcessFilesystem(
         create_os_environment(
             OSEnvSpec(
@@ -3614,7 +3614,7 @@ async def test_search_indexes_the_walked_workspace_not_the_runners(
     _seed_budget_busting_repo(ws)
     runner_ws = tmp_path / "runner-ws"
     runner_ws.mkdir()
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
     base = f"/v1/sessions/conv_env_ws/resources/environments/{DEFAULT_ENVIRONMENT_ID}"
 
     async with _git_runner_client(ws, "conv_env_ws", runner_workspace=runner_ws) as client:
@@ -3638,7 +3638,7 @@ async def test_search_picks_up_a_repo_created_mid_session(
     _seed_budget_busting_repo(ws, commit=False)
     runner_ws = tmp_path / "runner-ws"
     runner_ws.mkdir()
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
     base = f"/v1/sessions/conv_late_git/resources/environments/{DEFAULT_ENVIRONMENT_ID}"
 
     async with _git_runner_client(ws, "conv_late_git", runner_workspace=runner_ws) as client:
@@ -3745,7 +3745,7 @@ async def test_search_follows_a_repository_created_inside_an_outer_one(
     ws = outer / "ws"
     ws.mkdir()
     _seed_budget_busting_repo(ws, commit=False)
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
     base = f"/v1/sessions/conv_nested/resources/environments/{DEFAULT_ENVIRONMENT_ID}"
 
     async with _git_runner_client(ws, "conv_nested", runner_workspace=outer) as client:
@@ -3807,7 +3807,7 @@ async def test_scoped_search_reaches_snapshot_files_past_the_budget(
     )
     (ws / "src" / "app" / "zzz").mkdir()
     (ws / "src" / "app" / "zzz" / "new.txt").write_text("untracked")
-    monkeypatch.setattr("omnigent.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.runner.environment_filesystem._SEARCH_SCAN_BUDGET", 10)
     base = f"/v1/sessions/conv_scoped/resources/environments/{DEFAULT_ENVIRONMENT_ID}"
 
     async with _git_runner_client(ws, "conv_scoped") as client:
@@ -3953,7 +3953,7 @@ async def test_download_aborts_and_logs_when_file_shrinks_mid_stream(
 ) -> None:
     """A short read ends the stream with an error, not a clean short body."""
     (workspace / "report.bin").write_bytes(os.urandom(_SHRINK_SIZE))
-    caplog.set_level(logging.WARNING, logger="omnigent.runner.app")
+    caplog.set_level(logging.WARNING, logger="zof_neutral.runner.app")
     url = (
         f"/v1/sessions/conv_test/resources/environments/{DEFAULT_ENVIRONMENT_ID}"
         "/filesystem/report.bin?download=true"
@@ -4021,7 +4021,7 @@ async def test_runner_listing_matches_the_host_reader(
     client: httpx.AsyncClient, workspace: Path, directory: str
 ) -> None:
     """The workspace API lists through the host's reader, so it must answer like the runner."""
-    from omnigent.workspace_fs import WorkspaceReader
+    from zof_neutral.workspace_fs import WorkspaceReader
 
     tree = workspace / "tree"
     (tree / "sub").mkdir(parents=True)

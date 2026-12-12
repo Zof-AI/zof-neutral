@@ -25,7 +25,7 @@ def test_runnerless_side_chat_sends_from_its_direct_url(
         workspace=None,
         runner_online=True,
         host_online=False,
-        labels={"omnigent.side_chat": "1", "omnigent.side_chat.source_id": source_id},
+        labels={"zof_neutral.side_chat": "1", "zof_neutral.side_chat.source_id": source_id},
     )
     chat.set_health(runner_online=True, host_online=False)
     source = {**chat._session(), "id": source_id, "labels": {}}
@@ -117,7 +117,7 @@ def test_side_chat_resume_conflict_refetches_metadata_and_seals_pane(
             route.fallback()
             return
         snapshot = dict(child_session)
-        snapshot["labels"] = {"omnigent.closed": "true"} if child_closed else {}
+        snapshot["labels"] = {"zof_neutral.closed": "true"} if child_closed else {}
         child_gets.append({"labels": dict(snapshot["labels"])})
         route.fulfill(status=200, content_type="application/json", body=json.dumps(snapshot))
 
@@ -163,8 +163,8 @@ def test_side_chat_resume_conflict_refetches_metadata_and_seals_pane(
     page.goto(chat.url)
     page.evaluate(
         """state => {
-          localStorage.setItem("omnigent:session-workspace-state", JSON.stringify([state]));
-          localStorage.setItem("omnigent.sideChatInherited:browser-side-child", "[]");
+          localStorage.setItem("zof-neutral:session-workspace-state", JSON.stringify([state]));
+          localStorage.setItem("zof_neutral.sideChatInherited:browser-side-child", "[]");
         }""",
         {
             "id": "browser-chat-session",
@@ -177,7 +177,7 @@ def test_side_chat_resume_conflict_refetches_metadata_and_seals_pane(
         },
     )
     page.reload()
-    workspace_state = page.evaluate("localStorage.getItem('omnigent:session-workspace-state')")
+    workspace_state = page.evaluate("localStorage.getItem('zof-neutral:session-workspace-state')")
     assert workspace_state is not None and '"browser-side-child"' in workspace_state
     panel_toggle = page.get_by_role("button", name=re.compile("right panel", re.IGNORECASE))
     if panel_toggle.get_attribute("aria-label") == "Expand right panel":
@@ -208,5 +208,5 @@ def test_side_chat_resume_conflict_refetches_metadata_and_seals_pane(
     parent_composer.fill("")
     assert retry_posts == [{"type": "retry_session", "data": {}}]
     assert len(child_gets) > metadata_gets_before
-    assert child_gets[-1]["labels"] == {"omnigent.closed": "true"}
+    assert child_gets[-1]["labels"] == {"zof_neutral.closed": "true"}
     page.screenshot(path=str(artifacts / "side-chat-after.png"), full_page=True)

@@ -31,7 +31,7 @@ export type ProjectNamesOf = (row: Conversation) => ReadonlySet<string> | null;
 
 /**
  * Build {@link ProjectNamesOf} from the cached projects list, dual-reading the
- * first-class `project_id` and the legacy `omni_project` label as the sidebar does.
+ * first-class `project_id` and the legacy `zof_neutral_project` label as the sidebar does.
  *
  * @param projects - The cached `["projects"]` list, if loaded.
  */

@@ -11,8 +11,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import chrome_browser
-from omnigent.runner.chrome_browser import (
+from zof_neutral.runner import chrome_browser
+from zof_neutral.runner.chrome_browser import (
     WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED,
     WS_CLOSE_CHROME_BROWSER_PAGE_GONE,
     WS_CLOSE_CHROME_BROWSER_UNREACHABLE,
@@ -31,8 +31,8 @@ from omnigent.runner.chrome_browser import (
     resolve_browser_websocket_url,
     validate_cdp_url,
 )
-from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup, ProfileStateReader
-from omnigent.runner.chrome_browser_state import (
+from zof_neutral.runner.chrome_browser_profile import ChromeBrowserProfileSetup, ProfileStateReader
+from zof_neutral.runner.chrome_browser_state import (
     SETUP_RUNNING,
     ChromeBrowserSetup,
     ChromeBrowserState,
@@ -189,9 +189,9 @@ def _decode_frame(frame: bytes) -> tuple[dict[str, Any], bytes]:
 
 def test_configured_cdp_url_ignores_blank_values() -> None:
     assert configured_cdp_url({}) is None
-    assert configured_cdp_url({"OMNIGENT_CHROME_BROWSER_CDP_URL": "  "}) is None
+    assert configured_cdp_url({"ZOF_NEUTRAL_CHROME_BROWSER_CDP_URL": "  "}) is None
     assert (
-        configured_cdp_url({"OMNIGENT_CHROME_BROWSER_CDP_URL": " http://127.0.0.1:9222 "})
+        configured_cdp_url({"ZOF_NEUTRAL_CHROME_BROWSER_CDP_URL": " http://127.0.0.1:9222 "})
         == "http://127.0.0.1:9222"
     )
 
@@ -723,7 +723,7 @@ async def test_closing_the_watched_page_ends_the_session() -> None:
 async def test_bridge_closes_the_viewer_when_nothing_is_configured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_CHROME_BROWSER_CDP_URL", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_CHROME_BROWSER_CDP_URL", raising=False)
     viewer = _FakeViewer()
 
     await bridge_chrome_browser_to_websocket(viewer, read_only=False)
@@ -1043,7 +1043,7 @@ async def test_the_profile_status_picks_up_the_host_state_file_while_attached(
 async def test_profile_logs_never_carry_the_page_url(caplog: pytest.LogCaptureFixture) -> None:
     chrome = _FakeChrome()
     chrome.history = _history_at("https://sso.example.com/signin?doc=quarterly-plan")
-    with caplog.at_level("INFO", logger="omnigent.runner.chrome_browser"):
+    with caplog.at_level("INFO", logger="zof_neutral.runner.chrome_browser"):
         viewer, task = await _start(chrome, profile_setup=_SIGN_IN_SETTING)
         await _finish(viewer, task)
 

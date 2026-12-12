@@ -541,7 +541,7 @@ the header menu), and each place is a separate entry point.
 - `compaction-model-recovery`: a Codex turn that failed while compacting on the
   previous model shows the provider's error and why on a gray error card, with
   **Fork session…**. A spent-budget card is gray for every harness, since it
-  isn't an Omnigent failure. Rate-limit and transient failures keep **Retry**
+  isn't a Zof Neutral failure. Rate-limit and transient failures keep **Retry**
   instead and point to Fork in the session menu. A fork onto another model
   rebuilds the conversation from its history instead of cloning Codex's rollout,
   and fails rather than starting empty if that rebuild fails; the original is
@@ -623,7 +623,7 @@ the header menu), and each place is a separate entry point.
   Projects, Shared and Sessions with titled groups; the first group's header takes
   the Projects header's place. Select sessions sits beside the filter and selects every list below it at once. Behind
   the `sidebar_grouping_ui` release flag, on by default; with
-  `OMNIGENT_FEATURES=-sidebar_grouping_ui`, the Sessions header keeps Owner and Archived controls and the tooltip keeps its plain layout.
+  `ZOF_NEUTRAL_FEATURES=-sidebar_grouping_ui`, the Sessions header keeps Owner and Archived controls and the tooltip keeps its plain layout.
 - `mobile-drawer-swipe`: on phone layouts, swiping left on the open sidebar
   drawer or the dimmed chat strip beside it drags the drawer shut. In docked
   wide-mobile layouts, the gesture can also start within 24px on the content
@@ -671,7 +671,7 @@ the header menu), and each place is a separate entry point.
   changes and their candidate causes, and answer triage, approval or blocked tasks
   in **Waiting on you**; **Measure now** runs one pass early. In these templates and
   Bug burndown, the session doing the work asks its own question or permission
-  prompt: **Show what to answer** lets the space see which sessions wait (Omnigent
+  prompt: **Show what to answer** lets the space see which sessions wait (Zof Neutral
   asks first), a waiting task then shows **Awaiting response** and **Answer**, which
   opens that session's own question or approval next to it, and a task whose session
   isn't waiting points to **Open session**. Task-list badges and **Review and
@@ -874,7 +874,7 @@ the header menu), and each place is a separate entry point.
 - For answering a session's waiting prompt from a space, with the `spaces` feature on, make a
   space from the **Where was I** template, run a scan, and press **Show live status**; choose
   **Allow** when it asks to see your sessions. A session card whose session waits for you
-  shows **Awaiting response** (from the space's own poll) and, when Omnigent has the session
+  shows **Awaiting response** (from the space's own poll) and, when Zof Neutral has the session
   loaded, **Answer**. **Answer** opens the session's own question or approval card beside the
   button (a sheet on a phone). Its buttons take a mouse press only once the popover has been
   still for a moment; answering there updates the session and the Inbox at once, and the
@@ -904,7 +904,7 @@ the header menu), and each place is a separate entry point.
 - To move a conversation from the browser to the desktop app, open its link
   (`/c/<id>`) in a desktop browser while the app is running and connected to
   that server. The first time, a toast asks **Open conversations in the
-  Omnigent desktop app?**; **Open in app** opens it there and makes later links
+  Zof Neutral desktop app?**; **Open in app** opens it there and makes later links
   move on their own. Turn it on or off under Settings → General → Conversation
   links → **Open conversations in the desktop app**. Links to a file or to
   Canvas stay in the browser.
@@ -981,7 +981,7 @@ show fewer sessions than the import count.
 On phones, the progress link opens the Import panel directly; its header arrow
 returns to the Settings menu.
 For a local Pi session, the CLI also accepts
-`omnigent import --harness pi --session <id> --server <url>`.
+`zof-neutral import --harness pi --session <id> --server <url>`.
 Open the imported session and choose a host and working directory to resume it,
 then continue from Chat or Terminal.
 
@@ -1019,7 +1019,7 @@ collaborators on a shared session are unaffected, and a fork starts unmuted.
 Choose Unmute to undo. The item appears only on servers that advertise
 `session_mute` in `/v1/info`.
 An integration can create a session already muted for its creator by sending
-the label `omnigent.muted` set to `"1"` in the create request's `labels`, on
+the label `zof_neutral.muted` set to `"1"` in the create request's `labels`, on
 servers that advertise `session_create_mute`; the creator unmutes it as above.
 Failed output from a muted automation session is also hidden from Unread;
 its failure remains visible on the automation card and in run history.
@@ -1137,7 +1137,7 @@ turns. The header's Fork action copies the whole session instead. In either
 dialog, keep the agent or choose another built-in or custom agent; for a
 native target, the dialog also shows model, reasoning effort, and permission
 mode pickers. Your custom
-agents (installed with `omnigent agent add`, imported in the Create custom agent
+agents (installed with `zof-neutral agent add`, imported in the Create custom agent
 dialog, or uploaded by running a session with their spec) stay available until
 you remove them.
 
@@ -1241,7 +1241,7 @@ status and live session updates, including when the app is embedded.
 in the chat. Its **Clone** tab uses the shared fork form, including the searchable
 sandbox-profile picker and source-profile default for participating providers.
 The dialog shows the command for this situation (for example
-`omnigent host` when the host is offline, or the harness's `--resume` command
+`zof-neutral host` when the host is offline, or the harness's `--resume` command
 when a local session is stranded). In the desktop app, **Reconnect host** acts
 directly for this machine or a recognized Arca host; Arca's connect console
 asks for confirmation before running, and a failed attempt opens the dialog,
@@ -1320,7 +1320,7 @@ on past the minimum width closes it, and it reopens at its earlier width.
 **Databricks Sandbox and Arclet sessions:** Fork is enabled in the header,
 sidebar menus, and message actions, and offers the same destinations as any
 other session: connected hosts and each offered sandbox provider. Sessions
-labelled `omnigent.host_type: managed` fork the same way. The source's own
+labelled `zof_neutral.host_type: managed` fork the same way. The source's own
 sandbox is offered as **Same sandbox** when shared-sandbox support is available;
 it keeps the working directory and creates a standalone fork with copied history.
 Other sessions' ephemeral sandboxes are omitted, and an offline source cannot
@@ -1983,7 +1983,7 @@ feature overrides cannot enable unavailable ticket routes.
   restarts the same host beyond the ten-second runner grace. The original
   input must complete its file write exactly once on a new runner, without
   resending or persisting a failed turn. Requires `codex`, `tmux`,
-  `OMNIGENT_E2E_CODEX_NATIVE=1`, and live `--llm-api-key` credentials (optionally
+  `ZOF_NEUTRAL_E2E_CODEX_NATIVE=1`, and live `--llm-api-key` credentials (optionally
   `--profile`). Logs and timing evidence remain in pytest's temporary directory.
 - **`message-recovery`, host relaunch (server integration, plain `uv run pytest`):**
   `tests/server/integration/test_session_host_launch.py::test_message_relaunch_classifies_replacement_runner_liveness`
@@ -2146,7 +2146,7 @@ feature overrides cannot enable unavailable ticket routes.
   Custom-order folder listing all sessions", `web/src/pages/SettingsPage.test.tsx`
   (defaults, invalid counts, reload, reset),
   `web/src/lib/projectFolderPaginationPreferences.test.ts` (storage and the
-  legacy `omnigent:project-folder-pagination` migration), and
+  legacy `zof-neutral:project-folder-pagination` migration), and
   `web/src/lib/settingsPortability.test.ts` (export/import). By hand: create a
   project (`POST /v1/projects`), file six or more sessions into it with
   `PATCH /v1/sessions/{id}` and `project_id`, one second apart so `updated_at`
@@ -2175,7 +2175,7 @@ model. It covers desktop kebab/right-click/header and mobile long-press/header
 composer navigation, shared/fresh compute, pin/project/fork actions, archive/undo,
 and survivor messaging after representative deletion. It also checks that expanded
 family rows hide actions when not hovered, deletion keeps peers nested before the
-server responds, and only the representative offers family-wide pin actions. Set `OMNIGENT_DEMO_DIR`
+server responds, and only the representative offers family-wide pin actions. Set `ZOF_NEUTRAL_DEMO_DIR`
 outside the checkout to retain recordings.
 The component tests in `web/src/shell/HeaderConversationMenu.test.tsx` and
 `web/src/components/KeyboardShortcutsDialog.test.tsx` cover Cmd/Ctrl+Alt+A and
@@ -2185,10 +2185,10 @@ its discoverability.
   (the arming rule and answering), `SpaceFrame.test.tsx` ("the viewer's sessions waiting for
   input": consent, show after a click, confirmed close, mirrored prompts, cancelled calls) and
   `whereWasITemplate.test.ts` (status from the poll, Answer from the report). By hand: with
-  `OMNIGENT_FEATURES=spaces`, follow the Where was I path above with a session waiting on a
+  `ZOF_NEUTRAL_FEATURES=spaces`, follow the Where was I path above with a session waiting on a
   question or an approval, answer it from **Answer**, and check the session and the Inbox;
   then answer another from the session and check **Answer** goes from the space.
-- **Stopped evaluations in the space templates:** `hillClimberTemplate.test.ts`, `bugBurndownTemplate.test.ts` and `kpiKeeperTemplate.test.ts` (recovery shown only after a finished evaluation) and `templateKit.test.ts` (`latest action`). By hand: with `OMNIGENT_FEATURES=spaces`, make a Hill climber and name a target; reload while its evaluation runs, and **Evaluate again** and **Pick a different target** stay unavailable. Then end the evaluation before its verdict and reload: its failure text and **Evaluate again** appear.
+- **Stopped evaluations in the space templates:** `hillClimberTemplate.test.ts`, `bugBurndownTemplate.test.ts` and `kpiKeeperTemplate.test.ts` (recovery shown only after a finished evaluation) and `templateKit.test.ts` (`latest action`). By hand: with `ZOF_NEUTRAL_FEATURES=spaces`, make a Hill climber and name a target; reload while its evaluation runs, and **Evaluate again** and **Pick a different target** stay unavailable. Then end the evaluation before its verdict and reload: its failure text and **Evaluate again** appear.
 - **`spaces`:** `tests/e2e_ui/spaces/` drives Where was I, pending input, and unbuilt
   drafts (Build, leave, reload, Discard). `web/src/shell/AppShell.test.tsx`
   ("space full screen contract") renders the real shell: an in-app open keeps the
@@ -2196,10 +2196,10 @@ its discoverability.
   (same name) covers actions staying full screen and the Create session menu;
   `web/src/spaces/ui/SpaceRailTabs.test.tsx` covers the tabs, New → Space and
   full screen, and `web/src/spaces/ui/SpaceOpenSessionButton.test.tsx` the menu.
-  By hand: start a local server with `OMNIGENT_FEATURES=spaces`, create a space
+  By hand: start a local server with `ZOF_NEUTRAL_FEATURES=spaces`, create a space
   from the Spaces page, open it from the sidebar pin (sidebar stays) and from its
   copied link in a new tab (sidebar collapses). With
-  `OMNIGENT_FEATURES=spaces,workspace_sidebar_v2` the same steps show the space as a
+  `ZOF_NEUTRAL_FEATURES=spaces,workspace_sidebar_v2` the same steps show the space as a
   tab of the tabs sidebar (`WorkspaceTabsPanel.spaces.test.tsx`,
   `tests/e2e_ui/spaces/test_space_tabs_sidebar.py`). The templates' own buttons send
   actions to the space's session the same way: Data story's **Find stories in my
@@ -2248,7 +2248,7 @@ its discoverability.
 - Families are bounded to 100 retained members, including archived members.
   Use the row chevron to **Collapse session family** or **Expand session family**.
 - Nested creation and same-sandbox fork selection are enabled by default.
-  Set `OMNIGENT_FEATURES=-sibling_sessions` to disable them and reload the UI.
+  Set `ZOF_NEUTRAL_FEATURES=-sibling_sessions` to disable them and reload the UI.
   Opening a saved **Add nested agent** link while disabled or on an older server
   shows an unavailable message instead of a composer that cannot submit.
 - If the source disappears after a rejected create, **Continue in a new session**

@@ -1,6 +1,6 @@
 // Device-local owner and archived preferences seed the sidebar on mount.
 
-const STORAGE_KEY = "omnigent:session-filter";
+const STORAGE_KEY = "zof-neutral:session-filter";
 
 /**
  * Which slice of sessions the sidebar shows. Mirrors the sidebar's tab
@@ -53,7 +53,7 @@ export function writeSessionFilter(value: SessionFilter): void {
   }
 }
 
-const OWNER_STORAGE_KEY = "omnigent:sidebar-owner";
+const OWNER_STORAGE_KEY = "zof-neutral:sidebar-owner";
 
 export function readSidebarOwnerFilter(multiUser: boolean): SidebarOwnerFilter {
   try {

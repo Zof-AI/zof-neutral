@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
-import { emitOmnigentAnalytics } from "@/lib/analyticsEmit";
+import { emitZofNeutralAnalytics } from "@/lib/analyticsEmit";
 import { useLocation, useNavigate, useRebasePath, useReplaceSearchParams } from "@/lib/routing";
 import { readSessionWorkspaceState, saveSessionWorkspaceState } from "@/lib/sessionWorkspaceState";
 import { isTempConvId } from "@/lib/tempConversationId";
@@ -763,7 +763,7 @@ export function useSpaceRailTabState(
   }, [routed, mobile, showing, conversationId, railSpaceId, maximized]);
   const spaceTabShown = (mobile ? mobileOpen : showing && panelOpen) && railSpaceId !== null;
   useEffect(() => {
-    if (spaceTabShown) emitOmnigentAnalytics({ type: "page_view", pageId: "spaces.panel" });
+    if (spaceTabShown) emitZofNeutralAnalytics({ type: "page_view", pageId: "spaces.panel" });
   }, [conversationId, selected, spaceTabShown]);
   const newItems = useMemo<SpaceRailNewItem[]>(() => {
     const create: SpaceRailNewItem[] =
@@ -1274,7 +1274,7 @@ export const SpaceNewSessionPanel = memo(function SpaceNewSessionPanel({
   }, [fullScreenId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Only a space link opened fresh in a browser tab collapses the left sidebar; opening from
-  // inside Omnigent or clicking Full screen leaves it as it is, and exiting never reopens it.
+  // inside Zof Neutral or clicking Full screen leaves it as it is, and exiting never reopens it.
   const keepSidebarNow = spaceOpenKeepsSidebar(location);
   // The choice the cover opened with lasts while it does: creating the session moves to pages
   // that carry no navigation state.
@@ -1316,7 +1316,7 @@ export const SpaceNewSessionPanel = memo(function SpaceNewSessionPanel({
   if (!panelMaximized && mobile) {
     // A phone has no room beside New session: a chip brings the space back over it.
     return (
-      <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--omnigent-header-height,3rem)+0.5rem)] z-30 flex justify-center px-4">
+      <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--zof-neutral-header-height,3rem)+0.5rem)] z-30 flex justify-center px-4">
         <Button
           type="button"
           variant="outline"

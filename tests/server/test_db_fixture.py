@@ -14,16 +14,16 @@ from types import ModuleType, SimpleNamespace
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.utils import clear_engine_cache, get_or_create_engine
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.db.utils import clear_engine_cache, get_or_create_engine
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.fixture(
     params=[
-        "omnigent.server.session_pull_requests",
-        "omnigent.server.session_journal",
-        "omnigent.server.workflows",
-        "omnigent.stores.user_settings_store",
+        "zof_neutral.server.session_pull_requests",
+        "zof_neutral.server.session_journal",
+        "zof_neutral.server.workflows",
+        "zof_neutral.stores.user_settings_store",
     ]
 )
 def cached_store_module(request: pytest.FixtureRequest) -> ModuleType:
@@ -78,7 +78,7 @@ def test_releasing_cached_store_preserves_other_databases(
 def test_releasing_pull_request_store_by_conversation_database(
     db_uri: str, tmp_path: Path
 ) -> None:
-    from omnigent.server import session_pull_requests
+    from zof_neutral.server import session_pull_requests
 
     other_uri = f"sqlite:///{tmp_path / 'conversations.db'}"
     conversations = SimpleNamespace(

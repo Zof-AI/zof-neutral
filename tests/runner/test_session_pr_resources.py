@@ -23,12 +23,12 @@ import pytest
 from filelock import FileLock
 from filelock import Timeout as FileLockTimeout
 
-import omnigent.git_providers.github as github_provider
-from omnigent.runner import create_runner_app, pr_resource
-from omnigent.runner import github_resource as github
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
-from omnigent.runner.slow_io import run_slow_io
-from omnigent.workspace_fs import WorkspaceReader
+import zof_neutral.git_providers.github as github_provider
+from zof_neutral.runner import create_runner_app, pr_resource
+from zof_neutral.runner import github_resource as github
+from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
+from zof_neutral.runner.slow_io import run_slow_io
+from zof_neutral.workspace_fs import WorkspaceReader
 from tests._helpers.polling import poll_until, poll_until_async
 from tests.budgets import budget
 from tests.runner.helpers import NullServerClient, gh_argument_hosts
@@ -39,7 +39,7 @@ B = "https://github.com/example/two/pull/42"
 
 @pytest.fixture
 def tracked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github.shutil, "which", lambda _: "/bin/gh")
     monkeypatch.setattr(github._config, "github_account_preference", lambda _: None)
     monkeypatch.setattr(github, "_list_accounts", lambda _: (True, []))
@@ -357,7 +357,7 @@ def test_title_retries_do_not_starve_queued_prs_after_backoff_expires(
 def test_title_deadline_is_shared_across_enterprise_token_and_view(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command_seconds: float
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "github.example.org")
+    monkeypatch.setenv("ZOF_NEUTRAL_GIT_PROVIDER_GITHUB_HOSTS", "github.example.org")
     clock = 10.0
     timeouts: list[float] = []
     monkeypatch.setattr(github.time, "monotonic", lambda: clock)
@@ -978,7 +978,7 @@ async def test_the_overview_reaches_its_caller_with_the_accounts_rights_only_whe
         assert response.status_code == 200, response.text
         info = response.json()
     else:
-        from omnigent.host.connect import HostProcess
+        from zof_neutral.host.connect import HostProcess
 
         if account_rights:
             params["account_rights"] = True
@@ -1209,7 +1209,7 @@ async def test_a_reconnected_runner_reads_the_forge_after_an_edit_it_could_not_s
     tracked: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The host serves panel edits while this runner is offline; reconnecting drops older reads."""
-    from omnigent.runner._entry import _on_tunnel_reconnect
+    from zof_neutral.runner._entry import _on_tunnel_reconnect
 
     views: list[list[str]] = []
 
@@ -1370,7 +1370,7 @@ async def test_a_panel_merge_answers_and_shows_when_its_write_cannot_be_recorded
 
 _PANEL_COMMENT_IN_ANOTHER_PROCESS = """
 import sys
-from omnigent.runner import github_resource, pr_resource
+from zof_neutral.runner import github_resource, pr_resource
 github_resource._gh = lambda *_args, **_kwargs: (0, "{}", "")
 try:
     pr_resource.create_pr_comment(sys.argv[1], session_id="session", pr_url=sys.argv[2], body="Hi")
@@ -1383,7 +1383,7 @@ async def test_a_poll_reads_the_forge_after_another_process_writes_through_the_p
     tracked: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The host serves panel edits while the runner is offline, in its own process."""
-    from omnigent.runner._entry import _on_tunnel_reconnect
+    from zof_neutral.runner._entry import _on_tunnel_reconnect
 
     views: list[list[str]] = []
 
@@ -1537,7 +1537,7 @@ def test_host_pr_reads_without_the_poll_flag_reflect_the_forge_now(
     tracked: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The host serves an offline runner's panel; its one-shot reads stay fresh after a poll."""
-    from omnigent.host.connect import HostProcess
+    from zof_neutral.host.connect import HostProcess
 
     forge = {"value": "OPEN"}
     monkeypatch.setattr(github, "_gh", _forge(forge))
@@ -1641,7 +1641,7 @@ async def test_shallow_diff_error_preserves_recovery_message(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The runner returns error.message so the server proxy preserves recovery advice."""
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     responses = {
         ("rev-parse", "--verify", "--quiet", "origin/main^{commit}"): (0, "main-sha", ""),
         ("merge-base", "origin/main", "HEAD"): (1, "", ""),
@@ -1767,7 +1767,7 @@ def test_an_unknown_reply_reads_the_whole_panel(
 async def test_the_runner_route_passes_the_reply_choice(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reply: str | None
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     received: list[str | None] = []
 
     def update(_root: str, *, session_id: str, url: str, action: str, reply: str | None):
@@ -1846,7 +1846,7 @@ def test_an_enterprise_host_never_set_up_retains_selection_without_gh(
     assert len(info["prs"]) == 3
 
 
-@pytest.mark.parametrize("setting", ["GH_HOST", "OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS"])
+@pytest.mark.parametrize("setting", ["GH_HOST", "ZOF_NEUTRAL_GIT_PROVIDER_GITHUB_HOSTS"])
 @pytest.mark.parametrize(
     "json_supported", [True, False], ids=["listing_omits_host", "gh_without_json"]
 )
@@ -1855,7 +1855,7 @@ def test_a_set_up_enterprise_host_missing_from_gh_listing_can_attach_and_read(
 ) -> None:
     """The user named the host, so it's read without asking gh about it first."""
     monkeypatch.setenv(setting, "github.example.org")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github.shutil, "which", lambda _: "/bin/gh")
     monkeypatch.setattr(github._config, "github_account_preference", lambda _: None)
     url = A.replace("github.com", "github.example.org")
@@ -1921,7 +1921,7 @@ def test_a_linked_pr_reaches_gh_only_on_a_host_the_user_set_up(
     call_log.touch()
     for name in ("GH_TOKEN", "GITHUB_TOKEN", "GITHUB_ENTERPRISE_TOKEN", "GH_REPO", "GH_HOST"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.delenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
     monkeypatch.setenv("GH_ENTERPRISE_TOKEN", "dummy-enterprise-token")
     if gh_host:
         monkeypatch.setenv("GH_HOST", gh_host)
@@ -1929,7 +1929,7 @@ def test_a_linked_pr_reaches_gh_only_on_a_host_the_user_set_up(
     monkeypatch.setenv("GH_CALL_LOG", str(call_log))
     (tmp_path / "gh-config").mkdir()
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh-config"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(github_provider, "_hosts_cache", None)
     monkeypatch.setattr(github, "_in_sandbox", lambda: False)
     monkeypatch.setattr(github._config, "github_account_preference", lambda _: None)

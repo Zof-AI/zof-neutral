@@ -125,7 +125,7 @@ async def test_mcp_initialize_returns_capabilities(
     result = payload["result"]
     assert result["protocolVersion"] == "2024-11-05"
     assert "tools" in result["capabilities"]
-    assert result["serverInfo"]["name"] == "omnigent-mcp-proxy"
+    assert result["serverInfo"]["name"] == "zof-neutral-mcp-proxy"
     # Echoes the request id.
     assert payload["id"] == 1
 
@@ -226,7 +226,7 @@ async def _mirror_native_zof_turn(
 ) -> str:
     """Mirror the user message through the harness forwarder and return its response id."""
     if harness == "codex-native":
-        from omnigent.harnesses.codex_native.forwarder import _post_user_message, _response_id
+        from zof_neutral.harnesses.codex_native.forwarder import _post_user_message, _response_id
 
         params = {"threadId": "fixture-thread", "turnId": turn_id}
         assert await _post_user_message(
@@ -242,8 +242,8 @@ async def _mirror_native_zof_turn(
         )
         return _response_id(params)
 
-    from omnigent.harnesses.claude_native.bridge import _transcript_items_from_entry
-    from omnigent.harnesses.claude_native.forwarder import _post_external_conversation_item
+    from zof_neutral.harnesses.claude_native.bridge import _transcript_items_from_entry
+    from zof_neutral.harnesses.claude_native.forwarder import _post_external_conversation_item
 
     _, [item] = _transcript_items_from_entry(
         {"type": "user", "uuid": turn_id, "message": {"role": "user", "content": prompt}},
@@ -260,11 +260,11 @@ def accounts_app(tmp_path, db_uri, monkeypatch):
     """Include the saved-input worker in the accounts-mode application."""
     from functools import partial
 
-    from omnigent.server.app import create_app
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from zof_neutral.server.app import create_app
+    from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     monkeypatch.setattr(
-        "omnigent.server.app.create_app",
+        "zof_neutral.server.app.create_app",
         partial(create_app, project_store=SqlAlchemyProjectStore(db_uri)),
     )
     yield from _build_accounts_app(
@@ -276,10 +276,10 @@ def accounts_app(tmp_path, db_uri, monkeypatch):
 
 
 async def _shared_advisory_room(client, db_uri, harness, editors, *, workspace=None):
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.auth import LEVEL_EDIT
-    from omnigent.server.passwords import hash_password
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.server.auth import LEVEL_EDIT
+    from zof_neutral.server.passwords import hash_password
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from tests.server.integration.test_accounts_auth_e2e import _cookie_header, _login
     from tests.server.integration.test_sessions_attribution import _bind_runner
 
@@ -299,9 +299,9 @@ async def _shared_advisory_room(client, db_uri, harness, editors, *, workspace=N
         metadata["workspace"] = str(workspace)
     if harness.endswith("-native"):
         wrapper = "claude-code-native-ui" if harness == "claude-native" else "codex-native-ui"
-        metadata["labels"] = {"omnigent.ui": "terminal", "omnigent.wrapper": wrapper}
+        metadata["labels"] = {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": wrapper}
     bundle = build_agent_bundle(
-        "advisory-test", executor={"type": "omnigent", "config": {"harness": harness}}
+        "advisory-test", executor={"type": "zof-neutral", "config": {"harness": harness}}
     )
     created = await client.post(
         "/v1/sessions",
@@ -331,15 +331,15 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from omnigent.runner.app import _sdk_zof_item
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-    from omnigent.server.zof_turn import finish_zof_turn
-    from omnigent.server.zof_workspace_answers import GENERIC_NOTICE
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from omnigent.zof import ask_zof
-    from omnigent.zof.copilot_client import ADVISORY_NOTICE
+    from zof_neutral.runner.app import _sdk_zof_item
+    from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ
+    from zof_neutral.server.zof_turn import finish_zof_turn
+    from zof_neutral.server.zof_workspace_answers import GENERIC_NOTICE
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.zof import ask_zof
+    from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
     from tests.server.helpers import install_recording_runner
 
     monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
@@ -357,12 +357,12 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
             body = json.loads(request.content) if request.content else {}
             turns.append(body)
             item = _sdk_zof_item(body) if acknowledge else None
-            ack_headers = {"X-Omnigent-Zof-Accepted-Input": item} if item else {}
+            ack_headers = {"X-Zof-Neutral-Zof-Accepted-Input": item} if item else {}
             return httpx.Response(202, json={"queued": True}, headers=ack_headers)
 
         forwarded = install_recording_runner(monkeypatch, accept_forwarded).client
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+            "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
         )
         monkeypatch.setattr(
             accounts_app.app.state,
@@ -396,11 +396,11 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                     pending and pending == turn["pending_id"] and "item_id" not in response.json()
                 )
                 return {
-                    "X-Omnigent-Input-Item-Id": pending,
-                    "X-Omnigent-Zof-Delivery-Attempt": turn["delivery_attempt_id"],
+                    "X-Zof-Neutral-Input-Item-Id": pending,
+                    "X-Zof-Neutral-Zof-Delivery-Attempt": turn["delivery_attempt_id"],
                 }
             assert response.json()["item_id"] == turn["persisted_item_id"]
-            return {"X-Omnigent-Input-Item-Id": turn["persisted_item_id"]}
+            return {"X-Zof-Neutral-Input-Item-Id": turn["persisted_item_id"]}
 
         calls = []
         revoke_on_call = False
@@ -437,7 +437,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                 acknowledge = False
                 old = await send(editor, "An ordinary chat message on an older runner")
                 saved = SqlAlchemyConversationStore(db_uri).get_item(
-                    sid, old["X-Omnigent-Input-Item-Id"]
+                    sid, old["X-Zof-Neutral-Input-Item-Id"]
                 )
                 assert (
                     saved
@@ -447,7 +447,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                 assert (await call(old)).status_code == 403 and not calls
                 acknowledge = True
                 legacy = await send(editor, "@Zof review this diff")
-                from omnigent.zof.workspace_review import DIFF_ERRORS, DIFF_HEADER
+                from zof_neutral.zof.workspace_review import DIFF_ERRORS, DIFF_HEADER
 
                 for args in (
                     {"request": "review"},
@@ -461,7 +461,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                 finish_zof_turn(
                     store,
                     sid,
-                    legacy["X-Omnigent-Input-Item-Id"],
+                    legacy["X-Zof-Neutral-Input-Item-Id"],
                     runner_id=store.get_conversation(sid).runner_id,
                 )
                 patch = "-Hello red\n+Hello blue"
@@ -478,12 +478,12 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                 finish_zof_turn(
                     store,
                     sid,
-                    pasted["X-Omnigent-Input-Item-Id"],
+                    pasted["X-Zof-Neutral-Input-Item-Id"],
                     runner_id=store.get_conversation(sid).runner_id,
                 )
             if harness == "codex-native":
-                from omnigent.server.routes._sessions.helpers import _persist_native_policy_notice
-                from omnigent.stores.conversation_store import STARTUP_LABEL
+                from zof_neutral.server.routes._sessions.helpers import _persist_native_policy_notice
+                from zof_neutral.stores.conversation_store import STARTUP_LABEL
 
                 store = SqlAlchemyConversationStore(db_uri)
                 startup = accounts_app.app.state.session_inputs
@@ -504,7 +504,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
             else:
                 grant = await send(editor)
             assert (await call(grant, bound=False)).status_code == 403
-            assert (await call({**grant, "X-Omnigent-Input-Item-Id": "1" * 32})).status_code in {
+            assert (await call({**grant, "X-Zof-Neutral-Input-Item-Id": "1" * 32})).status_code in {
                 403,
                 404,
             }
@@ -516,7 +516,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                     harness,
                     prompt,
                     turn_id="first",
-                    client_id=grant["X-Omnigent-Zof-Delivery-Attempt"],
+                    client_id=grant["X-Zof-Neutral-Zof-Delivery-Attempt"],
                 )
                 if harness == "claude-native":
                     assert (await call(grant)).status_code == 403
@@ -527,7 +527,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                 assert user.data.role == "user" and user.created_by == editor
                 assert notice.type == "error" and not store.list_pending_inputs(sid)
                 assert (
-                    await call({**grant, "X-Omnigent-Zof-Delivery-Attempt": "0" * 32})
+                    await call({**grant, "X-Zof-Neutral-Zof-Delivery-Attempt": "0" * 32})
                 ).status_code == 403
             assert not calls
             result = await call(grant)
@@ -555,7 +555,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
             restored = await call(grant)
             assert restored.status_code == 200 and "example advice" in restored.text
             if native:
-                from omnigent.harnesses.codex_native.forwarder import _post_status
+                from zof_neutral.harnesses.codex_native.forwarder import _post_status
 
                 assert await _post_status(host, sid, "failed", response_id=terminal_response)
             else:
@@ -563,7 +563,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                 finish_zof_turn(
                     store,
                     sid,
-                    grant["X-Omnigent-Input-Item-Id"],
+                    grant["X-Zof-Neutral-Input-Item-Id"],
                     runner_id=store.get_conversation(sid).runner_id,
                 )
             assert (await call(grant)).status_code == 403
@@ -600,7 +600,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                         harness,
                         first_text,
                         turn_id=f"{boundary}-first",
-                        client_id=first["X-Omnigent-Zof-Delivery-Attempt"],
+                        client_id=first["X-Zof-Neutral-Zof-Delivery-Attempt"],
                     )
                     second = await send(owner, second_text)
                     assert (await call(second)).status_code == 403
@@ -628,7 +628,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                         harness,
                         second_text,
                         turn_id=f"{boundary}-second",
-                        client_id=second["X-Omnigent-Zof-Delivery-Attempt"],
+                        client_id=second["X-Zof-Neutral-Zof-Delivery-Attempt"],
                     )
                     assert (await call(first)).status_code == 403
                     assert (await call(second)).status_code == 403
@@ -678,14 +678,14 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
     import claude_agent_sdk as sdk
     from mcp.types import CallToolRequest, CallToolRequestParams
 
-    from omnigent.harness_plugins import harness_modules
-    from omnigent.runner import create_runner_app
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from omnigent.runtime.harnesses._runner import _load_harness_app
-    from omnigent.server.routes._sessions.orchestration import _relay_runner_stream_once
-    from omnigent.spec.types import AgentSpec, ExecutorSpec
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.zof.copilot_client import ADVISORY_NOTICE
+    from zof_neutral.harness_plugins import harness_modules
+    from zof_neutral.runner import create_runner_app
+    from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from zof_neutral.runtime.harnesses._runner import _load_harness_app
+    from zof_neutral.server.routes._sessions.orchestration import _relay_runner_stream_once
+    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
     from tests._helpers.providers import isolate_provider_resolution
     from tests.host.test_workspace_git_runner import _git, _repository
     from tests.inner.test_claude_sdk_executor import _SDKClient
@@ -731,17 +731,17 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
     monkeypatch.setenv("HARNESS_CLAUDE_SDK_API_KEY_HELPER", host_helper)
     monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
     monkeypatch.setenv("ZOF_TENANT_ID", "example-tenant")
-    monkeypatch.setattr("omnigent.inner.claude_sdk_executor._find_system_claude", lambda: None)
+    monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._find_system_claude", lambda: None)
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.claude_code_managed_mcp_present", lambda: False
+        "zof_neutral.onboarding.ambient.claude_code_managed_mcp_present", lambda: False
     )
     sdk_results = []
     read_calls = []
     decisions = []
     if scenario in {"denied", "declined", "approved"}:
-        from omnigent.policies.types import PolicyResult
-        from omnigent.runner import pending_approvals
-        from omnigent.spec.types import Phase, PolicyAction
+        from zof_neutral.policies.types import PolicyResult
+        from zof_neutral.runner import pending_approvals
+        from zof_neutral.spec.types import Phase, PolicyAction
         from tests.server.routes.test_sessions_mcp_proxy_policy_retry import _FixedPolicyEngine
 
         class RoomPolicy(_FixedPolicyEngine):
@@ -755,7 +755,7 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
             PolicyResult(action=decision, reason="Room policy refuses this review")
         )
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._build_policy_engine_from_spec", lambda *args: engine
+            "zof_neutral.server.routes.sessions._build_policy_engine_from_spec", lambda *args: engine
         )
 
         async def decide(**kwargs):
@@ -763,7 +763,7 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
             return pending_approvals.Verdict(approved=scenario == "approved")
 
         monkeypatch.setattr(pending_approvals, "wait_for_user_verdict", decide)
-    import omnigent.zof.workspace_review as workspace_review
+    import zof_neutral.zof.workspace_review as workspace_review
 
     read_diff = workspace_review.read_workspace_diff
 
@@ -776,7 +776,7 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
     class Model(_SDKClient):
         async def receive_response(self):
             assert json.loads(self.options.settings)["apiKeyHelper"] == host_helper
-            server = self.options.mcp_servers["omnigent"]["instance"]
+            server = self.options.mcp_servers["zof-neutral"]["instance"]
             call = CallToolRequest(
                 method="tools/call", params=CallToolRequestParams(**rpc["params"])
             )
@@ -794,7 +794,7 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
         await release.wait()
         return "Fixture advice"
 
-    monkeypatch.setattr("omnigent.zof.ask_zof.chat_sync", copilot)
+    monkeypatch.setattr("zof_neutral.zof.ask_zof.chat_sync", copilot)
     store = SqlAlchemyConversationStore(db_uri)
     transport = httpx.ASGITransport(app=accounts_app.app)
     async with httpx.AsyncClient(transport=transport, base_url="http://room") as browser:
@@ -808,12 +808,12 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
         rid = token_bound_runner_id(headers[RUNNER_TUNNEL_TOKEN_HEADER])
         monkeypatch.setattr(accounts_app.app.state, "tunnel_registry", {rid: object()})
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+            "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
         )
         app = _load_harness_app("claude-sdk", harness_modules()["claude-sdk"], sid)
         spec = AgentSpec(
             spec_version=1,
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         )
         async with (
             app.router.lifespan_context(app),
@@ -833,7 +833,7 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
             )
             async with _runner_client(runner) as runner_http:
                 monkeypatch.setattr(
-                    "omnigent.server.routes.sessions._get_runner_client",
+                    "zof_neutral.server.routes.sessions._get_runner_client",
                     AsyncMock(return_value=runner_http),
                 )
                 base = f"/v1/sessions/{sid}"
@@ -878,7 +878,7 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
                 async def refuse_peer_replay():
                     replay = await browser.post(
                         f"{base}/mcp",
-                        headers={**cookies[peer], "X-Omnigent-Input-Item-Id": item_id},
+                        headers={**cookies[peer], "X-Zof-Neutral-Input-Item-Id": item_id},
                         json=rpc,
                     )
                     assert replay.status_code == 403

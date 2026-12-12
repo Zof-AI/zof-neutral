@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.spaces import service as service_module
-from omnigent.spaces.constraints import ConstraintViolation
-from omnigent.spaces.service import SpaceError
-from omnigent.stores.space_store import CapacityExceeded, InvalidInput, NotFound
+from zof_neutral.spaces import service as service_module
+from zof_neutral.spaces.constraints import ConstraintViolation
+from zof_neutral.spaces.service import SpaceError
+from zof_neutral.stores.space_store import CapacityExceeded, InvalidInput, NotFound
 from tests.spaces.conftest import READ, Fixture, person
 from tests.spaces.test_space_service import (
     CARDS,

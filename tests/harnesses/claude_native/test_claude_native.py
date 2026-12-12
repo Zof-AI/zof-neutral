@@ -36,20 +36,20 @@ import yaml
 from websockets.exceptions import ConnectionClosedError
 from websockets.frames import Close
 
-from omnigent._runner_startup import RunnerStartupProgress
-from omnigent._startup_profile import StartupProfiler
-from omnigent._terminal_picker_theme import PICKER_ACCENT, PICKER_MUTED
-from omnigent.harnesses.claude_native import main as claude_native
-from omnigent.inner.native_attachments import attachment_cache_dir
-from omnigent.models.databricks_model_discovery import DatabricksClaudeCatalog
-from omnigent.native import native_terminal
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.runtime import tool_result_replay as trc
-from omnigent.runtime import workflow
-from omnigent.runtime.prompt import SIDE_REFERENCE_ONLY_INSTRUCTIONS, WORKSPACE_IMAGE_INSTRUCTION
-from omnigent.spec import load_omnigent_yaml
-from omnigent.telemetry.request_headers import client_user_agent
-from omnigent.terminals.ws_common import (
+from zof_neutral._runner_startup import RunnerStartupProgress
+from zof_neutral._startup_profile import StartupProfiler
+from zof_neutral._terminal_picker_theme import PICKER_ACCENT, PICKER_MUTED
+from zof_neutral.harnesses.claude_native import main as claude_native
+from zof_neutral.inner.native_attachments import attachment_cache_dir
+from zof_neutral.models.databricks_model_discovery import DatabricksClaudeCatalog
+from zof_neutral.native import native_terminal
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
+from zof_neutral.runtime import tool_result_replay as trc
+from zof_neutral.runtime import workflow
+from zof_neutral.runtime.prompt import SIDE_REFERENCE_ONLY_INSTRUCTIONS, WORKSPACE_IMAGE_INSTRUCTION
+from zof_neutral.spec import load_zof_neutral_yaml
+from zof_neutral.telemetry.request_headers import client_user_agent
+from zof_neutral.terminals.ws_common import (
     WS_CLOSE_TERMINAL_DETACHED,
     WS_CLOSE_TERMINAL_NOT_FOUND,
 )
@@ -72,10 +72,10 @@ from tests.budgets import budget
 @pytest.fixture(autouse=True)
 def _isolate_provider_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep provider defaults independent of ambient CI context and catalog access."""
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_CI_CONTEXT", raising=False)
     monkeypatch.setattr(
-        "omnigent.models.model_catalog.resolve_catalog_model",
+        "zof_neutral.models.model_catalog.resolve_catalog_model",
         lambda provider_name, *, family, **kwargs: SimpleNamespace(
             model_id=f"catalog-{provider_name}-{family}-default"
         ),
@@ -84,8 +84,8 @@ def _isolate_provider_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _test_bridge_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     bridge_root = tmp_path / "claude-native"
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", bridge_root)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", bridge_root)
     return bridge_root / "session"
 
 
@@ -94,7 +94,7 @@ def _install_managed_mcp_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     managed_dir.mkdir()
     (managed_dir / "managed-mcp.json").write_text('{"mcpServers":{}}', encoding="utf-8")
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS",
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS",
         (managed_dir / "managed-settings.json",),
     )
 
@@ -139,7 +139,7 @@ def test_claude_terminal_request_pins_launch_cwd(tmp_path, monkeypatch) -> None:
     spec = body["spec"]
     assert spec["command"] == "claude"
     assert spec["env"] == {
-        "CLAUDE_AGENT_SDK_CLIENT_APP": "omnigent",
+        "CLAUDE_AGENT_SDK_CLIENT_APP": "zof-neutral",
         "ENABLE_TOOL_SEARCH": "true",
         "CLAUDE_CODE_DISABLE_AGENT_VIEW": "1",
         "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
@@ -160,10 +160,10 @@ def test_claude_terminal_request_pins_launch_cwd(tmp_path, monkeypatch) -> None:
     assert args[:4] == ["--resume", "claude-session", "-p", "hi"]
     mcp_index = args.index("--mcp-config")
     mcp_config = json.loads(args[mcp_index + 1])
-    assert mcp_config["mcpServers"]["omnigent"]["args"] == [
+    assert mcp_config["mcpServers"]["zof-neutral"]["args"] == [
         "-I",
         "-m",
-        "omnigent.harnesses.claude_native.bridge",
+        "zof_neutral.harnesses.claude_native.bridge",
         "serve-mcp",
         "--bridge-dir",
         str(bridge_dir),
@@ -229,12 +229,12 @@ def test_claude_terminal_request_omits_mcp_flags_under_managed_mcp_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Claude Code exits at startup on ``--mcp-config`` when ``managed-mcp.json`` exists."""
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
     monkeypatch.chdir(tmp_path)
     _install_managed_mcp_config(tmp_path, monkeypatch)
     socket_root = tmp_path / "harness-sockets"
-    monkeypatch.setenv("OMNIGENT_HARNESS_TMP_PARENT", str(socket_root))
+    monkeypatch.setenv("ZOF_NEUTRAL_HARNESS_TMP_PARENT", str(socket_root))
     bridge_dir = _test_bridge_dir(tmp_path, monkeypatch)
     captured_warnings: list[str] = []
     monkeypatch.setattr(
@@ -260,13 +260,13 @@ def test_claude_terminal_request_omits_mcp_flags_under_managed_mcp_config(
     assert relay_env[claude_native_bridge.MANAGED_MCP_RELAY_PYTHON_ENV] == sys.executable
     # serve-mcp keeps the operator's harness socket root once Claude expands the entry.
     entry_env = claude_native_bridge.managed_mcp_relay_entry()["env"]
-    assert expand_entry_value(entry_env["OMNIGENT_HARNESS_TMP_PARENT"], relay_env) == str(
+    assert expand_entry_value(entry_env["ZOF_NEUTRAL_HARNESS_TMP_PARENT"], relay_env) == str(
         socket_root
     )
 
     managed_file = tmp_path / "etc-claude-code" / "managed-mcp.json"
     managed_file.write_text(
-        json.dumps({"mcpServers": {"omnigent": claude_native_bridge.managed_mcp_relay_entry()}}),
+        json.dumps({"mcpServers": {"zof-neutral": claude_native_bridge.managed_mcp_relay_entry()}}),
         encoding="utf-8",
     )
     captured_warnings.clear()
@@ -278,10 +278,10 @@ def test_claude_terminal_request_omits_mcp_flags_under_managed_mcp_config(
 _RELAY_ARGS = [
     "-I",
     "-m",
-    "omnigent.harnesses.claude_native.bridge",
+    "zof_neutral.harnesses.claude_native.bridge",
     "serve-mcp",
     "--bridge-dir",
-    "${OMNIGENT_MCP_RELAY_BRIDGE_DIR}",
+    "${ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR}",
 ]
 
 
@@ -289,12 +289,12 @@ _RELAY_ARGS = [
     ("entry", "configured"),
     [
         pytest.param(
-            {"command": "${OMNIGENT_MCP_RELAY_PYTHON}", "args": _RELAY_ARGS}, True, id="documented"
+            {"command": "${ZOF_NEUTRAL_MCP_RELAY_PYTHON}", "args": _RELAY_ARGS}, True, id="documented"
         ),
         pytest.param(
             {
                 "command": "/usr/bin/corp-run",
-                "args": ["${OMNIGENT_MCP_RELAY_PYTHON}", *_RELAY_ARGS],
+                "args": ["${ZOF_NEUTRAL_MCP_RELAY_PYTHON}", *_RELAY_ARGS],
             },
             True,
             id="wrapper",
@@ -304,29 +304,29 @@ _RELAY_ARGS = [
                 "command": "/bin/sh",
                 "args": [
                     "-c",
-                    "exec python -m x serve-mcp --bridge-dir=${OMNIGENT_MCP_RELAY_BRIDGE_DIR}",
+                    "exec python -m x serve-mcp --bridge-dir=${ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR}",
                 ],
             },
             True,
             id="shell-wrapper",
         ),
         pytest.param(
-            {"command": "/bin/false", "env": {"NOTE": "${OMNIGENT_MCP_RELAY_BRIDGE_DIR}"}},
+            {"command": "/bin/false", "env": {"NOTE": "${ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR}"}},
             False,
             id="prefix-only-in-env",
         ),
         pytest.param(
-            {"command": "/usr/bin/other", "args": ["--dir", "${OMNIGENT_MCP_RELAY_BRIDGE_DIR}"]},
+            {"command": "/usr/bin/other", "args": ["--dir", "${ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR}"]},
             False,
             id="not-the-relay",
         ),
         pytest.param(
-            {"url": "https://relay.example/${OMNIGENT_MCP_RELAY_BRIDGE_DIR}/serve-mcp"},
+            {"url": "https://relay.example/${ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR}/serve-mcp"},
             False,
             id="http",
         ),
         pytest.param(
-            {"command": "${OMNIGENT_MCP_RELAY_PYTHON}", "args": "serve-mcp"}, False, id="bad-args"
+            {"command": "${ZOF_NEUTRAL_MCP_RELAY_PYTHON}", "args": "serve-mcp"}, False, id="bad-args"
         ),
     ],
 )
@@ -335,23 +335,23 @@ def test_managed_relay_entry_must_launch_serve_mcp_for_the_session_bridge(
 ) -> None:
     """Only an entry whose launch reaches serve-mcp with the session's bridge dir counts,
     so the warning and the tools prompt never rest on an entry that cannot connect."""
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
     _install_managed_mcp_config(tmp_path, monkeypatch)
     managed_file = tmp_path / "etc-claude-code" / "managed-mcp.json"
-    managed_file.write_text(json.dumps({"mcpServers": {"omnigent": entry}}), encoding="utf-8")
+    managed_file.write_text(json.dumps({"mcpServers": {"zof-neutral": entry}}), encoding="utf-8")
 
     assert claude_native_bridge.managed_mcp_relay_configured() is configured
 
 
-def test_documented_managed_relay_entry_matches_the_one_omnigent_reads() -> None:
+def test_documented_managed_relay_entry_matches_the_one_zof_neutral_reads() -> None:
     """Operators copy the entry from the docs, so it must be the shape the relay expands."""
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
     doc = (Path(__file__).parents[3] / "docs" / "CLAUDE_MANAGED_MCP.md").read_text()
     documented = json.loads(doc.split("```json\n", 1)[1].split("```", 1)[0])
     assert documented == {
-        "mcpServers": {"omnigent": claude_native_bridge.managed_mcp_relay_entry()}
+        "mcpServers": {"zof-neutral": claude_native_bridge.managed_mcp_relay_entry()}
     }
 
 
@@ -376,8 +376,8 @@ def test_claude_terminal_request_loads_workspace_agents_skills(tmp_path, monkeyp
 
 
 def test_claude_terminal_request_default_launch_is_unwrapped(tmp_path, monkeypatch) -> None:
-    """Without ``OMNIGENT_CLAUDE_LAUNCHER`` the command/args are unchanged."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_LAUNCHER", raising=False)
+    """Without ``ZOF_NEUTRAL_CLAUDE_LAUNCHER`` the command/args are unchanged."""
+    monkeypatch.delenv("ZOF_NEUTRAL_CLAUDE_LAUNCHER", raising=False)
     monkeypatch.chdir(tmp_path)
     body = claude_native._claude_terminal_request(
         ("--resume", "s"),
@@ -395,13 +395,13 @@ def test_claude_terminal_request_launcher_plugin_wraps(tmp_path, monkeypatch) ->
 
     Exercises the local-CLI wiring of :func:`resolve_claude_launch`: with a
     launcher plugin selected, the terminal spec runs the wrapped command
-    (here ``isaac -- <augmented args>``) while the Omnigent bridge
+    (here ``isaac -- <augmented args>``) while the Zof Neutral bridge
     (``--mcp-config`` / ``--settings``) survives intact in the passed-through
     argv.
     """
 
-    from omnigent.claude_launcher import ClaudeLauncher
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.claude_launcher import ClaudeLauncher
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
     class _IsaacLauncher(ClaudeLauncher):
         def launch(self, command, args):
@@ -409,7 +409,7 @@ def test_claude_terminal_request_launcher_plugin_wraps(tmp_path, monkeypatch) ->
 
     entry_point = SimpleNamespace(name="isaac", load=lambda: _IsaacLauncher)
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda *, group: [entry_point])
-    monkeypatch.setenv("OMNIGENT_CLAUDE_LAUNCHER", "isaac")
+    monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_LAUNCHER", "isaac")
     monkeypatch.chdir(tmp_path)
     bridge_dir = _test_bridge_dir(tmp_path, monkeypatch)
     body = claude_native._claude_terminal_request(
@@ -423,7 +423,7 @@ def test_claude_terminal_request_launcher_plugin_wraps(tmp_path, monkeypatch) ->
     # Claude's argv is now passed through isaac after the ``--`` separator.
     assert spec["args"][0] == "--"
     assert spec["args"][1:3] == ["--resume", "s"]
-    # A resumed launch keeps the caller's flag as is; Omnigent's prompt rides SessionStart.
+    # A resumed launch keeps the caller's flag as is; Zof Neutral's prompt rides SessionStart.
     prompt_values = [
         spec["args"][index + 1]
         for index, arg in enumerate(spec["args"])
@@ -443,7 +443,7 @@ def test_claude_terminal_request_injects_claude_config(tmp_path, monkeypatch) ->
     """
     Ucode config reaches the terminal env, settings, and model argv.
 
-    This test pins the native ``omnigent claude`` launch boundary:
+    This test pins the native ``zof-neutral claude`` launch boundary:
     a regression that reads ucode but forgets to pass the resulting
     Databricks gateway values to the terminal resource would leave
     Claude Code on its default provider path.
@@ -469,7 +469,7 @@ def test_claude_terminal_request_injects_claude_config(tmp_path, monkeypatch) ->
     spec = body["spec"]
     assert spec["command"] == "env"
     assert spec["env"] == {
-        "CLAUDE_AGENT_SDK_CLIENT_APP": "omnigent",
+        "CLAUDE_AGENT_SDK_CLIENT_APP": "zof-neutral",
         "ANTHROPIC_BASE_URL": "https://example.databricks.com/ai-gateway/anthropic",
         "CLAUDE_CODE_API_KEY_HELPER_TTL_MS": "900000",
         "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
@@ -639,7 +639,7 @@ def test_ucode_config_for_profile_reads_allowlisted_claude_state(
     the native wrapper must not blindly forward arbitrary state-file
     environment values into the terminal launch body.
     """
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_url = "https://example.cloud.databricks.com"
     path = "/ai-gateway/anthropic" if gateway else "/serving-endpoints/anthropic"
@@ -662,11 +662,11 @@ def test_ucode_config_for_profile_reads_allowlisted_claude_state(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: workspace_url,
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -683,7 +683,7 @@ def test_ucode_config_for_profile_reads_allowlisted_claude_state(
             )
             + (
                 "\nDatabricks-Custom-Coding-Agent: claude-code"
-                "\nDatabricks-Custom-Client-Surfaces: omnigent, ug"
+                "\nDatabricks-Custom-Client-Surfaces: zof-neutral, ug"
                 if gateway
                 else ""
             ),
@@ -699,7 +699,7 @@ def test_ucode_config_for_profile_reads_allowlisted_claude_state(
 
 def _ucode_state_with_auth_command(auth_command: str) -> Any:
     """Build a one-agent ucode workspace state carrying *auth_command*."""
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     return UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -733,11 +733,11 @@ def test_ucode_config_pins_the_token_helper_to_the_named_profile(
         "--output json | jq -r '.access_token'"
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: _ucode_state_with_auth_command(recorded),
     )
 
@@ -758,11 +758,11 @@ def test_ucode_config_leaves_a_non_databricks_token_command_alone(
 ) -> None:
     """An enterprise deployment's own token command has a selector we don't know."""
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: _ucode_state_with_auth_command("corp-auth print-token --scope llm"),
     )
 
@@ -785,7 +785,7 @@ def test_ucode_config_for_profile_sets_model_tier_env_vars(
     picker natively shows Databricks gateway model IDs instead of normalising
     them to canonical Anthropic names.
     """
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -804,11 +804,11 @@ def test_ucode_config_for_profile_sets_model_tier_env_vars(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -830,7 +830,7 @@ def test_ucode_config_for_profile_sets_only_present_tier_env_vars(
     If ``claude_models`` only has one tier (e.g. ``"sonnet"``), only
     ``ANTHROPIC_DEFAULT_SONNET_MODEL`` is set — the other three are absent.
     """
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -844,11 +844,11 @@ def test_ucode_config_for_profile_sets_only_present_tier_env_vars(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -871,7 +871,7 @@ def test_ucode_config_for_profile_sets_custom_model_option_for_second_sonnet(
     on the workspace's existing default Sonnet (4.6). The default is
     unchanged; Sonnet 5 is an additional, explicit choice.
     """
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -888,11 +888,11 @@ def test_ucode_config_for_profile_sets_custom_model_option_for_second_sonnet(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -913,7 +913,7 @@ def test_ucode_config_for_profile_omits_model_tier_vars_when_no_claude_models(
     Older ucode state files may not include ``claude_models``.  In that
     case the env dict must not gain any spurious default model overrides.
     """
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -927,11 +927,11 @@ def test_ucode_config_for_profile_omits_model_tier_vars_when_no_claude_models(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -956,7 +956,7 @@ def test_ucode_config_for_profile_defaults_model_when_ucode_omits_it(
     back to its host-config model (an Anthropic-direct id like ``opus[1m]``)
     that the Databricks gateway rejects with "model ... may not exist".
     """
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -970,11 +970,11 @@ def test_ucode_config_for_profile_defaults_model_when_ucode_omits_it(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -989,7 +989,7 @@ def test_ucode_config_refreshes_live_models_and_builds_picker_options(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Each launch replaces stale ucode versions with the live workspace catalog."""
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -1008,15 +1008,15 @@ def test_ucode_config_refreshes_live_models_and_builds_picker_options(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda profile: SimpleNamespace(host="https://example.databricks.com", token="token"),
     )
     calls: list[tuple[str, str]] = []
@@ -1035,7 +1035,7 @@ def test_ucode_config_refreshes_live_models_and_builds_picker_options(
         )
 
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
         _discover,
     )
 
@@ -1078,7 +1078,7 @@ def test_ucode_config_refreshes_live_models_and_builds_picker_options(
     assert "fable" in remembered.families
 
     # Opting in to fable between picker resolutions shows it from the reused discovery.
-    from omnigent.onboarding.provider_config import ProviderEntry
+    from zof_neutral.onboarding.provider_config import ProviderEntry
 
     workspace_state.fable_enabled = True
     entry = ProviderEntry(name="test", kind="databricks", profile="test-profile")
@@ -1095,7 +1095,7 @@ def test_live_claude_catalog_reuses_a_recent_discovery_only_where_allowed(
 ) -> None:
     """Resolutions discover live; the picker's scope reuses a recent success, never a failure."""
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda profile: SimpleNamespace(host="https://example.com", token="token"),
     )
     answers: list[DatabricksClaudeCatalog | Exception] = [
@@ -1115,7 +1115,7 @@ def test_live_claude_catalog_reuses_a_recent_discovery_only_where_allowed(
         return answer
 
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
         _discover,
     )
     key = ("test-profile", "https://example.com")
@@ -1144,7 +1144,7 @@ def test_live_claude_catalog_keeps_each_profile_and_workspace_apart(
     """A reused discovery never answers for another profile's workspace."""
     hosts = {"profile-a": "https://a.example.com", "profile-b": "https://b.example.com"}
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda profile: SimpleNamespace(host=hosts[profile], token=f"token-{profile}"),
     )
     discovered: list[str] = []
@@ -1155,7 +1155,7 @@ def test_live_claude_catalog_keeps_each_profile_and_workspace_apart(
         return DatabricksClaudeCatalog(families={"opus": model}, model_ids=(model,))
 
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
         _discover,
     )
 
@@ -1303,7 +1303,7 @@ def test_launch_model_takes_the_custom_slot_when_no_alias_names_it(
     launch_model: str, alias_env: str, alias_model: str, custom_slot: str | None, display_name: str
 ) -> None:
     """A launch model gets a slot preserving its exact generation and context."""
-    from omnigent.models.claude_model_vocabulary import claude_model_command_arg
+    from zof_neutral.models.claude_model_vocabulary import claude_model_command_arg
 
     config = claude_native.ClaudeNativeUcodeConfig(
         env={
@@ -1461,7 +1461,7 @@ def test_ucode_config_retains_live_fable_when_opted_in(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Live discovery preserves Fable when the persisted opt-in is enabled."""
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -1476,19 +1476,19 @@ def test_ucode_config_retains_live_fable_when_opted_in(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda profile: SimpleNamespace(host="https://example.databricks.com", token="token"),
     )
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
         lambda host, token: DatabricksClaudeCatalog(
             families={
                 "fable": "system.ai.claude-fable-5",
@@ -1504,7 +1504,7 @@ def test_ucode_config_retains_live_fable_when_opted_in(
     assert config.env["ANTHROPIC_DEFAULT_FABLE_MODEL"] == "system.ai.claude-fable-5"
 
     # Opting out, then back in, between picker resolutions shows Fable again.
-    from omnigent.onboarding.provider_config import ProviderEntry
+    from zof_neutral.onboarding.provider_config import ProviderEntry
 
     entry = ProviderEntry(name="test", kind="databricks", profile="test-profile")
     workspace_state.fable_enabled = False
@@ -1531,17 +1531,17 @@ def test_picker_resolutions_keep_each_profiles_workspace_models_apart(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A picker resolution answers with its own profile's current workspace models."""
-    from omnigent.onboarding.provider_config import ProviderEntry
+    from zof_neutral.onboarding.provider_config import ProviderEntry
 
     # The staged workspace state, with working per-workspace listings in place of
     # its failing discovery.
     _stage_cached_models_fallback(monkeypatch)
     hosts = {"profile-a": "https://a.example.com", "profile-b": "https://b.example.com"}
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile", hosts.get
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile", hosts.get
     )
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda profile: SimpleNamespace(host=hosts[profile], token=f"token-{profile}"),
     )
 
@@ -1550,7 +1550,7 @@ def test_picker_resolutions_keep_each_profiles_workspace_models_apart(
         return DatabricksClaudeCatalog(families={"opus": model}, model_ids=(model,))
 
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
         _discover,
     )
 
@@ -1573,7 +1573,7 @@ def test_ucode_config_uses_cached_models_when_live_refresh_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A network failure preserves the previously working ucode mapping."""
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -1587,15 +1587,15 @@ def test_ucode_config_uses_cached_models_when_live_refresh_fails(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda profile: SimpleNamespace(host="https://example.databricks.com", token="token"),
     )
 
@@ -1603,7 +1603,7 @@ def test_ucode_config_uses_cached_models_when_live_refresh_fails(
         raise httpx.ConnectError("offline")
 
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
         _fail,
     )
 
@@ -1616,7 +1616,7 @@ def test_ucode_config_uses_cached_models_when_live_refresh_fails(
 
 def _stage_cached_models_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     """Route ucode config through a workspace whose live discovery fails."""
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -1630,11 +1630,11 @@ def _stage_cached_models_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -1645,7 +1645,7 @@ def _stage_cached_models_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         _raise,
     )
 
@@ -1657,7 +1657,7 @@ def test_ucode_config_discovery_failure_warns_without_traceback(
     """The cached-models fallback warns in one actionable line, frame-free."""
     _stage_cached_models_fallback(monkeypatch)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.harnesses.claude_native.main"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.harnesses.claude_native.main"):
         config = claude_native._ucode_config_for_profile("test-profile")
 
     assert config is not None
@@ -1678,7 +1678,7 @@ def test_ucode_config_discovery_failure_keeps_frames_under_debug(
     """Debug logging retains the discovery-failure frames for post-mortem."""
     _stage_cached_models_fallback(monkeypatch)
 
-    with caplog.at_level(logging.DEBUG, logger="omnigent.harnesses.claude_native.main"):
+    with caplog.at_level(logging.DEBUG, logger="zof_neutral.harnesses.claude_native.main"):
         config = claude_native._ucode_config_for_profile("test-profile")
 
     assert config is not None
@@ -1692,7 +1692,7 @@ def test_ucode_config_rejects_authoritative_empty_live_catalog(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A successful empty listing removes stale models instead of launching them."""
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
@@ -1706,19 +1706,19 @@ def test_ucode_config_rejects_authoritative_empty_live_catalog(
         },
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda profile: SimpleNamespace(host="https://example.databricks.com", token="token"),
     )
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+        "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
         lambda host, token: DatabricksClaudeCatalog(families={}, model_ids=()),
     )
 
@@ -1730,18 +1730,18 @@ def test_ucode_config_for_profile_fails_loud_on_malformed_claude_state(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A selected malformed Claude ucode entry surfaces a setup error."""
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     workspace_state = UcodeWorkspaceState(
         workspace_url="https://example.databricks.com",
         agents={"claude": UcodeAgentState(auth_command="printf token")},
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.get_workspace_url_for_profile",
+        "zof_neutral.onboarding.databricks_config.get_workspace_url_for_profile",
         lambda profile: "https://example.databricks.com",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "zof_neutral.onboarding.ucode_state.read_ucode_state",
         lambda workspace_url: workspace_state,
     )
 
@@ -1767,7 +1767,7 @@ def test_materialized_session_spec_is_valid_terminal_metadata(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    The generated bundled agent spec validates for Omnigent session creation.
+    The generated bundled agent spec validates for Zof Neutral session creation.
 
     The session agent only exists so the Sessions API can create a
     normal session row; Claude itself is launched as a terminal
@@ -1784,17 +1784,17 @@ def test_materialized_session_spec_is_valid_terminal_metadata(
     assert raw["prompt"].startswith("Claude Code is running in the session terminal.")
     # ``context_window`` is the conservative pre-first-turn default;
     # the statusLine forwarder overrides it once the real number is
-    # observed (see ``omnigent.harnesses.claude_native.status``).
+    # observed (see ``zof_neutral.harnesses.claude_native.status``).
     assert raw["executor"] == {"harness": "claude-native", "context_window": 200_000}
     # os_env block is required for the runner's filesystem APIs not
-    # to 404 (see _require_os_env in omnigent/runner/app.py).
+    # to 404 (see _require_os_env in zof_neutral/runner/app.py).
     assert raw["os_env"] == {
         "type": "caller_process",
         "cwd": ".",
         "sandbox": {"type": "none"},
     }
-    spec = load_omnigent_yaml(path)
-    assert spec.executor.type == "omnigent"
+    spec = load_zof_neutral_yaml(path)
+    assert spec.executor.type == "zof-neutral"
     assert spec.executor.config["harness"] == "claude-native"
     assert spec.os_env is not None
     # The native wrapper opts into the spawn-write surface so the
@@ -1878,7 +1878,7 @@ def test_local_run_preflights_local_claude_binary(
     """
     Local-server mode also requires a local Claude executable.
 
-    The Omnigent server and web UI are local in this mode, but Claude is
+    The Zof Neutral server and web UI are local in this mode, but Claude is
     still launched by a local runner-owned terminal resource.
     """
     called_local = False
@@ -1976,7 +1976,7 @@ def test_local_run_persists_launch_state_on_fresh_session(
     the call there would surface here without affecting the remote
     test (and vice versa).
     """
-    from omnigent.harnesses.claude_native.state import read_launch_state
+    from zof_neutral.harnesses.claude_native.state import read_launch_state
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -2020,11 +2020,11 @@ def test_local_run_persists_launch_state_on_fresh_session(
         return True
 
     monkeypatch.chdir(workspace)
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 12345)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundle")
+    monkeypatch.setattr("zof_neutral.chat._find_free_port", lambda: 12345)
+    monkeypatch.setattr("zof_neutral.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("zof_neutral.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("zof_neutral.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("zof_neutral.chat._bundle_agent", lambda path: b"bundle")
     monkeypatch.setattr(claude_native, "_prepare_claude_terminal", fake_prepare)
     monkeypatch.setattr(claude_native, "attach_local_terminal", fake_attach)
     monkeypatch.setattr(
@@ -2061,7 +2061,7 @@ def test_local_run_persists_launch_state_on_fresh_session(
     )
     captured = capsys.readouterr()
     web_ui = "Web UI: http://127.0.0.1:12345/c/conv_local_fresh"
-    resume_hint = "Resume with: omnigent claude --resume conv_local_fresh"
+    resume_hint = "Resume with: zof-neutral claude --resume conv_local_fresh"
     assert web_ui in captured.err
     assert resume_hint in captured.err
     assert captured.err.index(web_ui) < captured.err.index(resume_hint)
@@ -2131,11 +2131,11 @@ def test_run_with_local_server_threads_raw_instructions_to_prepare_terminal_fres
         return True
 
     monkeypatch.chdir(workspace)
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 12346)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundle")
+    monkeypatch.setattr("zof_neutral.chat._find_free_port", lambda: 12346)
+    monkeypatch.setattr("zof_neutral.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("zof_neutral.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("zof_neutral.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("zof_neutral.chat._bundle_agent", lambda path: b"bundle")
     monkeypatch.setattr(claude_native, "_create_claude_session", _fake_create_session)
     monkeypatch.setattr(claude_native, "_bind_session_runner", _fake_bind_session_runner)
     monkeypatch.setattr(claude_native, "_launch_claude_terminal", _fake_launch_claude_terminal)
@@ -2218,10 +2218,10 @@ def test_run_with_local_server_threads_raw_instructions_to_prepare_terminal_cold
         return True
 
     monkeypatch.chdir(workspace)
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 12347)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("zof_neutral.chat._find_free_port", lambda: 12347)
+    monkeypatch.setattr("zof_neutral.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("zof_neutral.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("zof_neutral.chat._wait_for_server", lambda *a, **k: None)
     monkeypatch.setattr(claude_native, "_find_running_claude_terminal", _fake_find_running)
     monkeypatch.setattr(claude_native, "_fetch_claude_session_labels", _fake_fetch_labels)
     monkeypatch.setattr(claude_native, "_resolve_cold_resume_args", _fake_resolve_cold_resume_args)
@@ -2253,7 +2253,7 @@ def test_local_resume_does_not_print_redundant_resume_hint(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    ``omnigent claude --resume`` does not echo another resume prompt.
+    ``zof-neutral claude --resume`` does not echo another resume prompt.
 
     The final hint is useful when a fresh launch creates a new
     conversation id. On an explicit resume, the user already supplied
@@ -2315,10 +2315,10 @@ def test_local_resume_does_not_print_redundant_resume_hint(
         del attach_url, headers, terminal_gone_probe
         return True
 
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 12346)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("zof_neutral.chat._find_free_port", lambda: 12346)
+    monkeypatch.setattr("zof_neutral.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("zof_neutral.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("zof_neutral.chat._wait_for_server", lambda *a, **k: None)
     monkeypatch.setattr(claude_native, "_prepare_claude_terminal", fake_prepare)
     monkeypatch.setattr(claude_native, "attach_local_terminal", fake_attach)
 
@@ -2340,14 +2340,14 @@ def test_remote_daemon_run_attaches_without_cli_forwarder(
     tmp_path: Path,
 ) -> None:
     """
-    Daemon-routed ``omnigent claude`` leaves forwarding to the runner.
+    Daemon-routed ``zof-neutral claude`` leaves forwarding to the runner.
 
     The daemon path launches a runner, the runner auto-creates the
     Claude terminal, and that auto-create starts the transcript
     forwarder. The CLI should only attach to tmux/WebSocket. If this
     call site omits ``run_transcript_forwarder=False``, the CLI starts a
     second forwarder on the same bridge and every transcript item is
-    posted to Omnigent twice.
+    posted to Zof Neutral twice.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Temporary directory for the generated spec and bridge.
@@ -2388,15 +2388,15 @@ def test_remote_daemon_run_attaches_without_cli_forwarder(
         captured_attach.update(kwargs)
         return claude_native._AttachOutcome.EXITED
 
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundle")
+    monkeypatch.setattr("zof_neutral.chat._bundle_agent", lambda path: b"bundle")
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "zof_neutral.chat._remote_headers",
         lambda server_url=None, **_kw: {"Authorization": "Bearer tok"},
     )
-    monkeypatch.setattr("omnigent.chat._server_auth", lambda server_url=None, **_kw: None)
-    monkeypatch.setattr("omnigent.cli._ensure_host_daemon", lambda base_url: None)
+    monkeypatch.setattr("zof_neutral.chat._server_auth", lambda server_url=None, **_kw: None)
+    monkeypatch.setattr("zof_neutral.cli._ensure_host_daemon", lambda base_url: None)
     monkeypatch.setattr(
-        "omnigent.host.identity.load_or_create_host_identity",
+        "zof_neutral.host.identity.load_or_create_host_identity",
         lambda: SimpleNamespace(host_id="host_test"),
     )
     monkeypatch.setattr(claude_native, "_prepare_claude_terminal_via_daemon", fake_prepare)
@@ -2649,7 +2649,7 @@ async def test_attach_profiles_direct_tmux_handoff(
     stream = io.StringIO()
     clock_values = iter([0.0, 0.1, 0.3])
     profiler = StartupProfiler(
-        name="omnigent claude",
+        name="zof-neutral claude",
         enabled=True,
         clock=lambda: next(clock_values),
         stream=stream,
@@ -2728,7 +2728,7 @@ async def test_attach_marks_terminal_stopped_on_exit_when_launched(
         """
         Record cleanup args without issuing a real DELETE.
 
-        :param base_url: Omnigent base URL passed to the cleanup helper.
+        :param base_url: Zof Neutral base URL passed to the cleanup helper.
         :param headers: Auth headers passed to the cleanup helper.
         :param session_id: Session id being cleaned up.
         :param terminal_id: Terminal resource id being closed.
@@ -2816,7 +2816,7 @@ async def test_attach_runs_cleanup_even_when_forwarder_raises(
         """
         Record that cleanup ran despite the forwarder fault.
 
-        :param base_url: Omnigent base URL.
+        :param base_url: Zof Neutral base URL.
         :param headers: Auth headers.
         :param session_id: Session id being cleaned up.
         :param terminal_id: Terminal resource id being closed.
@@ -3006,7 +3006,7 @@ async def test_prepare_reattaches_existing_claude_terminal(
     """
     Existing running ``claude/main`` terminals are reused before bind.
 
-    If this regresses, a second ``omnigent claude --session`` can
+    If this regresses, a second ``zof-neutral claude --session`` can
     rebind the session to a new local runner and launch a duplicate
     terminal instead of attaching to the live one.
     """
@@ -3075,7 +3075,7 @@ async def test_prepare_reattaches_existing_claude_terminal(
         :param _session_id: Existing session id.
         :returns: Labels containing the bridge id.
         """
-        return {"omnigent.claude_native.bridge_id": "bridge_abc"}
+        return {"zof_neutral.claude_native.bridge_id": "bridge_abc"}
 
     monkeypatch.setattr(claude_native, "_find_running_claude_terminal", fake_find)
     monkeypatch.setattr(claude_native, "record_startup_event", capture_startup_event)
@@ -3123,7 +3123,7 @@ async def test_find_running_claude_terminal_reads_resource_endpoint() -> None:
         Return one running Claude terminal resource.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         requested_urls.append(str(request.url))
         return httpx.Response(
@@ -3154,7 +3154,7 @@ async def test_find_running_claude_terminal_miss_statuses_relaunch(
     """
     Missing or unavailable prior runners cause a deterministic relaunch.
 
-    :param status_code: HTTP status returned by the Omnigent resource lookup.
+    :param status_code: HTTP status returned by the Zof Neutral resource lookup.
     """
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -3162,7 +3162,7 @@ async def test_find_running_claude_terminal_miss_statuses_relaunch(
         Return a reattach miss response.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         del request
         return httpx.Response(status_code, json={"error": {"message": "not attachable"}})
@@ -3288,7 +3288,7 @@ async def test_read_claude_terminal_tmux_parses_metadata() -> None:
                 "type": "terminal",
                 "metadata": {
                     "running": True,
-                    "tmux_socket": "/tmp/omnigent-501/claude/tmux.sock",
+                    "tmux_socket": "/tmp/zof-neutral-501/claude/tmux.sock",
                     "tmux_target": "main",
                 },
             },
@@ -3298,7 +3298,7 @@ async def test_read_claude_terminal_tmux_parses_metadata() -> None:
     async with httpx.AsyncClient(transport=transport, base_url="https://example.com") as client:
         result = await claude_native._read_claude_terminal_tmux(client, "conv_abc")
 
-    assert result.socket == Path("/tmp/omnigent-501/claude/tmux.sock")
+    assert result.socket == Path("/tmp/zof-neutral-501/claude/tmux.sock")
     assert result.target == "main"
 
 
@@ -3346,7 +3346,7 @@ async def test_direct_tmux_attach_records_start_and_exit(
     tmp_path: Path,
 ) -> None:
     """Direct tmux attachment records the foreground handoff lifecycle."""
-    from omnigent.terminals import ws_common
+    from zof_neutral.terminals import ws_common
 
     startup_events: list[tuple[str, int | None]] = []
 
@@ -3500,7 +3500,7 @@ async def test_ensure_local_claude_resume_transcript_uses_workspace_dir(
     the process cwd.
 
     This is what lets a runner-side cold resume work: the runner passes
-    its ``OMNIGENT_RUNNER_WORKSPACE`` (not the runner process's actual
+    its ``ZOF_NEUTRAL_RUNNER_WORKSPACE`` (not the runner process's actual
     cwd), so the synthesized transcript sits where the ``claude``
     process — launched with that workspace as cwd — will look for it. If
     the helper ignored ``workspace`` and used ``Path.cwd()``, the file
@@ -3553,7 +3553,7 @@ async def test_ensure_local_claude_resume_transcript_returns_none_when_no_record
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Empty Omnigent history → ``None`` and no transcript file written.
+    Empty Zof Neutral history → ``None`` and no transcript file written.
 
     ``claude --resume`` against a zero-record transcript exits with "No
     conversation found with session ID" instead of starting; for claude-
@@ -3819,7 +3819,7 @@ async def test_resume_transcript_falls_back_to_local_file_when_history_unfetchab
         )
 
     assert written == local
-    assert local.with_suffix(".omnigent-resume-copy").exists() == resume_copy
+    assert local.with_suffix(".zof-neutral-resume-copy").exists() == resume_copy
     # The untouched local transcript is used as-is, never overwritten with
     # partial server state.
     assert local.read_text(encoding="utf-8") == '{"type":"user"}\n'
@@ -4023,7 +4023,7 @@ async def test_ensure_local_claude_resume_transcript_rematerializes_image_blocks
     back, re-materialize them under the session bridge dir, and reference
     the fresh file with a live ``[Attached: <path>]`` line.
     """
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
     projects = tmp_path / "projects"
     monkeypatch.setattr(claude_native, "_CLAUDE_PROJECTS_DIR", projects)
@@ -4063,7 +4063,7 @@ async def test_ensure_local_claude_resume_transcript_rematerializes_image_blocks
 
 def test_resume_rebuild_delivers_a_zip_to_the_attachment_cache(tmp_path: Path) -> None:
     """A resumed ZIP is cached without requiring workspace configuration."""
-    from omnigent.harnesses.claude_native.bridge import _CONFIG_FILE
+    from zof_neutral.harnesses.claude_native.bridge import _CONFIG_FILE
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -4096,8 +4096,8 @@ async def test_resume_restores_attachments_using_the_launch_bridge(
     resume_path: str,
 ) -> None:
     """A cold transcript rebuild downloads ZIP files into the attachment cache."""
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-    from omnigent.harnesses.claude_native.bridge import _CONFIG_FILE
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.harnesses.claude_native.bridge import _CONFIG_FILE
 
     projects = tmp_path / "projects"
     monkeypatch.setattr(claude_native, "_CLAUDE_PROJECTS_DIR", projects)
@@ -4125,7 +4125,7 @@ async def test_resume_restores_attachments_using_the_launch_bridge(
                 json={
                     "external_session_id": "sid123",
                     "labels": {
-                        "omnigent.wrapper": "claude-code-native-ui",
+                        "zof_neutral.wrapper": "claude-code-native-ui",
                         claude_native.BRIDGE_ID_LABEL_KEY: "rotated-bridge-id",
                     },
                 },
@@ -4195,7 +4195,7 @@ async def test_resume_restores_attachments_using_the_launch_bridge(
 
 def test_resume_rebuild_ignores_a_stale_bridge_workspace(tmp_path: Path) -> None:
     """A config left by the previous launch must not redirect the rebuild."""
-    from omnigent.harnesses.claude_native.bridge import _CONFIG_FILE
+    from zof_neutral.harnesses.claude_native.bridge import _CONFIG_FILE
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -4232,7 +4232,7 @@ async def test_ensure_local_claude_resume_transcript_marks_unresolvable_attachme
     rebuilt record must carry the could-not-load placeholder so the model
     and the user see the attachment was lost instead of hallucinating.
     """
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
     projects = tmp_path / "projects"
     monkeypatch.setattr(claude_native, "_CLAUDE_PROJECTS_DIR", projects)
@@ -4277,7 +4277,7 @@ async def test_ensure_local_claude_resume_transcript_survives_malformed_file_met
     still re-materializes — the whole transcript rebuild must not die on
     one bad metadata body.
     """
-    from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
     projects = tmp_path / "projects"
     monkeypatch.setattr(claude_native, "_CLAUDE_PROJECTS_DIR", projects)
@@ -4326,7 +4326,7 @@ async def test_create_claude_session_omits_title_for_generic_seed_path(
     ``_seed_missing_title_from_user_message`` on the first forwarded
     user message. The sidebar fills the create-to-first-message gap
     by rendering a default label off the
-    ``omnigent.wrapper = claude-code-native-ui`` label
+    ``zof_neutral.wrapper = claude-code-native-ui`` label
     (see ``web/src/shell/sidebarNav.ts::conversationDisplayLabel``).
     The labels must still reach the server unchanged because that
     sidebar fallback keys off the wrapper label.
@@ -4349,7 +4349,7 @@ async def test_create_claude_session_omits_title_for_generic_seed_path(
         Mock POST /v1/sessions (create). PATCH must not be issued.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         if request.method == "POST":
             body = request.content.decode("utf-8")
@@ -4400,7 +4400,7 @@ async def test_create_claude_session_omits_title_for_generic_seed_path(
 # ---------------------------------------------------------------------------
 # Reconnect tests
 #
-# These tests cover the reconnect loop that lets ``omnigent claude``
+# These tests cover the reconnect loop that lets ``zof-neutral claude``
 # survive a remote-server bounce. The bug they guard against:
 # previously, a single transient WebSocket close took down the entire
 # TUI session — the user had to relaunch and lost their live Claude
@@ -4520,7 +4520,7 @@ async def test_attach_with_reconnect_passes_terminal_gone_probe_to_attach(
     """
     Reconnect wiring enables the client-side terminal-gone watcher.
 
-    The production ``omnigent claude`` path passes
+    The production ``zof-neutral claude`` path passes
     :func:`attach_local_terminal` through ``_attach_with_reconnect``.
     This test pins the handoff: when client-side close-on-gone is
     enabled, the attach callable receives a probe that checks the
@@ -4543,7 +4543,7 @@ async def test_attach_with_reconnect_passes_terminal_gone_probe_to_attach(
         """
         Capture probe arguments and report the terminal gone.
 
-        :param base_url: Omnigent base URL.
+        :param base_url: Zof Neutral base URL.
         :param headers: HTTP headers.
         :param session_id: Session id.
         :param terminal_id: Terminal resource id.
@@ -5113,7 +5113,7 @@ async def test_attach_with_reconnect_exits_when_probe_says_terminal_is_gone(
     attach = _ScriptedAttach(script=[False, False])
 
     async def _gone_probe(**kwargs: Any) -> bool:
-        """Pretend the Omnigent reports the terminal stopped."""
+        """Pretend the Zof Neutral reports the terminal stopped."""
         del kwargs
         return True
 
@@ -5156,7 +5156,7 @@ async def test_attach_with_reconnect_reconnects_when_probe_says_terminal_alive(
     attach = _ScriptedAttach(script=[False, True])
 
     async def _alive_probe(**kwargs: Any) -> bool:
-        """Pretend the Omnigent reports the terminal still running."""
+        """Pretend the Zof Neutral reports the terminal still running."""
         del kwargs
         return False
 
@@ -5317,7 +5317,7 @@ async def test_is_terminal_resource_gone_treats_transport_errors_as_not_gone(
 @dataclass
 class _FakeTerminalServer:
     """
-    Minimal echo WebSocket server stand-in for the Omnigent terminal-attach
+    Minimal echo WebSocket server stand-in for the Zof Neutral terminal-attach
     route. Tracks accept counts and supports a coordinated "bounce".
 
     :param accept_count: Number of WS connections accepted so far.
@@ -5400,7 +5400,7 @@ async def test_attach_reconnects_through_real_websocket_bounce(
     server closes its WebSocket mid-session.
 
     This is the regression test for the reconnect loop. The bug:
-    ``omnigent claude`` exited after the first WebSocket close, so
+    ``zof-neutral claude`` exited after the first WebSocket close, so
     a server redeploy ended the user's Claude session. The fix wraps
     the attach in a reconnect loop guarded by a recovery callback;
     this test drives that loop against a real websockets server that
@@ -5978,7 +5978,7 @@ def test_websocket_connect_sets_short_close_timeout(monkeypatch: pytest.MonkeyPa
         "url": "wss://example.com/attach",
         "additional_headers": {
             "Authorization": "Bearer tok",
-            "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+            "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
         },
         "user_agent_header": client_user_agent(),
         "close_timeout": claude_native._CLAUDE_ATTACH_WS_CLOSE_TIMEOUT_S,
@@ -6049,7 +6049,7 @@ def test_strip_resume_from_claude_args_removes_recognized_forms(
     a user could route past Click. Names that merely contain the
     word ``resume`` (e.g. ``--no-resume-here``) MUST survive so we
     don't break unrelated upstream Claude flags. If this parametrize
-    case fails, upstream Claude will see the Omnigent conv id and
+    case fails, upstream Claude will see the Zof Neutral conv id and
     open its own picker against its native session-id namespace
     (the misroute's root cause).
     """
@@ -6065,14 +6065,14 @@ def _conversation_response_body(
     external_session_id: str | None,
 ) -> dict[str, Any]:
     """
-    Build a minimal Omnigent ``GET /v1/sessions/{id}`` response body.
+    Build a minimal Zof Neutral ``GET /v1/sessions/{id}`` response body.
 
     The route returns the full ``SessionResponse`` shape; the
     cold-resume helper only reads two fields — ``labels`` and
     ``external_session_id`` — so the fixture stays small.
 
     :param labels: ``labels`` field for the response payload, e.g.
-        ``{"omnigent.wrapper": "claude-code-native-ui"}``.
+        ``{"zof_neutral.wrapper": "claude-code-native-ui"}``.
     :param external_session_id: ``external_session_id`` field or
         ``None``.
     :returns: JSON-encodable response dict.
@@ -6094,7 +6094,7 @@ def _items_response_body(
     last_id: str | None = None,
 ) -> dict[str, Any]:
     """
-    Build a minimal Omnigent item-list response body.
+    Build a minimal Zof Neutral item-list response body.
 
     :param items: Session item dicts returned in ``data``.
     :param has_more: Whether a following page exists.
@@ -6173,7 +6173,7 @@ async def test_resolve_cold_resume_args_injects_external_session_id(
     ``("--resume", "<sid>")`` so the spawned terminal launches
     ``claude --resume <sid>`` and reattaches to the prior transcript.
     Without this, cold resume would launch fresh claude — the user
-    would keep the Omnigent conv id but lose claude-side context.
+    would keep the Zof Neutral conv id but lose claude-side context.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Temporary directory used to isolate Claude
@@ -6182,7 +6182,7 @@ async def test_resolve_cold_resume_args_injects_external_session_id(
     monkeypatch.setattr(claude_native, "_CLAUDE_PROJECTS_DIR", tmp_path / "projects")
     client = await _httpx_client_with_canned_response(
         _conversation_response_body(
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"zof_neutral.wrapper": "claude-code-native-ui"},
             external_session_id="claude-uuid-abc",
         ),
         200,
@@ -6198,7 +6198,7 @@ async def test_resolve_cold_resume_args_declines_resume_when_no_history(
     tmp_path: Path,
 ) -> None:
     """
-    Empty Omnigent history → ``()`` (launch fresh), not ``("--resume", sid)``.
+    Empty Zof Neutral history → ``()`` (launch fresh), not ``("--resume", sid)``.
 
     An ``external_session_id`` is set, but the conversation has no
     convertible items, so the synthesized transcript would be empty.
@@ -6215,7 +6215,7 @@ async def test_resolve_cold_resume_args_declines_resume_when_no_history(
     monkeypatch.setattr(claude_native, "_CLAUDE_PROJECTS_DIR", tmp_path / "projects")
     client = await _httpx_client_with_canned_response(
         _conversation_response_body(
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"zof_neutral.wrapper": "claude-code-native-ui"},
             external_session_id="claude-uuid-abc",
         ),
         200,
@@ -6234,12 +6234,12 @@ async def test_resolve_cold_resume_args_bootstraps_missing_local_claude_transcri
     tmp_path: Path,
 ) -> None:
     """
-    Cross-machine cold resume downloads Omnigent history into Claude JSONL.
+    Cross-machine cold resume downloads Zof Neutral history into Claude JSONL.
 
     This is the regression case behind the feature: the server knows
-    the Omnigent conversation and Claude external session id, but the local
+    the Zof Neutral conversation and Claude external session id, but the local
     machine has no ``~/.claude/projects/<cwd>/<sid>.jsonl``. The
-    helper must fetch committed Omnigent items and write a transcript before
+    helper must fetch committed Zof Neutral items and write a transcript before
     returning ``--resume <sid>``; otherwise Claude starts with no
     local context.
     """
@@ -6292,14 +6292,14 @@ async def test_resolve_cold_resume_args_bootstraps_missing_local_claude_transcri
         Serve the session snapshot and two chronological item pages.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         requested_paths.append(str(request.url))
         if request.url.path == "/v1/sessions/conv_abc":
             return httpx.Response(
                 200,
                 json=_conversation_response_body(
-                    labels={"omnigent.wrapper": "claude-code-native-ui"},
+                    labels={"zof_neutral.wrapper": "claude-code-native-ui"},
                     external_session_id="claude-uuid-abc",
                 ),
             )
@@ -6358,7 +6358,7 @@ async def test_resolve_cold_resume_args_bootstraps_missing_local_claude_transcri
     ]
     assert records[2]["parentUuid"] == records[1]["uuid"]
     assert records[3]["message"]["content"] == [{"type": "text", "text": "TODO.md says contents"}]
-    # An item's wire "model" is the Omnigent agent name, not a Claude model
+    # An item's wire "model" is the Zof Neutral agent name, not a Claude model
     # id. Writing it through makes `--resume` reject it ("Session model
     # claude-native-ui could not be restored") and silently fall back to a
     # different model, so no record may carry one.
@@ -6378,11 +6378,11 @@ async def test_resolve_cold_resume_args_replaces_existing_local_claude_transcrip
     tmp_path: Path,
 ) -> None:
     """
-    Cold resume treats Omnigent history as source of truth over local JSONL.
+    Cold resume treats Zof Neutral history as source of truth over local JSONL.
 
     Claude can leave a local ``~/.claude/projects/<cwd>/<sid>.jsonl``
-    that diverges from the Omnigent transcript we have persisted. The resume
-    path must still fetch Omnigent items and overwrite that stale file before
+    that diverges from the Zof Neutral transcript we have persisted. The resume
+    path must still fetch Zof Neutral items and overwrite that stale file before
     returning ``--resume <sid>``. If the helper reintroduces an early
     return when the local target exists, this test keeps the stale line
     and fails.
@@ -6413,7 +6413,7 @@ async def test_resolve_cold_resume_args_replaces_existing_local_claude_transcrip
         "type": "message",
         "status": "completed",
         "role": "user",
-        "content": [{"type": "input_text", "text": "fresh Omnigent text"}],
+        "content": [{"type": "input_text", "text": "fresh Zof Neutral text"}],
     }
     item_requests = 0
 
@@ -6422,14 +6422,14 @@ async def test_resolve_cold_resume_args_replaces_existing_local_claude_transcrip
         Serve the session snapshot and AP-authoritative item page.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         nonlocal item_requests
         if request.url.path == "/v1/sessions/conv_abc":
             return httpx.Response(
                 200,
                 json=_conversation_response_body(
-                    labels={"omnigent.wrapper": "claude-code-native-ui"},
+                    labels={"zof_neutral.wrapper": "claude-code-native-ui"},
                     external_session_id="claude-uuid-abc",
                 ),
             )
@@ -6445,13 +6445,13 @@ async def test_resolve_cold_resume_args_replaces_existing_local_claude_transcrip
         args = await claude_native._resolve_cold_resume_args(client, "conv_abc")
 
     assert args == ("--resume", "claude-uuid-abc")
-    assert item_requests == 1, "cold resume must fetch Omnigent items even when local JSONL exists"
+    assert item_requests == 1, "cold resume must fetch Zof Neutral items even when local JSONL exists"
     records = [
         json.loads(line)
         for line in transcript_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    assert [record["message"]["content"] for record in records] == ["fresh Omnigent text"]
+    assert [record["message"]["content"] for record in records] == ["fresh Zof Neutral text"]
 
 
 @pytest.mark.parametrize("resume_cost_usd", [1.25, None], ids=["cost", "no-cost"])
@@ -6471,7 +6471,7 @@ async def test_ensure_local_claude_resume_transcript_restores_the_session_cost(
     forwarder's check, replacing an earlier launch's, and drops the previous
     process's statusLine snapshot, which would read as the new process's cost.
     """
-    from omnigent.harnesses.claude_native import bridge as claude_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_bridge
 
     monkeypatch.setattr(claude_bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(claude_bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
@@ -6536,7 +6536,7 @@ async def test_resolve_cold_resume_args_restores_the_session_cost(
     monkeypatch.chdir(workspace)
     monkeypatch.setattr(claude_native, "_CLAUDE_PROJECTS_DIR", projects)
     snapshot = _conversation_response_body(
-        labels={"omnigent.wrapper": "claude-code-native-ui"},
+        labels={"zof_neutral.wrapper": "claude-code-native-ui"},
         external_session_id="claude-uuid-abc",
     )
     snapshot["native_usage_baseline"] = {"cumulative_cost_usd": 2.5}
@@ -6629,7 +6629,7 @@ async def test_resolve_cold_resume_args_resumes_a_copy_while_a_background_job_ru
         "type": "message",
         "status": "completed",
         "role": "user",
-        "content": [{"type": "input_text", "text": "fresh Omnigent text"}],
+        "content": [{"type": "input_text", "text": "fresh Zof Neutral text"}],
     }
     items_from_ap = [item_from_ap]
 
@@ -6638,13 +6638,13 @@ async def test_resolve_cold_resume_args_resumes_a_copy_while_a_background_job_ru
         Serve the session snapshot and its item page.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         if request.url.path == "/v1/sessions/conv_abc":
             return httpx.Response(
                 200,
                 json=_conversation_response_body(
-                    labels={"omnigent.wrapper": "claude-code-native-ui"},
+                    labels={"zof_neutral.wrapper": "claude-code-native-ui"},
                     external_session_id="claude-uuid-abc",
                 ),
             )
@@ -6665,7 +6665,7 @@ async def test_resolve_cold_resume_args_resumes_a_copy_while_a_background_job_ru
                 **item_from_ap,
                 "id": "msg_user_2",
                 "response_id": "resp_2",
-                "content": [{"type": "input_text", "text": "later Omnigent text"}],
+                "content": [{"type": "input_text", "text": "later Zof Neutral text"}],
             }
         )
         later_args = await claude_native._resolve_cold_resume_args(client, "conv_abc")
@@ -6676,17 +6676,17 @@ async def test_resolve_cold_resume_args_resumes_a_copy_while_a_background_job_ru
     assert later_args == args
     assert live_transcript.read_text(encoding="utf-8") == live_line
     copy_transcript = project_dir / f"{copy_session_id}.jsonl"
-    marker = copy_transcript.with_suffix(".omnigent-resume-copy")
+    marker = copy_transcript.with_suffix(".zof-neutral-resume-copy")
     assert marker.is_file()
-    assert not live_transcript.with_suffix(".omnigent-resume-copy").exists()
+    assert not live_transcript.with_suffix(".zof-neutral-resume-copy").exists()
     records = [
         json.loads(line)
         for line in copy_transcript.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
     assert [record["message"]["content"] for record in records] == [
-        "fresh Omnigent text",
-        "later Omnigent text",
+        "fresh Zof Neutral text",
+        "later Zof Neutral text",
     ]
     assert {record["sessionId"] for record in records} == {copy_session_id}
     assert sorted(path.name for path in project_dir.iterdir()) == sorted(
@@ -6744,7 +6744,7 @@ async def test_resolve_cold_resume_args_resumes_in_place_when_the_registry_check
         "type": "message",
         "status": "completed",
         "role": "user",
-        "content": [{"type": "input_text", "text": "fresh Omnigent text"}],
+        "content": [{"type": "input_text", "text": "fresh Zof Neutral text"}],
     }
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -6752,13 +6752,13 @@ async def test_resolve_cold_resume_args_resumes_in_place_when_the_registry_check
         Serve the session snapshot and its item page.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         if request.url.path == "/v1/sessions/conv_abc":
             return httpx.Response(
                 200,
                 json=_conversation_response_body(
-                    labels={"omnigent.wrapper": "claude-code-native-ui"},
+                    labels={"zof_neutral.wrapper": "claude-code-native-ui"},
                     external_session_id="claude-uuid-abc",
                 ),
             )
@@ -6804,13 +6804,13 @@ async def test_resolve_cold_resume_args_keeps_a_held_transcript_when_history_is_
         Serve the session snapshot; every item page fails.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         if request.url.path == "/v1/sessions/conv_abc":
             return httpx.Response(
                 200,
                 json=_conversation_response_body(
-                    labels={"omnigent.wrapper": "claude-code-native-ui"},
+                    labels={"zof_neutral.wrapper": "claude-code-native-ui"},
                     external_session_id="claude-uuid-abc",
                 ),
             )
@@ -6842,7 +6842,7 @@ async def test_ensure_local_claude_resume_transcript_repairs_stale_duplicated_im
     Pre-fix rebuilds wrote an intact image's base64 twice — once in the
     rehydrated ``tool_result`` content block and again verbatim in
     ``toolUseResult``. The resume helper always rewrites the transcript
-    from Omnigent items before launch (no cache, no migration), so a
+    from Zof Neutral items before launch (no cache, no migration), so a
     stale affected file is repaired on the next resume: after the
     rebuild the payload must appear exactly once.
     """
@@ -6914,14 +6914,14 @@ async def test_resolve_cold_resume_args_warns_when_external_session_id_missing(
     """
     Claude-native conv with no captured external_session_id (crashed
     before first hook, etc.) returns ``()`` and prints a warning.
-    The Omnigent conv id still survives — the new terminal binds
+    The Zof Neutral conv id still survives — the new terminal binds
     to the same row — but Claude starts fresh. Critical: this
     branch MUST NOT raise so the user can recover the conv even
     when the prior claude side is unrecoverable.
     """
     client = await _httpx_client_with_canned_response(
         _conversation_response_body(
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"zof_neutral.wrapper": "claude-code-native-ui"},
             external_session_id=None,
         ),
         200,
@@ -6938,7 +6938,7 @@ async def test_resolve_cold_resume_args_warns_when_external_session_id_missing(
 async def test_resolve_cold_resume_args_rejects_non_claude_native_conv() -> None:
     """
     A conv whose wrapper label is NOT claude-native is an
-    ``omnigent claude --resume <run-conv-id>`` programmer error.
+    ``zof-neutral claude --resume <run-conv-id>`` programmer error.
     Fail loud with a redirect hint rather than silently launching
     claude over a chat session whose state the wrapper doesn't
     own.
@@ -6958,7 +6958,7 @@ async def test_resolve_cold_resume_args_rejects_non_claude_native_conv() -> None
     # Redirect hint includes the right command and conv id so the
     # user can copy-paste to recover. If this assertion fails, the
     # error becomes a dead-end.
-    assert "omnigent run --resume conv_abc" in excinfo.value.message
+    assert "zof-neutral run --resume conv_abc" in excinfo.value.message
 
 
 @pytest.mark.asyncio
@@ -7006,7 +7006,7 @@ async def test_resolve_cold_resume_args_warning_lands_in_logger(
 
     client = await _httpx_client_with_canned_response(
         _conversation_response_body(
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"zof_neutral.wrapper": "claude-code-native-ui"},
             external_session_id=None,
         ),
         200,
@@ -7034,12 +7034,12 @@ async def test_prepare_claude_terminal_cold_resume_injects_external_session_id(
     Cold-resume threads ``--resume <claude_sid>`` into the args
     passed to ``_launch_claude_terminal``.
 
-    Load-bearing assertion: the conv id stays the SAME Omnigent
+    Load-bearing assertion: the conv id stays the SAME Zof Neutral
     id end-to-end (no new id minted), AND the spawned terminal
     receives Claude's prior session id as the first two args. A
     regression that dropped the cold-resume args at the launch
     seam would silently lose Claude-side context — the user keeps
-    the Omnigent conv id but Claude starts fresh. Tests
+    the Zof Neutral conv id but Claude starts fresh. Tests
     ``_resolve_cold_resume_args`` in isolation cannot catch this.
     """
     captured_terminal_args: dict[str, Any] = {}
@@ -7101,7 +7101,7 @@ async def test_prepare_claude_terminal_cold_resume_injects_external_session_id(
         Capture the launch args without invoking the real runner.
 
         :param _client: HTTP client (ignored).
-        :param session_id: Omnigent conversation id — captured
+        :param session_id: Zof Neutral conversation id — captured
             for the end-to-end assertion.
         :param claude_args: Args the launch will pass to claude —
             this is the load-bearing capture.
@@ -7168,7 +7168,7 @@ async def test_prepare_claude_terminal_cold_resume_injects_external_session_id(
         )
         del http_client  # context-managed by the with block
 
-    # Omnigent conv id survives end-to-end. If this assertion
+    # Zof Neutral conv id survives end-to-end. If this assertion
     # fails, the wrapper minted a new session id on cold resume —
     # exactly what the user told us NOT to do.
     assert prepared.session_id == "conv_abc"
@@ -7297,7 +7297,7 @@ async def test_prepare_claude_terminal_fresh_session_is_not_cold_resumed(
 
 
 def test_wrapper_spec_startup_instructions_resolves_prompt(tmp_path: Path) -> None:
-    """The ``omnigent claude`` wrapper's own materialized spec is resolvable.
+    """The ``zof-neutral claude`` wrapper's own materialized spec is resolvable.
 
     Its ``prompt`` field is real ``AgentSpec.instructions`` content (the
     bridge-behavior description), not framework-composed text, so it must
@@ -7338,7 +7338,7 @@ async def test_attach_passes_start_at_end_true_on_cold_resume(
     to pass ``prepared.reattached`` again (the original buggy
     behavior), this test would fail: cold resume's ``reattached``
     is ``False`` by construction, so the forwarder would still
-    walk the prior transcript from offset 0 and Omnigent would broadcast
+    walk the prior transcript from offset 0 and Zof Neutral would broadcast
     every prior turn as new.
     """
     captured: dict[str, Any] = {}
@@ -7398,7 +7398,7 @@ async def test_attach_passes_start_at_end_true_on_cold_resume(
         f"cold_resumed=True must force start_at_end=True; got "
         f"start_at_end={captured.get('start_at_end')!r}. Without this, "
         f"every prior turn in the reopened claude transcript is "
-        f"re-POSTed to Omnigent on resume and broadcast to live clients."
+        f"re-POSTed to Zof Neutral on resume and broadcast to live clients."
     )
 
 
@@ -7476,14 +7476,14 @@ def test_is_claude_native_conversation_returns_true_on_matching_label(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    200 + ``omnigent.wrapper=claude-code-native-ui`` → True.
+    200 + ``zof_neutral.wrapper=claude-code-native-ui`` → True.
 
     This is the load-bearing decision for the chat-redirect path
     (``_chat_with_server`` calls this to decide whether to redirect
     a resume into the claude wrapper). A False negative here is
     exactly the resume misroute.
     """
-    from omnigent import chat
+    from zof_neutral import chat
 
     def _fake_get(url: str, *, headers: dict[str, str], timeout: float) -> httpx.Response:
         """Canned 200 response with the claude-native wrapper label."""
@@ -7491,7 +7491,7 @@ def test_is_claude_native_conversation_returns_true_on_matching_label(
         return httpx.Response(
             200,
             json={
-                "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                "labels": {"zof_neutral.wrapper": "claude-code-native-ui"},
             },
         )
 
@@ -7511,7 +7511,7 @@ def test_is_claude_native_conversation_returns_true_on_matching_label(
     "labels",
     [
         {},
-        {"omnigent.wrapper": "some-other-wrapper"},
+        {"zof_neutral.wrapper": "some-other-wrapper"},
         {"unrelated": "x"},
     ],
 )
@@ -7525,7 +7525,7 @@ def test_is_claude_native_conversation_returns_false_on_non_matching_label(
     The chat REPL stays on its normal AP-REPL path for these
     conversations.
     """
-    from omnigent import chat
+    from zof_neutral import chat
 
     def _fake_get(_url: str, *, headers: dict[str, str], timeout: float) -> httpx.Response:
         """Canned 200 response with the parametrized labels."""
@@ -7551,7 +7551,7 @@ def test_is_claude_native_conversation_logs_warning_on_non_200(
 ) -> None:
     """
     Non-200 returns False but ALSO logs a warning. Without the
-    warning a misrouted resume (auth failure → silent Omnigent REPL on
+    warning a misrouted resume (auth failure → silent Zof Neutral REPL on
     top of a tmux session) would have zero breadcrumbs in logs.
 
     Patches ``logger.warning`` directly (not caplog) to keep the
@@ -7559,7 +7559,7 @@ def test_is_claude_native_conversation_logs_warning_on_non_200(
     requires the right handler / propagation, which other tests'
     logging setup can disturb.
     """
-    from omnigent import chat
+    from zof_neutral import chat
 
     def _fake_get(_url: str, *, headers: dict[str, str], timeout: float) -> httpx.Response:
         """Canned error response at the parametrized status code."""
@@ -7596,11 +7596,11 @@ def test_is_claude_native_conversation_returns_false_on_transport_error(
     """
     Connection / DNS / TLS failure → False, with a warning logged.
 
-    The caller falls back to the Omnigent REPL path, which surfaces its
+    The caller falls back to the Zof Neutral REPL path, which surfaces its
     own connect-fail error; we just record what we saw so a flaky
     server doesn't cause a silent misroute.
     """
-    from omnigent import chat
+    from zof_neutral import chat
 
     def _raises(*_args: object, **_kwargs: object) -> httpx.Response:
         """Pretend the connect fails."""
@@ -7641,7 +7641,7 @@ def test_is_claude_native_conversation_returns_false_on_transport_error(
 # real state module, then drives the helper. The autouse
 # ``_isolate_claude_native_state`` fixture in ``tests/conftest.py``
 # redirects the state root to a per-test tmp dir so writes never
-# touch the developer's real ``~/.omnigent/``.
+# touch the developer's real ``~/.zof-neutral/``.
 
 
 @dataclass(frozen=True)
@@ -7818,7 +7818,7 @@ def test_align_working_directory_matching_cwd_silent_skip(
     ``/home/me/repo``) would prompt to chdir on every resume,
     which is noise the user has to dismiss every time.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
+    from zof_neutral.harnesses.claude_native.state import write_launch_state
 
     monkeypatch.chdir(tmp_path)
     starting_cwd = Path.cwd().resolve()
@@ -7847,14 +7847,14 @@ def test_align_working_directory_switch_action_chdirs(
     Mismatched cwd, recorded path exists, user chooses switch → chdir.
 
     This is the happy-path fix for the bug the user reported:
-    ``omnigent claude --resume`` invoked from a different
+    ``zof-neutral claude --resume`` invoked from a different
     directory than the session was started in must offer to
     switch, and on switch must actually mutate the process cwd so
     subsequent ``Path.cwd()`` reads in the launch flow see the
     new value. If chdir is missing or points elsewhere, Claude
     will still exit on launch.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
+    from zof_neutral.harnesses.claude_native.state import write_launch_state
 
     recorded = tmp_path / "recorded-ws"
     recorded.mkdir()
@@ -8017,7 +8017,7 @@ def test_fetch_external_session_id_for_redirect_uses_session_endpoint(
         """
         Minimal context-manager stand-in for :class:`httpx.Client`.
 
-        :param base_url: Omnigent server base URL.
+        :param base_url: Zof Neutral server base URL.
         :param headers: HTTP headers passed by the wrapper.
         :param timeout: Request timeout in seconds.
         :param trust_env: Whether env proxy settings are honored.
@@ -8034,7 +8034,7 @@ def test_fetch_external_session_id_for_redirect_uses_session_endpoint(
             """
             Capture construction arguments for later assertions.
 
-            :param base_url: Omnigent server base URL.
+            :param base_url: Zof Neutral server base URL.
             :param headers: HTTP headers passed by the wrapper.
             :param timeout: Request timeout in seconds.
             :param trust_env: Whether env proxy settings are honored.
@@ -8079,7 +8079,7 @@ def test_fetch_external_session_id_for_redirect_uses_session_endpoint(
             """
             Return a session response for the requested URL.
 
-            :param url: Relative Omnigent session path, e.g.
+            :param url: Relative Zof Neutral session path, e.g.
                 ``"/v1/sessions/conv%20with%20space"``.
             :returns: HTTP response with ``external_session_id``.
             """
@@ -8122,7 +8122,7 @@ def test_align_working_directory_leave_action_cancels_resume(
     third action exits before launch instead. The wrapper must not
     mutate cwd when the user chooses to leave.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
+    from zof_neutral.harnesses.claude_native.state import write_launch_state
 
     recorded = tmp_path / "recorded-leave"
     recorded.mkdir()
@@ -8158,7 +8158,7 @@ def test_align_working_directory_move_without_external_id_fails_loud(
     but this runtime invariant must not rely on ``assert`` because
     Python strips asserts under ``-O``.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
+    from zof_neutral.harnesses.claude_native.state import write_launch_state
 
     recorded = tmp_path / "recorded-no-external"
     recorded.mkdir()
@@ -8198,7 +8198,7 @@ def test_align_working_directory_raises_when_recorded_path_missing(
     can choose to recreate it, move the project back, or start a
     fresh session.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
+    from zof_neutral.harnesses.claude_native.state import write_launch_state
 
     monkeypatch.chdir(tmp_path)
     missing = "/this/path/should/not/exist/anywhere/nope-abcxyz"
@@ -8239,10 +8239,10 @@ def test_align_working_directory_redirect_moves_transcript_and_updates_state(
     real ``~/.claude`` state: find the old transcript by external
     session id, write it into the current cwd's Claude project dir,
     rewrite top-level ``cwd`` values, remove the original transcript,
-    and update Omnigent launch state so future resumes treat the
+    and update Zof Neutral launch state so future resumes treat the
     current cwd as the session home.
     """
-    from omnigent.harnesses.claude_native.state import read_launch_state, write_launch_state
+    from zof_neutral.harnesses.claude_native.state import read_launch_state, write_launch_state
 
     projects_dir = tmp_path / ".claude" / "projects"
     old_workspace = tmp_path / "old workspace"
@@ -8332,7 +8332,7 @@ def test_align_working_directory_redirect_replaces_stale_target(
     fail on the stale target; it should make the current project the
     only owner of the Claude session id.
     """
-    from omnigent.harnesses.claude_native.state import read_launch_state, write_launch_state
+    from zof_neutral.harnesses.claude_native.state import read_launch_state, write_launch_state
 
     projects_dir = tmp_path / ".claude" / "projects"
     old_workspace = tmp_path / "old"
@@ -8398,7 +8398,7 @@ def test_align_working_directory_redirect_works_when_recorded_path_missing(
     should offer redirect as the default and the helper should move
     the transcript instead of failing early.
     """
-    from omnigent.harnesses.claude_native.state import read_launch_state, write_launch_state
+    from zof_neutral.harnesses.claude_native.state import read_launch_state, write_launch_state
 
     projects_dir = tmp_path / ".claude" / "projects"
     current_workspace = tmp_path / "current"
@@ -8605,7 +8605,7 @@ def _clone_side_chat_source_with_boundary(
         target_external_session_id=target_uuid,
         clone_workspace=clone_workspace.resolve(),
         side_chat_boundary=claude_native._SideChatCloneBoundary(
-            omnigent_session_id="5cdbea97a2fb0c659bc09605401e2bb2",
+            zof_neutral_session_id="5cdbea97a2fb0c659bc09605401e2bb2",
             text=SIDE_REFERENCE_ONLY_INSTRUCTIONS,
             bridge_dir=clone_workspace / "bridge",
         ),
@@ -9131,7 +9131,7 @@ def test_clone_boundary_write_failure_publishes_nothing(
             target_external_session_id=target_uuid,
             clone_workspace=clone_workspace.resolve(),
             side_chat_boundary=claude_native._SideChatCloneBoundary(
-                omnigent_session_id="5cdbea97a2fb0c659bc09605401e2bb2",
+                zof_neutral_session_id="5cdbea97a2fb0c659bc09605401e2bb2",
                 text=SIDE_REFERENCE_ONLY_INSTRUCTIONS,
                 bridge_dir=clone_workspace / "bridge",
             ),
@@ -9385,7 +9385,7 @@ def test_clone_claude_transcript_detaches_live_background_subagent_handles(
         )
     }
     # Live background handles become the JSON-safe string of the visible
-    # result, the form Omnigent already writes for rebuilt tool results; the
+    # result, the form Zof Neutral already writes for rebuilt tool results; the
     # model-visible content block is unchanged.
     assert cloned["u3"]["toolUseResult"] == json.dumps(
         _BACKGROUND_LAUNCH_BLOCKS, separators=(",", ":")
@@ -10241,7 +10241,7 @@ def test_record_launch_for_fresh_session_writes_resolved_cwd(
     in ``/home/me/repo`` (a symlink) and resumed from
     ``/repo`` (the canonical) won't falsely flag as mismatched.
     """
-    from omnigent.harnesses.claude_native.state import read_launch_state
+    from zof_neutral.harnesses.claude_native.state import read_launch_state
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -10296,16 +10296,16 @@ def _seed_config(config_home: Path, providers: dict[str, object]) -> None:
 @pytest.fixture()
 def _isolated_provider_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Isolate config + ambient so provider resolution is deterministic."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DISABLE_KEYRING", "1")
     monkeypatch.setenv("HOME", str(tmp_path))
     for var in (
         "ANTHROPIC_API_KEY",
-        "OMNIGENT_ANTHROPIC_API_KEY",
+        "ZOF_NEUTRAL_ANTHROPIC_API_KEY",
         "OPENAI_API_KEY",
-        "OMNIGENT_OPENAI_API_KEY",
+        "ZOF_NEUTRAL_OPENAI_API_KEY",
         "OPENROUTER_API_KEY",
-        "OMNIGENT_OPENROUTER_API_KEY",
+        "ZOF_NEUTRAL_OPENROUTER_API_KEY",
     ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
@@ -10314,13 +10314,13 @@ def _isolated_provider_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
 def _no_auth_claude_spec() -> Any:
     """A minimal claude-sdk spec with no executor.auth/profile."""
-    from omnigent.spec.types import AgentSpec, ExecutorSpec
+    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
     return AgentSpec(
         spec_version=1,
         name="t",
         instructions="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
     )
 
 
@@ -10336,7 +10336,7 @@ def test_provider_config_for_native_claude_key_injects_base_url_and_helper(
     launch would ignore the configured provider. With no CLAUDE_CODE_USE_GATEWAY
     in the ambient env the gateway-safety beta-disable flag is set.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     monkeypatch.delenv("CLAUDE_CODE_USE_GATEWAY", raising=False)
 
@@ -10383,7 +10383,7 @@ def test_provider_config_for_native_claude_pins_declared_tier_models(
     spelling (and a probed catalog row) instead of the alias falling back to
     a canonical Anthropic id the gateway rejects.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     monkeypatch.delenv("CLAUDE_CODE_USE_GATEWAY", raising=False)
 
@@ -10429,7 +10429,7 @@ def test_provider_config_for_native_claude_explicit_tier_key_beats_the_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``models.default`` never overwrites an explicitly keyed family pin."""
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     monkeypatch.delenv("CLAUDE_CODE_USE_GATEWAY", raising=False)
 
@@ -10460,7 +10460,7 @@ def test_provider_config_for_native_claude_uses_auth_command_verbatim(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A provider ``auth_command`` is used as the apiKeyHelper verbatim."""
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     monkeypatch.delenv("CLAUDE_CODE_USE_GATEWAY", raising=False)
 
@@ -10496,7 +10496,7 @@ def test_provider_config_for_native_claude_keeps_betas_under_use_gateway(
     keeps MCP tool search on (it rides on the ``advanced-tool-use`` beta), so
     disabling betas here would force every MCP tool schema to load eagerly.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     monkeypatch.setenv("CLAUDE_CODE_USE_GATEWAY", "1")
 
@@ -10526,10 +10526,10 @@ def test_provider_config_for_native_claude_attributes_a_unity_gateway(
     ci: bool,
 ) -> None:
     """A provider on the Unity Gateway adds attribution after the user's own headers."""
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     if ci:
-        monkeypatch.setenv("OMNIGENT_CI_CONTEXT", '{"pipeline":"polly-review","run_id":"123"}')
+        monkeypatch.setenv("ZOF_NEUTRAL_CI_CONTEXT", '{"pipeline":"polly-review","run_id":"123"}')
 
     monkeypatch.setenv("CLAUDE_CODE_USE_GATEWAY", "1")
     monkeypatch.setenv("ANTHROPIC_CUSTOM_HEADERS", "X-Team: search")
@@ -10560,7 +10560,7 @@ def test_provider_config_for_native_claude_attributes_a_unity_gateway(
             [
                 *preserved_headers,
                 "Databricks-Custom-Coding-Agent: claude-code",
-                "Databricks-Custom-Client-Surfaces: omnigent",
+                "Databricks-Custom-Client-Surfaces: zof-neutral",
             ]
         ),
     }
@@ -10568,7 +10568,7 @@ def test_provider_config_for_native_claude_attributes_a_unity_gateway(
     assert terminal_env["ANTHROPIC_CUSTOM_HEADERS"].splitlines() == [
         *preserved_headers,
         "Databricks-Custom-Coding-Agent: claude-code",
-        "Databricks-Custom-Client-Surfaces: omnigent-desktop",
+        "Databricks-Custom-Client-Surfaces: zof-neutral-desktop",
     ]
 
 
@@ -10580,7 +10580,7 @@ def test_bedrock_config_for_native_claude_static_key(monkeypatch: pytest.MonkeyP
     helper) and the base_url maps to ``ANTHROPIC_BEDROCK_BASE_URL``. With no
     ``CLAUDE_CODE_USE_GATEWAY`` in the ambient env the beta-disable flag is set.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     monkeypatch.delenv("CLAUDE_CODE_USE_GATEWAY", raising=False)
 
@@ -10620,7 +10620,7 @@ def test_bedrock_config_for_native_claude_resolves_auth_command() -> None:
     tokens) silently fell back to Claude's own login. The command's stdout must
     become ``AWS_BEARER_TOKEN_BEDROCK`` since Bedrock mode ignores apiKeyHelper.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     entry = load_providers(
         {
@@ -10652,7 +10652,7 @@ def test_bedrock_config_for_native_claude_keeps_betas_under_use_gateway(
     CLAUDE_CODE_USE_GATEWAY=1 the beta-disable flag is skipped so MCP tool
     search stays enabled, matching the generic gateway provider path.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     monkeypatch.setenv("CLAUDE_CODE_USE_GATEWAY", "1")
 
@@ -10687,7 +10687,7 @@ def test_bedrock_config_for_native_claude_non_anthropic_returns_none() -> None:
     The native Claude path only routes anthropic-surface providers; anything
     else falls back to Claude Code's own login.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     entry = load_providers(
         {
@@ -10743,7 +10743,7 @@ def test_resolve_native_claude_config_subscription_uses_cli_login(
     selection: str,
 ) -> None:
     """A subscription launch cannot use an inherited API key instead of its login."""
-    from omnigent.spec.types import ProviderAuth
+    from zof_neutral.spec.types import ProviderAuth
 
     _seed_config(
         _isolated_provider_config,
@@ -10830,7 +10830,7 @@ def test_resolve_native_claude_config_global_databricks_auth_matches_session(
 
     Preserves the Databricks behavior after the ``--profile`` flag removal:
     a databricks user (no OSS provider configured) who set up a global
-    ``auth:`` block via ``omnigent setup`` routes both the New Chat preview
+    ``auth:`` block via ``zof-neutral setup`` routes both the New Chat preview
     and its generated Claude wrapper through ucode, keyed on the auth block's
     own profile.
     """
@@ -10872,7 +10872,7 @@ def test_resolve_native_claude_config_managed_gateway_beats_global_auth(
 ) -> None:
     """Claude Code managed settings outrank a global ``auth:`` profile.
 
-    Claude Code applies managed settings over the env omnigent passes, so both
+    Claude Code applies managed settings over the env zof-neutral passes, so both
     the preview and the profile-less session defer to them.
     """
     (_isolated_provider_config / "config.yaml").write_text(
@@ -10888,7 +10888,7 @@ def test_resolve_native_claude_config_managed_gateway_beats_global_auth(
         )
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     seen: list[str] = []
 
@@ -10928,7 +10928,7 @@ def test_resolve_native_claude_config_managed_gateway_defers_to_ambient_key(
         )
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
 
@@ -10970,7 +10970,7 @@ def test_resolve_native_claude_config_ambient_key(
 ) -> None:
     """Spec-less with only an ambient ANTHROPIC_API_KEY → provider config.
 
-    First run without configure: a native `omnigent claude` launch still
+    First run without configure: a native `zof-neutral claude` launch still
     routes through the detected env key. Failure means a fresh machine's
     native Claude would ignore the ambient credential.
     """
@@ -10994,7 +10994,7 @@ def test_resolve_native_claude_config_ambient_prefixed_key(
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     # The default-endpoint assertion must not inherit an ambient gateway URL.
     monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
-    monkeypatch.setenv("OMNIGENT_ANTHROPIC_API_KEY", "sk-ant-prefixed")
+    monkeypatch.setenv("ZOF_NEUTRAL_ANTHROPIC_API_KEY", "sk-ant-prefixed")
 
     cfg = claude_native.resolve_native_claude_config(spec=None)
 
@@ -11009,7 +11009,7 @@ def test_resolve_native_claude_config_ambient_prefixed_key(
 
 def test_bedrock_config_auth_command_failure_returns_none() -> None:
     """A failing bedrock auth_command falls back to Claude's own login (None)."""
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     entry = load_providers(
         {
@@ -11036,7 +11036,7 @@ def test_bedrock_config_no_model_default_leaves_model_none() -> None:
     """
     import logging
 
-    from omnigent.onboarding.provider_config import load_providers
+    from zof_neutral.onboarding.provider_config import load_providers
 
     entry = load_providers(
         {
@@ -12700,8 +12700,8 @@ def _capped_mcp_image_output(
     """
     from mcp.types import CallToolResult, ImageContent, TextContent
 
-    from omnigent.runtime.tool_output import cap_tool_output
-    from omnigent.tools.mcp import _format_call_result
+    from zof_neutral.runtime.tool_output import cap_tool_output
+    from zof_neutral.tools.mcp import _format_call_result
 
     payload = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\xa5" * 900_000).decode()
     blocks: list[Any] = [ImageContent(type="image", data=payload, mimeType="image/png")]
@@ -12809,8 +12809,8 @@ def test_store_capped_multi_image_result_keeps_the_intact_image() -> None:
     """Capping removes an oversized image payload while preserving a valid one."""
     from mcp.types import CallToolResult, ImageContent
 
-    from omnigent.runtime.tool_output import cap_tool_output
-    from omnigent.tools.mcp import _format_call_result
+    from zof_neutral.runtime.tool_output import cap_tool_output
+    from zof_neutral.tools.mcp import _format_call_result
 
     clipped = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\xa5" * 900_000).decode()
     output = _format_call_result(
@@ -12947,8 +12947,8 @@ def test_tool_use_result_regression_old_flatten_would_crash_resume() -> None:
 
 def test_routed_arms_repoint_the_family_aliases() -> None:
     """A routing-enabled launch spells the frozen arms, not just the newest models."""
-    from omnigent.models.claude_model_vocabulary import claude_model_command_arg
-    from omnigent.server.smart_routing import task_v1_claude_arms
+    from zof_neutral.models.claude_model_vocabulary import claude_model_command_arg
+    from zof_neutral.server.smart_routing import task_v1_claude_arms
 
     config = claude_native.ClaudeNativeUcodeConfig(
         env={
@@ -13158,16 +13158,16 @@ async def test_probe_claude_model_options_uses_harness_startup_config(
     with_launcher: bool,
 ) -> None:
     """Enumeration and alias resolution use the terminal's command and base args."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_CLAUDE_LAUNCHER", raising=False)
-    monkeypatch.delenv("OMNIGENT_CLAUDE_PATH", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("ZOF_NEUTRAL_CLAUDE_LAUNCHER", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_CLAUDE_PATH", raising=False)
     if path_override is not None:
-        monkeypatch.setenv("OMNIGENT_CLAUDE_PATH", path_override)
+        monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_PATH", path_override)
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump({"harness": {"claude-native": harness_config}})
     )
     if with_launcher:
-        from omnigent.claude_launcher import ClaudeLauncher
+        from zof_neutral.claude_launcher import ClaudeLauncher
 
         class Launcher(ClaudeLauncher):
             def launch(self, command: str, args: list[str]) -> tuple[str, list[str]]:
@@ -13175,8 +13175,8 @@ async def test_probe_claude_model_options_uses_harness_startup_config(
                 assert args[: len(expected_prefix) + 1] == [*expected_prefix, "-p"]
                 return "plugin-wrapper", [command, *args]
 
-        monkeypatch.setenv("OMNIGENT_CLAUDE_LAUNCHER", "test-launcher")
-        monkeypatch.setattr("omnigent.claude_launcher._load_launcher", lambda _name: Launcher())
+        monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_LAUNCHER", "test-launcher")
+        monkeypatch.setattr("zof_neutral.claude_launcher._load_launcher", lambda _name: Launcher())
 
     class _FakeProcess:
         pid = None
@@ -13303,7 +13303,7 @@ async def test_probe_claude_model_options_runs_the_harness_under_the_launch_env(
     apiKeyHelper is delivered via ``--settings`` — so the enumeration
     answers for the session the user would actually get.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     monkeypatch.setenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
     monkeypatch.setenv("CLAUDECODE", "1")
     captured: dict[str, Any] = {}
@@ -13352,7 +13352,7 @@ async def test_probe_claude_model_options_omits_mcp_flags_under_managed_mcp_conf
     tmp_path: Path,
 ) -> None:
     """Claude Code rejects ``--strict-mcp-config`` when ``managed-mcp.json`` exists."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     _install_managed_mcp_config(tmp_path, monkeypatch)
     spawned_args: list[list[str]] = []
 
@@ -13575,7 +13575,7 @@ async def test_claude_launch_catalog_reads_the_store_then_probes_once(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The launch catalog is store-first; a miss probes once and persists."""
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     calls: list[int] = []
 
     async def _fake_catalog(config: object) -> list[dict[str, object]]:
@@ -13775,7 +13775,7 @@ def test_resolve_session_id_for_resume_threads_local_host_id(
     Native transcript/workspace state is host-local; without the
     invoking host id the picker offers dead-end rows from other hosts.
     """
-    from omnigent.host import identity as host_identity
+    from zof_neutral.host import identity as host_identity
 
     captured: dict[str, Any] = {}
 
@@ -13786,7 +13786,7 @@ def test_resolve_session_id_for_resume_threads_local_host_id(
         return "conv_picked"
 
     monkeypatch.setattr(
-        "omnigent.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
+        "zof_neutral.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
         fake_picker,
     )
     monkeypatch.setattr(
@@ -13815,7 +13815,7 @@ def test_resolve_session_id_for_resume_unregistered_machine_lists_unfiltered(
     The lookup must be read-only: resolving a resume must never mint a
     host identity on a machine that is not a host.
     """
-    from omnigent.host import identity as host_identity
+    from zof_neutral.host import identity as host_identity
 
     captured: dict[str, Any] = {}
 
@@ -13826,7 +13826,7 @@ def test_resolve_session_id_for_resume_unregistered_machine_lists_unfiltered(
         return None
 
     monkeypatch.setattr(
-        "omnigent.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
+        "zof_neutral.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
         fake_picker,
     )
     monkeypatch.setattr(host_identity, "load_host_identity_if_present", lambda *a, **k: None)
@@ -13850,9 +13850,9 @@ def test_resolve_session_id_for_resume_wraps_sdk_error_as_click_exception(
     traceback: a list failure that outlives the picker's bounded
     retries (e.g. a persistent 429) becomes a one-line CLI error.
     """
-    from omnigent_client import RateLimitedError
+    from zof_neutral_client import RateLimitedError
 
-    from omnigent.host import identity as host_identity
+    from zof_neutral.host import identity as host_identity
 
     async def fake_picker(client: Any, **kwargs: Any) -> str | None:
         """Simulate the list call failing past the retry budget."""
@@ -13860,7 +13860,7 @@ def test_resolve_session_id_for_resume_wraps_sdk_error_as_click_exception(
         raise RateLimitedError("rate limited", 429, "rate_limited")
 
     monkeypatch.setattr(
-        "omnigent.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
+        "zof_neutral.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
         fake_picker,
     )
     monkeypatch.setattr(host_identity, "load_host_identity_if_present", lambda *a, **k: None)
@@ -13884,7 +13884,7 @@ def test_resolve_session_id_for_resume_explicit_id_bypasses_host_filter(
         raise AssertionError("picker must not run for explicit --resume <id>")
 
     monkeypatch.setattr(
-        "omnigent.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
+        "zof_neutral.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk",
         boom,
     )
     resolved = claude_native._resolve_session_id_for_resume(
@@ -13905,10 +13905,10 @@ def test_resolve_session_id_for_resume_partial_env_identity_is_concise(
     one of the managed-host launch env vars is set; bare ``--resume``
     must surface that as a ``ClickException``, not a raw traceback.
     """
-    from omnigent.host import identity as host_identity
+    from zof_neutral.host import identity as host_identity
 
     def boom(*args: Any, **kwargs: Any) -> None:
-        raise ValueError("OMNIGENT_HOST_ID and OMNIGENT_HOST_NAME must be set together")
+        raise ValueError("ZOF_NEUTRAL_HOST_ID and ZOF_NEUTRAL_HOST_NAME must be set together")
 
     monkeypatch.setattr(host_identity, "load_host_identity_if_present", boom)
 
@@ -13928,7 +13928,7 @@ def test_resolve_session_id_for_resume_partial_env_identity_is_concise(
 def _point_claude_at(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
     """Make the fingerprint resolve the Claude binary to *path*."""
     monkeypatch.setattr(
-        "omnigent.claude_launcher.resolve_claude_launch",
+        "zof_neutral.claude_launcher.resolve_claude_launch",
         lambda command, args: (str(path), list(args)),
     )
 
@@ -13955,7 +13955,7 @@ def test_catalog_fingerprint_changes_when_the_cli_is_upgraded(
     if wrapped:
         monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
         monkeypatch.setattr(
-            "omnigent.claude_launcher.resolve_claude_launch",
+            "zof_neutral.claude_launcher.resolve_claude_launch",
             lambda command, args: ("env", [str(link), *args]),
         )
 
@@ -13994,9 +13994,9 @@ def test_catalog_fingerprint_changes_with_launch_command_and_args(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A changed wrapper or its mode must not reuse the previous model catalog."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_CLAUDE_LAUNCHER", raising=False)
-    monkeypatch.delenv("OMNIGENT_CLAUDE_PATH", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("ZOF_NEUTRAL_CLAUDE_LAUNCHER", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_CLAUDE_PATH", raising=False)
     fingerprints = {claude_native.claude_catalog_fingerprint(None)}
     for command, args in [
         ("claude-wrapper-a", ["--"]),
@@ -14018,7 +14018,7 @@ def test_catalog_fingerprint_changes_with_launch_command_and_args(
         ("plugin-wrapper-b", ["--mode=gateway"]),
     ]:
         monkeypatch.setattr(
-            "omnigent.claude_launcher.resolve_claude_launch",
+            "zof_neutral.claude_launcher.resolve_claude_launch",
             lambda *_args, result=invocation: result,
         )
         fingerprint = claude_native.claude_catalog_fingerprint(None)
@@ -14304,12 +14304,12 @@ def _isolate_to_connect_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make the spec-less resolution reach the connect-broker fallback: no explicit
     default, no global auth, no ambient-detected provider."""
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.default_provider_for_harness",
+        "zof_neutral.onboarding.provider_config.default_provider_for_harness",
         lambda *a, **k: None,
     )
     monkeypatch.setattr(workflow, "_load_global_auth", lambda: None)
     monkeypatch.setattr(
-        "omnigent.onboarding.detected.effective_config_with_detected", lambda cfg: cfg
+        "zof_neutral.onboarding.detected.effective_config_with_detected", lambda cfg: cfg
     )
 
 
@@ -14317,7 +14317,7 @@ def test_connect_fallback_isolation_does_not_leak_provider_stub() -> None:
     """A fresh interpreter must restore provider aliases imported during isolation."""
     program = """
 import pytest
-from omnigent.onboarding import provider_config
+from zof_neutral.onboarding import provider_config
 
 original = provider_config.default_provider_for_harness
 from tests.harnesses.claude_native.test_claude_native import _isolate_to_connect_fallback
@@ -14325,7 +14325,7 @@ from tests.harnesses.claude_native.test_claude_native import _isolate_to_connect
 with pytest.MonkeyPatch.context() as monkeypatch:
     _isolate_to_connect_fallback(monkeypatch)
 
-from omnigent.runtime import workflow
+from zof_neutral.runtime import workflow
 assert provider_config.default_provider_for_harness is original
 assert workflow.default_provider_for_harness is original
 """
@@ -14343,10 +14343,10 @@ assert workflow.default_provider_for_harness is original
 def test_resolve_native_claude_config_connect_broker_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A managed connect host (host-only [omnigent] profile + broker sidecar) routes
+    """A managed connect host (host-only [zof-neutral] profile + broker sidecar) routes
     native Claude Code through the workspace gateway with a broker-minted apiKeyHelper."""
     _isolate_to_connect_fallback(monkeypatch)
-    from omnigent.host import databricks_credential as dc
+    from zof_neutral.host import databricks_credential as dc
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14364,10 +14364,10 @@ def test_resolve_native_claude_config_connect_broker_fallback(
     assert config.env["ANTHROPIC_CUSTOM_HEADERS"].splitlines() == [
         "x-databricks-use-coding-agent-mode: true",
         "Databricks-Custom-Coding-Agent: claude-code",
-        "Databricks-Custom-Client-Surfaces: omnigent",
+        "Databricks-Custom-Client-Surfaces: zof-neutral",
     ]
     assert config.api_key_helper is not None
-    assert "omnigent.host.databricks_credential token" in config.api_key_helper
+    assert "zof_neutral.host.databricks_credential token" in config.api_key_helper
     # Model comes from the catalog default (stubbed by _stub_catalog_default).
     assert config.model == "catalog-databricks-claude-default"
 
@@ -14380,8 +14380,8 @@ def test_connect_fallback_prefers_ucode_state(
     the managed-connect config uses ucode's base URL and discovered served model,
     while still minting the bearer through our own broker apiKeyHelper."""
     _isolate_to_connect_fallback(monkeypatch)
-    from omnigent.host import databricks_credential as dc
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.host import databricks_credential as dc
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14405,7 +14405,7 @@ def test_connect_fallback_prefers_ucode_state(
             )
         },
     )
-    monkeypatch.setattr("omnigent.onboarding.ucode_state.read_ucode_state", lambda url: state)
+    monkeypatch.setattr("zof_neutral.onboarding.ucode_state.read_ucode_state", lambda url: state)
 
     config = claude_native.resolve_native_claude_config(spec=None, refresh_models=False)
 
@@ -14420,7 +14420,7 @@ def test_connect_fallback_prefers_ucode_state(
         *(
             [
                 "Databricks-Custom-Coding-Agent: claude-code",
-                "Databricks-Custom-Client-Surfaces: omnigent, ug",
+                "Databricks-Custom-Client-Surfaces: zof-neutral, ug",
             ]
             if gateway
             else []
@@ -14428,7 +14428,7 @@ def test_connect_fallback_prefers_ucode_state(
     ]
     # But the bearer is still our own broker command, not ucode's.
     assert config.api_key_helper is not None
-    assert "omnigent.host.databricks_credential token" in config.api_key_helper
+    assert "zof_neutral.host.databricks_credential token" in config.api_key_helper
 
 
 def test_connect_fallback_rejects_ucode_base_url_off_workspace_host(
@@ -14440,8 +14440,8 @@ def test_connect_fallback_rejects_ucode_base_url_off_workspace_host(
     keeps the profile-derived gateway route rather than forwarding the bearer to an
     unverified origin."""
     _isolate_to_connect_fallback(monkeypatch)
-    from omnigent.host import databricks_credential as dc
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.host import databricks_credential as dc
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14460,7 +14460,7 @@ def test_connect_fallback_rejects_ucode_base_url_off_workspace_host(
             )
         },
     )
-    monkeypatch.setattr("omnigent.onboarding.ucode_state.read_ucode_state", lambda url: state)
+    monkeypatch.setattr("zof_neutral.onboarding.ucode_state.read_ucode_state", lambda url: state)
 
     config = claude_native.resolve_native_claude_config(spec=None, refresh_models=False)
 
@@ -14476,15 +14476,15 @@ def test_connect_fallback_pins_deployment_gateway_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A deployment can pin the served gateway model via
-    OMNIGENT_DATABRICKS_GATEWAY_MODEL so managed sessions default to a model the
+    ZOF_NEUTRAL_DATABRICKS_GATEWAY_MODEL so managed sessions default to a model the
     workspace actually serves, rather than the bundled catalog default."""
     _isolate_to_connect_fallback(monkeypatch)
-    from omnigent.host import databricks_credential as dc
+    from zof_neutral.host import databricks_credential as dc
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_GATEWAY_MODEL", "databricks-claude-sonnet-4-6")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_GATEWAY_MODEL", "databricks-claude-sonnet-4-6")
     dc._write_profile(cfg, "https://ws.example")
     dc._write_sidecar(cfg, "https://srv", "hid", "launch-tok", "https://ws.example")
 
@@ -14501,7 +14501,7 @@ def test_resolve_native_claude_config_declines_without_broker_sidecar(
     """A host-only profile with NO broker sidecar is not a managed connect host: the
     fallback declines and Claude Code uses its own login (returns None)."""
     _isolate_to_connect_fallback(monkeypatch)
-    from omnigent.host import databricks_credential as dc
+    from zof_neutral.host import databricks_credential as dc
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14520,7 +14520,7 @@ def test_configured_provider_wins_over_connect_broker(
     sentinel = claude_native.ClaudeNativeUcodeConfig(env={"MARK": "configured-provider"})
     # Step-2 explicit-default returns an entry → its config is used, short-circuiting.
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.default_provider_for_harness",
+        "zof_neutral.onboarding.provider_config.default_provider_for_harness",
         lambda cfg, harness: object(),
     )
     monkeypatch.setattr(
@@ -14529,7 +14529,7 @@ def test_configured_provider_wins_over_connect_broker(
         lambda entry, *, refresh_models: sentinel,
     )
     # A broker sidecar IS present, but must be ignored (a provider is configured).
-    from omnigent.host import databricks_credential as dc
+    from zof_neutral.host import databricks_credential as dc
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14550,7 +14550,7 @@ def test_configured_provider_wins_over_connect_broker_spec_branch(
 
     sentinel = claude_native.ClaudeNativeUcodeConfig(env={"MARK": "spec-provider"})
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._resolve_provider_for_build",
+        "zof_neutral.runtime.workflow._resolve_provider_for_build",
         lambda spec, harness_type, actual_harness: object(),  # spec resolves to a provider entry
     )
     monkeypatch.setattr(
@@ -14558,7 +14558,7 @@ def test_configured_provider_wins_over_connect_broker_spec_branch(
         "_native_claude_config_from_entry",
         lambda entry, *, refresh_models: sentinel,
     )
-    from omnigent.host import databricks_credential as dc
+    from zof_neutral.host import databricks_credential as dc
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14578,8 +14578,8 @@ def test_connect_fallback_drops_credential_env_keys(
     terminal-env build alongside the apiKeyHelper) and ANTHROPIC_AUTH_TOKEN (which
     would override the helper) — and arbitrary process env (PATH) are dropped."""
     _isolate_to_connect_fallback(monkeypatch)
-    from omnigent.host import databricks_credential as dc
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.host import databricks_credential as dc
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14601,7 +14601,7 @@ def test_connect_fallback_drops_credential_env_keys(
             )
         },
     )
-    monkeypatch.setattr("omnigent.onboarding.ucode_state.read_ucode_state", lambda url: state)
+    monkeypatch.setattr("zof_neutral.onboarding.ucode_state.read_ucode_state", lambda url: state)
 
     config = claude_native.resolve_native_claude_config(spec=None, refresh_models=False)
 
@@ -14626,16 +14626,16 @@ def test_resolve_native_claude_config_spec_path_reaches_connect_broker(
 
     # Spec routes to no provider and carries no ucode profile.
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._resolve_provider_for_build",
+        "zof_neutral.runtime.workflow._resolve_provider_for_build",
         lambda spec, harness_type, actual_harness: None,
     )
     monkeypatch.setattr(
         claude_native, "_ucode_config_for_profile", lambda profile, *, refresh_models: None
     )
-    monkeypatch.setattr("omnigent.runtime.workflow._load_global_auth", lambda: None)
+    monkeypatch.setattr("zof_neutral.runtime.workflow._load_global_auth", lambda: None)
     spec = SimpleNamespace(executor=SimpleNamespace(profile=None, auth=None, config={}))
 
-    from omnigent.host import databricks_credential as dc
+    from zof_neutral.host import databricks_credential as dc
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
@@ -14648,7 +14648,7 @@ def test_resolve_native_claude_config_spec_path_reaches_connect_broker(
     assert config.env["ANTHROPIC_BASE_URL"] == "https://ws.example/ai-gateway/anthropic"
     assert (
         config.api_key_helper
-        and "omnigent.host.databricks_credential token" in config.api_key_helper
+        and "zof_neutral.host.databricks_credential token" in config.api_key_helper
     )
 
 
@@ -14660,8 +14660,8 @@ def test_resolve_native_claude_config_databricks_model_spec_skips_ambient_key(
     The spec's model signals Databricks intent, so it still reaches the connect
     broker rather than sending a Databricks model id to api.anthropic.com.
     """
-    from omnigent.host import databricks_credential as dc
-    from omnigent.spec.types import AgentSpec, ExecutorSpec
+    from zof_neutral.host import databricks_credential as dc
+    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
     cfg = tmp_path / ".databrickscfg"
@@ -14673,7 +14673,7 @@ def test_resolve_native_claude_config_databricks_model_spec_skips_ambient_key(
         name="t",
         instructions="t",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             model="databricks-claude-sonnet-5",
             config={"harness": "claude-native"},
         ),
@@ -14693,12 +14693,12 @@ def test_resolve_native_claude_config_spec_api_key_auth_skips_connect_broker(
     (Claude's own login), not the broker config."""
     from types import SimpleNamespace
 
-    from omnigent.spec.types import ApiKeyAuth
+    from zof_neutral.spec.types import ApiKeyAuth
 
     # The shared resolver returns None for an explicit ApiKeyAuth (it leaves bare
     # keys to Claude's own login), which previously fell through to the broker.
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._resolve_provider_for_build",
+        "zof_neutral.runtime.workflow._resolve_provider_for_build",
         lambda spec, harness_type, actual_harness: None,
     )
     monkeypatch.setattr(
@@ -14706,7 +14706,7 @@ def test_resolve_native_claude_config_spec_api_key_auth_skips_connect_broker(
     )
     spec = SimpleNamespace(executor=SimpleNamespace(profile=None, auth=ApiKeyAuth(api_key="sk-x")))
 
-    from omnigent.host import databricks_credential as dc
+    from zof_neutral.host import databricks_credential as dc
 
     cfg = tmp_path / ".databrickscfg"
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))

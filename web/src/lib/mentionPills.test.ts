@@ -14,7 +14,7 @@ describe("room tag pills", () => {
       ],
     };
     const zof = roomTagMarkdown("hi @zof", tags);
-    expect(zof).toBe('hi [@zof](#mention "omnigent-mention:room:zof")');
+    expect(zof).toBe('hi [@zof](#mention "zof-neutral-mention:room:zof")');
     expect(parseMentionPillTitle(titleOf(zof))).toEqual({ kind: "room", zof: true });
     const agent = roomTagMarkdown("@Odd go", tags);
     expect(parseMentionPillTitle(titleOf(agent))).toEqual({
@@ -34,7 +34,7 @@ describe("session pills", () => {
       isSubagent: false,
     });
     expect(pill).toBe(
-      '[Codex in Speaker identity room](#mention "omnigent-mention:session:no:s_room")',
+      '[Codex in Speaker identity room](#mention "zof-neutral-mention:session:no:s_room")',
     );
   });
 
@@ -45,6 +45,6 @@ describe("session pills", () => {
       title: "auth",
       isSubagent: true,
     });
-    expect(pill).toBe('[@auth](#mention "omnigent-mention:session:yes:s_c")');
+    expect(pill).toBe('[@auth](#mention "zof-neutral-mention:session:yes:s_c")');
   });
 });

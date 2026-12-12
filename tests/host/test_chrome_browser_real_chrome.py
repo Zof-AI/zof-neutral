@@ -1,10 +1,10 @@
 """Opt-in smoke test of host-owned Chrome against a real Chrome binary.
 
-Skipped unless ``OMNIGENT_TEST_CHROME_BINARY`` names a Chrome or Chromium
+Skipped unless ``ZOF_NEUTRAL_TEST_CHROME_BINARY`` names a Chrome or Chromium
 binary. Chrome runs headless on a throwaway profile under the test's temporary
 folder, never an everyday Chrome profile::
 
-    OMNIGENT_TEST_CHROME_BINARY="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \\
+    ZOF_NEUTRAL_TEST_CHROME_BINARY="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \\
         uv run --no-sync pytest tests/host/test_chrome_browser_real_chrome.py
 """
 
@@ -19,13 +19,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.chrome_browser_host import ChromeBrowserHost
-from omnigent.runner.chrome_browser import bridge_chrome_browser_to_websocket
-from omnigent.runner.chrome_browser_state import read_state
+from zof_neutral.host.chrome_browser_host import ChromeBrowserHost
+from zof_neutral.runner.chrome_browser import bridge_chrome_browser_to_websocket
+from zof_neutral.runner.chrome_browser_state import read_state
 from tests._helpers.chrome_browser import FakeChromeBrowserViewer
 from tests._helpers.polling import poll_until_async
 
-_BINARY_ENV = "OMNIGENT_TEST_CHROME_BINARY"
+_BINARY_ENV = "ZOF_NEUTRAL_TEST_CHROME_BINARY"
 _PAGE_TITLE = "Chrome browser smoke page"
 
 pytestmark = pytest.mark.skipif(

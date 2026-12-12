@@ -56,7 +56,7 @@ afterEach(() => {
   cleanup();
   identityListeners.clear();
   localStorage.clear();
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "zofNeutralDesktop");
   vi.mocked(getSessionSlim).mockReset();
   vi.mocked(getCurrentUserId).mockReset();
   vi.mocked(resolveIdentity).mockReset();
@@ -99,7 +99,7 @@ describe("browser tab titles", () => {
   ])("restores the label for %s", async (_scenario, page, label) => {
     openBrowserTab("session-a", "known");
     Object.assign(window, {
-      omnigentDesktop: page ? { browserHasView: vi.fn().mockResolvedValue(page) } : {},
+      zofNeutralDesktop: page ? { browserHasView: vi.fn().mockResolvedValue(page) } : {},
     });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     await waitFor(() => expect(result.current.labelFor("known", 1)).toBe(label));
@@ -136,7 +136,7 @@ describe("browser tab titles", () => {
     const onBrowserUrlChanged = vi.fn<(listener: Listener) => () => void>(() => () => {});
     const browserHasView = vi.fn().mockResolvedValue({ exists: false, elsewhere });
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         browserHasView,
         onBrowserUrlChanged,
       },
@@ -198,7 +198,7 @@ describe("browser tab titles", () => {
       let changed!: Listener;
       let closed!: (view: { conversationId: string }) => void;
       Object.assign(window, {
-        omnigentDesktop: {
+        zofNeutralDesktop: {
           browserHasView: vi.fn().mockResolvedValue({
             exists: true,
             url: "about:blank",
@@ -256,7 +256,7 @@ describe("browser tab titles", () => {
       .fn<(listener: Listener) => () => void>()
       .mockImplementation(() => vi.fn());
     Object.assign(window, {
-      omnigentDesktop: { browserHasView, onBrowserUrlChanged },
+      zofNeutralDesktop: { browserHasView, onBrowserUrlChanged },
     });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     const update = onBrowserUrlChanged.mock.calls.at(-1)![0];
@@ -301,7 +301,7 @@ describe("browser tab titles", () => {
       .fn<(listener: Listener) => () => void>()
       .mockImplementation(() => vi.fn());
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         browserHasView: (viewId: string) =>
           new Promise<Probe>((resolve) => {
             finish.set(viewId, resolve);
@@ -388,7 +388,7 @@ describe("browser soft tabs", () => {
           finishClose = resolve;
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     const { result, unmount } = renderHook(() => useBrowserTabs("session-a"));
     act(() => result.current.add());
     const pendingClose = result.current.close(result.current.selected!);
@@ -408,7 +408,7 @@ describe("browser soft tabs", () => {
           finishClose = resolve;
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
 
     const first = renderHook(() => useBrowserTabs("session-a"));
     act(() => first.result.current.add());
@@ -466,7 +466,7 @@ describe("browser soft tabs", () => {
       error: "Error: disconnected",
     },
   ])("adds no tab when the view for a reopened page $name", async ({ open, error }) => {
-    Object.assign(window, { omnigentDesktop: { browserOpenOrNavigate: vi.fn(open) } });
+    Object.assign(window, { zofNeutralDesktop: { browserOpenOrNavigate: vi.fn(open) } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     let outcome: { ok: boolean; error?: string } | undefined;
     await act(async () => {
@@ -481,7 +481,7 @@ describe("browser soft tabs", () => {
     main.otherWindow("session-a", (r) => ({ ...r, tabs: ["kept"], selected: "kept" }));
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         browserOpenOrNavigate: vi.fn().mockResolvedValue({ ok: true }),
         browserClose,
         onBrowserTabsChanged: main.onBrowserTabsChanged,
@@ -534,7 +534,7 @@ describe("browser soft tabs", () => {
           finish = resolve;
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserOpenOrNavigate } });
+    Object.assign(window, { zofNeutralDesktop: { browserOpenOrNavigate } });
     writeSessionWorkspaceState("session-b", {
       openBrowsers: ["b-tab"],
       selectedBrowserId: "b-tab",
@@ -567,7 +567,7 @@ describe("browser soft tabs", () => {
           pending.push(resolve);
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserOpenOrNavigate } });
+    Object.assign(window, { zofNeutralDesktop: { browserOpenOrNavigate } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     let first: Promise<unknown> = Promise.resolve();
     let second: Promise<unknown> = Promise.resolve();
@@ -614,7 +614,7 @@ describe("browser soft tabs", () => {
           finish = resolve;
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserOpenOrNavigate } });
+    Object.assign(window, { zofNeutralDesktop: { browserOpenOrNavigate } });
     writeSessionWorkspaceState("session-a", {
       openBrowsers: ["a-1", "a-2"],
       selectedBrowserId: "a-1",
@@ -652,7 +652,7 @@ describe("browser soft tabs", () => {
             finish = resolve;
           }),
       );
-      Object.assign(window, { omnigentDesktop: { browserOpenOrNavigate } });
+      Object.assign(window, { zofNeutralDesktop: { browserOpenOrNavigate } });
       writeSessionWorkspaceState("session-a", { openBrowsers: ["a-1"], selectedBrowserId: "a-1" });
       const first = renderHook(({ id }) => useBrowserTabs(id), {
         initialProps: { id: "session-a" },
@@ -682,7 +682,7 @@ describe("browser soft tabs", () => {
 
   it("updates the strip when saving the tabs fails", async () => {
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     writeSessionWorkspaceState("session-a", {
       openBrowsers: ["a-1", "a-2"],
       selectedBrowserId: "a-1",
@@ -709,7 +709,7 @@ describe("browser soft tabs", () => {
           pending.push(resolve);
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserOpenOrNavigate } });
+    Object.assign(window, { zofNeutralDesktop: { browserOpenOrNavigate } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     let first: Promise<unknown> = Promise.resolve();
     let second: Promise<unknown> = Promise.resolve();
@@ -735,7 +735,7 @@ describe("browser soft tabs", () => {
       .fn()
       .mockImplementationOnce(() => new Promise(() => {}))
       .mockResolvedValue({ exists: true, url: "https://example.com/" });
-    Object.assign(window, { omnigentDesktop: { browserHasView } });
+    Object.assign(window, { zofNeutralDesktop: { browserHasView } });
     writeSessionWorkspaceState("session-a", {
       openBrowsers: ["tab-1"],
       selectedBrowserId: "tab-1",
@@ -751,7 +751,7 @@ describe("browser soft tabs", () => {
       .fn()
       .mockResolvedValueOnce({ exists: false })
       .mockResolvedValue({ exists: true, url: "about:blank", pendingUrl: "https://example.com/" });
-    Object.assign(window, { omnigentDesktop: { browserHasView } });
+    Object.assign(window, { zofNeutralDesktop: { browserHasView } });
     writeSessionWorkspaceState("session-a", {
       openBrowsers: ["tab-1"],
       selectedBrowserId: "tab-1",
@@ -766,7 +766,7 @@ describe("browser soft tabs", () => {
 
   it("adds and selects a reopened page's tab once its view opens", async () => {
     const browserOpenOrNavigate = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign(window, { omnigentDesktop: { browserOpenOrNavigate } });
+    Object.assign(window, { zofNeutralDesktop: { browserOpenOrNavigate } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     await act(async () => {
       await result.current.reopen("https://example.com/");
@@ -795,7 +795,7 @@ describe("browser soft tabs", () => {
         });
       }
       Object.assign(window, {
-        omnigentDesktop: {
+        zofNeutralDesktop: {
           kind: "electron",
           browserOpenOrNavigate,
           getDesktopFeatures: capable ? async () => ({ sshLocalhostPreview: true }) : undefined,
@@ -852,7 +852,7 @@ describe("browser soft tabs", () => {
 
   it("closes only the target view and selects a neighbor, then no browser", async () => {
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     act(() => result.current.add());
     const firstId = result.current.selected!;
@@ -868,7 +868,7 @@ describe("browser soft tabs", () => {
 
   it("keeps the selection when closing a background tab or a close fails", async () => {
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     act(() => result.current.add());
     const firstId = result.current.selected!;
@@ -910,7 +910,7 @@ describe("browser soft tabs", () => {
     const browserOpenOrNavigate = vi.fn().mockResolvedValue({ ok: true });
     const browserSetOpenTabSupported = vi.fn().mockResolvedValue({ ok: true });
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         browserOpenOrNavigate,
         browserSetOpenTabSupported,
         onBrowserOpenTab: vi.fn((callback: typeof openTab) => {
@@ -993,7 +993,7 @@ describe("browser soft tabs", () => {
   it("keeps existing and agent views when accepted links open independent tabs", async () => {
     const browserOpenOrNavigate = vi.fn().mockResolvedValue({ ok: true });
     Object.assign(window, {
-      omnigentDesktop: { kind: "electron", browserOpenOrNavigate },
+      zofNeutralDesktop: { kind: "electron", browserOpenOrNavigate },
     });
     writeOpenLinksInApp(true);
     openAgentBrowserTab("session-a");
@@ -1032,7 +1032,7 @@ describe("browser soft tabs", () => {
 
   it("closes and later recreates the agent browser soft tab", async () => {
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     const event = {
       type: "browser_action_request" as const,
@@ -1054,7 +1054,7 @@ describe("browser soft tabs", () => {
 
   it("keeps a newer agent navigation that arrives while the close looks up its page", async () => {
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     const navigate = (actionId: string) =>
       emitBrowserActionRequest(
@@ -1089,7 +1089,7 @@ describe("browser soft tabs", () => {
           finishClose = resolve;
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     const { result } = renderHook(() => useBrowserTabs("session-a"));
     const navigate = (actionId: string) =>
       emitBrowserActionRequest(
@@ -1117,7 +1117,7 @@ describe("browser soft tabs", () => {
   it("still closes the agent view when a separate link tab opens during its close", async () => {
     let finishClose!: (value: { ok: boolean }) => void;
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         browserClose: () =>
           new Promise<{ ok: boolean }>((resolve) => {
             finishClose = resolve;
@@ -1145,7 +1145,7 @@ describe("browser soft tabs", () => {
           finishClose = resolve;
         }),
     );
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     const hook = renderHook(({ conversationId }) => useBrowserTabs(conversationId), {
       initialProps: { conversationId: "session-a" },
     });

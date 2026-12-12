@@ -1,7 +1,7 @@
-# Omnigent CUJ Map
+# Zof Neutral CUJ Map
 
 The team-editable **inventory of Critical User Journeys (CUJs)** — every interaction a user (or an agent on
-their behalf) can have with Omnigent — plus open questions. This file is the **list**; the **answers** (how each
+their behalf) can have with Zof Neutral — plus open questions. This file is the **list**; the **answers** (how each
 journey actually works, with code anchors + the verified capability matrix) live in
 [`CUJ-ANALYSIS.md`](./CUJ-ANALYSIS.md).
 
@@ -53,11 +53,11 @@ TURN STATE: idle · working · awaiting-elicitation · interrupted · compacting
 - [ ] Switch harness mid-session
 - [ ] Change model / effort — at start and mid-session (from WebUI)
 - [ ] Default model / provider resolution
-- [ ] Propagate the user's OWN harness config into omni (e.g. `~/.claude`) (#3)
+- [ ] Propagate the user's OWN harness config into zof-neutral (e.g. `~/.claude`) (#3)
 - [ ] Native vs SDK behavioral differences
 
 ### 2.C  Tools, MCP, shells, files, timers
-- [ ] Use the Omnigent MCP (`sys_*` tools) (#6)
+- [ ] Use the Zof Neutral MCP (`sys_*` tools) (#6)
 - [ ] Register & use a custom (user-defined) MCP server
 - [ ] MCP routing — who routes a tool call where?
 - [ ] Use shells (#4) — *how is the working dir determined? how are shells exposed to agents?*

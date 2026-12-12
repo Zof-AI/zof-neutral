@@ -3,7 +3,7 @@
  *
  * Inversion of control: the app emits high-level events (clicks, field
  * value-changes, page views) and the *host* decides what to do with them via
- * `OmnigentHostConfig.analytics` (see `lib/host.ts`). When no host sink is
+ * `ZofNeutralHostConfig.analytics` (see `lib/host.ts`). When no host sink is
  * configured — standalone web, or before the host wires it — every emit is a
  * no-op, so the app records nothing on its own. This mirrors the `searchUsers`
  * IoC pattern.
@@ -23,18 +23,18 @@ import { useLocation } from "@/lib/routing";
 // `lib/routing.tsx` can emit without a routing↔analytics import cycle). Re-export
 // them here so this module stays the single import surface for analytics.
 export {
-  emitOmnigentAnalytics,
+  emitZofNeutralAnalytics,
   emitInteractionPhase,
-  useOmnigentAnalytics,
-  type OmnigentAnalytics,
+  useZofNeutralAnalytics,
+  type ZofNeutralAnalytics,
   type TrackValueChangeOptions,
   type InteractionPhaseArgs,
 } from "@/lib/analyticsEmit";
-import { emitOmnigentAnalytics } from "@/lib/analyticsEmit";
+import { emitZofNeutralAnalytics } from "@/lib/analyticsEmit";
 
 /**
  * Report a page view for the given stable `pageId`. Each page calls this at the
- * top of its body with its own explicit id (e.g. `useOmnigentPageView("chat")`)
+ * top of its body with its own explicit id (e.g. `useZofNeutralPageView("chat")`)
  * — the page is the source of truth for its id, so there's no central route→id
  * table.
  *
@@ -44,7 +44,7 @@ import { emitOmnigentAnalytics } from "@/lib/analyticsEmit";
  * mounted across such a navigation (ChatPage does) still emits one page view per
  * destination, all under the same `pageId`.
  */
-export function useOmnigentPageView(pageId: string): void {
+export function useZofNeutralPageView(pageId: string): void {
   const { pathname } = useLocation();
   const lastFired = useRef<string | null>(null);
   useEffect(() => {
@@ -53,6 +53,6 @@ export function useOmnigentPageView(pageId: string): void {
     const key = `${pageId} ${pathname}`;
     if (lastFired.current === key) return;
     lastFired.current = key;
-    emitOmnigentAnalytics({ type: "page_view", pageId });
+    emitZofNeutralAnalytics({ type: "page_view", pageId });
   }, [pageId, pathname]);
 }

@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO, type ServerInfo } from "@/lib/capabilities";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setZofNeutralHostConfig } from "@/lib/host";
 import { SettingsPage } from "@/pages/SettingsPage";
 import type { SettingsSectionId } from "@/shell/settingsNav";
 import {
@@ -197,7 +197,7 @@ const ROUTES: readonly SettingsRoute[] = [
           object: "default_policy",
           name: "block_external",
           type: "python",
-          handler: "omnigent.policies.block_external",
+          handler: "zof_neutral.policies.block_external",
           factory_params: null,
           enabled: true,
           created_at: 1,
@@ -213,7 +213,7 @@ const ROUTES: readonly SettingsRoute[] = [
       object: "list",
       data: [
         {
-          handler: "omnigent.policies.block_external",
+          handler: "zof_neutral.policies.block_external",
           kind: "callable",
           name: "block_external",
           description: "Blocks external requests",
@@ -315,7 +315,7 @@ interface InlineAction {
 /** No Electron shell: the page's own starting state, before a scenario installs one. */
 function resetScenario() {
   localStorage.clear();
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
 }
 
 interface SettingsAuditScenario {
@@ -390,17 +390,17 @@ const PROJECT_KANBAN_OFF =
   "Shows only when the server turns on project kanban, which no scenario does.";
 const PROACTIVE_AGENT_OFF =
   "Shows only where the server offers the proactive agent, which no scenario sets up yet.";
-const OMNI_ADVISOR_OFF = "The server doesn't offer Omni Advisor.";
-const OMNI_ADVISOR_SETTINGS: SettingsRoute = {
+const ZOF_NEUTRAL_ADVISOR_OFF = "The server doesn't offer Zof Neutral Advisor.";
+const ZOF_NEUTRAL_ADVISOR_SETTINGS: SettingsRoute = {
   url: "/v1/proactive-agent/settings",
   body: { workspace_enabled: true, user_enabled: true, enabled: true, can_manage_workspace: true },
 };
-const OMNI_ADVISOR_SETTINGS_FAIL: SettingsRoute = {
+const ZOF_NEUTRAL_ADVISOR_SETTINGS_FAIL: SettingsRoute = {
   url: "/v1/proactive-agent/settings",
   status: 500,
   body: { detail: "Try again." },
 };
-const OMNI_ADVISOR_PROMPT: SettingsRoute = {
+const ZOF_NEUTRAL_ADVISOR_PROMPT: SettingsRoute = {
   url: "/v1/proactive-agent/prompt",
   body: { prompt: "Be useful.", default_prompt: "Be useful.", overridden: false },
 };
@@ -464,7 +464,7 @@ const PASSWORD_CHANGE = (() => {
   return { reply, release: () => release() };
 })();
 
-const INSTALL_URL = "https://github.example.com/apps/omnigent/installations/new";
+const INSTALL_URL = "https://github.example.com/apps/zof_neutral/installations/new";
 
 /**
  * Sandbox Integrations with both connections listed, each status answered as given; null
@@ -560,7 +560,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     },
     states: { "session-title-instructions": ["loaded"] },
     setup: () => {
-      vi.stubGlobal("omnigentDesktop", {
+      vi.stubGlobal("zofNeutralDesktop", {
         kind: "electron",
         browserOpenOrNavigate: vi.fn(),
         getDesktopFeatures: async () => ({ trustedRemoteLocalhostPreview: true }),
@@ -961,21 +961,21 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     section: "admin",
     scenario: "web",
     ready: [{ row: "nested-agent-destinations" }],
-    hides: { "proactive-agent-workspace": OMNI_ADVISOR_OFF },
+    hides: { "proactive-agent-workspace": ZOF_NEUTRAL_ADVISOR_OFF },
   },
   {
     section: "admin",
-    scenario: "web › Omni Advisor offered",
+    scenario: "web › Zof Neutral Advisor offered",
     info: { proactive_agent_available: true },
-    routes: [OMNI_ADVISOR_SETTINGS, OMNI_ADVISOR_PROMPT],
+    routes: [ZOF_NEUTRAL_ADVISOR_SETTINGS, ZOF_NEUTRAL_ADVISOR_PROMPT],
     ready: [{ row: "nested-agent-destinations" }],
     states: { "proactive-agent-workspace": ["prompt loaded", "settings loaded"] },
   },
   {
     section: "admin",
-    scenario: "web › Omni Advisor failed to load",
+    scenario: "web › Zof Neutral Advisor failed to load",
     info: { proactive_agent_available: true },
-    routes: [OMNI_ADVISOR_SETTINGS_FAIL, OMNI_ADVISOR_PROMPT],
+    routes: [ZOF_NEUTRAL_ADVISOR_SETTINGS_FAIL, ZOF_NEUTRAL_ADVISOR_PROMPT],
     ready: [{ row: "nested-agent-destinations" }],
     states: { "proactive-agent-workspace": ["load failed", "prompt loaded"] },
   },
@@ -1131,7 +1131,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     scenario: "web › in a Databricks embed",
     embedded: true,
     setup: () =>
-      setOmnigentHostConfig({
+      setZofNeutralHostConfig({
         themeSettingsUrl: "https://workspace.example.com/settings/appearance",
       }),
     ready: ["Databricks appearance settings"],
@@ -1147,7 +1147,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
         url: "/auth/invite",
         body: {
           token: "invite-token",
-          register_url: "https://omnigent.example.com/register/invite-token",
+          register_url: "https://zof-neutral.example.com/register/invite-token",
           expires_at: 1_780_086_400,
           is_admin: false,
         },

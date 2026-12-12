@@ -18,16 +18,16 @@ import httpx
 import pytest
 from fastapi import FastAPI, HTTPException
 
-from omnigent.runner.app import create_runner_app
-from omnigent.runtime import set_runner_router
-from omnigent.server import terminal_file_upload
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.terminal_file_upload import UploadSlots
-from omnigent.terminals import TerminalRegistry, file_staging
-from omnigent.terminals.file_names import TERMINAL_FILE_MAX_BYTES
-from omnigent.terminals.file_staging import STAGING_DIRNAME
-from omnigent.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
+from zof_neutral.runner.app import create_runner_app
+from zof_neutral.runtime import set_runner_router
+from zof_neutral.server import terminal_file_upload
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.terminal_file_upload import UploadSlots
+from zof_neutral.terminals import TerminalRegistry, file_staging
+from zof_neutral.terminals.file_names import TERMINAL_FILE_MAX_BYTES
+from zof_neutral.terminals.file_staging import STAGING_DIRNAME
+from zof_neutral.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
@@ -76,7 +76,7 @@ def _app(*, enabled: bool = True, permissions: _StubPermissionStore | None = Non
 def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     directory = tmp_path / "data"
     directory.mkdir(mode=0o700)
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(directory))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(directory))
     monkeypatch.setattr(file_staging, "_process_staging", None)
     monkeypatch.setattr(terminal_file_upload, "_slots", None)
     return directory
@@ -90,7 +90,7 @@ async def runner(
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[list[httpx.Request]]:
     """A real runner app with one terminal in SESSION and one in OTHER_SESSION."""
-    from omnigent.runtime import _globals
+    from zof_neutral.runtime import _globals
 
     del runner_globals_reset, data_dir
     # The runner app installs its registry process-wide; put the previous one back after.
@@ -122,7 +122,7 @@ async def _record(seen: list[httpx.Request], request: httpx.Request) -> None:
 def _headers(name: str = "shot one.png", **extra: str) -> dict[str, str]:
     return {
         "Content-Type": "application/octet-stream",
-        "X-Omnigent-Filename": quote(name, safe="-_.!~*'()"),
+        "X-Zof-Neutral-Filename": quote(name, safe="-_.!~*'()"),
         **extra,
     }
 
@@ -189,14 +189,14 @@ async def test_another_sessions_terminal_is_the_runners_404(runner: list[httpx.R
         ("multipart", {"Content-Type": "multipart/form-data; boundary=x"}, 415, None),
         ("JSON", {"Content-Type": "application/json"}, 415, None),
         ("untrusted origin", {"Origin": "https://evil.example"}, 403, None),
-        ("an empty name", {"X-Omnigent-Filename": ""}, 400, "invalid_name"),
-        ("a slash", {"X-Omnigent-Filename": "a%2Fb"}, 400, "invalid_name"),
-        ("NUL", {"X-Omnigent-Filename": "a%00b"}, 400, "invalid_name"),
-        ("invalid UTF-8", {"X-Omnigent-Filename": "a%FF"}, 400, "invalid_name"),
-        ("a bidi control", {"X-Omnigent-Filename": "a%E2%80%AEb.png"}, 400, "invalid_name"),
-        ("over-long", {"X-Omnigent-Filename": "a" * 300}, 400, "invalid_name"),
-        ("a refused type", {"X-Omnigent-Filename": "tool.exe"}, 415, "unsupported_type"),
-        ("agent headers", {"X-Omnigent-Orchestration-Source": "agent"}, 403, "agent_request"),
+        ("an empty name", {"X-Zof-Neutral-Filename": ""}, 400, "invalid_name"),
+        ("a slash", {"X-Zof-Neutral-Filename": "a%2Fb"}, 400, "invalid_name"),
+        ("NUL", {"X-Zof-Neutral-Filename": "a%00b"}, 400, "invalid_name"),
+        ("invalid UTF-8", {"X-Zof-Neutral-Filename": "a%FF"}, 400, "invalid_name"),
+        ("a bidi control", {"X-Zof-Neutral-Filename": "a%E2%80%AEb.png"}, 400, "invalid_name"),
+        ("over-long", {"X-Zof-Neutral-Filename": "a" * 300}, 400, "invalid_name"),
+        ("a refused type", {"X-Zof-Neutral-Filename": "tool.exe"}, 415, "unsupported_type"),
+        ("agent headers", {"X-Zof-Neutral-Orchestration-Source": "agent"}, 403, "agent_request"),
         ("an unknown terminal id", {}, 404, "not_found"),
     ],
 )
@@ -207,10 +207,10 @@ async def test_refuses_on_headers_with_the_body_unread(
     status: int,
     code: str | None,
 ) -> None:
-    from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
+    from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
 
-    if "X-Omnigent-Orchestration-Source" in headers:
-        headers = {ORCHESTRATION_SOURCE_HEADER: headers.pop("X-Omnigent-Orchestration-Source")}
+    if "X-Zof-Neutral-Orchestration-Source" in headers:
+        headers = {ORCHESTRATION_SOURCE_HEADER: headers.pop("X-Zof-Neutral-Orchestration-Source")}
     path = FILES if label != "an unknown terminal id" else FILES.replace(TERMINAL, "nope")
     sent = {**_headers(), "Content-Length": "3", **headers}
     resp = await _post(
@@ -306,7 +306,7 @@ async def test_takes_a_file_of_exactly_ten_mib_and_refuses_one_byte_more(
 async def test_a_type_the_composer_caps_lower_keeps_its_lower_cap(
     runner: list[httpx.Request],
 ) -> None:
-    from omnigent.runtime.content_resolver import attachment_upload_limit
+    from zof_neutral.runtime.content_resolver import attachment_upload_limit
 
     svg_cap = attachment_upload_limit("image/svg+xml")
     # Under the terminal's own cap, so only the type's cap can refuse this one.
@@ -426,7 +426,7 @@ async def test_a_stalled_body_times_out_and_frees_its_slot(
 
 
 def test_the_read_deadline_scales_with_the_size() -> None:
-    from omnigent.server.terminal_file_upload import read_deadline_s, runner_stage_deadline_s
+    from zof_neutral.server.terminal_file_upload import read_deadline_s, runner_stage_deadline_s
 
     assert read_deadline_s(10) == terminal_file_upload.MIN_READ_DEADLINE_S
     assert read_deadline_s(50 * 1024 * 1024) == pytest.approx(200, abs=1)
@@ -497,7 +497,7 @@ async def test_a_data_dir_staging_would_refuse_is_refused_at_the_probe(
 ) -> None:
     link = data_dir.parent / "linked-data"
     link.symlink_to(data_dir)
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(link))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(link))
 
     resp = await _post(_app(), _never_read(), headers={**_headers(), "Content-Length": "3"})
 
@@ -528,7 +528,7 @@ class _TunnelSocket:
 
 async def _answer_frames(registry: Any, socket: _TunnelSocket) -> None:
     """Drain the server's outbound frames as the runner would, answering each request."""
-    from omnigent.runner.transports.ws_tunnel.frames import (
+    from zof_neutral.runner.transports.ws_tunnel.frames import (
         ResponseBodyFrame,
         ResponseEndFrame,
         ResponseHeadFrame,
@@ -570,9 +570,9 @@ async def tunnel(
     runner_globals_reset: None,  # noqa: F811
     data_dir: Path,
 ) -> AsyncIterator[_TunnelSocket]:
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-    from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-    from omnigent.runner.transports.ws_tunnel.transport import WSTunnelTransport
+    from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame
+    from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
+    from zof_neutral.runner.transports.ws_tunnel.transport import WSTunnelTransport
 
     del runner_globals_reset, data_dir
     socket = _TunnelSocket()
@@ -643,7 +643,7 @@ async def test_keeps_the_wrong_replica_signal_for_the_client_to_resend(
     from fastapi import Request
     from fastapi.responses import JSONResponse
 
-    from omnigent.errors import WrongReplicaError
+    from zof_neutral.errors import WrongReplicaError
 
     del runner_globals_reset, data_dir
     wrong_replica = WrongReplicaError("host is on another replica", host_id=uuid.uuid4().hex)
@@ -671,9 +671,9 @@ class _ControlOnlyRouter(_Router):
     """Resource routing fails, as saved-agent admission can for an older runner; control works."""
 
     def client_for_session_resources(self, session_id: str, **_: object) -> _RoutedRunner:
-        from omnigent.errors import OmnigentError
+        from zof_neutral.errors import ZofNeutralError
 
-        raise OmnigentError("the session's agent bundle couldn't be loaded")
+        raise ZofNeutralError("the session's agent bundle couldn't be loaded")
 
     def client_for_session_control(self, session_id: str, **_: object) -> _RoutedRunner:
         return _RoutedRunner(self.client)  # type: ignore[arg-type]
@@ -683,7 +683,7 @@ class _ControlOnlyRouter(_Router):
 async def test_reaches_the_terminals_runner_by_control_routing(
     runner: list[httpx.Request], data_dir: Path
 ) -> None:
-    from omnigent.runtime import get_runner_router
+    from zof_neutral.runtime import get_runner_router
 
     del data_dir
     routed = get_runner_router()
@@ -756,7 +756,7 @@ class _SilentRunner(httpx.AsyncBaseTransport):
         self.abandonable: list[bool] = []
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        from omnigent.runner.transports.ws_tunnel.transport import CANCEL_ON_ABANDON
+        from zof_neutral.runner.transports.ws_tunnel.transport import CANCEL_ON_ABANDON
 
         self.abandonable.append(request.extensions.get(CANCEL_ON_ABANDON) is True)
         if request.method == self.stalls:

@@ -17,35 +17,35 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.db_models import SqlPreference, SqlProject, SqlProjectShare, current_workspace_id
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import Project
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory.beta import kinds
-from omnigent.factory.beta.kinds import DocKind
-from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.seen import seen_key
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.server.feature_flags import (
+from zof_neutral.db.db_models import SqlPreference, SqlProject, SqlProjectShare, current_workspace_id
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.entities import Project
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import runtime as runtime_module
+from zof_neutral.factory.beta import kinds
+from zof_neutral.factory.beta.kinds import DocKind
+from zof_neutral.factory.beta.store import SqlAlchemyBetaFactoryStore
+from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.factory.seen import seen_key
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_EDIT, RESERVED_USER_LOCAL, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import (
     Feature,
     FeatureFlags,
     resolve_feature_flags,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import LEVEL_MANAGE, DefaultProjectAccessProvider
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.access import LEVEL_MANAGE, DefaultProjectAccessProvider
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.factory.conftest import TEST_KEY
 
@@ -64,7 +64,7 @@ def _app(db_uri: str, tmp_path: Path, features: str, **overrides: Any) -> FastAP
         artifact_store=artifacts,
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
         project_store=overrides.pop("project_store", None) or SqlAlchemyProjectStore(db_uri),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": features}),
         project_access_provider=overrides.pop("project_access_provider", None)
         or SqlProjectShareProvider(db_uri),
         **overrides,
@@ -383,7 +383,7 @@ async def test_factory_project_deletion_requires_explicit_ticket_cleanup(
     assert before.pop("project_shares") == 0
     assert all(before.values())
     if namespace == "release-off":
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+        app.state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": ""})
 
     before = _factory_rows(db_uri, project_id)
     response = await client.delete(f"/v1/projects/{project_id}")
@@ -404,7 +404,7 @@ async def test_factory_project_deletion_requires_explicit_ticket_cleanup(
     with recorded_statements(engines=[get_or_create_engine(db_uri)]) as deletion_statements:
         response = await client.delete(f"/v1/projects/{project_id}")
     assert not any("beta_factory" in statement for statement in deletion_statements)
-    with pytest.raises(OmnigentError) as missing:
+    with pytest.raises(ZofNeutralError) as missing:
         app.state.factory.identities.create_identity(
             project_id, actor_user_id=None, name="After deletion"
         )
@@ -551,7 +551,7 @@ class _PilotOnlyFlags(FeatureFlags):
 async def test_the_server_starts_and_stops_beta_retention_with_the_flag(
     runtime_init: None, db_uri: str, tmp_path: Path, features: str
 ) -> None:
-    from omnigent.server import session_hooks
+    from zof_neutral.server import session_hooks
 
     app = _app(
         db_uri,
@@ -577,9 +577,9 @@ async def test_retention_asks_the_gate_before_each_run(
     db_uri: str, beta_doc_kind: str, opens_later: bool
 ) -> None:
     # Real retention must gate every pass and retire managers before their bindings vanish.
-    from omnigent.db.beta_factory_models import SqlBetaFactoryDoc
-    from omnigent.factory.beta.slack_manager import manager_configuration
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.db.beta_factory_models import SqlBetaFactoryDoc
+    from zof_neutral.factory.beta.slack_manager import manager_configuration
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     expired, orphan = uuid.uuid4().hex, uuid.uuid4().hex
     # Only purge can remove the live project's expired document; sweep owns the orphan.
@@ -707,7 +707,7 @@ async def test_a_manager_cant_delete_a_factory_project_its_owner_can(
             assert refused.status_code == 404
             assert all(_factory_rows(db_uri, project_id).values())
             cleanup_path = f"/v1/projects/{project_id}/tickets:delete-all"
-            from omnigent.runner.identity import (
+            from zof_neutral.runner.identity import (
                 ORCHESTRATION_SOURCE_HEADER,
                 RUNNER_TUNNEL_TOKEN_HEADER,
             )
@@ -725,8 +725,8 @@ async def test_a_manager_cant_delete_a_factory_project_its_owner_can(
                 app.state.factory.settings.update(
                     project_id, actor_user_id=OWNER, changes={"enabled": False}
                 )
-                app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
-            from omnigent.server.auth import SharingMode
+                app.state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": ""})
+            from zof_neutral.server.auth import SharingMode
 
             for mode in (SharingMode.OFF, SharingMode.READ_ONLY):
                 app.state.factory_sharing_mode = lambda mode=mode: mode
@@ -740,13 +740,13 @@ async def test_a_manager_cant_delete_a_factory_project_its_owner_can(
             assert app.state.factory.project(project_id).config["factory"]["enabled"] is (
                 not disabled
             )
-            from omnigent.factory import share_provider
+            from zof_neutral.factory import share_provider
 
             monkeypatch.setattr(share_provider, "DELETE_BATCH", 2)
             partial = await client.delete(f"/v1/projects/{project_id}", headers=owner)
             assert partial.status_code == 409
             assert _factory_rows(db_uri, project_id)["project_identities"] == 0
-            with pytest.raises(OmnigentError) as ordinary_settings:
+            with pytest.raises(ZofNeutralError) as ordinary_settings:
                 app.state.factory.settings.update(
                     project_id, actor_user_id=OWNER, changes={"enabled": False}
                 )
@@ -779,13 +779,13 @@ async def test_role_continuations_detach_only_deleted_identities(
     command: str,
     identity_state: str,
 ) -> None:
-    from omnigent.factory.role_launch import (
+    from zof_neutral.factory.role_launch import (
         ROLE_CONTINUATION_SOURCE_LABEL_KEY,
         role_requires_approval,
     )
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from zof_neutral.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+    from zof_neutral.stores.conversation_store import (
         PROJECT_IDENTITY_LABEL_KEY,
         PROJECT_IDENTITY_PENDING_LABEL_KEY,
         ROLE_APPROVAL_REQUIRED_LABEL_KEY,
@@ -826,7 +826,7 @@ async def test_role_continuations_detach_only_deleted_identities(
         if command == "native":
             store.set_conversation_project(source_id, None)
     elif identity_state == "globally_disabled":
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+        app.state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": ""})
     elif identity_state == "stale":
         assert identities.set_active_session(project_id, identity.id, winner, expected=source_id)
     elif identity_state == "pending":
@@ -902,7 +902,7 @@ async def test_role_continuations_detach_only_deleted_identities(
 async def test_ticket_cleanup_and_delete_work_without_decrypting(
     client_for: Any, db_uri: str, beta_doc_kind: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.db import envelope
+    from zof_neutral.db import envelope
     from tests.db.test_envelope import _XorCipher
 
     _app, client = client_for("factory")
@@ -993,8 +993,8 @@ async def test_post_delete_failure_keeps_success_and_removes_sql_read_markers(
     caplog: pytest.LogCaptureFixture,
     failure: str,
 ) -> None:
-    from omnigent.server.auth import RESERVED_USER_LOCAL
-    from omnigent.server.routes import projects as routes
+    from zof_neutral.server.auth import RESERVED_USER_LOCAL
+    from zof_neutral.server.routes import projects as routes
 
     app, client = client_for("factory")
     project_id = await _create_project(client)

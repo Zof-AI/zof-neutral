@@ -27,7 +27,7 @@ session, while session-linked failures keep their existing session Inbox entry.
 - **Inbox:** open Inbox from the sidebar or visit `/inbox`. Expand an Automation
   failed item, then choose Open automation or Mark as read. These items appear in
   All and Unread, and do not appear in Awaiting response or, where the server
-  offers Omni Advisor, in its Omni Advisor filter, which lists only that agent's
+  offers Zof Neutral Advisor, in its Zof Neutral Advisor filter, which lists only that agent's
   suggestions.
 - **Inbox header:** on All or Unread, Mark all as read dismisses every listed
   failure along with the tab's other unread items.
@@ -77,7 +77,7 @@ no connected host so Run now fails naturally without touching a real host.
   Inbox badge counts unread failures in loaded pages and adds a “+” while older
   automations remain unchecked (just “+” when none are loaded). Use Check more
   automations to inspect older jobs; an empty page can still have a continuation.
-  Where Omni Advisor is on, the badge also counts its unread suggestions from
+  Where Zof Neutral Advisor is on, the badge also counts its unread suggestions from
   the server's total; that total stops at 100, and the badge then shows “100+”
   and describes itself as at least that many.
 - Opening Inbox refreshes the feed. The app-wide summary refreshes every five

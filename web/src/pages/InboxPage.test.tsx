@@ -269,7 +269,7 @@ beforeEach(() => {
   advisor.settings = { enabled: true, agent_id: "agent_advisor" };
   advisor.failed = false;
   advisor.refetch = vi.fn();
-  window.localStorage.removeItem("omnigent:inbox-filter");
+  window.localStorage.removeItem("zof-neutral:inbox-filter");
   vi.mocked(automationInboxHook.useAutomationInbox).mockReturnValue(automationInboxStub());
   vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(proactiveInboxStub());
   vi.mocked(conversationsHook.useConversations).mockReturnValue(conversationsStub([]));
@@ -1109,8 +1109,8 @@ describe("InboxPage replies", () => {
   it("posts the reply as a user message and waits for the agent's answer", async () => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("zof-neutral:toast", onToast);
+    onTestFinished(() => window.removeEventListener("zof-neutral:toast", onToast));
     const row = unreadConversation();
     sessionItems(assistantReply("Refactor done."));
     renderWithRows([row]);
@@ -1759,7 +1759,7 @@ describe("InboxPage filter tabs", () => {
     renderMixedInbox();
     await screen.findByTestId("inbox-item");
     selectTab("Unread");
-    expect(localStorage.getItem("omnigent:inbox-filter")).toBe("unread");
+    expect(localStorage.getItem("zof-neutral:inbox-filter")).toBe("unread");
     cleanup();
 
     renderMixedInbox();
@@ -2001,7 +2001,7 @@ describe("agent suggestions", () => {
     renderPage();
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
 
     expect(update).toHaveBeenCalledWith("sug_1", { status: "read" });
@@ -2020,21 +2020,21 @@ describe("agent suggestions", () => {
     renderPage();
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
 
     const source = screen.getByRole("region", { name: "Source" });
     expect(within(source).getByRole("link", { name: "PR 7" })).toBeInTheDocument();
   });
 
-  it("filters to Omni Advisor suggestions only", () => {
+  it("filters to Zof Neutral Advisor suggestions only", () => {
     stub({ items: [suggestion()], unreadCount: 1 });
     renderPage();
 
-    selectTab("Omni Advisor");
+    selectTab("Zof Neutral Advisor");
 
     expect(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     ).toBeInTheDocument();
     expect(vi.mocked(proactiveInboxHook.useProactiveInbox).mock.lastCall?.[1]).toEqual([
       "unread",
@@ -2042,11 +2042,11 @@ describe("agent suggestions", () => {
     ]);
     stub({ items: [] });
     selectTab("All");
-    selectTab("Omni Advisor");
-    expect(screen.getByText("No suggestions from Omni Advisor")).toBeInTheDocument();
+    selectTab("Zof Neutral Advisor");
+    expect(screen.getByText("No suggestions from Zof Neutral Advisor")).toBeInTheDocument();
   });
 
-  it("names the session behind another agent's item and keeps it off the Omni Advisor tab", () => {
+  it("names the session behind another agent's item and keeps it off the Zof Neutral Advisor tab", () => {
     advisor.settings = { enabled: true, agent_id: "agent_advisor" };
     const other = suggestion({
       id: "sug_2",
@@ -2059,7 +2059,7 @@ describe("agent suggestions", () => {
     renderPage();
 
     expect(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Suggested follow-up.*Check the deploy/ }));
     const origin = screen.getByTestId("inbox-suggestion-origin");
@@ -2068,37 +2068,37 @@ describe("agent suggestions", () => {
       "/c/sess_other",
     );
 
-    selectTab("Omni Advisor");
+    selectTab("Zof Neutral Advisor");
     expect(screen.queryByRole("button", { name: /Check the deploy/ })).toBeNull();
     expect(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     ).toBeInTheDocument();
   });
 
-  it("shows other agents' items where the deployment does not offer Omni Advisor", () => {
+  it("shows other agents' items where the deployment does not offer Zof Neutral Advisor", () => {
     advisor.available = false;
     stub({ items: [suggestion({ agentId: "agent_other" })], unreadCount: 1 });
     renderPage();
 
-    expect(screen.queryByRole("tab", { name: "Omni Advisor" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Zof Neutral Advisor" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Suggested follow-up.*Ramp up the flag/ }));
     expect(screen.getByTestId("inbox-suggestion-origin")).toHaveTextContent("Posted from");
   });
 
-  it("has no Omni Advisor tab while it is off for the viewer", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+  it("has no Zof Neutral Advisor tab while it is off for the viewer", () => {
+    window.localStorage.setItem("zof-neutral:inbox-filter", "advisor");
     advisor.settings = { enabled: false };
     renderPage();
 
-    expect(screen.queryByRole("tab", { name: "Omni Advisor" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Zof Neutral Advisor" })).toBeNull();
     expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("drops an expanded suggestion once Omni Advisor is turned off", () => {
+  it("drops an expanded suggestion once Zof Neutral Advisor is turned off", () => {
     stub({ items: [suggestion()], unreadCount: 1 });
     renderPage();
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
     expect(screen.getByRole("region", { name: "Source" })).toBeInTheDocument();
 
@@ -2120,7 +2120,7 @@ describe("agent suggestions", () => {
     expect(vi.mocked(proactiveInboxHook.useProactiveInbox).mock.lastCall?.[1]).toEqual(["unread"]);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
     // The hook drops the read item from the unread-only list.
     stub({ items: [], unreadCount: 0, update });
@@ -2132,7 +2132,7 @@ describe("agent suggestions", () => {
 
     // Collapsing lets it go while the unread-only list is still reloading.
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
     expect(screen.queryByTestId("inbox-suggestion")).toBeNull();
   });
@@ -2148,45 +2148,45 @@ describe("agent suggestions", () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
-  it("does not show the Omni Advisor tab while the settings are unknown, unless it was selected", () => {
+  it("does not show the Zof Neutral Advisor tab while the settings are unknown, unless it was selected", () => {
     advisor.settings = undefined;
     stub({ items: [], enabled: true });
     renderPage();
-    expect(screen.queryByRole("tab", { name: "Omni Advisor" })).toBeNull();
-    // Other agents' items do not wait on Omni Advisor's settings.
+    expect(screen.queryByRole("tab", { name: "Zof Neutral Advisor" })).toBeNull();
+    // Other agents' items do not wait on Zof Neutral Advisor's settings.
     expect(screen.queryByText("Loading inbox…")).toBeNull();
   });
 
-  it("keeps loading while the Omni Advisor settings are unknown", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+  it("keeps loading while the Zof Neutral Advisor settings are unknown", () => {
+    window.localStorage.setItem("zof-neutral:inbox-filter", "advisor");
     advisor.settings = undefined;
     stub({ items: [], enabled: false });
     renderPage();
 
-    expect(screen.getByRole("tab", { name: "Omni Advisor" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Zof Neutral Advisor" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(screen.getByText("Loading inbox…")).toBeInTheDocument();
-    expect(screen.queryByText("No suggestions from Omni Advisor")).toBeNull();
+    expect(screen.queryByText("No suggestions from Zof Neutral Advisor")).toBeNull();
   });
 
-  it("shows a settings load failure instead of an empty Omni Advisor tab", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+  it("shows a settings load failure instead of an empty Zof Neutral Advisor tab", () => {
+    window.localStorage.setItem("zof-neutral:inbox-filter", "advisor");
     advisor.settings = undefined;
     advisor.failed = true;
     stub({ items: [], enabled: false });
     renderPage();
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load Omni Advisor settings");
-    expect(screen.queryByText("No suggestions from Omni Advisor")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load Zof Neutral Advisor settings");
+    expect(screen.queryByText("No suggestions from Zof Neutral Advisor")).toBeNull();
     expect(screen.queryByText("Loading inbox…")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Retry settings" }));
     expect(advisor.refetch).toHaveBeenCalledOnce();
   });
 
   it("keeps showing suggestions when a settings refetch fails but the settings are cached", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+    window.localStorage.setItem("zof-neutral:inbox-filter", "advisor");
     advisor.failed = true;
     stub({ items: [suggestion()], unreadCount: 1 });
     renderPage();
@@ -2202,7 +2202,7 @@ describe("agent suggestions", () => {
     renderPage();
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Check metrics" }));
 
@@ -2216,13 +2216,13 @@ describe("agent suggestions", () => {
   });
 
   it("keeps an expanded suggestion pinned on Unread until the server accepts its dismissal", async () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "unread");
+    window.localStorage.setItem("zof-neutral:inbox-filter", "unread");
     const update = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     stub({ items: [suggestion()], unreadCount: 1, update });
     const page = renderPage();
     // Expanding marks it read; the Unread list no longer lists it, so the pin shows it.
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
     stub({ items: [], unreadCount: 0, update });
     page.rerenderPage();
@@ -2250,12 +2250,12 @@ describe("agent suggestions", () => {
   });
 
   it("hides a dismissed suggestion at once outside Unread, where no pin holds it", async () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "all");
+    window.localStorage.setItem("zof-neutral:inbox-filter", "all");
     const update = vi.fn().mockReturnValue(new Promise<boolean>(() => {}));
     stub({ items: [suggestion()], unreadCount: 1, update });
     const page = renderPage();
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
     fireEvent.pointerDown(screen.getByRole("button", { name: /Dismiss/ }), {
       button: 0,
@@ -2275,7 +2275,7 @@ describe("agent suggestions", () => {
     renderPage();
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Omni Advisor · Suggested follow-up.*Ramp up the flag/ }),
+      screen.getByRole("button", { name: /Zof Neutral Advisor · Suggested follow-up.*Ramp up the flag/ }),
     );
     fireEvent.pointerDown(screen.getByRole("button", { name: /Dismiss/ }), {
       button: 0,
@@ -2403,7 +2403,7 @@ describe("InboxPage mark all as read", () => {
       }),
     );
     renderPage();
-    selectTab("Omni Advisor");
+    selectTab("Zof Neutral Advisor");
 
     fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
 
@@ -2449,8 +2449,8 @@ describe("InboxPage mark all as read", () => {
   it("reports failed suggestions in one toast", async () => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("zof-neutral:toast", onToast);
+    onTestFinished(() => window.removeEventListener("zof-neutral:toast", onToast));
     const update = vi.fn((_id: string, _change: unknown, options?: { onError?: () => void }) => {
       options?.onError?.();
       return Promise.resolve(false);
@@ -2475,8 +2475,8 @@ describe("InboxPage mark all as read", () => {
   it("still marks the loaded suggestions when listing the rest fails", async () => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("zof-neutral:toast", onToast);
+    onTestFinished(() => window.removeEventListener("zof-neutral:toast", onToast));
     const update = vi.fn().mockResolvedValue(true);
     vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(
       proactiveInboxStub({
@@ -2504,8 +2504,8 @@ describe("InboxPage mark all as read", () => {
     // WHY: the run leaves the rest unread on purpose, and the user needs to know to click again.
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("zof-neutral:toast", onToast);
+    onTestFinished(() => window.removeEventListener("zof-neutral:toast", onToast));
     const update = vi.fn().mockResolvedValue(true);
     vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(
       proactiveInboxStub({ items: [], unreadCount: 5_000, hasNextPage: true, update }),
@@ -2555,7 +2555,7 @@ describe("InboxPage mark all as read", () => {
     cleanup();
 
     renderPage();
-    selectTab("Omni Advisor");
+    selectTab("Zof Neutral Advisor");
     fireEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
     await waitFor(() => expect(markAllRead).toHaveBeenLastCalledWith("agent_advisor"));
   });
@@ -2569,8 +2569,8 @@ describe("InboxPage mark all as read", () => {
   ])("reports a %s mark-all in one toast", async (outcome, message) => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("zof-neutral:toast", onToast);
+    onTestFinished(() => window.removeEventListener("zof-neutral:toast", onToast));
     vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(
       proactiveInboxStub({
         items: [suggestionItem({}), suggestionItem({ id: "sug_2" })],
@@ -2668,7 +2668,7 @@ describe("the Inbox in ⌘K", () => {
     const filter = expectSetting(registeredPaletteCommands(), "Inbox filter", { current: "All" });
     await act(async () => chooseSettingValue(filter, "Unread"));
     expect(screen.getByRole("tab", { name: "Unread" })).toHaveAttribute("aria-selected", "true");
-    expect(localStorage.getItem("omnigent:inbox-filter")).toBe("unread");
+    expect(localStorage.getItem("zof-neutral:inbox-filter")).toBe("unread");
   });
 
   it("expands a collapsed unread card and focuses its reply field from ⌘K's Reply", async () => {

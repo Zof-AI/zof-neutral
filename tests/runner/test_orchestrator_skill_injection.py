@@ -1,10 +1,10 @@
-"""Tests for ``build-omnigent`` skill injection into native agent bundles.
+"""Tests for ``build-zof-neutral`` skill injection into native agent bundles.
 
 The injector resolved its source path by counting ``.parent``s off its own
 module file. Moving the module one package deeper left the count stale, so
 the source directory did not exist and the ``not source.is_dir()`` guard
 returned on every call — silently injecting nothing for every
-``omnigent claude`` / ``omnigent codex`` user.
+``zof-neutral claude`` / ``zof-neutral codex`` user.
 
 These tests pin the observable outcome (the skill lands in the bundle and
 the Codex consumer resolves it) rather than the path expression, so the
@@ -17,23 +17,23 @@ from pathlib import Path
 
 import pytest
 
-import omnigent
-from omnigent.inner.codex_executor import codex_skill_sources, select_codex_skill_dirs
-from omnigent.runner.native.orchestration import (
+import zof_neutral
+from zof_neutral.inner.codex_executor import codex_skill_sources, select_codex_skill_dirs
+from zof_neutral.runner.native.orchestration import (
     _ensure_orchestrator_skills_in_bundle,
 )
 
-SKILL_NAME = "build-omnigent"
+SKILL_NAME = "build-zof-neutral"
 
 
 def test_skill_source_lives_in_the_installed_package() -> None:
     """The canonical source directory ships inside the package."""
-    source = Path(omnigent.__file__).resolve().parent / "onboarding" / "agent" / "skills"
+    source = Path(zof_neutral.__file__).resolve().parent / "onboarding" / "agent" / "skills"
     assert (source / SKILL_NAME / "SKILL.md").is_file()
 
 
 def test_injects_skill_into_empty_bundle(tmp_path: Path) -> None:
-    """A bare bundle gets a usable ``skills/build-omnigent`` with content."""
+    """A bare bundle gets a usable ``skills/build-zof-neutral`` with content."""
     _ensure_orchestrator_skills_in_bundle(tmp_path, None)
 
     target = tmp_path / "skills" / SKILL_NAME
@@ -70,7 +70,7 @@ def test_native_workflow_skills_require_server_flag_and_journal_tools(
     tmp_path: Path, workflows_enabled: bool, disabled_by: str
 ) -> None:
     """Native workflow instructions must agree with the tools advertised by the server."""
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from zof_neutral.spec.types import AgentSpec, ToolGroupsConfig
 
     # Memory is off so that only the workflow skills vary; the memory skill has its own test.
     with_journal, without = tmp_path / "with", tmp_path / "without"
@@ -121,8 +121,8 @@ def test_native_space_skill_follows_the_space_tools(
     tmp_path: Path, workflows_enabled: bool
 ) -> None:
     """The space skill comes with the space tools, whatever the workflow flag says."""
-    from omnigent.automations_availability import without_space_tools
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from zof_neutral.automations_availability import without_space_tools
+    from zof_neutral.spec.types import AgentSpec, ToolGroupsConfig
 
     with_spaces, without = tmp_path / "with", tmp_path / "without"
     spec = AgentSpec(spec_version=1, tool_groups=ToolGroupsConfig(journal=False, memory=False))
@@ -146,7 +146,7 @@ def test_native_memory_skill_follows_only_the_memory_tool_group(
     tmp_path: Path, workflows_enabled: bool, memory_on: bool
 ) -> None:
     """``import-memory`` is linked only when the memory group is on, never by workflows."""
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from zof_neutral.spec.types import AgentSpec, ToolGroupsConfig
 
     spec = AgentSpec(spec_version=1, tool_groups=ToolGroupsConfig(journal=False, memory=memory_on))
     _ensure_orchestrator_skills_in_bundle(tmp_path, spec, workflows_enabled=workflows_enabled)

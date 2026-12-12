@@ -5,17 +5,17 @@ import { followThemePaletteChanges, useThemePaletteStore } from "./themePalette"
 afterEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
-  useThemePaletteStore.setState({ selection: "omni" });
+  useThemePaletteStore.setState({ selection: "zof-neutral" });
   document.documentElement.style.removeProperty("--custom-dark-background");
 });
 
 it("applies a palette another window stored, when its storage event arrives", () => {
   const stop = followThemePaletteChanges();
   try {
-    localStorage.setItem("omnigent:ui-theme-palette", JSON.stringify("github"));
+    localStorage.setItem("zof-neutral:ui-theme-palette", JSON.stringify("github"));
     window.dispatchEvent(
       new StorageEvent("storage", {
-        key: "omnigent:ui-theme-palette",
+        key: "zof-neutral:ui-theme-palette",
         newValue: JSON.stringify("github"),
       }),
     );

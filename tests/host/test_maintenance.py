@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.maintenance import HostMaintenanceJanitor
+from zof_neutral.host.maintenance import HostMaintenanceJanitor
 
 
 def test_host_janitor_covers_global_runner_cleanup() -> None:
@@ -75,7 +75,7 @@ async def test_host_janitor_uses_absolute_unresolved_harness_tmp_parent(
         observed_roots.append(tmp_parent)
 
     monkeypatch.setattr(
-        "omnigent.runtime.harnesses.process_manager.sweep_orphaned_harness_processes",
+        "zof_neutral.runtime.harnesses.process_manager.sweep_orphaned_harness_processes",
         _sweep,
     )
     janitor = HostMaintenanceJanitor.for_host(harness_tmp_parent=configured_root)
@@ -99,16 +99,16 @@ async def test_runner_lifecycle_trigger_reaps_native_bridge_dirs(
         assert tmp_parent is not None
 
     monkeypatch.setattr(
-        "omnigent.runtime.harnesses.process_manager.sweep_orphaned_harness_processes",
+        "zof_neutral.runtime.harnesses.process_manager.sweep_orphaned_harness_processes",
         _sweep_harness_processes,
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.process_registry.reconcile_codex_native_process_registry",
+        "zof_neutral.harnesses.codex_native.process_registry.reconcile_codex_native_process_registry",
         lambda: None,
     )
-    monkeypatch.setattr("omnigent.inner.terminal.reap_orphaned_terminals", lambda: None)
+    monkeypatch.setattr("zof_neutral.inner.terminal.reap_orphaned_terminals", lambda: None)
     monkeypatch.setattr(
-        "omnigent.native.native_bridge_common.reap_orphaned_native_bridge_dirs",
+        "zof_neutral.native.native_bridge_common.reap_orphaned_native_bridge_dirs",
         lambda: bridge_sweeps.append(1) or 2,
     )
     janitor = HostMaintenanceJanitor.for_host(harness_tmp_parent=tmp_path / "harness-sockets")
@@ -261,7 +261,7 @@ async def test_permanent_lock_failure_does_not_retry_forever(
     def _deny_open(*_args: object, **_kwargs: object) -> int:
         raise PermissionError("read-only data directory")
 
-    monkeypatch.setattr("omnigent.host.maintenance.os.open", _deny_open)
+    monkeypatch.setattr("zof_neutral.host.maintenance.os.open", _deny_open)
     janitor = HostMaintenanceJanitor(
         stages=(("stage", _stage),),
         lock_path=tmp_path / "maintenance.lock",

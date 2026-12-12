@@ -76,9 +76,9 @@ def test_nested_sandbox_keeps_source_directory(
     )
     recent = json.dumps({chat.host_id: ["/work/unrelated"], "other-host": [other_directory]})
     page.add_init_script(
-        f"localStorage.setItem('omnigent:recent-workspaces', {json.dumps(recent)});"
-        "localStorage.setItem('omnigent:always-use-worktree', 'true');"
-        "localStorage.setItem('omnigent:default-base-branch', 'main');"
+        f"localStorage.setItem('zof-neutral:recent-workspaces', {json.dumps(recent)});"
+        "localStorage.setItem('zof-neutral:always-use-worktree', 'true');"
+        "localStorage.setItem('zof-neutral:default-base-branch', 'main');"
     )
     creates: list[dict[str, Any]] = []
 

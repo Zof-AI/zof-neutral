@@ -116,12 +116,12 @@ describe("inboxPaletteCommands", () => {
 
   it("offers the tabs the page shows, and picks one", async () => {
     const { commands, run } = build({
-      tabs: [...TABS, { value: "advisor", label: "Omni Advisor" }],
+      tabs: [...TABS, { value: "advisor", label: "Zof Neutral Advisor" }],
       filter: "unread",
     });
     const filter = expectSetting(commands, INBOX_FILTER_SETTING_LABEL, {
       current: "Unread",
-      choices: ["All", "Unread", "Awaiting response", "Omni Advisor"],
+      choices: ["All", "Unread", "Awaiting response", "Zof Neutral Advisor"],
     });
     await chooseSettingValue(filter, "Awaiting response");
     expect(run.chooseFilter).toHaveBeenCalledWith("awaiting");

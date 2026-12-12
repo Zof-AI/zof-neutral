@@ -1,6 +1,6 @@
 /**
  * A space's link (`/space/:spaceId`). Opening it fresh in a new tab fills the screen and collapses
- * the sidebar; opening it from inside Omnigent restores its last full-screen mode (default full
+ * the sidebar; opening it from inside Zof Neutral restores its last full-screen mode (default full
  * screen) and leaves the sidebar as it is.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";

@@ -73,7 +73,7 @@ _TURN_OUTCOME_TIMEOUT_S = 180.0
 _TUI_READY_TIMEOUT_S = 120.0
 # The SessionStart hook prints this only after Claude Code has loaded its hook
 # config, so it proves the UserPromptSubmit gate is registered before we type.
-_TUI_READY_MARKER = "open this session in omnigent"
+_TUI_READY_MARKER = "open this session in zof-neutral"
 
 _HOP_HEADERS = frozenset(
     {
@@ -201,7 +201,7 @@ def _spawn_proxied_host_runner(
     base_url: str, proxy_url: str, model_base_url: str, tmp_path: Path
 ) -> tuple[subprocess.Popen[bytes], str, Path]:
     """Start a runner the way a proxied host does: proxy vars set, no loopback exemption."""
-    from omnigent.runner.identity import token_bound_runner_id
+    from zof_neutral.runner.identity import token_bound_runner_id
 
     binding_token = secrets.token_urlsafe(32)
     runner_id = token_bound_runner_id(binding_token)
@@ -220,21 +220,21 @@ def _spawn_proxied_host_runner(
                     default: {_CLAUDE_MOCK_MODEL}
             """)
     )
-    dropped = {"RUNNER_SERVER_URL", "OMNIGENT_REMOTE_AUTH_TOKEN", "OMNIGENT_CONFIG_HOME"}
+    dropped = {"RUNNER_SERVER_URL", "ZOF_NEUTRAL_REMOTE_AUTH_TOKEN", "ZOF_NEUTRAL_CONFIG_HOME"}
     dropped |= {"NO_PROXY", "no_proxy", "ALL_PROXY", "all_proxy"}
     env = {
         key: value
         for key, value in os.environ.items()
-        if key not in dropped and not key.startswith(("OMNIGENT_RUNNER", "OMNIGENT_HOST"))
+        if key not in dropped and not key.startswith(("ZOF_NEUTRAL_RUNNER", "ZOF_NEUTRAL_HOST"))
     }
     env.update(
         {
             "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-            "OMNIGENT_RUNNER_ID": runner_id,
-            "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-            "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+            "ZOF_NEUTRAL_RUNNER_ID": runner_id,
+            "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+            "ZOF_NEUTRAL_RUNNER_PARENT_PID": str(os.getpid()),
             "RUNNER_SERVER_URL": base_url,
-            "OMNIGENT_CONFIG_HOME": str(config_home),
+            "ZOF_NEUTRAL_CONFIG_HOME": str(config_home),
             "HTTP_PROXY": proxy_url,
             "HTTPS_PROXY": proxy_url,
             "http_proxy": proxy_url,
@@ -244,7 +244,7 @@ def _spawn_proxied_host_runner(
     log_path = tmp_path / "proxied-host-runner.log"
     with log_path.open("w") as log:
         proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "zof_neutral.runner._entry"],
             env=env,
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -285,7 +285,7 @@ def _relay_url(base_url: str, session_id: str) -> str:
     advert = _tmux_advert(base_url, session_id)
     if advert is None:
         return "<relay not advertised>"
-    from omnigent.harnesses.claude_native.bridge import (
+    from zof_neutral.harnesses.claude_native.bridge import (
         BRIDGE_ID_LABEL_KEY,
         bridge_dir_for_bridge_id,
     )

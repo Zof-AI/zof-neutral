@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native import forwarder as fwd
 from tests.harnesses.codex_native.forwarder._support import (
     _RaisingPostClient,
     _RecordingClient,

@@ -7,9 +7,9 @@ from dataclasses import replace
 
 import pytest
 
-from omnigent.db.utils import now_epoch
-from omnigent.server.routes._sessions.orchestration import _host_row_offline
-from omnigent.stores.host_store import Host
+from zof_neutral.db.utils import now_epoch
+from zof_neutral.server.routes._sessions.orchestration import _host_row_offline
+from zof_neutral.stores.host_store import Host
 
 _HOST_ID = "host_0123456789abcdef"
 

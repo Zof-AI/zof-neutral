@@ -13,16 +13,16 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import Agent, PagedList
-from omnigent.errors import StaleCursorError
-from omnigent.stores.agent_store import AgentStore
-from omnigent.stores.agent_store.sqlalchemy_store import (
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.entities import Agent, PagedList
+from zof_neutral.errors import StaleCursorError
+from zof_neutral.stores.agent_store import AgentStore
+from zof_neutral.stores.agent_store.sqlalchemy_store import (
     _USER_AGENT_READ_CAP,
     SqlAlchemyAgentStore,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -91,7 +91,7 @@ def test_get_by_name_and_list_hide_session_scoped_agents(
     """Public agent lookup APIs return only template agents."""
     engine = get_or_create_engine(db_uri)
     with engine.begin() as conn:
-        # kind moved to omnigent_conversation_metadata; conversations no longer has it.
+        # kind moved to zof_neutral_conversation_metadata; conversations no longer has it.
         conn.execute(
             sa.text(
                 "INSERT INTO conversations "
@@ -238,7 +238,7 @@ def test_list_pages_seek_the_cursor_among_rows_sharing_its_created_at(
     agent_store: SqlAlchemyAgentStore, monkeypatch: pytest.MonkeyPatch, listing: str
 ) -> None:
     """Rows sharing a timestamp page by id, and each page seeks the whole sort key."""
-    monkeypatch.setattr("omnigent.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
+    monkeypatch.setattr("zof_neutral.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
     project_id = uuid.uuid4().hex
     for i in range(7):
         agent_id = uuid.uuid4().hex
@@ -306,7 +306,7 @@ def test_list_mysql_deep_page_seeks_to_the_cursor(
 
     if agent_store._engine.dialect.name != "mysql":
         pytest.skip("MySQL execution-plan regression")
-    monkeypatch.setattr("omnigent.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
+    monkeypatch.setattr("zof_neutral.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
     for i in range(600):
         agent_store.create(uuid.uuid4().hex, f"agent-{i}", f"loc-{i}/hash")
     with agent_store._engine.begin() as connection:
@@ -547,7 +547,7 @@ def test_delete_nonexistent_returns_false(agent_store: SqlAlchemyAgentStore) -> 
 
 # ── Session-scoped agent → spawn-tree root resolution ──────────────
 #
-# Regression for OMNI-1611. Named ``sys_session_send`` children are created
+# Regression for ZOF_NEUTRAL-1611. Named ``sys_session_send`` children are created
 # bound to the *same* agent_id as their mint, so several conversation rows share
 # it. ``get()`` resolves ``agent.session_id`` to the agent's spawn-tree ROOT,
 # which backs the owning-session auth check in ``validate_session_agent``
@@ -693,11 +693,11 @@ def test_session_scoped_agent_resolves_to_root_split_db(tmp_path: Path) -> None:
     """Split-DB: the lookup resolves the root when conversations live in the AP DB.
 
     ``conversations`` (agent_id + root_conversation_id) is on the AP DB while the
-    agent row is on the Omnigent DB; the reverse lookup must target the AP engine.
+    agent row is on the Zof Neutral DB; the reverse lookup must target the AP engine.
     """
-    omnigent_uri = f"sqlite:///{tmp_path}/omnigent.db"
+    zof_neutral_uri = f"sqlite:///{tmp_path}/zof-neutral.db"
     conv_uri = f"sqlite:///{tmp_path}/conversations.db"
-    conversation_store = SqlAlchemyConversationStore(omnigent_uri, conv_uri)
+    conversation_store = SqlAlchemyConversationStore(zof_neutral_uri, conv_uri)
 
     created = conversation_store.create_session_with_agent(
         agent_id="a0000000000000000000000000000004",
@@ -720,7 +720,7 @@ def test_session_scoped_agent_resolves_to_root_split_db(tmp_path: Path) -> None:
         sub_agent_name="worker_b",
     )
 
-    agent_store = SqlAlchemyAgentStore(omnigent_uri, conv_uri)
+    agent_store = SqlAlchemyAgentStore(zof_neutral_uri, conv_uri)
     fetched = agent_store.get(created.agent.id)
     assert fetched is not None
     assert fetched.session_id == mint_id
@@ -737,7 +737,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give each new row its own created_at so "newest first" is deterministic."""
     ticks = iter(range(1_000, 100_000))
     monkeypatch.setattr(
-        "omnigent.stores.agent_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
+        "zof_neutral.stores.agent_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
     )
 
 

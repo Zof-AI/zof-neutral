@@ -29,7 +29,7 @@ _OLD_CREATED_AT = 1_700_000_000
 _DESKTOP_BRIDGE_INIT_SCRIPT = f"""
 window.__controlHostCalls = [];
 window.__hostStatusListeners = [];
-window.omnigentDesktop = {{
+window.zofNeutralDesktop = {{
   kind: "electron",
   setBadgeCount: function () {{}},
   notify: function () {{ return Promise.resolve(false); }},

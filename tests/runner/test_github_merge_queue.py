@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import pr_actions
-from omnigent.runner.pull_request_errors import (
+from zof_neutral.runner import pr_actions
+from zof_neutral.runner.pull_request_errors import (
     PULL_REQUEST_CHANGED_MESSAGE,
     InvalidPullRequestInput,
     PullRequestChangedError,

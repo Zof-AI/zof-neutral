@@ -55,7 +55,7 @@ from typing import Any
 import httpx
 from playwright.async_api import async_playwright, expect
 
-from omnigent.host.frames import (
+from zof_neutral.host.frames import (
     HostCreateDirFrame,
     HostCreateDirResultFrame,
     HostDetectCredentialsFrame,
@@ -73,7 +73,7 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.runner.transports.ws_tunnel.frames import (
+from zof_neutral.runner.transports.ws_tunnel.frames import (
     PingFrame,
     PongFrame,
     decode_frame,
@@ -104,8 +104,8 @@ _FS_TEMPLATE: dict[str, list[tuple[str, str]]] = {
     "C:\\Users": [("alice", "directory")],
     "C:\\Users\\alice": [("Documents", "directory"), ("work", "directory")],
     "C:\\Users\\alice\\Documents": [("notes.txt", "file")],
-    "C:\\Users\\alice\\work": [("omnigent-app", "directory")],
-    "C:\\Users\\alice\\work\\omnigent-app": [("README.md", "file")],
+    "C:\\Users\\alice\\work": [("zof-neutral-app", "directory")],
+    "C:\\Users\\alice\\work\\zof-neutral-app": [("README.md", "file")],
 }
 
 
@@ -331,10 +331,10 @@ async def _windows_host(base_url: str) -> AsyncIterator[str]:
 def _video_kwargs() -> dict[str, Any]:
     """Page kwargs that record a video when the recording lane asks for one.
 
-    :returns: ``record_video_dir`` kwargs when ``OMNI_E2E_VIDEO_DIR`` is
+    :returns: ``record_video_dir`` kwargs when ``ZOF_NEUTRAL_E2E_VIDEO_DIR`` is
         set (the repro/fix recording lanes), else no kwargs.
     """
-    video_dir = os.environ.get("OMNI_E2E_VIDEO_DIR")
+    video_dir = os.environ.get("ZOF_NEUTRAL_E2E_VIDEO_DIR")
     return {"record_video_dir": video_dir} if video_dir else {}
 
 
@@ -399,7 +399,7 @@ async def _drive_home_child_click(base_url: str) -> None:
             # Navigation succeeded ⇔ the child folder's contents are listed.
             # (Buggy build: a "doesn't exist on this host" error renders
             # instead and this entry never appears.)
-            await expect(page.get_by_test_id("workspace-picker-entry-omnigent-app")).to_be_visible(
+            await expect(page.get_by_test_id("workspace-picker-entry-zof-neutral-app")).to_be_visible(
                 timeout=10_000
             )
             await expect(page.get_by_test_id("workspace-picker-error")).to_have_count(0)
@@ -436,7 +436,7 @@ async def _drive_up_from_home_child(base_url: str) -> None:
             # "doesn't exist" error renders instead. Either way the picker is
             # ready for Up.
             await page.get_by_test_id("workspace-picker-entry-work").dispatch_event("click")
-            settled = page.get_by_test_id("workspace-picker-entry-omnigent-app").or_(
+            settled = page.get_by_test_id("workspace-picker-entry-zof-neutral-app").or_(
                 page.get_by_test_id("workspace-picker-error")
             )
             await expect(settled.first).to_be_visible(timeout=10_000)
@@ -548,7 +548,7 @@ async def _drive_filesystem_api(base_url: str) -> None:
             f"{resp.text[:200]}"
         )
         names = [entry["name"] for entry in resp.json()["data"]]
-        assert names == ["omnigent-app"], names
+        assert names == ["zof-neutral-app"], names
 
 
 def test_create_directory_accepts_drive_letter_path(live_server: str) -> None:

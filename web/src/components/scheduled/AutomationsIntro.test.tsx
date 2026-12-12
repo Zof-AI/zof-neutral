@@ -6,10 +6,10 @@ import { useViewerId } from "@/hooks/useViewerId";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO, type ServerInfo } from "@/lib/capabilities";
 import {
-  getOmnigentHostConfig,
+  getZofNeutralHostConfig,
   setEmbedRoot,
-  setOmnigentHostConfig,
-  type OmnigentHostConfig,
+  setZofNeutralHostConfig,
+  type ZofNeutralHostConfig,
 } from "@/lib/host";
 import { basenamedRouting, RoutingProvider } from "@/lib/routing";
 
@@ -43,13 +43,13 @@ function intro(
 beforeEach(() => {
   localStorage.clear();
   vi.mocked(useViewerId).mockReturnValue("alice");
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
 });
 
 afterEach(() => {
   cleanup();
   setEmbedRoot(null);
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
   vi.restoreAllMocks();
 });
 
@@ -155,7 +155,7 @@ describe("Automations first-visit introduction", () => {
     vi.mocked(useViewerId).mockReturnValue("alice");
     view.rerender(intro());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    setOmnigentHostConfig({ serverIdentity: "workspace-two" });
+    setZofNeutralHostConfig({ serverIdentity: "workspace-two" });
     view.rerender(intro());
     expect(screen.getByRole("dialog")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Maybe later" }));
@@ -169,11 +169,11 @@ describe("Automations first-visit introduction", () => {
     const originKey = localStorage.key(0)!;
     standalone.unmount();
 
-    const previousConfig = getOmnigentHostConfig();
-    const embeddedConfig: OmnigentHostConfig = { fetcher: vi.fn() };
+    const previousConfig = getZofNeutralHostConfig();
+    const embeddedConfig: ZofNeutralHostConfig = { fetcher: vi.fn() };
     const write = vi.spyOn(Storage.prototype, "setItem");
     try {
-      setOmnigentHostConfig(embeddedConfig);
+      setZofNeutralHostConfig(embeddedConfig);
       const backendA = render(intro());
       expect(screen.getByRole("dialog")).toBeVisible();
       fireEvent(window, new StorageEvent("storage", { key: originKey, newValue: "seen" }));
@@ -184,7 +184,7 @@ describe("Automations first-visit introduction", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
       embeddedConfig.fetcher = vi.fn();
-      setOmnigentHostConfig(embeddedConfig);
+      setZofNeutralHostConfig(embeddedConfig);
       backendA.rerender(intro());
       expect(screen.getByRole("dialog")).toBeVisible();
       fireEvent.click(screen.getByRole("button", { name: "Maybe later" }));
@@ -196,7 +196,7 @@ describe("Automations first-visit introduction", () => {
     } finally {
       // The host setter preserves an installed fetcher unless its owner removes it.
       delete embeddedConfig.fetcher;
-      setOmnigentHostConfig(previousConfig);
+      setZofNeutralHostConfig(previousConfig);
     }
   });
 

@@ -11,27 +11,27 @@ import jsonschema
 import pytest
 import pytest_asyncio
 
-from omnigent.automations_availability import SPACES_HEADER, without_space_tools
-from omnigent.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.space_tools import SPACE_TOOL_NAMES, execute_space_tool
-from omnigent.runner.tool_dispatch import (
+from zof_neutral.automations_availability import SPACES_HEADER, without_space_tools
+from zof_neutral.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.runner.space_tools import SPACE_TOOL_NAMES, execute_space_tool
+from zof_neutral.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
     build_native_relay_tool_schemas,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.spec.parser import parse_tool_groups
-from omnigent.spec.types import AgentSpec
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.space_store.local import LocalSpaceStore
-from omnigent.tools import ToolManager
-from omnigent.tools.builtins.spaces import SPACE_TOOLS
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.spec.parser import parse_tool_groups
+from zof_neutral.spec.types import AgentSpec
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.space_store.local import LocalSpaceStore
+from zof_neutral.tools import ToolManager
+from zof_neutral.tools.builtins.spaces import SPACE_TOOLS
 from tests.server.helpers import build_agent_bundle
 
 SESSION = "4e92b5a0c0ee6db3f874f9c4a3f855a5"
@@ -119,7 +119,7 @@ async def server(db_uri: str, tmp_path: Path) -> AsyncIterator[httpx.AsyncClient
         conversation_store=conversations,
         artifact_store=artifacts,
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"}),
+        feature_flags=resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": "spaces"}),
         space_store=LocalSpaceStore(str(tmp_path / "spaces")),
     )
     transport = httpx.ASGITransport(app=app)
@@ -354,7 +354,7 @@ async def test_a_server_without_spaces_says_so(status: int, body: dict) -> None:
         transport=httpx.MockTransport(handler), base_url="http://s"
     ) as client:
         result = await _call(client, "sys_space_list")
-    assert result == {"error": "this Omnigent server has no spaces"}
+    assert result == {"error": "this Zof Neutral server has no spaces"}
     assert seen[0].headers[ORCHESTRATION_SOURCE_HEADER] == SESSION
 
 
@@ -577,7 +577,7 @@ async def test_independent_calls_sharing_a_call_id_each_create_a_record_and_retr
 async def test_the_runner_passes_each_calls_output_item_id_to_the_space_tools(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import omnigent.runner.tool_dispatch as tool_dispatch
+    import zof_neutral.runner.tool_dispatch as tool_dispatch
 
     seen: list[tuple[str | None, str | None]] = []
 
@@ -613,7 +613,7 @@ async def test_the_runner_passes_each_calls_output_item_id_to_the_space_tools(
 async def test_viewer_scopes_round_trip_and_an_older_server_that_drops_them_is_refused(
     server: httpx.AsyncClient,
 ) -> None:
-    from omnigent.tools.builtins.spaces import SysSpaceRevisionCreateTool
+    from zof_neutral.tools.builtins.spaces import SysSpaceRevisionCreateTool
 
     args = {
         "html": "<main>Course</main>",

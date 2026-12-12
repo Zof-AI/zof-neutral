@@ -10,13 +10,13 @@ import httpx
 import pytest
 from fastapi import FastAPI, Request, Response
 
-from omnigent.harness_plugins import harness_modules
-from omnigent.inner.zof_harness import ZofHarness
-from omnigent.runner import create_runner_app
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runtime.harnesses._runner import _load_harness_app
-from omnigent.spec import load
-from omnigent.zof.copilot_client import ADVISORY_NOTICE
+from zof_neutral.harness_plugins import harness_modules
+from zof_neutral.inner.zof_harness import ZofHarness
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER
+from zof_neutral.runtime.harnesses._runner import _load_harness_app
+from zof_neutral.spec import load
+from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,
@@ -50,7 +50,7 @@ async def test_registered_runner_relays_only_the_saved_zof_input(
         if request.headers.get(RUNNER_TUNNEL_TOKEN_HEADER) != "fixture-runner-binding":
             return Response(status_code=403)
         assert not any(key.startswith("x-zof-") for key in request.headers)
-        input_id = request.headers.get("X-Omnigent-Input-Item-Id")
+        input_id = request.headers.get("X-Zof-Neutral-Input-Item-Id")
         if input_id == "item_rejected":
             return Response(status_code=503)
         if input_id == "item_cancelled":
@@ -102,7 +102,7 @@ async def test_registered_runner_relays_only_the_saved_zof_input(
     monkeypatch.delenv("ZOF_COPILOT_URL", raising=False)
     monkeypatch.delenv("ZOF_COPILOT_SERVICE_TOKEN", raising=False)
     monkeypatch.delenv("ZOF_TENANT_ID", raising=False)
-    monkeypatch.delenv("OMNIGENT_HARNESS_AUTH_TOKEN", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HARNESS_AUTH_TOKEN", raising=False)
     spec = load(Path(__file__).resolve().parents[2] / "deploy/azure/agents/zof")
     host_app = _load_harness_app("zof", harness_modules()["zof"], room)
     turns = []
@@ -145,7 +145,7 @@ async def test_registered_runner_relays_only_the_saved_zof_input(
             ]:
                 response = await send(current_id, flags)
                 assert response.status_code == 202, response.text
-                assert response.headers.get("X-Omnigent-Zof-Accepted-Input") == (
+                assert response.headers.get("X-Zof-Neutral-Zof-Accepted-Input") == (
                     current_id if flags else None
                 )
                 if task := runner.state.active_turns.get(room):
@@ -163,7 +163,7 @@ async def test_registered_runner_relays_only_the_saved_zof_input(
                 )
             for i in range(3):
                 receipt = await send(f"item_buffer{i}", {"ask_zof_available": True})
-                assert receipt.headers["X-Omnigent-Zof-Accepted-Input"] == f"item_buffer{i}"
+                assert receipt.headers["X-Zof-Neutral-Zof-Accepted-Input"] == f"item_buffer{i}"
                 if i == 0:
                     await asyncio.wait_for(blocked.wait(), timeout=5)
                 else:

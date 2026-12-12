@@ -1,4 +1,4 @@
-"""Unit tests for the grant policy in :mod:`omnigent.server.session_sharing`.
+"""Unit tests for the grant policy in :mod:`zof_neutral.server.session_sharing`.
 
 The share route's HTTP behaviour is covered by
 ``tests/server/routes/test_sessions_sharing_mode.py``. These tests pin each check
@@ -14,16 +14,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server import session_sharing
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, SharingMode
-from omnigent.server.session_sharing import (
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.server import session_sharing
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, SharingMode
+from zof_neutral.server.session_sharing import (
     LEVEL_SPACE_TEMPLATE,
     SPACE_EXTRA_READ_ONLY_LEVELS,
     require_public_grant_allowed,
     require_sharing_mode_allows_grant,
 )
-from omnigent.server.sharing_settings import PublicSharingMaxLevel
+from zof_neutral.server.sharing_settings import PublicSharingMaxLevel
 
 ALL_LEVELS = (LEVEL_READ, LEVEL_EDIT, LEVEL_MANAGE)
 READ_ONLY_MODES = (SharingMode.READ_ONLY, SharingMode.RESTRICTED_READ_ONLY)
@@ -51,7 +51,7 @@ def _check_mode(state: Any, level: int, workspace: str | None = ORDINARY_WORKSPA
 
 @pytest.mark.parametrize("level", ALL_LEVELS)
 def test_off_refuses_every_level(level: int) -> None:
-    with pytest.raises(OmnigentError, match="Sharing has been disabled") as refused:
+    with pytest.raises(ZofNeutralError, match="Sharing has been disabled") as refused:
         _check_mode(_state(SharingMode.OFF), level)
     assert refused.value.code == ErrorCode.FORBIDDEN
 
@@ -69,20 +69,20 @@ def test_read_only_modes_allow_read(mode: SharingMode) -> None:
 @pytest.mark.parametrize("mode", READ_ONLY_MODES)
 @pytest.mark.parametrize("level", [LEVEL_EDIT, LEVEL_MANAGE])
 def test_read_only_modes_cap_grants_at_read(mode: SharingMode, level: int) -> None:
-    with pytest.raises(OmnigentError, match="limited to read-only access") as refused:
+    with pytest.raises(ZofNeutralError, match="limited to read-only access") as refused:
         _check_mode(_state(mode), level)
     assert refused.value.code == ErrorCode.FORBIDDEN
 
 
 @pytest.mark.parametrize("workspace", HOME_OR_ROOT_WORKSPACES)
 def test_restricted_refuses_home_or_root_workspace_even_for_read(workspace: str) -> None:
-    with pytest.raises(OmnigentError, match="cannot be shared") as refused:
+    with pytest.raises(ZofNeutralError, match="cannot be shared") as refused:
         _check_mode(_state(SharingMode.RESTRICTED_READ_ONLY), LEVEL_READ, workspace)
     assert refused.value.code == ErrorCode.FORBIDDEN
 
 
 def test_restricted_workspace_check_runs_before_read_only_cap() -> None:
-    with pytest.raises(OmnigentError, match="cannot be shared"):
+    with pytest.raises(ZofNeutralError, match="cannot be shared"):
         _check_mode(_state(SharingMode.RESTRICTED_READ_ONLY), LEVEL_EDIT, "/home/alice")
 
 
@@ -91,13 +91,13 @@ def test_restricted_allows_read_in_ordinary_or_unknown_workspace(workspace: str 
     # An unknown working directory is not treated as home or root, matching the share route.
     state = _state(SharingMode.RESTRICTED_READ_ONLY)
     _check_mode(state, LEVEL_READ, workspace)
-    with pytest.raises(OmnigentError, match="limited to read-only access"):
+    with pytest.raises(ZofNeutralError, match="limited to read-only access"):
         _check_mode(state, LEVEL_EDIT, workspace)
 
 
 @pytest.mark.parametrize("workspace", [None, ""])
 def test_restricted_can_refuse_an_unknown_workspace(workspace: str | None) -> None:
-    with pytest.raises(OmnigentError, match="no known working directory") as refused:
+    with pytest.raises(ZofNeutralError, match="no known working directory") as refused:
         require_sharing_mode_allows_grant(
             _state(SharingMode.RESTRICTED_READ_ONLY),
             level=LEVEL_READ,
@@ -133,7 +133,7 @@ def test_workspace_is_loaded_only_under_restricted_mode(
         loads.append(True)
         return ORDINARY_WORKSPACE
 
-    with contextlib.suppress(OmnigentError):
+    with contextlib.suppress(ZofNeutralError):
         require_sharing_mode_allows_grant(
             _state(mode), level=LEVEL_READ, load_workspace=load_workspace
         )
@@ -147,21 +147,21 @@ def test_read_only_levels_constant_is_the_overlay_seam(monkeypatch: pytest.Monke
         session_sharing, "READ_ONLY_MODE_LEVELS", frozenset({LEVEL_READ, LEVEL_EDIT})
     )
     _check_mode(_state(SharingMode.READ_ONLY), LEVEL_EDIT)
-    with pytest.raises(OmnigentError, match="limited to read-only access"):
+    with pytest.raises(ZofNeutralError, match="limited to read-only access"):
         _check_mode(_state(SharingMode.READ_ONLY), LEVEL_MANAGE)
 
 
 @pytest.mark.parametrize("level", ALL_LEVELS)
 def test_public_kill_switch_refuses_every_level(level: int) -> None:
     state = _state(public=False, ceiling=PublicSharingMaxLevel.EDIT)
-    with pytest.raises(OmnigentError, match="Public access has been disabled") as refused:
+    with pytest.raises(ZofNeutralError, match="Public access has been disabled") as refused:
         require_public_grant_allowed(state, level=level)
     assert refused.value.code == ErrorCode.FORBIDDEN
 
 
 def test_public_kill_switch_is_checked_before_the_ceiling() -> None:
     # MANAGE is also above the READ ceiling, but the kill switch's message wins.
-    with pytest.raises(OmnigentError, match="Public access has been disabled") as refused:
+    with pytest.raises(ZofNeutralError, match="Public access has been disabled") as refused:
         require_public_grant_allowed(_state(public=False), level=LEVEL_MANAGE)
     assert refused.value.code == ErrorCode.FORBIDDEN
 
@@ -182,7 +182,7 @@ def test_public_ceiling_refuses_levels_above_it(
     ceiling: PublicSharingMaxLevel, level: int
 ) -> None:
     expected = f"Public access is limited to {ceiling.value} (level {ceiling.level})"
-    with pytest.raises(OmnigentError, match=re.escape(expected)) as refused:
+    with pytest.raises(ZofNeutralError, match=re.escape(expected)) as refused:
         require_public_grant_allowed(_state(ceiling=ceiling), level=level)
     assert refused.value.code == ErrorCode.INVALID_INPUT
 
@@ -196,7 +196,7 @@ def test_hand_built_state_defaults_to_on_and_public_read() -> None:
     state = SimpleNamespace()
     _check_mode(state, LEVEL_EDIT)
     require_public_grant_allowed(state, level=LEVEL_READ)
-    with pytest.raises(OmnigentError, match=re.escape("limited to read (level 1)")) as refused:
+    with pytest.raises(ZofNeutralError, match=re.escape("limited to read (level 1)")) as refused:
         require_public_grant_allowed(state, level=LEVEL_EDIT)
     assert refused.value.code == ErrorCode.INVALID_INPUT
 
@@ -206,7 +206,7 @@ def test_read_only_modes_refuse_template_use_unless_the_caller_allows_it(
     mode: SharingMode,
 ) -> None:
     # Sessions, automations and workflows keep the read-only default, so level 0 stays refused.
-    with pytest.raises(OmnigentError, match="read-only access"):
+    with pytest.raises(ZofNeutralError, match="read-only access"):
         _check_mode(_state(mode), LEVEL_SPACE_TEMPLATE)
     require_sharing_mode_allows_grant(
         _state(mode),
@@ -214,7 +214,7 @@ def test_read_only_modes_refuse_template_use_unless_the_caller_allows_it(
         load_workspace=lambda: ORDINARY_WORKSPACE,
         also_read_only=SPACE_EXTRA_READ_ONLY_LEVELS,
     )
-    with pytest.raises(OmnigentError, match="read-only access"):
+    with pytest.raises(ZofNeutralError, match="read-only access"):
         require_sharing_mode_allows_grant(
             _state(mode),
             level=LEVEL_EDIT,

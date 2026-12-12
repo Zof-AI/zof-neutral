@@ -6,7 +6,7 @@
     ``GET /v1/sessions`` list items (built by ``_build_session_list_item``).
 
 Read state is per-user and in-memory on the server (module-level dicts in
-``omnigent.server.routes.sessions``); each test resets those globals so
+``zof_neutral.server.routes.sessions``); each test resets those globals so
 state doesn't leak between cases. Runs without auth (``permission_store``
 is ``None``), so the caller is the single-user ``None`` identity and the
 PUT's access check short-circuits.
@@ -21,10 +21,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.testclient import TestClient
 
-from omnigent.entities import Conversation
-from omnigent.errors import OmnigentError
-from omnigent.server.routes import sessions as sessions_mod
-from omnigent.server.routes.sessions import create_sessions_router
+from zof_neutral.entities import Conversation
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.server.routes import sessions as sessions_mod
+from zof_neutral.server.routes.sessions import create_sessions_router
 
 
 class _ConversationStore:
@@ -51,8 +51,8 @@ def _build_app() -> FastAPI:
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def _handle(request: Request, exc: ZofNeutralError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -143,8 +143,8 @@ def test_list_item_embeds_viewer_read_state() -> None:
 
 def test_list_item_reports_a_booting_session_as_running() -> None:
     """A parked first message or an in-flight dispatch reads as ``running``."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes._sessions import orchestration
 
     conv = _make_conversation("conv_boot")
     assert _build_item("u1", conv).status == "idle"  # type: ignore[attr-defined]
@@ -178,7 +178,7 @@ def test_list_item_reports_a_launching_sandbox_session_as_running(
     startup: str, live_status: str | None, expected: str
 ) -> None:
     """A startup still waiting on its sandbox reads as ``running`` without local launch state."""
-    from omnigent.server.startup_inputs import STARTUP_LABEL
+    from zof_neutral.server.startup_inputs import STARTUP_LABEL
 
     conv = _make_conversation("conv_launch")
     conv.labels[STARTUP_LABEL] = startup

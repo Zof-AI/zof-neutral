@@ -16,38 +16,38 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities import Conversation
-from omnigent.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.instructions import (
+from zof_neutral.entities import Conversation
+from zof_neutral.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.instructions import (
     UNTRUSTED_INPUT_NOTICE,
     FactoryInstructionsProvider,
     identity_block,
     mandate_block,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.role_guidance import (
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.role_guidance import (
     LEAD_SKILL,
     TICKET_WORK_INSTRUCTIONS,
     helper_limit_section,
 )
-from omnigent.runner import session_instructions as runner_instructions
-from omnigent.runner.session_init_protocol import (
+from zof_neutral.runner import session_instructions as runner_instructions
+from zof_neutral.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     parse_runner_session_init_envelope,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_instructions
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.fork_environment_instructions import ForkEnvironmentInstructionsProvider
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server import session_instructions
+from zof_neutral.server.app import create_app
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.fork_environment_instructions import ForkEnvironmentInstructionsProvider
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_feature_gate import _AllowlistFlags
 from tests.server.test_factory_lifecycle import FACTORY_TABLES, _app
@@ -65,7 +65,7 @@ def _app_without_factory(db_uri: str, tmp_path: Path) -> FastAPI:
         conversation_store=SqlAlchemyConversationStore(db_uri),
         artifact_store=artifacts,
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "factory"}),
+        feature_flags=resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": "factory"}),
     )
 
 
@@ -104,7 +104,7 @@ async def _init_body(conversation: Conversation, monkeypatch: pytest.MonkeyPatch
 
 async def _launch_text(session_id: str) -> str:
     """The instructions a native launch of *session_id* composes on this runner."""
-    from omnigent.runner.native.orchestration import _native_startup_instructions
+    from zof_neutral.runner.native.orchestration import _native_startup_instructions
 
     spec = AgentSpec(
         spec_version=1, name="claude_code", instructions="Be concise.", executor=ExecutorSpec()
@@ -127,7 +127,7 @@ async def test_the_server_registers_the_provider_for_its_lifetime(
     async def no_memory(*_args: object, workspace: object = None) -> str:
         return ""
 
-    monkeypatch.setattr("omnigent.runner.native.orchestration.memory_startup_guidance", no_memory)
+    monkeypatch.setattr("zof_neutral.runner.native.orchestration.memory_startup_guidance", no_memory)
     monkeypatch.setattr(runner_instructions, "_latest", {})
     owner_id = "pilot@example.com" if server == "allowlisted-owner" else None
     conversation = _reviewer_session(db_uri, owner_id=owner_id)

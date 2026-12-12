@@ -104,7 +104,7 @@ test("names which page of its server a URL shows, under the server's mount only"
     [`${server}/c/compose/floating`, "app"],
     // Another server on the same origin, even with a matching suffix, or a longer mount.
     ["https://host.example/ml/other/compose/floating", null],
-    ["https://host.example/ml/omnigentsx/compose/floating", null],
+    ["https://host.example/ml/zof-neutralx/compose/floating", null],
     ["https://host.example/compose/floating", null],
     ["https://host.example/login", null],
     // Another origin, the setup page, or no URL at all.

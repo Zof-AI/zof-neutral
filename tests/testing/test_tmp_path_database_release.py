@@ -8,9 +8,9 @@ from types import ModuleType, SimpleNamespace
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db import utils as db_utils
-from omnigent.server import session_journal, session_pull_requests, workflows
-from omnigent.stores import user_settings_store
+from zof_neutral.db import utils as db_utils
+from zof_neutral.server import session_journal, session_pull_requests, workflows
+from zof_neutral.stores import user_settings_store
 
 
 @pytest.fixture

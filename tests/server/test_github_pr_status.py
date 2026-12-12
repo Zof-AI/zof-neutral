@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.server import github_pr_status
+from zof_neutral.server import github_pr_status
 
 pytestmark = pytest.mark.asyncio
 

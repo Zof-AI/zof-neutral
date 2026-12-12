@@ -1,5 +1,5 @@
 """
-Unit + integration tests for :mod:`omnigent.terminals.control_bridge`.
+Unit + integration tests for :mod:`zof_neutral.terminals.control_bridge`.
 
 Covers the pure helpers (``unescape_control_output`` octal round-trip,
 ``_WindowNameFilter`` escape stripping, ``_hex_send_keys_commands`` chunking)
@@ -27,9 +27,9 @@ from pathlib import Path
 import pytest
 from fastapi import WebSocketDisconnect
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.terminal import create_terminal_instance
-from omnigent.terminals.control_bridge import (
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from zof_neutral.inner.terminal import create_terminal_instance
+from zof_neutral.terminals.control_bridge import (
     _SEND_KEYS_HEX_BYTES_PER_CALL,
     _clipboard_buffer_name,
     _hex_send_keys_commands,
@@ -39,7 +39,7 @@ from omnigent.terminals.control_bridge import (
     bridge_tmux_control_to_websocket,
     unescape_control_output,
 )
-from omnigent.terminals.query_replies import tmux_answered_queries
+from zof_neutral.terminals.query_replies import tmux_answered_queries
 from tests._helpers.polling import poll_until_async
 
 _HAS_TMUX = shutil.which("tmux") is not None
@@ -272,7 +272,7 @@ async def _capture_when(
     sock: Path, target: str, ready: Callable[[bytes], bool], timeout_s: float = 15
 ) -> bytes:
     """Capture the pane until *ready* accepts it; the shell writes on its own schedule."""
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     seed = b""
     async with asyncio.timeout(timeout_s):
@@ -326,7 +326,7 @@ async def test_close_after_client_disconnect_does_not_escape_early_return(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A gone client must not turn the tmux-missing bail-out into an ASGI error."""
-    monkeypatch.setattr("omnigent.terminals.control_bridge.shutil.which", lambda _: None)
+    monkeypatch.setattr("zof_neutral.terminals.control_bridge.shutil.which", lambda _: None)
     ws = _DisconnectedOnCloseWebSocket()
 
     # Must return normally: an escaping WebSocketDisconnect reaches uvicorn as
@@ -511,7 +511,7 @@ async def test_control_bridge_burst_then_exit_delivers_full_tail(
         return data
 
     monkeypatch.setattr(
-        "omnigent.terminals.control_bridge.unescape_control_output", _record_output
+        "zof_neutral.terminals.control_bridge.unescape_control_output", _record_output
     )
 
     class _GatedWebSocket(_FakeWebSocket):
@@ -639,8 +639,8 @@ async def test_control_bridge_lists_tmux_answers_before_any_pane_output(
         steps.append("capture")
         return await _run_tmux_capture(socket_path, tmux_target)
 
-    monkeypatch.setattr("omnigent.terminals.control_bridge.tmux_answered_queries", _probe)
-    monkeypatch.setattr("omnigent.terminals.control_bridge._run_tmux_capture", _capture)
+    monkeypatch.setattr("zof_neutral.terminals.control_bridge.tmux_answered_queries", _probe)
+    monkeypatch.setattr("zof_neutral.terminals.control_bridge._run_tmux_capture", _capture)
     frames: list[str | bytes] = []
 
     class _OrderedWebSocket(_FakeWebSocket):
@@ -682,7 +682,7 @@ async def test_seed_restores_cursor_position() -> None:
     reposition it explicitly or the browser cursor sits at the end of the
     seeded text instead of inside the app's prompt.
     """
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     # Park the cursor at row 9, col 8 (1-based) and hold the pane open.
     sock, target = await _new_private_tmux(
@@ -713,7 +713,7 @@ async def test_seed_full_height_pane_does_not_scroll_or_shift_cursor() -> None:
     """
     import pyte
 
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     # Fill all 24 rows (row1..row24) and park the cursor at row24 col6.
     sock, target = await _new_private_tmux(
@@ -786,7 +786,7 @@ async def test_seed_alternate_screen_does_not_leak_primary_history() -> None:
     scrollback from before the app switched — lines that were never part of
     the app's UI. The bridge must capture the visible screen only there.
     """
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     # 50 primary-screen "OLD" lines, then enter the alternate screen and draw.
     sock, target = await _new_private_tmux(
@@ -818,7 +818,7 @@ async def test_seed_replays_alt_screen_and_mouse_modes() -> None:
     would otherwise leave the browser xterm believing no tracking is active —
     wheel events then send nothing and the view cannot scroll.
     """
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     # The OpenCode/bubbletea shape: alt screen + any-motion mouse + SGR.
     sock, target = await _new_private_tmux(
@@ -852,7 +852,7 @@ async def test_seed_rejoins_soft_wrapped_lines() -> None:
     insert a newline at each wrap point (xterm only rejoins rows it flagged
     as wrapped itself).
     """
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     # 150 chars in an 80-col pane wraps across two rows.
     sock, target = await _new_private_tmux(
@@ -880,7 +880,7 @@ async def test_seed_replays_bracketed_paste_mode() -> None:
     attached would otherwise leave the browser xterm unaware, so a multi-line
     paste arrives as raw newlines and readline executes each line on arrival.
     """
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     sock, target = await _new_private_tmux(
         "python3 -c 'import sys,time; "
@@ -904,7 +904,7 @@ async def test_seed_plain_shell_replays_no_modes() -> None:
     native scrollback) or swallow wheel events into mouse reports the shell
     can't use.
     """
-    from omnigent.terminals.control_bridge import _run_tmux_capture
+    from zof_neutral.terminals.control_bridge import _run_tmux_capture
 
     sock, target = await _new_private_tmux("bash")
     await asyncio.sleep(0.5)
@@ -1063,8 +1063,8 @@ async def test_native_pbcopy_uses_consent_transport_not_host_clipboard(
     if sandbox != "none":
         # An isolated worktree may share an editable venv with another checkout.
         source_query = (
-            "from pathlib import Path; import omnigent; "
-            "print(Path(omnigent.__file__).resolve().parent.parent)"
+            "from pathlib import Path; import zof_neutral; "
+            "print(Path(zof_neutral.__file__).resolve().parent.parent)"
         )
         installed_source = subprocess.check_output(
             [sys.executable, "-I", "-c", source_query],

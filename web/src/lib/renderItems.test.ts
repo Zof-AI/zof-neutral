@@ -1678,7 +1678,7 @@ describe("buildBubbles — tool joining", () => {
       agentName: "test",
       output,
     });
-    const status = "mcp__omnigent__sys_journal_write_status";
+    const status = "mcp__zof-neutral__sys_journal_write_status";
     const blocks: AnyBlock[] = [
       call("fc_1", status, "accepted"),
       result("accepted", status, '{"id": "e1", "position": 1}'),

@@ -4,7 +4,7 @@
 
 const http = require("node:http");
 
-const { parseOmnigentDeepLink } = require("./deepLink");
+const { parseZofNeutralDeepLink } = require("./deepLink");
 
 /**
  * Ports tried in order; the web page probes the same list. More than one so a
@@ -19,7 +19,7 @@ const MAX_BODY_BYTES = 1024;
 const MIN_OPEN_INTERVAL_MS = 1000;
 const CONVERSATION_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 /** Marks an answer as this listener's, so the page can tell it from another program on the port. */
-const LISTENER_HEADER = "X-Omnigent-Desktop";
+const LISTENER_HEADER = "X-Zof-Neutral-Desktop";
 
 /**
  * The deep link for a conversation on the server a page was loaded from.
@@ -27,9 +27,9 @@ const LISTENER_HEADER = "X-Omnigent-Desktop";
  * The server comes from the browser-set `Origin`, never from the request body,
  * so a page can only name conversations on its own server.
  *
- * @param {unknown} origin e.g. ``"https://omnigent.example.com"``.
+ * @param {unknown} origin e.g. ``"https://zof-neutral.example.com"``.
  * @param {unknown} conversationId e.g. ``"e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9"``.
- * @returns {string | null} e.g. ``"omnigent://omnigent.example.com/c/e4f5…"``;
+ * @returns {string | null} e.g. ``"zof-neutral://zof-neutral.example.com/c/e4f5…"``;
  *   null for a malformed id, or an origin a deep link can't express (a remote
  *   server over plain http).
  */
@@ -42,8 +42,8 @@ function conversationDeepLink(origin, conversationId) {
   } catch {
     return null;
   }
-  const link = `omnigent://${host}/c/${conversationId}`;
-  return parseOmnigentDeepLink(link)?.origin === origin ? link : null;
+  const link = `zof-neutral://${host}/c/${conversationId}`;
+  return parseZofNeutralDeepLink(link)?.origin === origin ? link : null;
 }
 
 /**
@@ -100,7 +100,7 @@ function conversationIdFrom(body) {
  *   now?: () => number,
  * }} options `isKnownOrigin` says whether the user has connected the app to
  *   that server; every other origin is refused. `openLink` receives the
- *   `omnigent://` link and says whether the app ended up showing it.
+ *   `zof-neutral://` link and says whether the app ended up showing it.
  * @returns {Promise<{ port: number, close: () => Promise<void> } | null>} null
  *   when every port is taken.
  */

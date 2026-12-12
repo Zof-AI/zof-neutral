@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.datamodel import GitSshBinding
+from zof_neutral.inner.datamodel import GitSshBinding
 
 
 def _run(

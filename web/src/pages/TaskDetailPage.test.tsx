@@ -399,7 +399,7 @@ describe("header, prompt, configuration", () => {
       expect(screen.getByTestId("task-detail-prompt").textContent).toBe("Summarize new messages.");
       expect(screen.queryByRole("button", { name: "System prompt" })).not.toBeInTheDocument();
       expect(screen.queryByText(/This automation watches Slack/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/omnigent-trigger/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/zof-neutral-trigger/)).not.toBeInTheDocument();
     },
   );
 
@@ -434,7 +434,7 @@ describe("header, prompt, configuration", () => {
     expect(screen.getByRole("heading", { name: "Prompt" })).toBeVisible();
     const shown = screen.getByTestId("task-detail-prompt").textContent ?? "";
     expect(shown).toContain("This automation watches Slack");
-    expect(shown).not.toContain("omnigent-trigger");
+    expect(shown).not.toContain("zof-neutral-trigger");
   });
 
   it("starts with configuration collapsed and toggles it while keeping run history visible", () => {
@@ -1047,7 +1047,7 @@ describe("sharing", () => {
     expect(screen.queryByTestId("share-dialog-open")).toBeNull();
   });
 
-  const SHARING_OFF = "Sharing has been disabled for this Omnigent server.";
+  const SHARING_OFF = "Sharing has been disabled for this Zof Neutral server.";
   const LEGACY = "This is a legacy automation. Recreate it to share it.";
   it.each([
     ["while sharing is off", "off" as const, true, SHARING_OFF],
@@ -1836,7 +1836,7 @@ it.each(["continue", "new"] as const)(
   (sessionMode) => {
     setTask(
       task({
-        prompt: "This automation watches Jira and starts one Omnigent session",
+        prompt: "This automation watches Jira and starts one Zof Neutral session",
         rrule: "FREQ=MINUTELY;INTERVAL=10",
         sessionMode,
         nextRunAt: "2026-03-10T14:00:00Z",

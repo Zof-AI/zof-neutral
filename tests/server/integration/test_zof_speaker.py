@@ -7,12 +7,12 @@ from uuid import uuid4
 
 import httpx
 
-from omnigent.entities.conversation import ConversationItem
-from omnigent.harnesses.codex_native.forwarder import _post_agent_message, _post_status
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.server.auth import LEVEL_READ
-from omnigent.server.zof_speaker import absent_agent_notice, typed_check_notice
-from omnigent.zof.copilot_client import ADVISORY_NOTICE
+from zof_neutral.entities.conversation import ConversationItem
+from zof_neutral.harnesses.codex_native.forwarder import _post_agent_message, _post_status
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.auth import LEVEL_READ
+from zof_neutral.server.zof_speaker import absent_agent_notice, typed_check_notice
+from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import (
     _mirror_native_zof_turn,
@@ -51,8 +51,8 @@ async def test_codex_room_persists_zof_as_independent_speaker(accounts_app, db_u
         return httpx.Response(202, json={"queued": True})
 
     copilot = AsyncMock(return_value=answer)
-    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         sid, cookies, runner_headers = await _shared_advisory_room(
             client, db_uri, "codex-native", [editor, reader]
@@ -178,7 +178,7 @@ async def test_retracted_editor_access_withholds_copilot_reply(accounts_app, db_
             return answer
 
         copilot = AsyncMock(side_effect=revoke_before_reply)
-        monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+        monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
         runner = install_recording_runner(monkeypatch)
         async with runner.client:
             sent = await client.post(
@@ -198,8 +198,8 @@ async def test_retracted_editor_access_withholds_copilot_reply(accounts_app, db_
 async def test_managed_codex_room_answers_first_address_before_host_connects(
     accounts_app, monkeypatch
 ):
-    from omnigent.server.managed_hosts import ManagedLaunchTracker
-    from omnigent.server.startup_inputs import initial_input_id
+    from zof_neutral.server.managed_hosts import ManagedLaunchTracker
+    from zof_neutral.server.startup_inputs import initial_input_id
     from tests.server.helpers import FakeSandboxLauncher, build_agent_bundle
     from tests.server.integration.test_accounts_auth_e2e import _cookie_header, _login
     from tests.server.test_managed_hosts import _injected_config
@@ -211,11 +211,11 @@ async def test_managed_codex_room_answers_first_address_before_host_connects(
     monkeypatch.setattr(app.state, "managed_launches", ManagedLaunchTracker())
     monkeypatch.setattr(app.state, "sandbox_config", _injected_config(FakeSandboxLauncher()))
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_core._run_managed_launch", AsyncMock()
+        "zof_neutral.server.routes.sessions.routes_core._run_managed_launch", AsyncMock()
     )
     answer = "A single accepted charge should appear in the ledger."
     copilot = AsyncMock(return_value=answer)
-    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
     runner = install_recording_runner(monkeypatch)
     async with (
         runner.client,
@@ -227,7 +227,7 @@ async def test_managed_codex_room_answers_first_address_before_host_connects(
         question = "@Zof, how would you test a lost bank reply?"
         bundle = build_agent_bundle(
             "first-advisory-test",
-            executor={"type": "omnigent", "config": {"harness": "codex-native"}},
+            executor={"type": "zof-neutral", "config": {"harness": "codex-native"}},
         )
         new_room = await client.post(
             "/v1/sessions",
@@ -265,7 +265,7 @@ async def test_tag_for_absent_agent_is_not_answered_by_the_room_agent(
     app = accounts_app.app
     editor = "editor@example.test"
     copilot = AsyncMock(return_value="unused")
-    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://testserver"
     ) as client:
@@ -299,7 +299,7 @@ async def test_typed_revision_check_is_not_answered_with_advice(accounts_app, db
     editor = "editor@example.test"
     question = "@zof verify this c16fda4566e0573085302756564145045d842924"
     copilot = AsyncMock(return_value="It passed.")
-    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://testserver"
     ) as client:
@@ -332,7 +332,7 @@ async def test_leading_or_trailing_zof_tag_gets_zofs_reply_with_no_invented_run(
     editor = "editor@example.test"
     sha = "c16fda4566e0573085302756564145045d842924"
     copilot = AsyncMock(return_value="Hello.")
-    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://testserver"
     ) as client:
@@ -377,7 +377,7 @@ async def test_typed_check_names_the_rooms_repository(accounts_app, db_uri, monk
     editor = "editor@example.test"
     question = "verify this c16fda4566e0573085302756564145045d842924 @zof"
     copilot = AsyncMock(return_value="It passed.")
-    monkeypatch.setattr("omnigent.server.zof_speaker.chat_sync", copilot)
+    monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://testserver"
     ) as client:

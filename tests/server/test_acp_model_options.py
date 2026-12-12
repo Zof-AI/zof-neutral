@@ -9,12 +9,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
-from omnigent.entities.agent import Agent
-from omnigent.entities.conversation import Conversation
-from omnigent.errors import OmnigentError
-from omnigent.runner.app import _build_spawn_env_from_spec
-from omnigent.server.routes._sessions import orchestration as orch
-from omnigent.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
+from zof_neutral.entities.agent import Agent
+from zof_neutral.entities.conversation import Conversation
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runner.app import _build_spawn_env_from_spec
+from zof_neutral.server.routes._sessions import orchestration as orch
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
 from tests._helpers.providers import isolate_provider_resolution
 
 
@@ -68,18 +68,18 @@ def test_resolve_harness_is_acp_for_nested_subagent() -> None:
     worker = AgentSpec(
         spec_version=1,
         name="worker",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "acp:synthetic"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "acp:synthetic"}),
     )
     middle = AgentSpec(spec_version=1, name="middle", sub_agents=[worker])
     root = AgentSpec(
         spec_version=1,
         name="root",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         sub_agents=[middle],
     )
     cache = MagicMock()
     cache.load.return_value.spec = root
-    with patch("omnigent.runtime.get_agent_cache", return_value=cache):
+    with patch("zof_neutral.runtime.get_agent_cache", return_value=cache):
         assert orch._resolve_harness_impl_is_acp(_conv(sub_agent_name="worker"), MagicMock())
 
 
@@ -91,7 +91,7 @@ async def test_load_acp_model_options_returns_empty_without_agent_store(
     # Another test in the same shard may have left a runtime-installed store
     # behind; pin the global to None so this branch is exercised, not the
     # ambient DB-backed store (whose agents id column rejects "agent_1").
-    monkeypatch.setattr("omnigent.runtime._globals._agent_store", None)
+    monkeypatch.setattr("zof_neutral.runtime._globals._agent_store", None)
     conv = _conv()
     result = await orch._load_acp_model_options("conv_acp", conv, None)
     assert result == []
@@ -106,7 +106,7 @@ async def test_fetch_model_options_loads_acp_spec_from_the_resolving_cache(
     A snapshot resolves the harness once with its injected cache, so loading the
     options through the runtime global cache instead fails when there is none.
     """
-    monkeypatch.setattr("omnigent.runtime._globals._agent_cache", None)
+    monkeypatch.setattr("zof_neutral.runtime._globals._agent_cache", None)
     store = MagicMock()
     store.get.return_value = MagicMock(
         id="agent_1", bundle_location="bundle", operator_authored=False
@@ -116,8 +116,8 @@ async def test_fetch_model_options_loads_acp_spec_from_the_resolving_cache(
     curated = ("gpt-5.4", "claude-fable-5")
     with (
         patch.object(orch, "_publish_model_options"),
-        patch("omnigent.models.model_catalog.acp_curated_models", return_value=curated),
-        patch("omnigent.models.model_catalog._acp_launch_model", return_value=curated[0]),
+        patch("zof_neutral.models.model_catalog.acp_curated_models", return_value=curated),
+        patch("zof_neutral.models.model_catalog._acp_launch_model", return_value=curated[0]),
     ):
         options = await orch._fetch_model_options(
             None, "conv_acp", _conv(), store, harness="acp", agent_cache=cache
@@ -136,8 +136,8 @@ async def test_load_acp_model_options_caches_and_serves() -> None:
     with (
         patch.object(orch, "_load_agent_spec_for_session", return_value=MagicMock()) as mock_load,
         patch.object(orch, "_publish_model_options", return_value=None) as mock_publish,
-        patch("omnigent.models.model_catalog.acp_curated_models", return_value=curated),
-        patch("omnigent.models.model_catalog._acp_launch_model", return_value=curated[0]),
+        patch("zof_neutral.models.model_catalog.acp_curated_models", return_value=curated),
+        patch("zof_neutral.models.model_catalog._acp_launch_model", return_value=curated[0]),
     ):
         options = await orch._load_acp_model_options("conv_acp", conv, MagicMock())
         assert options == [
@@ -161,7 +161,7 @@ async def test_load_acp_model_options_caches_empty_catalog(curated: tuple[str, .
 
     with (
         patch.object(orch, "_load_agent_spec_for_session", return_value=MagicMock()) as mock_load,
-        patch("omnigent.models.model_catalog.acp_curated_models", return_value=curated) as resolve,
+        patch("zof_neutral.models.model_catalog.acp_curated_models", return_value=curated) as resolve,
         patch.object(orch, "_publish_model_options"),
     ):
         assert await orch._load_acp_model_options("conv_acp", conv, MagicMock()) == []
@@ -187,8 +187,8 @@ async def test_load_acp_model_options_resolves_provider_off_event_loop() -> None
 
     with (
         patch.object(orch, "_load_agent_spec_for_session", return_value=MagicMock()),
-        patch("omnigent.models.model_catalog.acp_curated_models", side_effect=resolve),
-        patch("omnigent.models.model_catalog._acp_launch_model", side_effect=default_model),
+        patch("zof_neutral.models.model_catalog.acp_curated_models", side_effect=resolve),
+        patch("zof_neutral.models.model_catalog._acp_launch_model", side_effect=default_model),
         patch.object(orch, "_publish_model_options"),
     ):
         await orch._load_acp_model_options("conv_acp", _conv(), MagicMock())
@@ -205,7 +205,7 @@ async def test_acp_picker_default_matches_runtime_reset(
     default_source: str,
 ) -> None:
     """The provider's first row need not be the model restored on reset."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump(
             {
@@ -229,7 +229,7 @@ async def test_acp_picker_default_matches_runtime_reset(
         spec_version=1,
         name="test-acp",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             model="model-b" if default_source == "spec" else None,
             auth=ProviderAuth(name="gateway"),
             config={"harness": "acp", "acp_agent": agent},
@@ -265,7 +265,7 @@ def test_model_validation_preserves_known_non_acp_sessions(
 ) -> None:
     """Trusted harness metadata keeps non-ACP model changes independent of bundle availability."""
     conv = _conv(
-        harness_override=override, labels={"omnigent.wrapper": wrapper} if wrapper else {}
+        harness_override=override, labels={"zof_neutral.wrapper": wrapper} if wrapper else {}
     )
     with patch.object(
         orch, "_load_agent_spec_for_session", side_effect=OSError("bundle unavailable")
@@ -277,11 +277,11 @@ def test_model_validation_preserves_known_non_acp_sessions(
 def test_acp_override_requires_spec_even_with_native_wrapper_label() -> None:
     """The persisted harness override wins over a stale native presentation label."""
     conv = _conv(
-        harness_override="acp:synthetic", labels={"omnigent.wrapper": "claude-code-native-ui"}
+        harness_override="acp:synthetic", labels={"zof_neutral.wrapper": "claude-code-native-ui"}
     )
     with (
         patch.object(orch, "_load_agent_spec_for_session", side_effect=OSError("unavailable")),
-        pytest.raises(OmnigentError, match="Cannot load the session's agent spec"),
+        pytest.raises(ZofNeutralError, match="Cannot load the session's agent spec"),
     ):
         orch._validate_session_model_selection(conv, "model-a", MagicMock())
 
@@ -290,10 +290,10 @@ def test_model_validation_rejects_unknown_harness() -> None:
     """An unknown wrapper and unavailable spec cannot opt out of model policy checks."""
     with (
         patch.object(orch, "_load_agent_spec_for_session", return_value=None),
-        pytest.raises(OmnigentError, match="Cannot resolve the session's agent spec"),
+        pytest.raises(ZofNeutralError, match="Cannot resolve the session's agent spec"),
     ):
         orch._validate_session_model_selection(
-            _conv(labels={"omnigent.wrapper": "unknown-wrapper"}), "model-a", MagicMock()
+            _conv(labels={"zof_neutral.wrapper": "unknown-wrapper"}), "model-a", MagicMock()
         )
 
 
@@ -321,17 +321,17 @@ def test_model_validation_applies_inherited_acp_harness_to_nested_worker(
     worker = AgentSpec(
         spec_version=1,
         name="worker",
-        executor=ExecutorSpec(type="omnigent", model="model-a", auth=ProviderAuth(name="worker")),
+        executor=ExecutorSpec(type="zof-neutral", model="model-a", auth=ProviderAuth(name="worker")),
     )
     middle = AgentSpec(spec_version=1, name="middle", sub_agents=[worker])
     root = AgentSpec(
         spec_version=1,
         name="root",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "acp:synthetic"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "acp:synthetic"}),
         sub_agents=[middle],
     )
     with patch.object(orch, "_load_agent_spec_for_session", return_value=root):
-        with pytest.raises(OmnigentError, match="configured model list"):
+        with pytest.raises(ZofNeutralError, match="configured model list"):
             orch._validate_session_model_selection(
                 _conv(sub_agent_name="worker"), "model-c", MagicMock()
             )
@@ -349,7 +349,7 @@ def _acp_cache() -> MagicMock:
     cache.load.return_value.spec = AgentSpec(
         spec_version=1,
         name="worker",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "acp:synthetic"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "acp:synthetic"}),
     )
     cache.load_spec.return_value = cache.load.return_value.spec
     return cache
@@ -360,7 +360,7 @@ def test_resolve_harness_is_acp_reuses_prefetched_agent() -> None:
     store = MagicMock()
     store.get.side_effect = AssertionError("the prefetched agent row must be reused")
     cache = _acp_cache()
-    with patch("omnigent.runtime.get_agent_cache", return_value=cache):
+    with patch("zof_neutral.runtime.get_agent_cache", return_value=cache):
         assert orch._resolve_harness_impl_is_acp(
             _conv(agent_id="agent_1"), store, agent=_agent_row("agent_1")
         )
@@ -372,7 +372,7 @@ def test_resolve_harness_ignores_prefetched_agent_of_another_conversation() -> N
     """A row for a different agent id is not trusted; the store is read instead."""
     store = MagicMock()
     store.get.return_value = _agent_row("agent_1")
-    with patch("omnigent.runtime.get_agent_cache", return_value=_acp_cache()):
+    with patch("zof_neutral.runtime.get_agent_cache", return_value=_acp_cache()):
         assert orch._resolve_harness_impl_is_acp(
             _conv(agent_id="agent_1"), store, agent=_agent_row("agent_other")
         )
@@ -385,15 +385,15 @@ async def test_load_acp_model_options_reads_the_agent_only_without_a_prefetched_
     prefetched: bool,
 ) -> None:
     """Options resolve either way; a prefetched row for conv's agent skips the store read."""
-    from omnigent.server.routes._sessions import helpers
+    from zof_neutral.server.routes._sessions import helpers
 
     store = MagicMock()
     store.get.return_value = _agent_row("agent_1")
     curated = ("gpt-5.4", "claude-fable-5")
     with (
         patch.object(helpers, "get_agent_cache", return_value=_acp_cache()),
-        patch("omnigent.models.model_catalog.acp_curated_models", return_value=curated),
-        patch("omnigent.models.model_catalog._acp_launch_model", return_value=curated[0]),
+        patch("zof_neutral.models.model_catalog.acp_curated_models", return_value=curated),
+        patch("zof_neutral.models.model_catalog._acp_launch_model", return_value=curated[0]),
         patch.object(orch, "_publish_model_options"),
     ):
         options = await orch._load_acp_model_options(
@@ -408,7 +408,7 @@ def test_load_agent_spec_for_session_reuses_only_the_bound_agent(
     prefetched_id: str, store_reads: int
 ) -> None:
     """The spec loader skips the agent-store read only when handed conv's own agent row."""
-    from omnigent.server.routes._sessions import helpers
+    from zof_neutral.server.routes._sessions import helpers
 
     store = MagicMock()
     store.get.return_value = _agent_row("agent_1")

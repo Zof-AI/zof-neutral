@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentTransformShareLink } from "@/lib/host";
+import { getZofNeutralTransformShareLink } from "@/lib/host";
 import { useNavigate } from "@/lib/routing";
 import { spaceBoardPath } from "@/spaces/host/spacePages";
 import type { SpaceNavigate } from "@/spaces/host/spaceSession";
@@ -14,7 +14,7 @@ export interface SpaceOpenState {
 }
 
 /**
- * The state for every link or navigation inside Omnigent that opens a space's page: the sidebar
+ * The state for every link or navigation inside Zof Neutral that opens a space's page: the sidebar
  * stays as it is. A host's router can give in-app entries the key of a fresh load, so the key
  * alone can't tell them apart.
  */
@@ -22,7 +22,7 @@ export const IN_APP_SPACE_OPEN: SpaceOpenState = { keepSidebar: true };
 
 /**
  * Whether a space opened full screen leaves the sidebar as it is: yes when the viewer opened it
- * from inside Omnigent, no for a link opened in a new tab or pasted into the address bar, which
+ * from inside Zof Neutral, no for a link opened in a new tab or pasted into the address bar, which
  * opens it with the sidebar closed. Link state that says so wins.
  */
 export function spaceOpenKeepsSidebar(location: { key: string; state: unknown }): boolean {
@@ -73,12 +73,12 @@ export function spaceTemplateLink(
   rebasePath: (path: string) => string,
 ): string {
   const path = rebasePath(`/space/template/${encodeURIComponent(templateId)}`);
-  const transform = getOmnigentTransformShareLink();
+  const transform = getZofNeutralTransformShareLink();
   return transform ? transform(path) : `${window.location.origin}${withBasePath(path)}`;
 }
 
 export function spaceLink(spaceId: string, rebasePath: (path: string) => string): string {
   const path = rebasePath(spaceBoardPath(spaceId));
-  const transform = getOmnigentTransformShareLink();
+  const transform = getZofNeutralTransformShareLink();
   return transform ? transform(path) : `${window.location.origin}${withBasePath(path)}`;
 }

@@ -20,27 +20,27 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.connections.databricks import DatabricksConnectionStore
-from omnigent.connections.github import GithubConnectionStore
-from omnigent.db.utils import now_epoch
-from omnigent.host.identity import MANAGED_HOST_TOKEN_HEADER
-from omnigent.onboarding.sandboxes.agent_sandbox import WORKSPACE_SIZE_ENV_VAR
-from omnigent.onboarding.sandboxes.agent_sandbox_warm_pool import (
+from zof_neutral.connections.databricks import DatabricksConnectionStore
+from zof_neutral.connections.github import GithubConnectionStore
+from zof_neutral.db.utils import now_epoch
+from zof_neutral.host.identity import MANAGED_HOST_TOKEN_HEADER
+from zof_neutral.onboarding.sandboxes.agent_sandbox import WORKSPACE_SIZE_ENV_VAR
+from zof_neutral.onboarding.sandboxes.agent_sandbox_warm_pool import (
     AgentSandboxWarmPoolLauncher,
     WarmPoolHandle,
 )
-from omnigent.onboarding.sandboxes.types import RepoWorkspace
-from omnigent.server.databricks_app import DatabricksTokenSet
-from omnigent.server.github_app import GitHubTokenSet
-from omnigent.server.managed_hosts import (
+from zof_neutral.onboarding.sandboxes.types import RepoWorkspace
+from zof_neutral.server.databricks_app import DatabricksTokenSet
+from zof_neutral.server.github_app import GitHubTokenSet
+from zof_neutral.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
     launch_managed_host,
     resume_managed_host,
     terminate_managed_host,
 )
-from omnigent.server.routes.host_credentials import create_host_credentials_router
-from omnigent.stores.host_store import HostStore
+from zof_neutral.server.routes.host_credentials import create_host_credentials_router
+from zof_neutral.stores.host_store import HostStore
 
 
 class _Pod:
@@ -131,7 +131,7 @@ class _WarmCluster:
             warm_pool="shared-hosts-v1",
             namespace="pool-test",
             env=[],
-            image="example.com/omnigent-host:pool-test",
+            image="example.com/zof-neutral-host:pool-test",
         )
         self.monkeypatch.setattr(launcher, "prepare", lambda: None)
         self.monkeypatch.setattr(launcher, "provision", lambda name: self._provision(launcher))

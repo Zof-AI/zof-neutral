@@ -9,14 +9,14 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.bridge import (
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     read_bridge_state,
     write_bridge_state,
 )
-from omnigent.runtime.tool_output import MAX_TOOL_OUTPUT_BYTES
-from omnigent.session_event_batch import MAX_SESSION_EVENT_REQUEST_BYTES
+from zof_neutral.runtime.tool_output import MAX_TOOL_OUTPUT_BYTES
+from zof_neutral.session_event_batch import MAX_SESSION_EVENT_REQUEST_BYTES
 
 
 @pytest.fixture(autouse=True)
@@ -58,7 +58,7 @@ async def test_large_tool_output_is_capped_before_upload() -> None:
     mirrored = json.loads(requests[0].content)["data"]["item_data"]
     assert mirrored["call_id"] == "call_1"
     assert mirrored["output"].startswith("x" * MAX_TOOL_OUTPUT_BYTES)
-    assert "[output truncated by omnigent:" in mirrored["output"]
+    assert "[output truncated by zof-neutral:" in mirrored["output"]
     assert item["output"] == output
     assert json.loads(requests[1].content)["data"]["status"] == "idle"
 

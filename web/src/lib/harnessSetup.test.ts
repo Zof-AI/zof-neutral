@@ -91,7 +91,7 @@ const PI_STEPS: SetupStepWire[] = [
   },
 ];
 
-// A qwen-shaped descriptor: install, then an UNTRACKED "omni setup"
+// A qwen-shaped descriptor: install, then an UNTRACKED "zof-neutral setup"
 // signpost (env-auth, not UI-authable) — the case that should get dropped when
 // a trackable step anchors the list.
 const QWEN_STEPS: SetupStepWire[] = [
@@ -108,7 +108,7 @@ const QWEN_STEPS: SetupStepWire[] = [
     title: "Add a Qwen credential",
     detail: "Qwen needs an API key or gateway. Set it up on the host for now.",
     action: "setup",
-    command: "omni setup",
+    command: "zof-neutral setup",
     status_key: null,
   },
 ];
@@ -458,21 +458,21 @@ describe("resolveSetupSteps", () => {
   });
 
   it("keeps a sole untrackable step (non-installable harness fallback)", () => {
-    // A generic "run omni setup" step is untrackable but must still show —
+    // A generic "run zof-neutral setup" step is untrackable but must still show —
     // it's the only guidance for a harness the UI can't install.
     const generic: SetupStepWire[] = [
       {
         kind: "install",
         title: "Set up on the host",
-        detail: "Run omni setup on the host.",
+        detail: "Run zof-neutral setup on the host.",
         action: "setup",
-        command: "omni setup",
+        command: "zof-neutral setup",
         status_key: null,
       },
     ];
     const steps = resolveSetupSteps(generic, "cursor-native", hostWith({ "cursor-native": false }));
     expect(steps).toHaveLength(1);
-    expect(steps[0].command).toBe("omni setup");
+    expect(steps[0].command).toBe("zof-neutral setup");
   });
 
   it("adds a tmux step after the done CLI steps when only tmux is missing", () => {

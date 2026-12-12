@@ -97,7 +97,7 @@ def test_native_codex_side_chat_inherits_context_and_closes_independently(
     children = [
         child
         for child in response.json()["data"]
-        if child.get("labels", {}).get("omnigent.codex_native.agent_nickname") == "Side chat"
+        if child.get("labels", {}).get("zof_neutral.codex_native.agent_nickname") == "Side chat"
     ]
     assert len(children) == 1
     child_id = children[0]["id"]
@@ -119,7 +119,7 @@ def test_native_codex_side_chat_inherits_context_and_closes_independently(
     ]
     assert first_requests
     assert {request["model"] for request in first_requests} == {"gpt-4o"}
-    child_thread_id = child["labels"]["omnigent.codex_native.subagent_thread_id"]
+    child_thread_id = child["labels"]["zof_neutral.codex_native.subagent_thread_id"]
     assert child_thread_id
     assert child_thread_id != parent["external_session_id"]
 
@@ -238,7 +238,7 @@ def test_native_codex_side_chat_inherits_context_and_closes_independently(
     expect(page.get_by_test_id("side-chat-input")).to_have_count(0)
     child_response = httpx.get(f"{base_url}/v1/sessions/{child_id}", timeout=10.0)
     child_response.raise_for_status()
-    assert child_response.json()["labels"]["omnigent.closed"] == "true"
+    assert child_response.json()["labels"]["zof_neutral.closed"] == "true"
     if mobile:
         page.get_by_test_id("side-chats-panel-drawer").get_by_role(
             "button", name="Close", exact=True

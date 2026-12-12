@@ -955,7 +955,7 @@ export interface ConversationState {
   blockedOn: string | null;
   /**
    * Whether the active session is a native-terminal wrapper
-   * (claude-native / codex-native), derived from the `omnigent.wrapper`
+   * (claude-native / codex-native), derived from the `zof_neutral.wrapper`
    * label on bind. Web messages on these sessions are NOT persisted at
    * POST time — they round-trip through the vendor TUI and reconcile via
    * the transcript forwarder's `session.input.consumed` event, which can
@@ -967,11 +967,11 @@ export interface ConversationState {
   isNativeTerminalSession: boolean;
   /**
    * Whether this is a native-terminal wrapper whose model is chosen inside the
-   * vendor TUI (qwen/goose/cursor/pi/opencode) rather than through an Omnigent
+   * vendor TUI (qwen/goose/cursor/pi/opencode) rather than through a Zof Neutral
    * model picker. The composer status line hides its model/effort label for
-   * these — Omnigent's bound `llmModel` is just an unused default (it would
+   * these — Zof Neutral's bound `llmModel` is just an unused default (it would
    * otherwise read e.g. "claude-sonnet-4-6" on a Qwen session). claude-/codex-
-   * native DO expose an Omnigent picker, so they keep the label. `false` on
+   * native DO expose a Zof Neutral picker, so they keep the label. `false` on
    * `/`, before the snapshot resolves, and for non-native sessions.
    */
   nativeVendorOwnsModel: boolean;
@@ -1036,13 +1036,13 @@ export interface ConversationState {
   subagentRoutingOverride: "on" | "off" | null;
   /**
    * Per-session Codex collaboration-mode flag. Hydrated from
-   * ``omnigent.codex_native.collaboration_mode`` on bind and updated by the
+   * ``zofNeutral.codex_native.collaboration_mode`` on bind and updated by the
    * web toggle or native Codex TUI events. False for non-Codex sessions.
    */
   codexPlanMode: boolean;
   /**
    * Permission mode of a running claude-native session, e.g. ``"auto"``.
-   * Hydrated from ``omnigent.claude_native.permission_mode`` on bind
+   * Hydrated from ``zofNeutral.claude_native.permission_mode`` on bind
    * (falling back to the launch flag) and updated by the composer's mode
    * picker. Empty string when unknown — a non-Claude session, or a mode set
    * via ``permissions.defaultMode`` that never reaches the launch args. The
@@ -1053,7 +1053,7 @@ export interface ConversationState {
    * Approval mode of a running codex-native session, one of
    * ``"ask-for-approval"``, ``"approve-for-me"``, ``"full-access"``,
    * ``"read-only"`` (Codex's ``/permissions`` presets). Hydrated from the
-   * ``omnigent.codex_native.approval_mode`` read-back label on bind (runtime
+   * ``zofNeutral.codex_native.approval_mode`` read-back label on bind (runtime
    * approval no longer rides launch args) and updated by the composer's picker
    * or a live ``session.codex_approval_mode`` event. Empty string when unknown
    * (non-codex session, or not yet observed).
@@ -1227,7 +1227,7 @@ export interface ConversationState {
    */
   gitBranch: string | null;
   /**
-   * Current Claude Code todo list for `omnigent claude` sessions.
+   * Current Claude Code todo list for `zof-neutral claude` sessions.
    * Populated from the session snapshot on bind and updated by
    * `session.todos` SSE events. Empty array for non-claude-native
    * sessions or before the first poll tick from the forwarder.
@@ -5393,7 +5393,7 @@ type NativeModelFamily = "claude" | "codex";
 function nativeModelFamilyForSession(
   session: Pick<Session, "labels" | "harness">,
 ): NativeModelFamily | null {
-  const wrapper = session.labels?.["omnigent.wrapper"];
+  const wrapper = session.labels?.["zof_neutral.wrapper"];
   switch (wrapper) {
     case "claude-code-native-ui":
       return "claude";
@@ -5702,7 +5702,7 @@ function sessionBindingPatch(
   const retainModelSeed = state.sessionModelSeeded && session.llmModel == null;
   return {
     isNativeTerminalSession: isNativeTerminalSessionFn(session),
-    // Native wrapper whose model lives in the vendor TUI (no Omnigent picker):
+    // Native wrapper whose model lives in the vendor TUI (no Zof Neutral picker):
     // qwen/goose/cursor/pi/opencode. nativeModelFamilyForSession is non-null
     // only for claude-/codex-native, which keep the composer model label.
     nativeVendorOwnsModel:
@@ -5747,8 +5747,8 @@ function startupInputsPatch(
     // "ready" with saved inputs left: a native first input awaits its transcript
     // receipt, and the server still saves new messages behind it.
     startupPending:
-      session.labels?.["omnigent.startup"] === "pending" ||
-      (session.labels?.["omnigent.startup"] === "ready" &&
+      session.labels?.["zof_neutral.startup"] === "pending" ||
+      (session.labels?.["zof_neutral.startup"] === "ready" &&
         (session.pendingInputs ?? []).length > 0),
     failedInputs: session.failedInputs ?? [],
   };
@@ -5992,7 +5992,7 @@ async function bindStream(
   // metadata GET that populates the map via sessionFromWire) so the stream and
   // snapshot key correctly. Best-effort: a failed resolve falls through to the
   // client-keyed open (no worse than pre-fix). Re-apply after every resync, see
-  // agentbricks/mas/.claude/skills/sync-omnigents/SKILL.md.
+  // agentbricks/mas/.claude/skills/sync-zof-neutral/SKILL.md.
   if (isHostRoutingEnabled() && getSessionHost(id) === null) {
     try {
       // Prefer the registered resolver: it walks a hostless sub-agent child up
@@ -7729,7 +7729,7 @@ export async function startStreamPump(
         }
 
         const reconnecting = hasConnected || hostReaddressed;
-        const streamEpoch = streamRes.headers.get("x-omnigent-stream-epoch");
+        const streamEpoch = streamRes.headers.get("x-zof-neutral-stream-epoch");
         if (!hasConnected) clearSseLog(id);
         hasConnected = true;
         streamOpened = true;

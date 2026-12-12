@@ -9,20 +9,20 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.memory_availability import MEMORY_HEADER, MEMORY_SEARCH_HEADER
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.feature_flags import FEATURES_ENV_VAR, resolve_feature_flags
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.memory_store.hindsight_store import HindsightMemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.memory_availability import MEMORY_HEADER, MEMORY_SEARCH_HEADER
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import FEATURES_ENV_VAR, resolve_feature_flags
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.memory_store.hindsight_store import HindsightMemoryStore
+from zof_neutral.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.integration.test_sessions_attribution import _bind_runner
 from tests.server.integration.test_sessions_permissions import _create_session_as
 from tests.stores.fake_hindsight import FakeHindsight
@@ -55,7 +55,7 @@ def auth_app(
     with_permissions: bool,
 ) -> FastAPI:
     """An auth-enabled app with a memory store and memory turned on (it is opt-in)."""
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+    monkeypatch.setenv("ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     memory_store = (
         HindsightMemoryStore(FakeHindsight())
@@ -323,8 +323,8 @@ async def _tool(client: httpx.AsyncClient, session_id: str, name: str, **args):
     """Call a memory tool the way the runner does for an agent with memory on."""
     import json
 
-    from omnigent.runner.tool_dispatch import execute_tool
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.runner.tool_dispatch import execute_tool
+    from zof_neutral.spec.types import AgentSpec
 
     return json.loads(
         await execute_tool(

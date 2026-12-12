@@ -24,13 +24,13 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import (
+from zof_neutral.harnesses.claude_native.bridge import (
     BRIDGE_ID_LABEL_KEY,
     bridge_dir_for_bridge_id,
 )
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN, token_bound_runner_id
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
 from tests._helpers.compat import apply_server_env, compat_server_cwd, server_executable
 from tests._helpers.live_server import find_free_port
 from tests._helpers.session import bundle_files, post_session_bundle
@@ -57,10 +57,10 @@ _RUNNER_TOKEN_TTL_S = 60
 # Patch the server's runner-token TTL, then run the normal CLI entry point.
 _SERVER_BOOT = (
     "import sys\n"
-    "import omnigent.server.routes.runner_tunnel as tunnel\n"
+    "import zof_neutral.server.routes.runner_tunnel as tunnel\n"
     "tunnel._MANAGED_RUNNER_TOKEN_TTL_S = int(sys.argv.pop(1))\n"
-    "from omnigent.cli import main\n"
-    "sys.argv[0] = 'omnigent'\n"
+    "from zof_neutral.cli import main\n"
+    "sys.argv[0] = 'zof-neutral'\n"
     "main()\n"
 )
 
@@ -158,7 +158,7 @@ def _wait(check: Callable[[], Any], description: str, timeout: float = 60) -> An
 
 
 class _AccountsServer:
-    """A real accounts-auth ``omnigent server`` that can be restarted in place."""
+    """A real accounts-auth ``zof-neutral server`` that can be restarted in place."""
 
     def __init__(self, tmp_path: Path) -> None:
         self.port = find_free_port()
@@ -174,16 +174,16 @@ class _AccountsServer:
         }
         self.env.update(
             HOME=str(tmp_path / "server-home"),
-            OMNIGENT_AUTH_PROVIDER="accounts",
-            OMNIGENT_ACCOUNTS_COOKIE_SECRET=_COOKIE_SECRET_HEX,
-            OMNIGENT_ACCOUNTS_BASE_URL=self.url,
-            OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME=_OWNER,
-            OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD=_OWNER_PASSWORD,
-            OMNIGENT_ACCOUNTS_AUTO_OPEN="0",
-            OMNIGENT_ADMIN_CREDENTIALS_PATH=str(tmp_path / "admin-credentials"),
-            OMNIGENT_CONFIG_HOME=str(tmp_path / "server-config"),
-            OMNIGENT_DATA_DIR=str(tmp_path / "server-data"),
-            OMNIGENT_DISABLE_CATALOG_LOOKUP="1",
+            ZOF_NEUTRAL_AUTH_PROVIDER="accounts",
+            ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET=_COOKIE_SECRET_HEX,
+            ZOF_NEUTRAL_ACCOUNTS_BASE_URL=self.url,
+            ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_USERNAME=_OWNER,
+            ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD=_OWNER_PASSWORD,
+            ZOF_NEUTRAL_ACCOUNTS_AUTO_OPEN="0",
+            ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH=str(tmp_path / "admin-credentials"),
+            ZOF_NEUTRAL_CONFIG_HOME=str(tmp_path / "server-config"),
+            ZOF_NEUTRAL_DATA_DIR=str(tmp_path / "server-data"),
+            ZOF_NEUTRAL_DISABLE_CATALOG_LOOKUP="1",
         )
         apply_server_env(self.env, _REPO)
 
@@ -297,14 +297,14 @@ def test_permission_prompt_returns_to_web_after_bearer_lapse(
         PYTHONPATH=os.pathsep.join(
             str(path) for path in (_REPO, _REPO / "sdks/python-client", _REPO / "sdks/ui")
         ),
-        OMNIGENT_CONFIG_HOME=str(tmp_path / "runner-config"),
-        OMNIGENT_DATA_DIR=str(runner_data),
-        OMNIGENT_PROCESS_LOG_FILE=str(tmp_path / "runner.log"),
-        OMNIGENT_DISABLE_CATALOG_LOOKUP="1",
-        OMNIGENT_RUNNER_ID=runner_id,
-        OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN=binding_token,
-        OMNIGENT_RUNNER_PARENT_PID=str(os.getpid()),
-        OMNIGENT_RUNNER_WORKSPACE=str(workspace),
+        ZOF_NEUTRAL_CONFIG_HOME=str(tmp_path / "runner-config"),
+        ZOF_NEUTRAL_DATA_DIR=str(runner_data),
+        ZOF_NEUTRAL_PROCESS_LOG_FILE=str(tmp_path / "runner.log"),
+        ZOF_NEUTRAL_DISABLE_CATALOG_LOOKUP="1",
+        ZOF_NEUTRAL_RUNNER_ID=runner_id,
+        ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN=binding_token,
+        ZOF_NEUTRAL_RUNNER_PARENT_PID=str(os.getpid()),
+        ZOF_NEUTRAL_RUNNER_WORKSPACE=str(workspace),
         RUNNER_SERVER_URL=server.url,
         CLAUDE_CONFIG_DIR=str(config_dir),
         ANTHROPIC_AUTH_TOKEN="local-auth-lapse-test",
@@ -328,7 +328,7 @@ def test_permission_prompt_returns_to_web_after_bearer_lapse(
             base_url=server.url,
             headers={
                 "Authorization": f"Bearer {owner_token}",
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+                "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
             },
             timeout=90,
             trust_env=False,
@@ -345,7 +345,7 @@ def test_permission_prompt_returns_to_web_after_bearer_lapse(
                 bundle_files({"permission-auth-lapse.yaml": spec}),
                 metadata={
                     "workspace": str(workspace),
-                    "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                    "labels": {"zof_neutral.wrapper": "claude-code-native-ui"},
                 },
             )
             response.raise_for_status()
@@ -360,7 +360,7 @@ def test_permission_prompt_returns_to_web_after_bearer_lapse(
 
             with (tmp_path / "runner-stdout.log").open("w") as log:
                 runner = subprocess.Popen(
-                    [sys.executable, "-m", "omnigent.runner._entry"],
+                    [sys.executable, "-m", "zof_neutral.runner._entry"],
                     cwd=workspace,
                     env=runner_env,
                     stdout=log,

@@ -8,8 +8,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.qwen_native import bridge as qnb
-from omnigent.runner.app import _build_qwen_fork_recording, _persist_qwen_external_session_id
+from zof_neutral.harnesses.qwen_native import bridge as qnb
+from zof_neutral.runner.app import _build_qwen_fork_recording, _persist_qwen_external_session_id
 
 
 class _RecordingClient:

@@ -11,7 +11,7 @@ import {
   userColor,
 } from "./userBadge";
 
-// Relative to the vitest root (web/), as in omniTheme.test.ts.
+// Relative to the vitest root (web/), as in zofNeutralTheme.test.ts.
 const css = readFileSync("src/index.css", "utf8");
 
 function declarations(selector: string): Record<string, string> {

@@ -256,7 +256,7 @@ def write_gateway_home(home: Path, profile: str, origin: str) -> None:
                     "codex": {
                         "model": "databricks-gpt-5-5",
                         "base_url": f"{origin}/ai-gateway/codex/v1",
-                        "auth_command": "printf omni-mock-token",
+                        "auth_command": "printf zof-neutral-mock-token",
                     }
                 },
             }

@@ -26,7 +26,7 @@ import {
   queueTerminalClipboardWrite,
 } from "@/lib/terminalClipboardWriter";
 import {
-  getOmnigentServerIdentity,
+  getZofNeutralServerIdentity,
   isDatabricksWorkspace,
   isHostRoutingEnabled,
   resolveWebSocketUrl,
@@ -257,7 +257,7 @@ export function TerminalView({
   const setDraft = commandDrafts?.setDraft;
   const [connectAttempt, setConnectAttempt] = useState(0);
   const [resumeError, setResumeError] = useState<string | null>(null);
-  const clipboardServerIdentity = getOmnigentServerIdentity();
+  const clipboardServerIdentity = getZofNeutralServerIdentity();
   const clipboardScope = JSON.stringify([clipboardServerIdentity, sessionId, terminalId, readOnly]);
   const [clipboardPrompt, setClipboardPrompt] = useState<
     | (TerminalClipboardRequest & {
@@ -1177,7 +1177,7 @@ export function buildAttachPath(
  * Build the WebSocket URL for the resource-addressed attach endpoint.
  *
  * Uses the current page's origin so the URL works whether the SPA is
- * served from the Omnigent server itself or via the Vite dev proxy.
+ * served from the Zof Neutral server itself or via the Vite dev proxy.
  * ``ws:``/``wss:`` matches the page's ``http:``/``https:``.
  *
  * :param sessionId: Session/conversation identifier.

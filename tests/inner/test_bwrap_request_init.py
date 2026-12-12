@@ -18,7 +18,7 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
-from omnigent.inner import _bwrap_request_init as request_init
+from zof_neutral.inner import _bwrap_request_init as request_init
 
 pytestmark = pytest.mark.posix_only
 

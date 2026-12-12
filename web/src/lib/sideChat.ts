@@ -61,7 +61,7 @@ export function usesNativeSideChatFork(harness: string | null | undefined): bool
  * Whether `text` is a `/side <question>` command.
  *
  * Mirrors `side_chat_question_from_text` in
- * `omnigent/harnesses/codex_native/side_chat.py` — the two must agree, or the
+ * `zof_neutral/harnesses/codex_native/side_chat.py` — the two must agree, or the
  * text is either stranded in the parent chat or dropped entirely.
  */
 export function isSideChatCommand(text: string): boolean {

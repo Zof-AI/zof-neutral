@@ -12,10 +12,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_pending_reviews as pending_reviews
-from omnigent.runner import github_resource, github_reviews
-from omnigent.runner.pull_request_errors import PullRequestError
-from omnigent.runner.session_prs import PullRequestRef
+from zof_neutral.runner import github_pending_reviews as pending_reviews
+from zof_neutral.runner import github_resource, github_reviews
+from zof_neutral.runner.pull_request_errors import PullRequestError
+from zof_neutral.runner.session_prs import PullRequestRef
 
 PR = PullRequestRef.from_url("https://github.com/example-org/example-repo/pull/7")
 HEAD, BASE, MOVED = "a" * 40, "b" * 40, "c" * 40

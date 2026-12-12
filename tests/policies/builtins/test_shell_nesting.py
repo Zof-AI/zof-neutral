@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.builtins.github import github_policy
-from omnigent.policies.builtins.working_dir import block_working_dir_changes
+from zof_neutral.policies.builtins.github import github_policy
+from zof_neutral.policies.builtins.working_dir import block_working_dir_changes
 from tests.policies.builtins.helpers import tool_call_event
 
 

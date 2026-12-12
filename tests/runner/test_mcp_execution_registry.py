@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 
-from omnigent.runner import mcp_execution_registry as mcp_execution_registry_mod
-from omnigent.runner.mcp_execution_registry import (
+from zof_neutral.runner import mcp_execution_registry as mcp_execution_registry_mod
+from zof_neutral.runner.mcp_execution_registry import (
     McpExecutionConflict,
     McpExecutionRegistry,
     McpExecutionResult,

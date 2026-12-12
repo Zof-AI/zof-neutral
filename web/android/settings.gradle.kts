@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Omnigent"
+rootProject.name = "Zof Neutral"
 include(":app")

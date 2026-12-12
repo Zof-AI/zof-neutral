@@ -15,14 +15,14 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import (
+from zof_neutral.db.db_models import (
     SqlProject,
     SqlProjectTicket,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.factory import ticket_store
-from omnigent.factory.ticket_store import (
+from zof_neutral.factory import ticket_store
+from zof_neutral.factory.ticket_store import (
     EventActor,
     Page,
     SqlAlchemyProjectTicketStore,

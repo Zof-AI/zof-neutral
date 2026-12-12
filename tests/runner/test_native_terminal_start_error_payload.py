@@ -19,22 +19,22 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from omnigent.db.db_models import LABEL_VALUE_MAX_LEN
-from omnigent.debug_logging import record_to_row
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.harnesses.codex_native.app_server import CodexModelProviderMissingError
-from omnigent.harnesses.codex_native.launch_args import CodexTransportArgsError
-from omnigent.inference_config import ModelNotAllowedError, inference_config_scope
-from omnigent.inner.terminal import TerminalInstance, TmuxUnavailableError
-from omnigent.runner.native import orchestration
-from omnigent.runner.native.orchestration import (
+from zof_neutral.db.db_models import LABEL_VALUE_MAX_LEN
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.harnesses.codex_native.app_server import CodexModelProviderMissingError
+from zof_neutral.harnesses.codex_native.launch_args import CodexTransportArgsError
+from zof_neutral.inference_config import ModelNotAllowedError, inference_config_scope
+from zof_neutral.inner.terminal import TerminalInstance, TmuxUnavailableError
+from zof_neutral.runner.native import orchestration
+from zof_neutral.runner.native.orchestration import (
     _NATIVE_TERMINAL_START_FAILED_CODE,
     _native_terminal_start_error_payload,
     _native_terminal_start_error_response,
     _publish_native_terminal_start_error,
 )
-from omnigent.server.routes._sessions.helpers import _truncate_error_message_label
-from omnigent.terminals.registry import TerminalExitedDuringLaunch
+from zof_neutral.server.routes._sessions.helpers import _truncate_error_message_label
+from zof_neutral.terminals.registry import TerminalExitedDuringLaunch
 
 _ERROR_ID_RE = re.compile(r" Error ID: (err_[0-9a-f]{32})\.$")
 _ALLOWED_CODEX_MODEL = "system.ai.gpt-5-6-sol"
@@ -55,7 +55,7 @@ def test_missing_session_agent_classified_as_lifecycle_condition() -> None:
     does not relabel the condition as a terminal-startup failure, and never
     leaks the internal spec-resolver text.
     """
-    exc = OmnigentError(
+    exc = ZofNeutralError(
         "session spec resolver: agent 'abc123' for session 'conv_1' was not found",
         code=ErrorCode.SESSION_AGENT_MISSING,
     )
@@ -108,11 +108,11 @@ def test_other_causes_keep_generic_startup_failure_code(cause: Exception) -> Non
         (RuntimeError("tmux server exited before the pane was ready"), "unknown"),
         (OSError(28, "No space left on device"), "host"),
         (
-            OmnigentError("agent gone", code=ErrorCode.SESSION_AGENT_MISSING),
+            ZofNeutralError("agent gone", code=ErrorCode.SESSION_AGENT_MISSING),
             "user",
         ),
         (
-            OmnigentError("workspace gone", code=ErrorCode.WORKSPACE_MISSING),
+            ZofNeutralError("workspace gone", code=ErrorCode.WORKSPACE_MISSING),
             "user",
         ),
         (TmuxUnavailableError("tmux is not installed or not on PATH."), "config"),
@@ -193,31 +193,31 @@ def test_cause_is_class_name_only_when_no_structured_facts_available() -> None:
     assert orchestration._native_terminal_start_failure_cause(RuntimeError()) == "RuntimeError"
 
 
-def test_cause_names_omnigent_error_code() -> None:
-    """An ``OmnigentError`` cause names its structured error code, not its message."""
-    exc = OmnigentError("some internal detail", code=ErrorCode.INTERNAL_ERROR)
+def test_cause_names_zof_neutral_error_code() -> None:
+    """A ``ZofNeutralError`` cause names its structured error code, not its message."""
+    exc = ZofNeutralError("some internal detail", code=ErrorCode.INTERNAL_ERROR)
 
     assert (
         orchestration._native_terminal_start_failure_cause(exc)
-        == f"OmnigentError code {ErrorCode.INTERNAL_ERROR}"
+        == f"ZofNeutralError code {ErrorCode.INTERNAL_ERROR}"
     )
     assert "internal detail" not in orchestration._native_terminal_start_failure_cause(exc)
 
 
-def test_cause_names_omnigent_error_code_and_cause_type() -> None:
+def test_cause_names_zof_neutral_error_code_and_cause_type() -> None:
     """A coded launch-config failure keeps the underlying transport cause visible."""
-    exc = OmnigentError("could not fetch", code=ErrorCode.INTERNAL_ERROR)
+    exc = ZofNeutralError("could not fetch", code=ErrorCode.INTERNAL_ERROR)
     exc.__cause__ = httpx.ReadTimeout("slow")
 
     assert orchestration._native_terminal_start_failure_cause(exc) == (
-        f"OmnigentError code {ErrorCode.INTERNAL_ERROR} (cause ReadTimeout)"
+        f"ZofNeutralError code {ErrorCode.INTERNAL_ERROR} (cause ReadTimeout)"
     )
 
 
 def test_codex_early_exit_with_unknown_status_does_not_invent_one(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_HARNESS_STDERR_ENABLED", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HARNESS_STDERR_ENABLED", raising=False)
     instance = TerminalInstance(
         name="codex",
         session_key="main",
@@ -241,7 +241,7 @@ def test_codex_early_exit_with_unknown_status_does_not_invent_one(
 def test_codex_early_exit_diagnostic_failure_preserves_exit_cause(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_HARNESS_STDERR_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_HARNESS_STDERR_ENABLED", "1")
     instance = TerminalInstance(
         name="codex",
         session_key="main",
@@ -269,10 +269,10 @@ def test_outdated_pi_cli_surfaces_its_actionable_message() -> None:
     upgrade command); the payload must carry it verbatim so the person sees
     the remedy instead of "see the runner log".
     """
-    from omnigent.harnesses.pi_native.main import PiNativeCliOutdatedError
+    from zof_neutral.harnesses.pi_native.main import PiNativeCliOutdatedError
 
     remedy = (
-        "The installed Pi CLI (0.83.0) is older than the minimum Omnigent "
+        "The installed Pi CLI (0.83.0) is older than the minimum Zof Neutral "
         "supports (0.84.2). Upgrade with: npm install -g "
         "@earendil-works/pi-coding-agent, then start the session again."
     )
@@ -327,7 +327,7 @@ def test_claude_early_exit_surfaces_classified_diagnosis(
     surface the shared diagnosis instead of the generic log pointer — without
     echoing the raw pane text.
     """
-    monkeypatch.setenv("OMNIGENT_HARNESS_STDERR_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_HARNESS_STDERR_ENABLED", "1")
     instance = TerminalInstance(
         name="claude",
         session_key="main",
@@ -357,7 +357,7 @@ def test_pi_early_exit_without_match_falls_back_to_exit_summary(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """An unclassified exit keeps the runtime's exit summary plus gated output."""
-    monkeypatch.setenv("OMNIGENT_HARNESS_STDERR_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_HARNESS_STDERR_ENABLED", "1")
     instance = TerminalInstance(
         name="pi",
         session_key="main",
@@ -382,7 +382,7 @@ def test_claude_early_exit_output_gated_when_capture_disabled(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """With stderr capture disabled, a non-Codex exit reads no pane output."""
-    monkeypatch.delenv("OMNIGENT_HARNESS_STDERR_ENABLED", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HARNESS_STDERR_ENABLED", raising=False)
     instance = TerminalInstance(
         name="claude",
         session_key="main",
@@ -404,14 +404,14 @@ def test_claude_early_exit_output_gated_when_capture_disabled(
     read_output.assert_not_called()
 
 
-def test_unrelated_omnigent_error_is_not_treated_as_missing_agent() -> None:
-    """An ``OmnigentError`` with a different code is not reclassified.
+def test_unrelated_zof_neutral_error_is_not_treated_as_missing_agent() -> None:
+    """A ``ZofNeutralError`` with a different code is not reclassified.
 
     Only the ``SESSION_AGENT_MISSING`` code selects the lifecycle branch; an
-    ``OmnigentError`` carrying an unrelated code must fall through to the
+    ``ZofNeutralError`` carrying an unrelated code must fall through to the
     generic startup-defect classification.
     """
-    exc = OmnigentError("something else broke", code=ErrorCode.INTERNAL_ERROR)
+    exc = ZofNeutralError("something else broke", code=ErrorCode.INTERNAL_ERROR)
 
     payload = _native_terminal_start_error_payload(exc, "Claude", session_id="conv_1")
 
@@ -432,13 +432,13 @@ def test_startup_failure_diagnostics_belong_to_failing_child(
     monkeypatch.setattr(orchestration, "runner_primary_session_id", lambda: "parent-session")
     private_detail = "private launch configuration"
     if lifecycle_code is not None:
-        exc = OmnigentError(private_detail, code=lifecycle_code)
+        exc = ZofNeutralError(private_detail, code=lifecycle_code)
     else:
         exc = RuntimeError(private_detail)
         exc.__cause__ = httpx.ReadTimeout("private upstream URL")
 
     events: list[dict[str, object]] = []
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
         payload = _publish_native_terminal_start_error(
             lambda _session_id, event: events.append(event), "child-session", "Codex", exc
         )
@@ -476,7 +476,7 @@ def test_startup_failure_diagnostics_belong_to_failing_child(
 def test_ensure_response_for_a_removed_session_resource_is_410(code: ErrorCode) -> None:
     """A removed session resource is a lifecycle condition, not a runner failure."""
     removed = _native_terminal_start_error_response(
-        OmnigentError("resource gone", code=code), "Claude", session_id="conv_1"
+        ZofNeutralError("resource gone", code=code), "Claude", session_id="conv_1"
     )
     assert removed.status_code == 410
     assert json.loads(removed.body)["error"]["code"] == code
@@ -484,7 +484,7 @@ def test_ensure_response_for_a_removed_session_resource_is_410(code: ErrorCode) 
 
 def test_ensure_response_for_other_failure_is_500() -> None:
     other = _native_terminal_start_error_response(
-        OmnigentError("boom", code=ErrorCode.INTERNAL_ERROR), "Claude", session_id="conv_1"
+        ZofNeutralError("boom", code=ErrorCode.INTERNAL_ERROR), "Claude", session_id="conv_1"
     )
     assert other.status_code == 500
 
@@ -493,7 +493,7 @@ def test_ensure_response_and_diagnostic_share_error_and_session_ids(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The HTTP error's opaque ID locates its cause on the requested session."""
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
         response = _native_terminal_start_error_response(
             OSError("private launch path"), "Codex", session_id="ensured-session"
         )
@@ -516,7 +516,7 @@ def test_ensure_response_and_diagnostic_share_error_and_session_ids(
 
 def test_codex_pin_outside_model_allowlist_names_the_allowed_models() -> None:
     """A Codex pin outside codex-native's model list says which models the session may use."""
-    from omnigent.harnesses.codex_native.app_server import resolve_native_codex_launch
+    from zof_neutral.harnesses.codex_native.app_server import resolve_native_codex_launch
 
     pinned_model = "system.ai.gpt-6-astra"
     inference = {

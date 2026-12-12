@@ -5,9 +5,9 @@ import asyncio
 import httpx
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.server import zof_room_binding
-from omnigent.server.zof_room_binding import (
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.server import zof_room_binding
+from zof_neutral.server.zof_room_binding import (
     Bound,
     ControlPlaneRoomRepositories,
     Unbound,

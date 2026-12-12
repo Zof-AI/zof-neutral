@@ -5,8 +5,8 @@ import { DEFAULT_SESSION_LIST_FILTER } from "@/lib/sessionListFilters";
 
 import { useSessionListFilter } from "./useSessionListFilter";
 
-const STORAGE_KEY = "omnigent:session-list-filter";
-const PULL_REQUEST_KEY = "omnigent:session-pull-request-filter";
+const STORAGE_KEY = "zof-neutral:session-list-filter";
+const PULL_REQUEST_KEY = "zof-neutral:session-pull-request-filter";
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
 
 afterEach(() => {

@@ -15,16 +15,16 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import (
+from zof_neutral.harnesses.claude_native.bridge import (
     REQUEST_SESSION_ID_ENV_VAR,
     ClaudeComposerNotCleared,
     ClaudeInputBoxOccupied,
     ClaudeTerminalDialog,
     ClaudeUserPromptPending,
 )
-from omnigent.inner import claude_native_executor
-from omnigent.inner.claude_native_executor import ClaudeNativeExecutor
-from omnigent.inner.executor import ExecutorError, TurnComplete
+from zof_neutral.inner import claude_native_executor
+from zof_neutral.inner.claude_native_executor import ClaudeNativeExecutor
+from zof_neutral.inner.executor import ExecutorError, TurnComplete
 
 _REFUSAL = "Answer the pending Claude question or permission request before sending a message."
 _NOT_CLEARED = (

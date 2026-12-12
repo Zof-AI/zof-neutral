@@ -19,23 +19,23 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     ListBranchCommitsRequest,
     ListRepositoryRefsRequest,
     ListWorkingCopyChangesRequest,
     ReadBaseFileRequest,
     ResolveWorkingCopyBaseRequest,
 )
-from omnigent.host.frames import HostWorkspaceCallFrame
-from omnigent.host.workspace_service import serve_tunnel_call, start_workspace_socket
-from omnigent.host.workspace_tokens import mint_token
-from omnigent.workspace_fs import WorkspaceReader
+from zof_neutral.host.frames import HostWorkspaceCallFrame
+from zof_neutral.host.workspace_service import serve_tunnel_call, start_workspace_socket
+from zof_neutral.host.workspace_tokens import mint_token
+from zof_neutral.workspace_fs import WorkspaceReader
 
 pytestmark = pytest.mark.skipif(
     not hasattr(socket, "AF_UNIX") or sys.platform == "win32", reason="needs Unix sockets"
 )
 
-_SERVICE = "/omnigent.api.workspace.v1alpha1.WorkspaceService"
+_SERVICE = "/zof_neutral.api.workspace.v1alpha1.WorkspaceService"
 # Each new method with a request that would start work if it were let through.
 _CALLS: dict[str, dict[str, object]] = {
     "StatPath": {"path": "a.txt"},
@@ -173,8 +173,8 @@ async def test_a_grant_for_one_workspace_stays_in_it_whatever_the_request_says(
     http, key, workspace_a, workspace_b = socket_client
     headers = {
         "Authorization": _bearer(key, workspace_a),
-        "omnigent-workspace-id": str(workspace_b),
-        "X-Omnigent-Workspace": str(workspace_b),
+        "zof-neutral-workspace-id": str(workspace_b),
+        "X-Zof-Neutral-Workspace": str(workspace_b),
     }
 
     stat = await _post(http, "StatPath", {"path": ""}, headers)
@@ -217,7 +217,7 @@ async def test_socket_refuses_methods_outside_the_service(
 
     response = await http.post(f"{_SERVICE}/{method}", json={}, headers=headers)
     helper = await http.post(
-        f"/omnigent.api.workspace.v1alpha1.WorkspaceHelperService/{method}",
+        f"/zof_neutral.api.workspace.v1alpha1.WorkspaceHelperService/{method}",
         json={},
         headers=headers,
     )

@@ -12,10 +12,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from omnigent.stores.credential_store.azure_cipher import AzureKeyVaultSecretCipher
-from omnigent.stores.credential_store.secret_cipher import KmsSecretCipher, build_secret_cipher
-from omnigent.stores.credential_store.sqlalchemy_store import CredentialStore
-from omnigent.stores.credential_store.vault_cipher import VaultSecretCipher
+from zof_neutral.stores.credential_store.azure_cipher import AzureKeyVaultSecretCipher
+from zof_neutral.stores.credential_store.secret_cipher import KmsSecretCipher, build_secret_cipher
+from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
+from zof_neutral.stores.credential_store.vault_cipher import VaultSecretCipher
 
 KEY = "https://example.vault.azure.net/keys/grants"
 CLIENT_ID = "00000000-0000-0000-0000-000000000001"
@@ -136,19 +136,19 @@ def test_azure_selection_is_lazy_and_unambiguous(monkeypatch):
         "AZURE_CLIENT_ID",
         "AZURE_AUTH",
     ):
-        monkeypatch.delenv("OMNIGENT_CREDENTIAL_" + name, raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_CREDENTIAL_" + name, raising=False)
     monkeypatch.setitem(sys.modules, "azure.identity", None)
     monkeypatch.setitem(sys.modules, "azure.keyvault.keys", None)
     assert build_secret_cipher() is None
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_AZURE_KEY_ID", KEY)
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_AZURE_KEY_ID", KEY)
     with pytest.raises(ValueError, match="CLIENT_ID"):
         build_secret_cipher()
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_AZURE_CLIENT_ID", CLIENT_ID)
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_AZURE_CLIENT_ID", CLIENT_ID)
     assert isinstance(build_secret_cipher(), AzureKeyVaultSecretCipher)
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_KMS_KEY_ID", "alias/example")
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_KMS_KEY_ID", "alias/example")
     with pytest.raises(ValueError, match="multiple"):
         build_secret_cipher()
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_CIPHER", "azure")
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_CIPHER", "azure")
     assert isinstance(build_secret_cipher(), AzureKeyVaultSecretCipher)
 
 

@@ -13,15 +13,15 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy.dialects import mysql
 
-from omnigent.db.db_models import SqlSessionJournalEntry, SqlSessionJournalHead, SqlWorkflow
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from zof_neutral.db.db_models import SqlSessionJournalEntry, SqlSessionJournalHead, SqlWorkflow
+from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
 
 _ENTRIES = "session_journal_entries"
 _HEADS = "session_journal_heads"
 
 
 def test_mysql_journal_content_is_bounded_bytes_the_store_encodes() -> None:
-    migration = import_module("omnigent.db.migrations.versions.5d872cd6632a_add_session_journal")
+    migration = import_module("zof_neutral.db.migrations.versions.5d872cd6632a_add_session_journal")
     dialect = mysql.dialect()
     output = StringIO()
     context = MigrationContext.configure(
@@ -50,7 +50,7 @@ def test_mysql_journal_content_is_bounded_bytes_the_store_encodes() -> None:
 def test_mysql_payload_types_are_bounded_and_keep_the_codec(
     revision: str, column: sa.Column, limit: int
 ) -> None:
-    migration = import_module(f"omnigent.db.migrations.versions.{revision}")
+    migration = import_module(f"zof_neutral.db.migrations.versions.{revision}")
     dialect = mysql.dialect()
     output = StringIO()
     context = MigrationContext.configure(

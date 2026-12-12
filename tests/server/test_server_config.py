@@ -1,4 +1,4 @@
-"""Tests for the shared server-config loader (:mod:`omnigent.server.server_config`).
+"""Tests for the shared server-config loader (:mod:`zof_neutral.server.server_config`).
 
 Covers path resolution (env override → ``<data_dir>/config.yaml`` →
 None), loading + fail-open behavior (missing / malformed / non-mapping
@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from omnigent.server import server_config as server_config_module
-from omnigent.server.server_config import (
+from zof_neutral.server import server_config as server_config_module
+from zof_neutral.server.server_config import (
     BRANDING_ASSET_MAX_BYTES,
     BRANDING_ASSET_MAX_DECODED_PIXELS,
     BRANDING_ASSET_MAX_DIMENSION,
@@ -120,18 +120,18 @@ _PNG = _VALID_RASTERS["logo.png"][0]
 
 def _pin_data_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Point <data_dir> at tmp_path and clear the explicit-path override."""
-    monkeypatch.delenv("OMNIGENT_CONFIG", raising=False)
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+    monkeypatch.delenv("ZOF_NEUTRAL_CONFIG", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
 
 
 # ── path resolution ───────────────────────────────────────────────
 
 
 def test_resolve_config_path_env_override(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """``OMNIGENT_CONFIG`` wins over the data-dir default."""
+    """``ZOF_NEUTRAL_CONFIG`` wins over the data-dir default."""
     p = tmp_path / "custom.yaml"
     p.write_text("{}")
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(p))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG", str(p))
     assert resolve_config_path() == p
 
 
@@ -243,7 +243,7 @@ def test_session_title_instructions_ignores_unset_or_invalid_values(value: objec
 def _write_branding_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, logo: str) -> Path:
     config = tmp_path / "config.yaml"
     config.write_text(f"branding:\n  logo:\n    main: {logo}\n")
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG", str(config))
     assets = tmp_path / BRANDING_ASSETS_DIRNAME
     assets.mkdir()
     return assets
@@ -283,7 +283,7 @@ def test_branding_snapshot_validates_shared_logo_file_once(
     config.write_text(
         "branding:\n  logo:\n    main: logo.png\n    loading: ./logo.png\n    favicon: logo.png\n"
     )
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG", str(config))
     assets = tmp_path / BRANDING_ASSETS_DIRNAME
     assets.mkdir()
     logo = assets / "logo.png"
@@ -636,7 +636,7 @@ def test_branding_logo_rejects_symlinked_assets_directory(
 ) -> None:
     config = tmp_path / "config.yaml"
     config.write_text("branding:\n  logo: logo.png\n")
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG", str(config))
     external = tmp_path / "external"
     external.mkdir()
     (external / "logo.png").write_bytes(_PNG)
@@ -683,7 +683,7 @@ def test_parse_filesystem_attachment_policy(
     raw: object, extensions: set[str], all_types: bool
 ) -> None:
     """Configured values map to the extensions delivered as files and the fallback rule."""
-    from omnigent.server.server_config import parse_filesystem_attachment_policy
+    from zof_neutral.server.server_config import parse_filesystem_attachment_policy
 
     policy = parse_filesystem_attachment_policy(raw)
 
@@ -695,11 +695,11 @@ def test_filesystem_attachment_policy_reads_the_config_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The setting comes from the server config file."""
-    from omnigent.server.server_config import filesystem_attachment_policy
+    from zof_neutral.server.server_config import filesystem_attachment_policy
 
     config = tmp_path / "config.yaml"
     config.write_text('filesystem_attachment_allowed_extensions: "*"\n')
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG", str(config))
 
     assert filesystem_attachment_policy().all_types
 
@@ -751,7 +751,7 @@ def test_picker_restriction_of_the_wrong_type_is_ignored(
     value: object, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Fail open: a malformed value must not empty a deployment's picker."""
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.server_config"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.server.server_config"):
         curation = load_picker_curation({"restrict_to_agent_names": value})
 
     assert curation.restrict_to_agent_names == ()
@@ -760,7 +760,7 @@ def test_picker_restriction_of_the_wrong_type_is_ignored(
 
 def test_picker_default_of_the_wrong_type_is_ignored(caplog: pytest.LogCaptureFixture) -> None:
     """Same for the default: ignore it rather than pre-selecting nonsense."""
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.server_config"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.server.server_config"):
         curation = load_picker_curation({"default_agent_name": ["polly"]})
 
     assert curation.default_agent_name is None
@@ -769,7 +769,7 @@ def test_picker_default_of_the_wrong_type_is_ignored(caplog: pytest.LogCaptureFi
 
 def test_a_default_outside_the_restriction_is_dropped(caplog: pytest.LogCaptureFixture) -> None:
     """It could never be selected, so keeping it would pin a pick that cannot exist."""
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.server_config"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.server.server_config"):
         curation = load_picker_curation(
             {"restrict_to_agent_names": ["polly"], "default_agent_name": "debby"}
         )

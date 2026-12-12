@@ -29,13 +29,13 @@ import contextlib
 import httpx
 import pytest
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities.conversation import MessageData, NewConversationItem, zof_check_item_key
-from omnigent.server.auth import LEVEL_READ
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.db.db_models import current_workspace_id
+from zof_neutral.db.utils import generate_agent_id
+from zof_neutral.entities.conversation import MessageData, NewConversationItem, zof_check_item_key
+from zof_neutral.server.auth import LEVEL_READ
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.helpers import (
     create_test_session,
 )
@@ -343,13 +343,13 @@ async def test_delete_session_when_runner_offline(
     """
     from unittest.mock import ANY, Mock
 
-    from omnigent.errors import ErrorCode, OmnigentError
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
 
     snapshot = await create_test_session(client)
     conv_id = snapshot["id"]
 
     offline = Mock(
-        side_effect=OmnigentError(
+        side_effect=ZofNeutralError(
             "runner 'runner_token_offline' is offline", code=ErrorCode.RUNNER_UNAVAILABLE
         )
     )
@@ -382,10 +382,10 @@ async def test_delete_session_cancels_relays_waiting_out_runner_grace(
     Otherwise the grace expiry would fail the deleted session's (and its
     sub-agent's) turn with ``runner_disconnected``.
     """
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.runtime import _globals, set_runner_router
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
+    from zof_neutral.runtime import _globals, set_runner_router
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes._sessions import orchestration
 
     monkeypatch.setattr(orchestration, "RUNNER_DISCONNECT_GRACE_S", 60.0)
     monkeypatch.setattr(orchestration, "_RELAY_RETRY_INTERVAL_S", 0.01)
@@ -396,7 +396,7 @@ async def test_delete_session_cancels_relays_waiting_out_runner_grace(
     class _OfflineRunnerRouter:
         def client_for_session_resources(self, session_id: str) -> object:
             del session_id
-            raise OmnigentError(
+            raise ZofNeutralError(
                 "runner 'runner_dropped' is offline",
                 code=ErrorCode.RUNNER_UNAVAILABLE,
             )

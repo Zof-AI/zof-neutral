@@ -17,7 +17,7 @@ describe("saveRecording", () => {
   let dir;
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-save-recording-"));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-save-recording-"));
   });
 
   afterEach(() => {

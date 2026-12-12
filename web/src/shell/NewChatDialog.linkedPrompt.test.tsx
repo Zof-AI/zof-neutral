@@ -68,7 +68,7 @@ vi.mock("@/lib/routing", () => ({
 let serverIdentity: string | null = "workspace:1";
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => serverIdentity,
+  getZofNeutralServerIdentity: () => serverIdentity,
 }));
 
 // Dictation writes the composer text without the textarea's onChange.
@@ -219,7 +219,7 @@ afterEach(() => {
 /** Make a create possible: a claude-sdk agent on an online host with a recent workspace. */
 function allowSessionStart(response: { ok: boolean; body: unknown }) {
   window.localStorage.setItem(
-    "omnigent:recent-workspaces",
+    "zof-neutral:recent-workspaces",
     JSON.stringify({ host_1: ["/work/repo"] }),
   );
   vi.mocked(useAvailableAgents).mockReturnValue({

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.spaces.constraints import ConstraintViolation
-from omnigent.spaces.service import SpaceError, SpaceService
-from omnigent.stores.space_store import InvalidInput, NotFound
+from zof_neutral.spaces.constraints import ConstraintViolation
+from zof_neutral.spaces.service import SpaceError, SpaceService
+from zof_neutral.stores.space_store import InvalidInput, NotFound
 from tests.spaces.conftest import READ, Fixture, person
 
 COLLECTIONS = {
@@ -181,7 +181,7 @@ def test_a_copy_never_takes_viewer_records(spaces: Fixture) -> None:
 
 
 def test_a_users_first_per_space_folder_marks_their_files(spaces: Fixture) -> None:
-    from omnigent.spaces.service import SPACE_FOLDERS_MARKER
+    from zof_neutral.spaces.service import SPACE_FOLDERS_MARKER
     from tests.spaces.conftest import DATA_EDIT
 
     app = publish(spaces.service(1))
@@ -234,7 +234,7 @@ def _previous_release_service():
     from pathlib import Path
 
     shown = subprocess.run(
-        ["git", "show", "origin/main:omnigent/spaces/service.py"],
+        ["git", "show", "origin/main:zof_neutral/spaces/service.py"],
         capture_output=True,
         text=True,
         check=False,

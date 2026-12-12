@@ -1,6 +1,6 @@
 """
 Tests for the built-in GitHub access policy
-(:mod:`omnigent.policies.builtins.github`) — the single ``github_policy``
+(:mod:`zof_neutral.policies.builtins.github`) — the single ``github_policy``
 factory covering both the MCP tool-call surface and the git/gh shell surface.
 
 Layers:
@@ -26,25 +26,25 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.builtins._shell import (
+from zof_neutral.policies.builtins._shell import (
     SHELL_TOOLS,
     UnsupportedShellSyntax,
     split_command_segments,
 )
-from omnigent.policies.builtins.github import _DEFAULT_SHELL_TOOLS as _github_default_shell_tools
-from omnigent.policies.builtins.github import _normalize_repo, github_policy
-from omnigent.policies.builtins.orchestration import _SHELL_TOOLS as _orchestration_shell_tools
-from omnigent.policies.builtins.working_dir import (
+from zof_neutral.policies.builtins.github import _DEFAULT_SHELL_TOOLS as _github_default_shell_tools
+from zof_neutral.policies.builtins.github import _normalize_repo, github_policy
+from zof_neutral.policies.builtins.orchestration import _SHELL_TOOLS as _orchestration_shell_tools
+from zof_neutral.policies.builtins.working_dir import (
     _DEFAULT_SHELL_TOOLS as _working_dir_default_shell_tools,
 )
-from omnigent.policies.function import FunctionPolicy, resolve_function_policy
-from omnigent.policies.registry import get_registry, load_registry, validate_factory_params
-from omnigent.policies.schema import PolicyEvent, PolicyResponse
-from omnigent.policies.types import EvaluationContext
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
+from zof_neutral.policies.function import FunctionPolicy, resolve_function_policy
+from zof_neutral.policies.registry import get_registry, load_registry, validate_factory_params
+from zof_neutral.policies.schema import PolicyEvent, PolicyResponse
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 from tests.policies.builtins.helpers import tool_call_event as tc
 
-_HANDLER = "omnigent.policies.builtins.github.github_policy"
+_HANDLER = "zof_neutral.policies.builtins.github.github_policy"
 _REPO = "octo/hello"
 _REPO_URL = "https://github.com/octo/hello/pull/1"
 
@@ -593,7 +593,7 @@ def test_completed_segments_keep_stricter_decisions(
         return split_command_segments(value)
 
     monkeypatch.setattr(
-        "omnigent.policies.builtins.github.split_command_segments", partial_segments
+        "zof_neutral.policies.builtins.github.split_command_segments", partial_segments
     )
     assert _action(github_policy(read_all=read_all)(_sh(command))) == expected
 
@@ -946,7 +946,7 @@ def test_shell_gh_extended_groups_read_actions_are_reads(command: str) -> None:
         "gh browse --repo octo/secret",
         "gh copilot explain 'what is git'",
         "gh licenses list",
-        "gh search repos omnigent",
+        "gh search repos zof-neutral",
         "gh status",
     ],
 )
@@ -1382,7 +1382,7 @@ def test_scheme_less_allowlist_entries_and_repo_arguments_are_honored() -> None:
 def test_unparseable_allowlist_entry_is_dropped_with_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    with caplog.at_level("WARNING", logger="omnigent.policies.builtins.github"):
+    with caplog.at_level("WARNING", logger="zof_neutral.policies.builtins.github"):
         policy = github_policy(
             write_repos=["example/allowed", "https://github.com/example/allowed/../other"]
         )

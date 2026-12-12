@@ -15,22 +15,22 @@ from alembic import command, op
 from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.orm import Session, undefer
 
-from omnigent.db.db_models import (
+from zof_neutral.db.db_models import (
     SqlProject,
     SqlProjectTicket,
     SqlProjectTicketEvent,
     SqlProjectTicketSession,
     workspace_scope,
 )
-from omnigent.db.utils import _build_alembic_config
-from omnigent.factory import ticket_store
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from zof_neutral.db.utils import _build_alembic_config
+from zof_neutral.factory import ticket_store
+from zof_neutral.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
 
 _PREVIOUS = "e65ac7910b42"
 _REVISION = "7a1d9c4e82b6"
 _COLUMNS = ("owner_id", "assignee_id", "kind")
 _CONFIGURED_DIALECT = sa.engine.make_url(
-    os.environ.get("OMNIGENT_TEST_DB_URI") or "sqlite://"
+    os.environ.get("ZOF_NEUTRAL_TEST_DB_URI") or "sqlite://"
 ).get_backend_name()
 _INDEXES = {
     f"ix_project_tickets_{suffix}": [
@@ -58,7 +58,7 @@ def _migrate(engine: sa.Engine, step: str, target: str) -> None:
 @pytest.fixture
 def previous_revision_engine(tmp_path: Path) -> Iterator[sa.Engine]:
     """Use a private database; never rewind the shared worker database."""
-    root_uri = os.environ.get("OMNIGENT_TEST_DB_URI")
+    root_uri = os.environ.get("ZOF_NEUTRAL_TEST_DB_URI")
     admin = sa.create_engine(root_uri, isolation_level="AUTOCOMMIT") if root_uri else None
     name = f"ticket_filters_{uuid4().hex}"
     uri = f"sqlite:///{tmp_path / 'tickets.db'}"

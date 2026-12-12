@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.session_sharing import LEVEL_SPACE_TEMPLATE
-from omnigent.spaces.access import (
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.server.session_sharing import LEVEL_SPACE_TEMPLATE
+from zof_neutral.spaces.access import (
     FULL_ACCESS,
     NO_ACCESS,
     PermissionStoreSpaceAccess,
@@ -18,10 +18,10 @@ from omnigent.spaces.access import (
     SpacePermissions,
     workspace_registrations,
 )
-from omnigent.spaces.accounts import DeletedAccountSpaces
-from omnigent.spaces.service import SpaceService, SpaceViewer
-from omnigent.stores.space_store import NotFound
-from omnigent.stores.space_store.local import LocalSpaceStore
+from zof_neutral.spaces.accounts import DeletedAccountSpaces
+from zof_neutral.spaces.service import SpaceService, SpaceViewer
+from zof_neutral.stores.space_store import NotFound
+from zof_neutral.stores.space_store.local import LocalSpaceStore
 from tests.spaces.grant_store import SpaceGrantStore
 
 ALICE, BOB, CAROL = "alice@example.com", "bob@example.com", "carol@example.com"
@@ -230,7 +230,7 @@ def test_a_space_belongs_to_its_owner_only_in_the_workspace_it_was_made_in(
         # registration in both, so only the workspace tells the spaces apart.
         from sqlalchemy import update
 
-        from omnigent.db.db_models import SqlUser
+        from zof_neutral.db.db_models import SqlUser
 
         for workspace in (1, 2):
             with workspace_scope(workspace):

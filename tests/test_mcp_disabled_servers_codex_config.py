@@ -13,9 +13,9 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent import mcp_disabled_servers
-from omnigent.config import global_config_path
-from omnigent.mcp_disabled_servers import (
+from zof_neutral import mcp_disabled_servers
+from zof_neutral.config import global_config_path
+from zof_neutral.mcp_disabled_servers import (
     McpStrictModeError,
     ServerKey,
     plan_codex_launch,
@@ -26,7 +26,7 @@ from tests._helpers.mcp_disabled_servers import isolate_codex_system_layers, wri
 
 @pytest.fixture
 def launch(tmp_path, monkeypatch):
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "omnigent"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "zof-neutral"))
     isolate_codex_system_layers(monkeypatch, tmp_path / "etc-codex")
     home = tmp_path / "private-home"
     home.mkdir()
@@ -115,7 +115,7 @@ def test_user_config_names_only_and_dropped_logged_once(launch, executor, caplog
 
 
 def test_prepared_profile_mcp_config(launch):
-    from omnigent.harnesses.codex_native.launch_args import (
+    from zof_neutral.harnesses.codex_native.launch_args import (
         materialize_codex_config_profile,
         read_codex_mcp_servers,
     )
@@ -385,7 +385,7 @@ def test_strict_disables_every_layer_except_allowlist_without_retry(launch, exec
     _write(
         home / "config.toml",
         '[mcp_servers.user]\ncommand="true"\n[mcp_servers.kept]\ncommand="true"\n'
-        '[mcp_servers.omnigent]\ncommand="true"\n'
+        '[mcp_servers.zof-neutral]\ncommand="true"\n'
         f'[projects.{json.dumps(str(repo))}]\ntrust_level="trusted"\n',
     )
     _write(repo / ".codex/config.toml", '[mcp_servers.repo]\ncommand="true"\n')
@@ -405,7 +405,7 @@ def test_strict_disables_every_layer_except_allowlist_without_retry(launch, exec
     assert plan.overrides_after_early_exit() is None
     assert (
         f"mcp_strict_mode_applied executor={executor} "
-        f"disabled={tuple(names)} allowed=('omnigent', 'kept')"
+        f"disabled={tuple(names)} allowed=('zof-neutral', 'kept')"
     ) in caplog.text
     if os.name != "posix":
         return
@@ -584,7 +584,7 @@ def test_real_codex_enables_only_allowlisted_servers_in_strict_mode(launch):
     _write(
         home / "config.toml",
         _TOML_1_1_CONFIG
-        + '[mcp_servers.omnigent]\ncommand="true"\n[mcp_servers."quoted.name"]\ncommand="true"\n',
+        + '[mcp_servers.zof-neutral]\ncommand="true"\n[mcp_servers."quoted.name"]\ncommand="true"\n',
     )
     overrides = [*_TOML_1_1_CLI_OVERRIDES, 'mcp_servers.cli.command="true"']
     rows = _codex_mcp_list(home, repo, _plan(home, repo, overrides, active=None).config_overrides)
@@ -593,7 +593,7 @@ def test_real_codex_enables_only_allowlisted_servers_in_strict_mode(launch):
         "cli": False,
         "multiline": False,
         "kept": True,
-        "omnigent": True,
+        "zof-neutral": True,
         "quoted.name": False,
         "user": False,
     }

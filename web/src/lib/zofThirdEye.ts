@@ -10,7 +10,7 @@ export type ThirdEyeSituation = "server" | "connection";
 /** Which invite card Neutral shows in Zof's place. */
 export type ThirdEyeVariant = "server" | "connect" | "member";
 
-// The server's ADDRESS rule (omnigent/server/zof_workspace_answers.py), so the client
+// The server's ADDRESS rule (zof_neutral/server/zof_workspace_answers.py), so the client
 // never intercepts a message the server would not treat as addressed to Zof.
 const ZOF_ADDRESS = /^\s*@zof(?=[\s,:!?]|$)/i;
 

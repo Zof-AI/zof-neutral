@@ -47,7 +47,7 @@ export function collapsedLanes(
 }
 
 function storageKey(kind: string, projectId: string): string {
-  return `omnigent.factoryBoard.${kind}.${projectId}`;
+  return `zof_neutral.factoryBoard.${kind}.${projectId}`;
 }
 
 function readJson<T>(key: string, fallback: T): T {

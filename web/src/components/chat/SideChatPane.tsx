@@ -263,7 +263,7 @@ function isOtherTextInput(target: EventTarget | null, own: ComposerTextTarget | 
 // ponytail: one small localStorage key per child; entries are tiny id lists,
 // orphaned on child deletion — prune only if this ever grows.
 function inheritedBoundaryKey(childId: string): string {
-  return `omnigent.sideChatInherited:${childId}`;
+  return `zof_neutral.sideChatInherited:${childId}`;
 }
 function readInheritedBoundary(childId: string): Set<string> | null {
   try {
@@ -380,7 +380,7 @@ export function SideChatPane({
   const { session: draftSource } = useSession(pending ? (selectionParentId ?? null) : null);
   const readOnly =
     restoredReadOnly ||
-    (session?.labels?.["omnigent.closed"] === "true" &&
+    (session?.labels?.["zof_neutral.closed"] === "true" &&
       readOnlyReasonForSessionLabels(session, null) !== null);
   useLayoutEffect(() => {
     if (!selectionParentId || readOnly || starting) return;

@@ -10,17 +10,17 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.server.app import create_app
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.proactive_agent import PROACTIVE_AGENT_ID
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.proactive_agent_settings_store import (
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.proactive_agent import PROACTIVE_AGENT_ID
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.proactive_agent_settings_store import (
     WORKSPACE_SETTINGS_USER,
     ProactiveAgentSettingsStore,
 )
@@ -33,7 +33,7 @@ _ADMIN = {"X-Forwarded-Email": "admin@example.com"}
 @pytest.fixture(autouse=True)
 def _multi_user_server(monkeypatch: pytest.MonkeyPatch) -> None:
     """The suite runs as a local single-user server by default; these routes gate on admins."""
-    monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", raising=False)
 
 
 @asynccontextmanager
@@ -63,7 +63,7 @@ async def _client(
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=local_single_user),
         permission_store=permissions,
         feature_flags=resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "proactive_agent" if offered else ""}
+            {"ZOF_NEUTRAL_FEATURES": "proactive_agent" if offered else ""}
         ),
         **extra,
     )
@@ -177,8 +177,8 @@ async def test_a_deployment_gate_that_is_off_wins_over_both_settings(
 async def test_the_bundle_download_offers_the_inbox_tools_whatever_the_advisor_setting(
     db_uri: str, tmp_path: Path
 ) -> None:
-    from omnigent.automations_availability import USER_INBOX_HEADER
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from zof_neutral.automations_availability import USER_INBOX_HEADER
+    from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ
     from tests.server.helpers import build_agent_bundle
 
     agent = SqlAlchemyAgentStore(db_uri).create("a" * 32, "inbox-agent", "agents/inbox.tar.gz")
@@ -193,7 +193,7 @@ async def test_the_bundle_download_offers_the_inbox_tools_whatever_the_advisor_s
 
     async with _client(db_uri, tmp_path) as client:
         assert (await client.get(url, headers=_ALICE)).headers[USER_INBOX_HEADER] == "1"
-        # Omni Advisor's setting is about that agent only; every agent keeps its tools.
+        # Zof Neutral Advisor's setting is about that agent only; every agent keeps its tools.
         await client.put(
             "/v1/proactive-agent/settings/me", json={"enabled": False}, headers=_ALICE
         )
@@ -239,7 +239,7 @@ async def test_the_local_single_user_manages_the_workspace_setting(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A local single-user server has a permission store too; its one user is in charge."""
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "1")
     async with _client(db_uri, tmp_path, local_single_user=True) as client:
         settings = (await client.get("/v1/proactive-agent/settings")).json()
         assert (settings["can_manage_workspace"], settings["workspace_enabled"]) == (True, True)

@@ -5,20 +5,20 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.preference_requests import PreferencePolicy
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.preference_store.sqlalchemy_store import SqlAlchemyPreferenceStore
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.preference_requests import PreferencePolicy
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.preference_store.sqlalchemy_store import SqlAlchemyPreferenceStore
 
 
 @pytest.mark.parametrize("auth_mode", ["keyword", "positional", "disabled"])
 async def test_authenticated_preference_operations(db_uri, tmp_path, monkeypatch, auth_mode):
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "0")
+    monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "0")
     store = SqlAlchemyPreferenceStore(db_uri, authority_id="test-authority")
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     stores = [
@@ -187,7 +187,7 @@ async def test_preferences_not_mounted_by_default(client):
 async def test_configuration_body_limit_before_parsing(db_uri):
     from fastapi import FastAPI
 
-    from omnigent.server.routes.preferences import create_preferences_router
+    from zof_neutral.server.routes.preferences import create_preferences_router
 
     app = FastAPI()
     store = SqlAlchemyPreferenceStore(db_uri, authority_id="bounded-test")

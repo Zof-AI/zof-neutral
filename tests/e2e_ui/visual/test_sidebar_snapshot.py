@@ -111,9 +111,9 @@ def _row(
 
 
 # Canonical pin label the client reads (the server collapses each viewer's
-# per-user `omnigent.pinned.<user>` key back to this bare key on the wire). Its
+# per-user `zof_neutral.pinned.<user>` key back to this bare key on the wire). Its
 # value is the epoch-ms pin time; any non-empty value means pinned.
-_PINNED_LABEL_KEY = "omnigent.pinned"
+_PINNED_LABEL_KEY = "zof_neutral.pinned"
 _PINNED_AT_MS = str(_NOW_S * 1000)
 
 # The flat list carries every non-project row: the pinned one (also returned by
@@ -165,7 +165,7 @@ _PROJECT_SESSIONS_BODY = {
             "conv_proj_1",
             "Spike on multi-model routing for the planner",
             updated_at=_NOW_S - 4 * _HOUR,
-            labels={"omni_project": _PROJECT_OPEN},
+            labels={"zof_neutral_project": _PROJECT_OPEN},
         ),
     ],
     "first_id": "conv_proj_1",
@@ -217,7 +217,7 @@ def test_populated_sidebar_matches_baseline(
 
     :param snapshot_page: page pinned to a fixed viewport + light palette (see
         the suite ``conftest.py``).
-    :param live_server: Base URL of the spawned ``omnigent server`` serving the
+    :param live_server: Base URL of the spawned ``zof-neutral server`` serving the
         built SPA. Every data call the sidebar makes is stubbed below.
     :param fulfill_json: 200-JSON route helper (suite ``conftest.py``).
     :param settle_for_snapshot: fonts + caret settle, run before capture.
@@ -255,9 +255,9 @@ def test_populated_sidebar_matches_baseline(
     # longer a localStorage pref — the Pinned section is driven by the
     # `?pinned=true` route stubbed above.
     page.add_init_script(
-        f'window.localStorage.setItem("omnigent:recent-workspaces",'
+        f'window.localStorage.setItem("zof-neutral:recent-workspaces",'
         f' JSON.stringify({{"{_HOST_ID}": ["/work/repo"]}}));'
-        f'window.localStorage.setItem("omnigent:expanded-project-sections",'
+        f'window.localStorage.setItem("zof-neutral:expanded-project-sections",'
         f" {json.dumps(json.dumps([_PROJECT_OPEN]))});"
     )
 

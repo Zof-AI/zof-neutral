@@ -4,7 +4,7 @@
 
 import { useSearchParams } from "@/lib/routing";
 
-const STORAGE_KEY = "omnigent.loginV2";
+const STORAGE_KEY = "zof_neutral.loginV2";
 
 function store(enabled: boolean): void {
   try {

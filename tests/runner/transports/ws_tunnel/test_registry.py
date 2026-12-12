@@ -19,13 +19,13 @@ from collections.abc import Callable
 
 import pytest
 
-from omnigent.runner.transports.ws_tunnel.frames import (
+from zof_neutral.runner.transports.ws_tunnel.frames import (
     HelloFrame,
     ResponseBodyFrame,
     ResponseEndFrame,
     ResponseHeadFrame,
 )
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
+from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
 from tests.budgets import budget
 
 

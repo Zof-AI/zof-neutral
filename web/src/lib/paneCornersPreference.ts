@@ -3,7 +3,7 @@
 
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-export const PANE_CORNERS_STORAGE_KEY = "omnigent:pane-corners";
+export const PANE_CORNERS_STORAGE_KEY = "zof-neutral:pane-corners";
 
 export const PANE_CORNERS_CHOICES = ["automatic", "floating", "sharp"] as const;
 

@@ -4,16 +4,16 @@ Coding harnesses compact their own context when a conversation approaches the
 model's context window: older messages are summarized into a single
 continuation summary, and the live agent resumes from that summary rather than
 from the full transcript. This note covers how compaction affects **importing**
-a local harness session into Omnigent.
+a local harness session into Zof Neutral.
 
 ## The compaction boundary
 
 Each harness records the boundary differently:
 
 - **Claude Code** writes the continuation summary to its JSONL transcript as a
-  user record flagged `isCompactSummary: true`. Omnigent surfaces that record as
+  user record flagged `isCompactSummary: true`. Zof Neutral surfaces that record as
   a single item flagged `is_compact_summary` (see
-  `omnigent/harnesses/claude_native/bridge.py`), which is the reliable,
+  `zof_neutral/harnesses/claude_native/bridge.py`), which is the reliable,
   always-present compaction signal — the post-compaction `SessionStart
   source=compact` hook that would otherwise persist the boundary is flaky and
   sometimes never fires. The agent resumes from that summary, so the kept range
@@ -27,14 +27,14 @@ Each harness records the boundary differently:
 A transcript can be compacted more than once, so the boundary that matters is
 the **last** one: everything before it is already folded into that baseline.
 
-When Codex cold-resumes from a snapshot, Omnigent replaces the image blocks that
+When Codex cold-resumes from a snapshot, Zof Neutral replaces the image blocks that
 snapshot storage omitted — in messages and in function tool results alike — with
 text placeholders, so the provider never receives the storage marker as an image
 URL.
 
 ## Importing Claude Code transcripts
 
-`load_claude_session` (`omnigent/session_import/local.py`) mirrors the agent's
+`load_claude_session` (`zof_neutral/session_import/local.py`) mirrors the agent's
 working context when importing:
 
 - **Transcript at or below `_IMPORT_COMPACT_TRIM_BYTES` (2 MB)** — the full
@@ -72,14 +72,14 @@ at the compaction itself when it comes first, so the runtime history loader
 starts after it.
 
 The import API caps a session at 100,000 normalized items (`MAX_IMPORT_ITEMS` in
-`omnigent/session_import/models.py`), and the server reassembles at most
+`zof_neutral/session_import/models.py`), and the server reassembles at most
 512 Mi characters of JSON for one session from a host. A Codex thread whose
 full history exceeds either cap is trimmed to its last compaction item and
 everything after it. A thread with no compaction stays whole, and a trimmed
 suffix still over a cap is not cut further, so its import fails.
 
 A deployment can also cap request bodies below these limits, for example a
-proxy in front of the server. When `omnigent import` gets HTTP 413, or a
+proxy in front of the server. When `zof-neutral import` gets HTTP 413, or a
 "exceeds maximum allowed content length" rejection, it resends the session
 from its last compaction onward and says so in its output. A session with no
 compaction still fails.

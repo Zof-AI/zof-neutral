@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_failures, pr_actions, pr_resource
-from omnigent.runner import github_resource as github
-from omnigent.runner.pull_request_errors import (
+from zof_neutral.runner import github_failures, pr_actions, pr_resource
+from zof_neutral.runner import github_resource as github
+from zof_neutral.runner.pull_request_errors import (
     PULL_REQUEST_CHANGED_MESSAGE,
     CommentChangedError,
     InvalidPullRequestInput,
@@ -24,7 +24,7 @@ from omnigent.runner.pull_request_errors import (
     PullRequestError,
     UnknownOutcomeError,
 )
-from omnigent.runner.session_prs import PullRequestRef
+from zof_neutral.runner.session_prs import PullRequestRef
 
 TOKEN = "ghp_example_token_value"
 # The token lookup FakeGitHub replaces, for tests of how an action picks its account.

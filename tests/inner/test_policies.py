@@ -9,9 +9,9 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from omnigent.inner.datamodel import AgentDef, ExecutorSpec
-from omnigent.inner.executor import MockExecutor
-from omnigent.inner.policies import (
+from zof_neutral.inner.datamodel import AgentDef, ExecutorSpec
+from zof_neutral.inner.executor import MockExecutor
+from zof_neutral.inner.policies import (
     FunctionPolicy,
     PolicyAction,
     PolicyResult,
@@ -244,7 +244,7 @@ class TestPromptPolicy(unittest.TestCase):
         _run(_t())
 
     def test_prompt_policy_loader_fields(self):
-        from omnigent.inner.loader import load_agent_def
+        from zof_neutral.inner.loader import load_agent_def
 
         agent = load_agent_def(
             {

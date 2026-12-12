@@ -19,8 +19,8 @@ from sqlalchemy import event, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import (
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.entities import (
     CompactionData,
     Conversation,
     ErrorData,
@@ -31,28 +31,28 @@ from omnigent.entities import (
     ReasoningData,
     ResourceEventData,
 )
-from omnigent.errors import StaleCursorError
-from omnigent.server.auth import LEVEL_READ, RESERVED_USER_LOCAL
-from omnigent.session_import import (
+from zof_neutral.errors import StaleCursorError
+from zof_neutral.server.auth import LEVEL_READ, RESERVED_USER_LOCAL
+from zof_neutral.session_import import (
     IMPORT_EXTERNAL_SESSION_ID_LABEL_KEY,
     IMPORT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import (
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store import (
     PROJECT_IDENTITY_LABEL_KEY,
     ROLE_APPROVAL_REQUIRED_LABEL_KEY,
     SCHEDULED_TASK_RUN_LABEL_KEY,
     ConversationUpdateResult,
 )
-from omnigent.stores.conversation_store.activity_error import (
+from zof_neutral.stores.conversation_store.activity_error import (
     LATEST_ACTIVITY_ERROR_LABEL_KEY,
     LATEST_ACTIVITY_ERROR_RESPONSE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 
 _SEARCHER = "searcher@example.com"
@@ -220,7 +220,7 @@ def test_overlapping_run_attempts_preserve_the_last_sent_run(
     expected: str | None,
 ) -> None:
     """Separate replicas settle overlapping attempts without reviving an unsent run."""
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX,
         SCHEDULED_TASK_RUN_LABEL_KEY,
     )
@@ -249,7 +249,7 @@ def test_fork_drops_the_automation_run_label(
 ) -> None:
     """A fork serves no automation run, so its journal entries are not the run's,
     and the automation doesn't share the sessions it launches."""
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         SCHEDULED_TASK_ACTIVITY_LABEL_KEY,
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_LAUNCH_LABEL_KEY,
@@ -280,7 +280,7 @@ def test_fork_drops_the_automation_run_label(
 
 def test_worker_finds_its_creator_run_by_the_stored_creator_id(db_uri: str) -> None:
     """A store that names sessions by other ids still gives a worker its creator's run."""
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         CREATED_BY_SESSION_LABEL_KEY,
         SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     )
@@ -315,7 +315,7 @@ def test_fork_drops_sandbox_repo_label(
     sandbox would get the source's repo re-cloned into it on the first
     relaunch; the host id routes requests to the source's host, while the fork
     launches its own. The fork's own launch re-stamps whatever it resolves."""
-    from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
+    from zof_neutral.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(
@@ -339,7 +339,7 @@ def test_fork_drops_the_automation_source_label(
 ) -> None:
     """Deleting a session deletes the automation its label names, so a fork of an
     automation's copy must not name that automation too."""
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
+    from zof_neutral.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(
@@ -359,7 +359,7 @@ def test_fork_of_a_closed_child_is_open(
 ) -> None:
     """Forking a closed child (a stopped side chat, a closed sub-agent) is how
     the user continues it, so the fork must not inherit the seal."""
-    from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, is_session_closed
+    from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, is_session_closed
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -385,11 +385,11 @@ def test_fork_of_a_closed_child_is_open(
 def test_fork_drops_per_repo_sandbox_labels(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
-    """The per-repo family (``omnigent.sandbox.repo.<index>``) is dropped by
+    """The per-repo family (``zof_neutral.sandbox.repo.<index>``) is dropped by
     prefix on a fork, for the same reason as the legacy single label: the fork's
     own launch re-stamps whatever it resolves, so inheriting the source's would
     re-clone them even into a fork that asked for an empty sandbox."""
-    from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY
+    from zof_neutral.server.managed_hosts import MANAGED_REPO_LABEL_KEY
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(
@@ -414,7 +414,7 @@ def test_fork_drops_per_user_pin_and_mute_labels(
     mutes: no user's per-user key rides along (those keys have a dynamic
     suffix, so a prefix drop is required). Nor a user's running ``/loop``, whose
     timer stays with the source, nor the mark that the source was superseded."""
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         LOOP_TIMER_LABEL_KEY,
         LOOP_TIMER_SUPERSEDED_LABEL_KEY,
         muted_label_key,
@@ -446,9 +446,9 @@ def test_fork_drops_per_user_pin_and_mute_labels(
 
 def test_side_chats_page_by_parent_in_id_order(tmp_path: Path) -> None:
     """A parent's side chats, generic and Codex, page in id order and nothing else is listed."""
-    # Split databases: the listing must read only the Omnigent side.
+    # Split databases: the listing must read only the Zof Neutral side.
     store = SqlAlchemyConversationStore(
-        f"sqlite:///{tmp_path}/omnigent.db", f"sqlite:///{tmp_path}/conversations.db"
+        f"sqlite:///{tmp_path}/zof-neutral.db", f"sqlite:///{tmp_path}/conversations.db"
     )
     parent = store.create_conversation()
     generic = [store.create_conversation(side_chat_parent_id=parent.id) for _ in range(2)]
@@ -457,7 +457,7 @@ def test_side_chats_page_by_parent_in_id_order(tmp_path: Path) -> None:
     )
     store.create_conversation(side_chat_parent_id=store.create_conversation().id)
     store.create_conversation(kind="sub_agent", parent_conversation_id=parent.id)
-    store.set_labels(codex.id, {"omnigent.closed": "true"})
+    store.set_labels(codex.id, {"zof_neutral.closed": "true"})
 
     queries = []
 
@@ -527,7 +527,7 @@ def test_create_persists_initial_labels_and_overrides(
     """Create returns the initial session state without a follow-up update."""
     created = conversation_store.create_conversation(
         labels={
-            "omnigent.ui": "terminal",
+            "zof_neutral.ui": "terminal",
             "custom": "value",
             "long": "x" * 257,
         },
@@ -539,7 +539,7 @@ def test_create_persists_initial_labels_and_overrides(
     )
 
     assert created.labels == {
-        "omnigent.ui": "terminal",
+        "zof_neutral.ui": "terminal",
         "custom": "value",
         "long": "x" * 256,
     }
@@ -561,7 +561,7 @@ def test_create_persists_initial_labels_and_overrides(
 
 def test_create_with_existing_caller_supplied_id_raises(db_uri: str) -> None:
     """A stable caller id turns a retry from another store into a typed conflict."""
-    from omnigent.stores.conversation_store import ConversationAlreadyExistsError
+    from zof_neutral.stores.conversation_store import ConversationAlreadyExistsError
 
     conversation_id = "a" * 32
     first_store = SqlAlchemyConversationStore(db_uri)
@@ -575,7 +575,7 @@ def test_create_with_existing_caller_supplied_id_raises(db_uri: str) -> None:
 
 def test_create_retries_metadata_phase_after_conversation_commit(tmp_path: Path) -> None:
     """A metadata 40001 replays only that phase after the AP row commits."""
-    from omnigent.db.db_models import SqlConversation, SqlConversationMetadata
+    from zof_neutral.db.db_models import SqlConversation, SqlConversationMetadata
 
     conversation_id = "b" * 32
     metadata_uri = f"sqlite:///{tmp_path / 'metadata.db'}"
@@ -638,7 +638,7 @@ def test_get_conversations_bulk(
     b = conversation_store.create_conversation(title="beta")
     # Label only one row to prove labels are joined per-id, not smeared
     # across the batch or dropped for the unlabeled row.
-    conversation_store.set_labels(a.id, {"omnigent.ui": "terminal"})
+    conversation_store.set_labels(a.id, {"zof_neutral.ui": "terminal"})
 
     result = conversation_store.get_conversations([a.id, b.id, "5eca720dc2bc6cdc3a99028d7bd0f917"])
 
@@ -649,7 +649,7 @@ def test_get_conversations_bulk(
     assert result[a.id].title == "alpha"
     assert result[b.id].title == "beta"
     # Labels are attached to the row they belong to and only that row.
-    assert result[a.id].labels == {"omnigent.ui": "terminal"}
+    assert result[a.id].labels == {"zof_neutral.ui": "terminal"}
     assert result[b.id].labels == {}
 
     conversation_store.set_labels(
@@ -663,15 +663,15 @@ def test_get_conversations_bulk(
 
     event.listen(conversation_store._conv_engine, "before_cursor_execute", capture)
     try:
-        projected = conversation_store.get_conversations([a.id, b.id], label_keys=("omnigent.ui",))
+        projected = conversation_store.get_conversations([a.id, b.id], label_keys=("zof_neutral.ui",))
     finally:
         event.remove(conversation_store._conv_engine, "before_cursor_execute", capture)
-    assert projected[a.id].labels == {"omnigent.ui": "terminal"}
+    assert projected[a.id].labels == {"zof_neutral.ui": "terminal"}
     assert projected[b.id].labels == {}
     assert len(queries) == 1
     statement, parameters = queries[0]
     assert "conversation_labels.key IN" in statement.replace('"', "").replace("`", "")
-    assert "omnigent.ui" in (parameters.values() if isinstance(parameters, dict) else parameters)
+    assert "zof_neutral.ui" in (parameters.values() if isinstance(parameters, dict) else parameters)
     if conversation_store._conv_engine.dialect.name == "sqlite":
         with conversation_store._conv_engine.connect() as connection:
             plan = str(
@@ -699,7 +699,7 @@ def test_get_session_activity(
     conversation_store.set_runner_id(a.id, "runner_activity")
     conversation_store.set_pending_elicitation_count(a.id, 2)
     conversation_store.set_labels(
-        a.id, {"omnigent.ui": "terminal", SCHEDULED_TASK_RUN_LABEL_KEY: "run_current"}
+        a.id, {"zof_neutral.ui": "terminal", SCHEDULED_TASK_RUN_LABEL_KEY: "run_current"}
     )
     conversation_store.set_session_usage(a.id, {"total_cost_usd": cost})
     child = conversation_store.create_conversation(
@@ -866,7 +866,7 @@ def test_ranked_latest_message_items_omits_search_text(
     ``search_text`` differs from its visible text and asserts the returned item
     still carries the visible text, proving the preview reads ``data``.
     """
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import (
         _ranked_latest_message_items,
     )
 
@@ -1146,7 +1146,7 @@ def test_update_archived_bumps_updated_at(
 
     # Pin the clock past created_at so the new updated_at is unambiguous.
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+        "zof_neutral.stores.conversation_store.sqlalchemy_store.now_epoch",
         lambda: created_at + 100,
     )
     updated = conversation_store.update_conversation(conv.id, archived=True)
@@ -1309,7 +1309,7 @@ def test_append_retry_reuses_prepared_id_and_encoded_payload(
 
     from sqlalchemy.exc import DBAPIError
 
-    from omnigent.session_recovery import RECOVERY_PROMPT, SessionRecovery
+    from zof_neutral.session_recovery import RECOVERY_PROMPT, SessionRecovery
 
     class SerializationFailure(Exception):
         sqlstate = "40001"
@@ -1348,7 +1348,7 @@ def test_append_retry_reuses_prepared_id_and_encoded_payload(
         return item_id
 
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.generate_item_id",
+        "zof_neutral.stores.conversation_store.sqlalchemy_store.generate_item_id",
         generate_id,
     )
     store = RecordingStore(db_uri)
@@ -1617,9 +1617,9 @@ def test_position_not_enforced_by_db(
     code catches a position IntegrityError. This documents that raw
     duplicate-position inserts are accepted at the DB level.
     """
-    from omnigent.db.db_models import SqlConversationItem
-    from omnigent.db.enum_codecs import encode_item_status, encode_item_type
-    from omnigent.db.utils import generate_item_id
+    from zof_neutral.db.db_models import SqlConversationItem
+    from zof_neutral.db.enum_codecs import encode_item_status, encode_item_type
+    from zof_neutral.db.utils import generate_item_id
 
     conv = conversation_store.create_conversation()
     conversation_store.append(
@@ -2978,7 +2978,7 @@ def test_list_items_type_filter_returns_only_matching_type(
     list_items(type=...) returns only items of the specified type,
     while list_items() without a filter returns all types.
     """
-    from omnigent.entities import CompactionData
+    from zof_neutral.entities import CompactionData
 
     conv = conversation_store.create_conversation()
 
@@ -3054,7 +3054,7 @@ def test_list_items_type_filter_with_order_and_limit(
     list_items(type="compaction", order="desc", limit=1) returns only
     the most recently appended compaction item.
     """
-    from omnigent.entities import CompactionData
+    from zof_neutral.entities import CompactionData
 
     conv = conversation_store.create_conversation()
 
@@ -3249,7 +3249,7 @@ def test_append_bumps_updated_at(
     Appending items to a conversation advances updated_at
     to the current time.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     # Freeze time at creation
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
@@ -3295,7 +3295,7 @@ def test_resource_event_only_append_preserves_updated_at(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Operational resource cleanup must not look like new conversation activity."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -3317,7 +3317,7 @@ def test_mixed_resource_and_message_append_bumps_updated_at(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A mixed batch remains real activity when it contains a new message."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -3340,7 +3340,7 @@ def test_resource_event_with_duplicate_message_preserves_updated_at(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A resource event plus a deduplicated message contains no new activity."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -3369,7 +3369,7 @@ def test_update_title_bumps_updated_at(
     """
     Updating the title of a conversation advances updated_at.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -3400,7 +3400,7 @@ def test_runner_host_rebind_does_not_bump_updated_at(
     last-seen baseline, so a rebind that stamped ``now`` would flag a
     long-quiet conversation as unread with nothing new to read.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     host_id = "292dfcdf8a31f1319b469f4fa179ac6b"
     _register_host(db_uri, host_id)
@@ -3440,7 +3440,7 @@ def test_list_conversations_sort_by_updated_at(
     Sorting by updated_at returns conversations in order of
     last activity, not creation order.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     # Create conv_a at t=100, conv_b at t=200
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 100)
@@ -3494,7 +3494,7 @@ def test_list_conversations_sort_by_updated_at_with_pagination(
     Cursor-based pagination works correctly when sorting
     by updated_at.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     # Create 3 conversations with distinct updated_at values
     ids = []
@@ -3573,7 +3573,7 @@ def test_create_duplicate_title_under_same_parent_raises(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """The app-level ``(parent, title)`` check rejects sibling duplicates."""
-    from omnigent.stores.conversation_store import NameAlreadyExistsError
+    from zof_neutral.stores.conversation_store import NameAlreadyExistsError
 
     parent = conversation_store.create_conversation()
     conversation_store.create_conversation(
@@ -3760,7 +3760,7 @@ def test_list_child_conversation_ids_by_parent_groups_direct_subagents(
 def test_project_conversation_id_pages_keep_scope_and_resume_removed_members(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
+    from zof_neutral.db.db_models import workspace_scope
 
     project = uuid.uuid4().hex
     root = conversation_store.create_conversation(project_id=project)
@@ -3880,7 +3880,7 @@ def test_list_conversations_filtered_by_agent_id_returns_matching_only(
     agent_store: SqlAlchemyAgentStore,
 ) -> None:
     """
-    Powers Omnigent mode ``--continue`` (resume the most-recent
+    Powers Zof Neutral mode ``--continue`` (resume the most-recent
     conversation for *this agent*). Two agents, three
     conversations: agent_alpha owns convs 1+2, agent_beta
     owns conv 3. Filtering by agent_alpha returns exactly the
@@ -4031,7 +4031,7 @@ def test_list_conversations_filter_orders_by_sort_by(
     :param agent_store: The agent store fixture.
     :param monkeypatch: Pytest monkeypatch for time control.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     alpha = agent_store.create(
         agent_id="56d6facd8237c8523d783d591fa43baa",
@@ -4134,7 +4134,7 @@ def test_replace_runner_id_allows_internal_non_session_conversation(
 def test_list_runner_session_statuses_pages(
     conversation_store: SqlAlchemyConversationStore, limit: int
 ) -> None:
-    from omnigent.db.db_models import (
+    from zof_neutral.db.db_models import (
         SqlConversationMetadata,
         current_workspace_id,
         workspace_scope,
@@ -4182,12 +4182,12 @@ def test_settle_intentionally_stopped_session_requires_current_runner(
     conversation_store: SqlAlchemyConversationStore,
     status: str | None,
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
+    from zof_neutral.db.db_models import workspace_scope
 
     conv = conversation_store.create_conversation(runner_id="runner-stopped")
     if status is not None:
         conversation_store.set_session_live_status(conv.id, status)
-    conversation_store.set_labels(conv.id, {"omnigent.last_task_error_code": "preserved"})
+    conversation_store.set_labels(conv.id, {"zof_neutral.last_task_error_code": "preserved"})
     before = conversation_store.get_conversation(conv.id)
     with workspace_scope(424242):
         assert not conversation_store.settle_intentionally_stopped_session(
@@ -4207,7 +4207,7 @@ def test_settle_intentionally_stopped_session_requires_current_runner(
 def test_intentional_stop_preserves_unknown_live_status(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from zof_neutral.db.db_models import SqlConversationMetadata, current_workspace_id
 
     conv = conversation_store.create_conversation(runner_id="runner-stopped")
     metadata_key = (current_workspace_id(), conv.id)
@@ -4261,7 +4261,7 @@ def test_runner_session_status_page_uses_runner_index(
 def test_runner_host_lookup_is_bounded(
     conversation_store: SqlAlchemyConversationStore, host_count: int, sessions_per_host: int
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
+    from zof_neutral.db.db_models import workspace_scope
 
     hosts = [f"{value:032x}" for value in range(1, host_count + 1)]
     for host_id in [None, *hosts]:
@@ -4305,7 +4305,7 @@ def test_runner_host_lookup_is_bounded(
 def test_runner_host_lookup_fails_closed_at_safety_budget(conversation_store, row_count):
     from sqlalchemy import func, insert, select
 
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from zof_neutral.db.db_models import SqlConversationMetadata, current_workspace_id
 
     host_id = "a" * 32
     with conversation_store._session_immediate("seed_runner_lookup_budget") as session:
@@ -4330,7 +4330,7 @@ def test_runner_host_lookup_fails_closed_at_safety_budget(conversation_store, ro
     writes = []
 
     def capture(_conn, cursor, statement, _params, _context, _executemany):
-        if statement.lstrip().upper().startswith("UPDATE omnigent_conversation_metadata".upper()):
+        if statement.lstrip().upper().startswith("UPDATE zof_neutral_conversation_metadata".upper()):
             writes.append(cursor.rowcount)
 
     event.listen(conversation_store._engine, "after_cursor_execute", capture)
@@ -4359,7 +4359,7 @@ def test_runner_host_lookup_fails_closed_at_safety_budget(conversation_store, ro
 def test_runner_host_lookup_retains_snapshot_during_rotation(conversation_store):
     from sqlalchemy import insert, update
 
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from zof_neutral.db.db_models import SqlConversationMetadata, current_workspace_id
 
     host_id = "a" * 32
     replacement_id, source_id = "0" * 32, "f" * 32
@@ -4468,8 +4468,8 @@ def test_list_conversations_by_runner_id_hydrates_labels(
     conversation_store.set_labels(
         bound.id,
         {
-            "omnigent.fork.carry_history": "1",
-            "omnigent.fork.source_external_session_id": "src-claude-sid",
+            "zof_neutral.fork.carry_history": "1",
+            "zof_neutral.fork.source_external_session_id": "src-claude-sid",
         },
     )
 
@@ -4477,8 +4477,8 @@ def test_list_conversations_by_runner_id_hydrates_labels(
 
     assert [c.id for c in result] == [bound.id]
     assert result[0].labels == {
-        "omnigent.fork.carry_history": "1",
-        "omnigent.fork.source_external_session_id": "src-claude-sid",
+        "zof_neutral.fork.carry_history": "1",
+        "zof_neutral.fork.source_external_session_id": "src-claude-sid",
     }
 
 
@@ -4520,7 +4520,7 @@ def test_reassign_runner_with_host_copies_trusted_binding(
     def capture(_connection, _cursor, statement, parameters, _context, _executemany):
         if (
             statement.lstrip().upper().startswith("SELECT")
-            and "omnigent_conversation_metadata.runner_id =" in statement
+            and "zof_neutral_conversation_metadata.runner_id =" in statement
         ):
             queries.append((statement, parameters))
 
@@ -4603,7 +4603,7 @@ def test_reassign_runner_with_host_rejects_stale_expected_runner(
 def test_runner_transfer_bounds_residual_host_filter(conversation_store, db_uri, operation):
     from sqlalchemy import insert
 
-    from omnigent.db.db_models import SqlConversationMetadata
+    from zof_neutral.db.db_models import SqlConversationMetadata
 
     store = conversation_store
     host_id, runner_id = "a" * 32, "runner-with-hostless-history"
@@ -4658,7 +4658,7 @@ def test_reassign_runner_with_host_concurrent_detaches_keep_one_direct_binding(
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
 
-    from omnigent.db.db_models import current_workspace_id, workspace_scope
+    from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 
     store = conversation_store
     host_id, runner_id = "a" * 32, "runner-shared"
@@ -4821,7 +4821,7 @@ def test_set_host_id_missing_conversation_raises(
     If it silently succeeds, the guard clause is missing and a
     stale host_id could be written to a phantom row.
     """
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from zof_neutral.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.set_host_id(
@@ -4956,7 +4956,7 @@ def test_clear_host_binding_missing_conversation_raises(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """clear_host_binding raises for an unknown conversation id."""
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from zof_neutral.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.clear_host_binding("ad563e906854634c49e1a6fd2fbb31d4")
@@ -5171,7 +5171,7 @@ def test_create_session_with_agent_top_level_unchanged(
     Verify the no-parent path still creates a top-level default row.
 
     The parent support must not disturb the existing multipart create
-    contract (CLI ``omnigent run`` sessions): kind stays "default",
+    contract (CLI ``zof-neutral run`` sessions): kind stays "default",
     no parent link, and the row roots its own tree.
     """
     created = conversation_store.create_session_with_agent(
@@ -5200,7 +5200,7 @@ def test_create_session_with_agent_missing_parent_fails_loud(
     must fail loud so no half-linked child row (and no orphaned agent
     row) is committed.
     """
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from zof_neutral.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.create_session_with_agent(
@@ -5557,7 +5557,7 @@ def test_find_conversation_by_external_session_id_returns_earliest(
     fall back to the (random) id order; pin distinct stamps to assert the
     created_at ordering itself.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     first = conversation_store.create_conversation(title="first")
@@ -5605,7 +5605,7 @@ def test_set_external_session_id_missing_conversation_raises(
     routes translate this into a 404, so silently no-oping here would
     let the route return 200 for a write that never happened.
     """
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from zof_neutral.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.set_external_session_id(
@@ -5703,10 +5703,10 @@ def test_fork_marks_source_workspace_failures_as_notices(
         workspace="/missing-workspace", host_id=host_id, runner_id="source-runner"
     )
     source_labels = {
-        "omnigent.last_task_error_code": last_error_code,
-        "omnigent.last_task_error_message": "Source launch failed",
-        "omnigent.last_task_error_item_id": "source-error",
-        "omnigent.last_task_error_title": "Source failure",
+        "zof_neutral.last_task_error_code": last_error_code,
+        "zof_neutral.last_task_error_message": "Source launch failed",
+        "zof_neutral.last_task_error_item_id": "source-error",
+        "zof_neutral.last_task_error_title": "Source failure",
         "kept": "yes",
     }
     conversation_store.set_labels(source.id, source_labels)
@@ -5744,7 +5744,7 @@ def test_fork_marks_source_workspace_failures_as_notices(
     assert fork.workspace is None and fork.host_id is None and fork.runner_id is None
     assert fork.labels["kept"] == "yes"
     if last_error_code == "workspace_missing":
-        assert not any(key.startswith("omnigent.last_task_error_") for key in fork.labels)
+        assert not any(key.startswith("zof_neutral.last_task_error_") for key in fork.labels)
     else:
         assert all(fork.labels[key] == value for key, value in source_labels.items())
     fork_items = conversation_store.list_items(fork.id).data
@@ -6039,8 +6039,8 @@ def test_fork_batches_item_inserts(
     workspace_id: int,
 ) -> None:
     """Copied rows must ride chunked multi-row INSERTs, never one statement per row."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem, workspace_scope
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
+    from zof_neutral.db.db_models import SqlConversationItem, workspace_scope
 
     dialect_name = conversation_store._conv_engine.dialect.name
     column_count = len(SqlConversationItem.__table__.columns)
@@ -6114,8 +6114,8 @@ def test_fork_batches_item_inserts(
 
 def test_bulk_insert_bind_budget_per_dialect() -> None:
     """The bind budget tracks the dialect's per-query ceiling."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
+    from zof_neutral.db.db_models import SqlConversationItem
 
     columns = len(SqlConversationItem.__table__.columns)
     # Cloudflare D1 caps a query at 100 bound parameters: a 10-column table
@@ -6129,7 +6129,7 @@ def test_bulk_insert_bind_budget_per_dialect() -> None:
 
 def test_estimated_row_bytes_counts_every_bound_value_and_escaping() -> None:
     """The row estimate covers all bound columns, UTF-8 growth and escaping."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     overhead = store_mod._BULK_VALUE_OVERHEAD_BYTES
     headroom = store_mod._BULK_VALUE_ESCAPE_HEADROOM
@@ -6176,7 +6176,7 @@ def test_bulk_insert_budget_bytes_dialect_aware() -> None:
         def execute(self, statement):
             raise AssertionError(f"non-MySQL dialect must not run queries: {statement}")
 
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     # The budget must follow this connection's max_allowed_packet, not a
     # compiled-in server default, reading it once per fork.
@@ -6202,8 +6202,8 @@ def test_fork_item_chunks_respect_byte_budget(
     larger than the budget goes in a statement of its own and the copy
     stays intact."""
 
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
+    from zof_neutral.db.db_models import SqlConversationItem
 
     column_count = len(SqlConversationItem.__table__.columns)
     bind_rows = store_mod._bulk_insert_max_rows(
@@ -6295,8 +6295,8 @@ def test_fork_chunk_failure_rolls_back_partial_copy(
     already be on the wire when a later one fails; the whole copy rides the
     single fork transaction, so nothing may survive the failure.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
+    from zof_neutral.db.db_models import SqlConversationItem
 
     columns = len(SqlConversationItem.__table__.columns)
     # Force small chunks: 5 items copy as 2+2+1, so the second statement
@@ -6355,7 +6355,7 @@ def test_fork_conversation_preserves_item_timestamps(
     up_to_response_id: str | None,
 ) -> None:
     """Copied history keeps its timing; the fork and new items use the current time."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     current_time = 1000
     monkeypatch.setattr(store_mod, "now_epoch", lambda: current_time)
@@ -6921,16 +6921,16 @@ def test_fork_conversation_drops_instance_scoped_labels(
     conversation_store.set_labels(
         source.id,
         {
-            "omnigent.claude_native.bridge_id": source.id,
-            "omnigent.codex_native.bridge_id": source.id,
-            "omnigent.last_context_tokens": "39903",
-            "omnigent.last_context_window": "1000000",
+            "zof_neutral.claude_native.bridge_id": source.id,
+            "zof_neutral.codex_native.bridge_id": source.id,
+            "zof_neutral.last_context_tokens": "39903",
+            "zof_neutral.last_context_window": "1000000",
             # The dangerous bypass opt-in must NOT ride into the fork.
-            "omnigent.codex_native.bypass_sandbox": "1",
+            "zof_neutral.codex_native.bypass_sandbox": "1",
             # Creation origin belongs to the source, not the fork.
-            "omnigent.created_by_session_id": "original-manager",
+            "zof_neutral.created_by_session_id": "original-manager",
             # An ordinary, non-instance label that SHOULD carry over.
-            "omnigent.wrapper": "claude-code-native-ui",
+            "zof_neutral.wrapper": "claude-code-native-ui",
         },
     )
 
@@ -6940,7 +6940,7 @@ def test_fork_conversation_drops_instance_scoped_labels(
     # source's per-instance state. A bridge-id here would re-introduce
     # the cross-bridge bug; the metrics would show the source's stale
     # usage.
-    assert fork.labels == {"omnigent.wrapper": "claude-code-native-ui"}, (
+    assert fork.labels == {"zof_neutral.wrapper": "claude-code-native-ui"}, (
         f"Fork must drop instance-scoped labels, kept {fork.labels!r}"
     )
     assert fork.session_todos == []
@@ -6964,18 +6964,18 @@ def test_fork_extra_labels_rearm_bypass_over_the_always_drop(
         bundle_location="c1a2b3c4d5e6f7081920314253647586/fakehash",
     )
     source = conversation_store.create_conversation(agent_id="c1a2b3c4d5e6f7081920314253647586")
-    conversation_store.set_labels(source.id, {"omnigent.codex_native.bypass_sandbox": "1"})
+    conversation_store.set_labels(source.id, {"zof_neutral.codex_native.bypass_sandbox": "1"})
 
     # Same-agent fork WITHOUT the opt-in: the source's label is dropped.
     plain = conversation_store.fork_conversation(source.id)
-    assert "omnigent.codex_native.bypass_sandbox" not in plain.labels
+    assert "zof_neutral.codex_native.bypass_sandbox" not in plain.labels
 
     # WITH the opt-in via extra_labels: armed on the fork despite the drop.
     armed = conversation_store.fork_conversation(
         source.id,
-        extra_labels={"omnigent.codex_native.bypass_sandbox": "1"},
+        extra_labels={"zof_neutral.codex_native.bypass_sandbox": "1"},
     )
-    assert armed.labels.get("omnigent.codex_native.bypass_sandbox") == "1", (
+    assert armed.labels.get("zof_neutral.codex_native.bypass_sandbox") == "1", (
         f"extra_labels must re-arm bypass over the always-drop, got {armed.labels!r}"
     )
 
@@ -6990,7 +6990,7 @@ def test_fork_conversation_stamps_source_external_session_id(
     NULL.
 
     A native harness launching the clone uses
-    ``omnigent.fork.source_external_session_id`` to resume + branch the
+    ``zof_neutral.fork.source_external_session_id`` to resume + branch the
     source's local transcript (Claude Code ``--fork-session``), so the
     clone opens with prior history. The clone is NOT that session, so its
     own ``external_session_id`` must remain unset until it captures its
@@ -7007,11 +7007,11 @@ def test_fork_conversation_stamps_source_external_session_id(
     fork = conversation_store.fork_conversation(source.id)
 
     # Directive carries the SOURCE's claude uuid for the resume+fork launch.
-    assert fork.labels.get("omnigent.fork.source_external_session_id") == "claude-uuid-abc", (
+    assert fork.labels.get("zof_neutral.fork.source_external_session_id") == "claude-uuid-abc", (
         f"Fork should carry the source's external session id, got {fork.labels!r}"
     )
     # The clone is a fresh session — it has no native session of its own
-    # yet. Copying external_session_id would make two Omnigent sessions claim
+    # yet. Copying external_session_id would make two Zof Neutral sessions claim
     # the same Claude session.
     reloaded = conversation_store.get_conversation(fork.id)
     assert reloaded is not None
@@ -7034,7 +7034,7 @@ def test_fork_conversation_no_external_session_id_no_directive(
 
     fork = conversation_store.fork_conversation(source.id)
 
-    assert "omnigent.fork.source_external_session_id" not in fork.labels, (
+    assert "zof_neutral.fork.source_external_session_id" not in fork.labels, (
         f"No source native session → no resume directive, got {fork.labels!r}"
     )
 
@@ -7120,13 +7120,13 @@ def test_fork_conversation_truncated_drops_external_session_directive(
 ) -> None:
     """A truncated fork omits the native resume directive but keeps carry-history.
 
-    If ``omnigent.fork.source_external_session_id`` were stamped, the
+    If ``zof_neutral.fork.source_external_session_id`` were stamped, the
     runner would clone the source's FULL native transcript and resume
     it — resurrecting the truncated turns. The directive must be
     omitted so the runner's carry-history fork-rebuild path
     synthesizes the transcript from the truncated items instead.
     """
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         FORK_CARRY_HISTORY_LABEL_KEY,
         FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY,
     )
@@ -7168,7 +7168,7 @@ def test_fork_of_a_fork_drops_inherited_native_directive(
     transcript, bringing back discarded turns or handing the target a
     transcript in the wrong format.
     """
-    from omnigent.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
+    from zof_neutral.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
 
     agent_store.create(
         agent_id="9d1f0e2c3b4a49588f7e6d5c4b3a2910",
@@ -7202,14 +7202,14 @@ def test_fork_conversation_cross_family_drops_external_session_directive(
     """``resume_source_native_session=False`` omits the native resume directive.
 
     A cross-family fork (e.g. codex-native source → claude-native target)
-    must not stamp ``omnigent.fork.source_external_session_id``: the
+    must not stamp ``zof_neutral.fork.source_external_session_id``: the
     source's native transcript is the wrong format for the target harness,
     and the runner's clone path launches FRESH when its clone attempt
     fails — silently losing history. Omitting the directive routes the
     runner to the carry-history rebuild path (native transcript built from
-    the copied Omnigent items) instead.
+    the copied Zof Neutral items) instead.
     """
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         FORK_CARRY_HISTORY_LABEL_KEY,
         FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY,
     )
@@ -7252,7 +7252,7 @@ def test_fork_conversation_up_to_last_response_keeps_external_directive(
     kept — the runner can still clone the source's native transcript
     verbatim (full fidelity) instead of rebuilding from items.
     """
-    from omnigent.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
+    from zof_neutral.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
 
     agent_store.create(
         agent_id="c774126dd8d6bf6ca0d1baba1893dec2",
@@ -7307,7 +7307,7 @@ def test_fork_conversation_before_item_drops_the_item_and_later_history(
     first item leaves nothing to copy; unknown or combined cutoffs fail. A
     fork that copies no items behaves the same and accepts no cutoff.
     """
-    from omnigent.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
+    from zof_neutral.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
 
     agent_store.create(
         agent_id="5b0d3c5e1f7a4f6e9a2b8c4d1e3f5a7b",
@@ -7378,7 +7378,7 @@ def test_continuation_fork_and_host_teardown_serialize_on_the_host_row(
     the continuation, rather than tear the host down under it. (SQLite already
     serializes the two writes; the row lock matters on Postgres and MySQL.)
     """
-    from omnigent.db.utils import now_epoch
+    from zof_neutral.db.utils import now_epoch
 
     hosts = HostStore(db_uri)
     host_id = uuid.uuid4().hex
@@ -7406,7 +7406,7 @@ def test_continuation_fork_and_host_teardown_serialize_on_the_host_row(
             or torn_down
             or not statement.lstrip()
             .upper()
-            .startswith("INSERT INTO OMNIGENT_CONVERSATION_METADATA")
+            .startswith("INSERT INTO ZOF_NEUTRAL_CONVERSATION_METADATA")
         ):
             return
         deleter.start()
@@ -7551,9 +7551,9 @@ def test_instance_scoped_label_keys_match_harness_constants() -> None:
     forks would re-inherit the source's bridge. Importing the real
     constants here makes that rename fail loudly at test time.
     """
-    from omnigent.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY
-    from omnigent.harnesses.codex_native.bridge import CODEX_NATIVE_BRIDGE_ID_LABEL_KEY
-    from omnigent.stores.conversation_store import _INSTANCE_SCOPED_LABEL_KEYS
+    from zof_neutral.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY
+    from zof_neutral.harnesses.codex_native.bridge import CODEX_NATIVE_BRIDGE_ID_LABEL_KEY
+    from zof_neutral.stores.conversation_store import _INSTANCE_SCOPED_LABEL_KEYS
 
     # Each harness's canonical bridge-id key must be in the denylist; a
     # miss means a rename slipped past the store's hard-coded literal.
@@ -7574,8 +7574,8 @@ def test_fork_only_dropped_label_keys_match_sandbox_repo_constant() -> None:
     the first relaunch. Importing the real constant here makes that rename
     fail loudly at test time.
     """
-    from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
-    from omnigent.stores.conversation_store import _FORK_ONLY_DROPPED_LABEL_KEYS
+    from zof_neutral.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
+    from zof_neutral.stores.conversation_store import _FORK_ONLY_DROPPED_LABEL_KEYS
 
     assert MANAGED_REPO_LABEL_KEY in _FORK_ONLY_DROPPED_LABEL_KEYS
     assert REQUESTED_HOST_ID_LABEL_KEY in _FORK_ONLY_DROPPED_LABEL_KEYS
@@ -7679,13 +7679,13 @@ def test_fork_conversation_carry_history_into_native_stamps_label(
 ) -> None:
     """``carry_history_into_native=True`` stamps the carry-history directive.
 
-    The runner reads ``omnigent.fork.carry_history`` to decide whether a
+    The runner reads ``zof_neutral.fork.carry_history`` to decide whether a
     native target rebuilds its transcript (vs launching fresh). The label
     must be set only when the flag is passed; the default leaves it off so
     a normal fork into a native target doesn't trigger a rebuild from the
     wrong items.
     """
-    from omnigent.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
+    from zof_neutral.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
 
     agent_store.create(
         agent_id="69ca49f61d21b0fe5219340e39afecf4",
@@ -7745,7 +7745,7 @@ def test_get_session_connectivity_batches_runner_and_host(
     This is the bulk read powering the ``/health`` online-dot path: it
     replaced an N+1 fan-out of ``get_conversation`` (plus a labels query
     each). Liveness is now purely "is the tunnel up / is the host
-    fresh" — the retired ``omnigent.stopped`` marker is no longer a
+    fresh" — the retired ``zof_neutral.stopped`` marker is no longer a
     field on the result. The test pins both binding fields the dot
     decision needs, across a mix of bindings in one call:
 
@@ -7783,7 +7783,7 @@ def test_get_session_connectivity_reports_needs_workspace_for_fork(
     The fork-source label surfaces as ``needs_workspace=True``.
 
     A fork of a session that had a working directory carries the
-    ``omnigent.fork.source_id`` label (set by ``fork_conversation``).
+    ``zof_neutral.fork.source_id`` label (set by ``fork_conversation``).
     ``get_session_connectivity`` must report ``needs_workspace=True`` for
     it — that flag is what makes ``_bulk_session_liveness`` mark the
     unbound clone offline so the UI prompts for a directory instead of
@@ -7791,7 +7791,7 @@ def test_get_session_connectivity_reports_needs_workspace_for_fork(
     """
     fork = conversation_store.create_conversation()
     conversation_store.set_labels(
-        fork.id, {"omnigent.fork.source_id": "e9f8f58523cec9a57d3bdf93be543e8c"}
+        fork.id, {"zof_neutral.fork.source_id": "e9f8f58523cec9a57d3bdf93be543e8c"}
     )
     plain = conversation_store.create_conversation()
 
@@ -7811,14 +7811,14 @@ def test_get_session_connectivity_reports_imported(
     """
     The import-source label surfaces as ``imported=True``.
 
-    An imported transcript carries the ``omnigent.import.source`` label and
+    An imported transcript carries the ``zof_neutral.import.source`` label and
     has no live executor, so ``get_session_connectivity`` must report
     ``imported=True`` — the flag that makes ``_bulk_session_liveness`` mark
     the unbound import offline so the open view offers the resume picker
     instead of treating it as a reachable in-process session.
     """
     imported = conversation_store.create_conversation()
-    conversation_store.set_labels(imported.id, {"omnigent.import.source": "claude"})
+    conversation_store.set_labels(imported.id, {"zof_neutral.import.source": "claude"})
     plain = conversation_store.create_conversation()
 
     result = conversation_store.get_session_connectivity([imported.id, plain.id])
@@ -7902,7 +7902,7 @@ def test_get_session_owner_returns_highest_level_grantee(
     db_uri: str,
 ) -> None:
     """The owner is the max-``level`` grantee, regardless of grant order."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -7933,8 +7933,8 @@ def test_get_session_owner_excludes_public_sentinel(
     db_uri: str,
 ) -> None:
     """A session with only a public grant (no real owner) returns None."""
-    from omnigent.server.auth import RESERVED_USER_PUBLIC
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.server.auth import RESERVED_USER_PUBLIC
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -8038,7 +8038,7 @@ def test_set_session_state_overwrites(
     conversation_store.set_session_state(conv.id, {"v": 1})
     conversation_store.set_session_state(
         conv.id,
-        {"v": 2, "new_key": True, "_omnigent_native_plan_snapshot_v1": [{"forged": 1}]},
+        {"v": 2, "new_key": True, "_zof_neutral_native_plan_snapshot_v1": [{"forged": 1}]},
     )
 
     fetched = conversation_store.get_conversation(conv.id)
@@ -8105,7 +8105,7 @@ def _stored_next_position(
     conversation_store: SqlAlchemyConversationStore, conversation_id: str
 ) -> int | None:
     """Read the raw ``conversations.next_position`` counter for assertions."""
-    from omnigent.db.db_models import SqlConversation
+    from zof_neutral.db.db_models import SqlConversation
 
     with conversation_store._session("test_setup") as session:
         row = session.get(SqlConversation, (0, conversation_id))
@@ -8120,7 +8120,7 @@ def _stored_positions(
     truth ``list_items`` (which hides ``position``) cannot assert on."""
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationItem
+    from zof_neutral.db.db_models import SqlConversationItem
 
     with conversation_store._session("test_setup") as session:
         return sorted(
@@ -8172,7 +8172,7 @@ def test_append_reads_counter_not_max_scan(
     scan: advancing the counter past the real max makes the next item land at
     the counter value, which a scan-based implementation could never produce.
     """
-    from omnigent.db.db_models import SqlConversation
+    from zof_neutral.db.db_models import SqlConversation
 
     conv = conversation_store.create_conversation()
     conversation_store.append(conv.id, [_user_message("a"), _user_message("b")])
@@ -8228,7 +8228,7 @@ def test_append_falls_back_to_scan_when_counter_null(
     MAX(position) scan to place items correctly, then persists the advanced
     counter so subsequent appends are scan-free.
     """
-    from omnigent.db.db_models import SqlConversation
+    from zof_neutral.db.db_models import SqlConversation
 
     conv = conversation_store.create_conversation()
     if preexisting:
@@ -8307,7 +8307,7 @@ def test_fork_retry_reuses_prepared_ids_and_encoded_payloads(
         return item_id
 
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.generate_item_id",
+        "zof_neutral.stores.conversation_store.sqlalchemy_store.generate_item_id",
         generate_id,
     )
     retrying_ap_maker = _RetryOnceMaker(store._conv_session_immediate)
@@ -8377,7 +8377,7 @@ def test_append_many_batches_stay_contiguous(
     assert len(listed.data) == total
 
 
-# ── Projects (conversation_labels key="omni_project") ───────
+# ── Projects (conversation_labels key="zof_neutral_project") ───────
 
 
 def test_list_projects_returns_distinct_names_sorted(
@@ -8391,9 +8391,9 @@ def test_list_projects_returns_distinct_names_sorted(
     b1 = conversation_store.create_conversation()
     conversation_store.create_conversation()  # unfiled — must not appear
 
-    conversation_store.set_labels(a1.id, {"omni_project": "Sprint 42"})
-    conversation_store.set_labels(a2.id, {"omni_project": "Sprint 42"})
-    conversation_store.set_labels(b1.id, {"omni_project": "Customer X"})
+    conversation_store.set_labels(a1.id, {"zof_neutral_project": "Sprint 42"})
+    conversation_store.set_labels(a2.id, {"zof_neutral_project": "Sprint 42"})
+    conversation_store.set_labels(b1.id, {"zof_neutral_project": "Customer X"})
 
     # Alphabetical, de-duplicated. A missing DISTINCT would list "Sprint 42"
     # twice.
@@ -8421,9 +8421,9 @@ def test_list_projects_excludes_all_archived_projects(
     mix_archived = conversation_store.create_conversation()
     mix_active = conversation_store.create_conversation()
 
-    conversation_store.set_labels(solo.id, {"omni_project": "Gone"})
-    conversation_store.set_labels(mix_archived.id, {"omni_project": "Mixed"})
-    conversation_store.set_labels(mix_active.id, {"omni_project": "Mixed"})
+    conversation_store.set_labels(solo.id, {"zof_neutral_project": "Gone"})
+    conversation_store.set_labels(mix_archived.id, {"zof_neutral_project": "Mixed"})
+    conversation_store.set_labels(mix_active.id, {"zof_neutral_project": "Mixed"})
 
     # "Gone" has one member; archiving it empties the project. "Mixed" keeps a
     # live member, so it stays.
@@ -8443,14 +8443,14 @@ def test_list_projects_scoped_by_accessible_by(
 ) -> None:
     """When ``accessible_by`` is set, only projects on sessions the user has a
     permission row for are returned — mirroring the list_conversations ACL."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
     mine = conversation_store.create_conversation()
     theirs = conversation_store.create_conversation()
-    conversation_store.set_labels(mine.id, {"omni_project": "Mine"})
-    conversation_store.set_labels(theirs.id, {"omni_project": "Theirs"})
+    conversation_store.set_labels(mine.id, {"zof_neutral_project": "Mine"})
+    conversation_store.set_labels(theirs.id, {"zof_neutral_project": "Theirs"})
 
     perms = SqlAlchemyPermissionStore(db_uri)
     for user in ("alice@example.com", "bob@example.com"):
@@ -8468,9 +8468,9 @@ def test_delete_label_removes_only_target_key(
     """``delete_label`` drops the named key and leaves siblings intact — so
     removing a session from its project doesn't wipe guardrail labels."""
     conv = conversation_store.create_conversation()
-    conversation_store.set_labels(conv.id, {"omni_project": "X", "integrity": "1"})
+    conversation_store.set_labels(conv.id, {"zof_neutral_project": "X", "integrity": "1"})
 
-    conversation_store.delete_label(conv.id, "omni_project")
+    conversation_store.delete_label(conv.id, "zof_neutral_project")
 
     got = conversation_store.get_conversation(conv.id)
     assert got is not None
@@ -8482,7 +8482,7 @@ def test_delete_label_is_noop_when_absent(
 ) -> None:
     """Deleting a label that doesn't exist is a no-op, not an error."""
     conv = conversation_store.create_conversation()
-    conversation_store.delete_label(conv.id, "omni_project")  # must not raise
+    conversation_store.delete_label(conv.id, "zof_neutral_project")  # must not raise
     got = conversation_store.get_conversation(conv.id)
     assert got is not None
     assert got.labels == {}
@@ -8496,8 +8496,8 @@ def test_list_conversations_filters_by_project(
     other = conversation_store.create_conversation()
     conversation_store.create_conversation()  # unfiled
 
-    conversation_store.set_labels(filed.id, {"omni_project": "X"})
-    conversation_store.set_labels(other.id, {"omni_project": "Y"})
+    conversation_store.set_labels(filed.id, {"zof_neutral_project": "X"})
+    conversation_store.set_labels(other.id, {"zof_neutral_project": "Y"})
 
     ids = {c.id for c in conversation_store.list_conversations(project="X").data}
     assert ids == {filed.id}
@@ -8509,7 +8509,7 @@ def test_list_conversations_empty_project_returns_unfiled(
     """``project=""`` returns only sessions with NO project label (Unfiled)."""
     filed = conversation_store.create_conversation()
     unfiled = conversation_store.create_conversation()
-    conversation_store.set_labels(filed.id, {"omni_project": "X"})
+    conversation_store.set_labels(filed.id, {"zof_neutral_project": "X"})
 
     ids = {c.id for c in conversation_store.list_conversations(project="").data}
     assert unfiled.id in ids
@@ -8522,7 +8522,7 @@ def test_list_conversations_project_none_disables_filter(
     """``project=None`` (the default) returns filed and unfiled alike."""
     filed = conversation_store.create_conversation()
     unfiled = conversation_store.create_conversation()
-    conversation_store.set_labels(filed.id, {"omni_project": "X"})
+    conversation_store.set_labels(filed.id, {"zof_neutral_project": "X"})
 
     ids = {c.id for c in conversation_store.list_conversations().data}
     assert ids >= {filed.id, unfiled.id}
@@ -8533,8 +8533,8 @@ def test_set_conversation_project_files_and_unfiles(
     monkeypatch,
 ) -> None:
     """``set_conversation_project`` sets and clears first-class membership."""
-    from omnigent.db.db_models import SqlPreference, current_workspace_id
-    from omnigent.errors import OmnigentError
+    from zof_neutral.db.db_models import SqlPreference, current_workspace_id
+    from zof_neutral.errors import ZofNeutralError
 
     project_id = "b" * 32
     conv = conversation_store.create_conversation()
@@ -8559,7 +8559,7 @@ def test_set_conversation_project_files_and_unfiles(
     conversation_store.add_new_sibling(conv.id, sibling.id, user_id="alice")
     with monkeypatch.context() as patch:
         patch.setattr(conversation_store, "get_conversation", lambda _: standalone)
-        with pytest.raises(OmnigentError, match="family changed"):
+        with pytest.raises(ZofNeutralError, match="family changed"):
             conversation_store.set_conversation_project(conv.id, project_id)
     assert all(
         member.project_id is None for member in conversation_store.get_session_family(conv.id)
@@ -8572,7 +8572,7 @@ def test_set_conversation_project_unknown_session_returns_false(
     history_exists: bool,
 ) -> None:
     """Filing a session without metadata updates nothing and returns ``False``."""
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from zof_neutral.db.db_models import SqlConversationMetadata, current_workspace_id
 
     session_id = "f" * 32
     if history_exists:
@@ -8592,9 +8592,9 @@ def test_list_conversations_filters_by_project_name_dual_read(
     """``list_conversations(project="Name")`` dual-reads by project NAME:
     a session matches if it has EITHER the first-class membership (its
     ``metadata.project_id`` points at the owner's project of that name) OR the
-    legacy ``omni_project`` label with that value. ``""`` returns sessions in
+    legacy ``zof_neutral_project`` label with that value. ``""`` returns sessions in
     NEITHER (unfiled)."""
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     project_store = SqlAlchemyProjectStore(db_uri)
     # Single-user: null owner. The route passes owned_by=None to match.
@@ -8606,7 +8606,7 @@ def test_list_conversations_filters_by_project_name_dual_read(
     # One member via the first-class entity, one via the legacy label — both
     # under the same name "Work".
     conversation_store.set_conversation_project(first_class.id, project.id)
-    conversation_store.set_labels(labelled.id, {"omni_project": "Work"})
+    conversation_store.set_labels(labelled.id, {"zof_neutral_project": "Work"})
 
     members = conversation_store.list_conversations(project="Work", owned_by=None)
     assert {c.id for c in members.data} == {first_class.id, labelled.id}
@@ -8625,10 +8625,10 @@ def test_list_conversations_filters_by_pinned_label(
 ) -> None:
     """``list_conversations(pinned=True, pinned_owner=<user>)`` returns only the
     sessions THAT user has pinned — matched by their per-user
-    ``omnigent.pinned.<user>`` label, not a shared key (see ``pinned_label_key``).
+    ``zof_neutral.pinned.<user>`` label, not a shared key (see ``pinned_label_key``).
     Key-presence based (the value is the epoch-ms pin time). Another user's pin
     on the same session does not match; clearing the label drops it."""
-    from omnigent.stores.conversation_store import pinned_label_key
+    from zof_neutral.stores.conversation_store import pinned_label_key
 
     pinned = conversation_store.create_conversation(title="pinned")
     other = conversation_store.create_conversation(title="other")
@@ -8663,7 +8663,7 @@ def test_list_conversations_filters_by_pinned_label(
 @pytest.mark.parametrize("length", [105, 106, 112, 113, 128, 200])
 @pytest.mark.parametrize("family", [False, True])
 def test_pinned_label_key_fits_column_for_long_user_ids(length, family) -> None:
-    from omnigent.stores.conversation_store import family_pinned_label_key, pinned_label_key
+    from zof_neutral.stores.conversation_store import family_pinned_label_key, pinned_label_key
 
     key_for = family_pinned_label_key if family else pinned_label_key
     assert key_for("alice@example.com").endswith(".alice@example.com")
@@ -8680,14 +8680,14 @@ def test_list_projects_owned_by_excludes_shared_only_projects(
     """``owned_by`` restricts to projects the user OWNS, not ones merely shared
     with them — so a project whose sessions are only shared to the user (owned
     by someone else) does not surface as one of their own sidebar folders."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
     mine = conversation_store.create_conversation()
     shared = conversation_store.create_conversation()
-    conversation_store.set_labels(mine.id, {"omni_project": "Mine"})
-    conversation_store.set_labels(shared.id, {"omni_project": "Shared"})
+    conversation_store.set_labels(mine.id, {"zof_neutral_project": "Mine"})
+    conversation_store.set_labels(shared.id, {"zof_neutral_project": "Shared"})
 
     perms = SqlAlchemyPermissionStore(db_uri)
     for user in ("alice@example.com", "bob@example.com"):
@@ -8713,14 +8713,14 @@ def test_list_conversations_owned_by_excludes_shared_sessions(
     """``owned_by`` on a project filter returns only sessions the user owns; a
     session shared with them (read grant) under the same project is excluded so
     it stays out of the owner-only project folder."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
     mine = conversation_store.create_conversation()
     shared = conversation_store.create_conversation()
-    conversation_store.set_labels(mine.id, {"omni_project": "X"})
-    conversation_store.set_labels(shared.id, {"omni_project": "X"})
+    conversation_store.set_labels(mine.id, {"zof_neutral_project": "X"})
+    conversation_store.set_labels(shared.id, {"zof_neutral_project": "X"})
 
     perms = SqlAlchemyPermissionStore(db_uri)
     for user in ("alice@example.com", "bob@example.com"):
@@ -8744,7 +8744,7 @@ def test_list_conversations_shared_only_returns_accessible_but_not_owned(
 ) -> None:
     """``shared_only=True`` returns sessions Alice can access but does NOT own —
     i.e. sessions shared with her by another user. Her own sessions are excluded."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -8781,7 +8781,7 @@ def test_list_conversations_shared_only_empty_when_no_shared_sessions(
 ) -> None:
     """``shared_only=True`` returns an empty list when the user owns everything
     accessible to them (single-user / no sharing scenario)."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -8823,7 +8823,7 @@ def test_live_state_columns_round_trip_without_bumping_updated_at(
     ``live_status`` (enum round-trip), ``pending_elicitation_count``,
     ``background_work_running``, ``blocked_on``.
     """
-    from omnigent.stores.conversation_store import runner_seen_is_fresh
+    from zof_neutral.stores.conversation_store import runner_seen_is_fresh
 
     conv_a = conversation_store.create_conversation(title="a")
     conv_b = conversation_store.create_conversation(title="b")
@@ -8950,8 +8950,8 @@ def test_runner_change_resets_a_flag_stored_after_the_row_was_read(
     """
     from sqlalchemy.orm import object_session
 
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationMetadata
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
+    from zof_neutral.db.db_models import SqlConversationMetadata
 
     conv = conversation_store.create_conversation(title="background")
     assert conversation_store.set_runner_id(conv.id, "runner_a")
@@ -9113,8 +9113,8 @@ def test_live_state_writes_via_chokepoint_land_in_scoped_workspace(
     """
     import time
 
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.server import session_live_state
+    from zof_neutral.db.db_models import workspace_scope
+    from zof_neutral.server import session_live_state
 
     ws = 987654  # any non-default (non-zero) workspace
     try:
@@ -9171,7 +9171,7 @@ def _stored_item_data(store: SqlAlchemyConversationStore, conversation_id: str) 
     order — what actually sits in the row before :func:`_to_item` decodes it."""
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationItem
+    from zof_neutral.db.db_models import SqlConversationItem
 
     with store._conv_session("test_setup") as session:
         return list(
@@ -9267,7 +9267,7 @@ def test_item_search_text_seam_redirects_persisted_value(db_uri: str) -> None:
     """
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationItem
+    from zof_neutral.db.db_models import SqlConversationItem
 
     class _CustomSearchTextStore(SqlAlchemyConversationStore):
         def _item_search_text(self, item: NewConversationItem) -> str:
@@ -9300,7 +9300,7 @@ def test_item_search_text_seam_redirects_persisted_value(db_uri: str) -> None:
 
 
 def _acl_perms(db_uri: str):
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -9321,7 +9321,7 @@ def _spread_created_at(store: SqlAlchemyConversationStore, ids: list[str]) -> No
     """
     from sqlalchemy import update as sa_update
 
-    from omnigent.db.db_models import SqlConversation as _Conv
+    from zof_neutral.db.db_models import SqlConversation as _Conv
 
     base = 2_000_000_000
     with store._conv_session("test_setup") as session:
@@ -9436,8 +9436,8 @@ def _bulk_seed_conversations_and_grants(
 
     from sqlalchemy import insert as sa_insert
 
-    from omnigent.db.db_models import SqlConversation as _Conv
-    from omnigent.db.db_models import SqlSessionPermission as _Perm
+    from zof_neutral.db.db_models import SqlConversation as _Conv
+    from zof_neutral.db.db_models import SqlSessionPermission as _Perm
 
     base = 1_900_000_000
     conv_rows = []
@@ -9608,7 +9608,7 @@ def test_list_cursor_on_ungranted_session_reveals_nothing(
     Otherwise which of the caller's own sessions come back would reveal how the
     private session's sort key compares with theirs.
     """
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ
 
     store: SqlAlchemyConversationStore = request.getfixturevalue(store_fixture)
     perms = _acl_perms(store._engine.url.render_as_string(hide_password=False))
@@ -9651,8 +9651,8 @@ def test_list_projects_single_db_uses_exists_pushdown(
     assert conversation_store._conv_engine is conversation_store._engine
     mine = conversation_store.create_conversation(title="mine")
     other = conversation_store.create_conversation(title="other")
-    conversation_store.set_labels(mine.id, {"omni_project": "Mine"})
-    conversation_store.set_labels(other.id, {"omni_project": "Other"})
+    conversation_store.set_labels(mine.id, {"zof_neutral_project": "Mine"})
+    conversation_store.set_labels(other.id, {"zof_neutral_project": "Other"})
     perms = _acl_perms(db_uri)
     perms.grant("alice@example.com", mine.id, 4)
     perms.grant("bob@example.com", other.id, 4)
@@ -10103,7 +10103,7 @@ def test_repeated_persisted_twin_batch_leaves_conversation_metadata_alone(
     after it already persisted: every item resolves to the stored row, so
     nothing inserts and the conversation must not look active.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -10135,7 +10135,7 @@ def test_append_probes_stable_ids_in_bounded_batches(
     An import can carry more stable ids than one statement may bind, and a
     re-post spanning several batches must still dedupe every persisted id.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import zof_neutral.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "_APPEND_STABLE_ID_PROBE_BATCH", 2)
     conv = conversation_store.create_conversation()
@@ -10199,8 +10199,8 @@ def test_get_conversation_costs_one_checkout(
 ) -> None:
     """One logical read = one pool checkout, and it still returns every field.
 
-    ``get_conversation`` reads the AP ``conversations`` row plus the Omnigent
-    ``omnigent_conversation_metadata`` row. In single-DB mode both live on one
+    ``get_conversation`` reads the AP ``conversations`` row plus the Zof Neutral
+    ``zof_neutral_conversation_metadata`` row. In single-DB mode both live on one
     engine, so the whole read must share a single checkout — every extra
     checkout is a ``pool_pre_ping`` round trip on Lakebase, on the hottest read
     in the product. Counting checkouts (not milliseconds) keeps this immune to
@@ -10225,7 +10225,7 @@ def test_get_conversation_costs_one_checkout(
     assert conv is not None
     # AP-table fields.
     assert conv.title == "budget"
-    # Omnigent-metadata fields — all None if the metadata read were dropped.
+    # Zof Neutral-metadata fields — all None if the metadata read were dropped.
     assert (conv.runner_id, conv.host_id) == (
         "runner_budget",
         "4f64b6ee625f4e8259185c35c6e63f3d",
@@ -10238,7 +10238,7 @@ def test_get_conversation_keeps_distinct_query_names(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """Sharing one checkout must not collapse the three reads' semantic names."""
-    from omnigent.db import current_query_name
+    from zof_neutral.db import current_query_name
 
     created = conversation_store.create_conversation(title="named")
     conversation_store.set_labels(created.id, {"tag": "value"})
@@ -10264,9 +10264,9 @@ def test_get_conversation_keeps_distinct_query_names(
         event.remove(engine, "before_cursor_execute", _capture)
 
     assert names == [
-        "omnigent.conversation_store.select_conversation_by_id",
-        "omnigent.conversation_store.select_conversation_metadata_by_id",
-        "omnigent.conversation_store.select_conversation_labels",
+        "zof_neutral.conversation_store.select_conversation_by_id",
+        "zof_neutral.conversation_store.select_conversation_metadata_by_id",
+        "zof_neutral.conversation_store.select_conversation_labels",
     ], names
 
 
@@ -10309,7 +10309,7 @@ def test_runner_write_checks_expected_binding(
 def test_reassign_runner_accepts_profile_and_host_atomically(
     conversation_store: SqlAlchemyConversationStore, db_uri: str, binding_state: str
 ) -> None:
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
 
     store = conversation_store
     profiles = SandboxProfileStore(store)
@@ -10394,7 +10394,7 @@ _ACCEPTED_PROFILE = {
 
 @pytest.mark.parametrize("changed_field", list(_ACCEPTED_PROFILE))
 def test_profiled_host_binding_preserves_accepted_snapshot(conversation_store, changed_field):
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
 
     profiles = SandboxProfileStore(conversation_store)
     conversation = conversation_store.create_conversation()
@@ -10426,8 +10426,8 @@ def test_profiled_host_binding_preserves_accepted_snapshot(conversation_store, c
 def test_profiled_host_binding_recovers_after_shared_host_deletion(
     conversation_store, db_uri, pending_cleanup
 ):
-    from omnigent.db.utils import now_epoch
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from zof_neutral.db.utils import now_epoch
+    from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
 
     hosts = HostStore(db_uri)
     profiles = SandboxProfileStore(conversation_store)
@@ -10469,12 +10469,12 @@ def test_profiled_host_binding_recovers_after_shared_host_deletion(
         assert profiles.get_session_snapshot(conversation.id) == _ACCEPTED_PROFILE
 
 
-@pytest.mark.parametrize("failure_table", ["omnigent_conversation_metadata"])
+@pytest.mark.parametrize("failure_table", ["zof_neutral_conversation_metadata"])
 def test_profiled_host_binding_commits_atomically(conversation_store, db_uri, failure_table):
     from sqlalchemy import event
 
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from zof_neutral.db.utils import get_or_create_engine
+    from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
 
     engine = get_or_create_engine(db_uri)
     profiles = SandboxProfileStore(conversation_store)
@@ -10510,7 +10510,7 @@ def test_profiled_host_binding_commits_atomically(conversation_store, db_uri, fa
 def test_profiled_host_rollback_preserves_prior_and_newer_bindings(
     conversation_store, db_uri, accepted, binding_state
 ):
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
 
     profiles = SandboxProfileStore(conversation_store)
     conversation = conversation_store.create_conversation()
@@ -10598,7 +10598,7 @@ def test_host_transfer_rollback_keeps_session_rebindable_after_source_deletion(
 
 @pytest.mark.parametrize("change", ["profile", "workspace"])
 def test_profiled_host_binding_rejects_stale_rollback_state(conversation_store, db_uri, change):
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
 
     profiles = SandboxProfileStore(conversation_store)
     conversation = conversation_store.create_conversation()
@@ -10758,9 +10758,9 @@ def test_spawn_tree_usage_reads_hierarchy_and_usage_without_labels(
 async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
 
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.errors import OmnigentError
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.db.db_models import workspace_scope
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.stores.conversation_store import (
         FAMILY_PIN_LABEL_PREFIX,
         family_pinned_label_key,
         pinned_label_key,
@@ -10772,14 +10772,14 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     )
     source = store.create_conversation(conversation_id="1" * 32, title="Coordinator")
     first = store.create_conversation(
-        conversation_id="2" * 32, title="Research", labels={"omni_project": "Other project"}
+        conversation_id="2" * 32, title="Research", labels={"zof_neutral_project": "Other project"}
     )
     second = store.create_conversation(conversation_id="3" * 32, title="Implementation")
     store.set_labels(
         source.id,
         {
             pinned_label_key(user_id): "123",
-            "omni_project": "Family project",
+            "zof_neutral_project": "Family project",
             "unrelated": "keep private",
         },
     )
@@ -10806,7 +10806,7 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
         sum(
             ".key IN (" in statement.replace('"', "")
             and set(parameters[-3:])
-            == {"omni_project", pinned_label_key(user_id), family_pinned_label_key(user_id)}
+            == {"zof_neutral_project", pinned_label_key(user_id), family_pinned_label_key(user_id)}
             for statement, parameters in label_copy_queries
         )
         >= 2
@@ -10814,7 +10814,7 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     family = store.get_session_family(first.id)
     assert [member.id for member in family] == [source.id, first.id, second.id]
     assert all(member.family_id == source.id for member in family)
-    assert all(member.labels.get("omni_project") == "Family project" for member in family)
+    assert all(member.labels.get("zof_neutral_project") == "Family project" for member in family)
     assert all("unrelated" not in member.labels for member in family[1:])
     assert {
         row.id for row in store.list_conversations(pinned=True, pinned_owner=user_id).data
@@ -10823,7 +10823,7 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
         first.id,
         second.id,
     }
-    assert all("omnigent.session_family_id" not in member.labels for member in family)
+    assert all("zof_neutral.session_family_id" not in member.labels for member in family)
     with workspace_scope(424242):
         other_source = store.create_conversation(conversation_id=source.id)
         other_sibling = store.create_conversation(conversation_id="6" * 32)
@@ -10848,13 +10848,13 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     assert [member.id for member in store.get_session_family(fork.id)] == [fork.id]
     assert not any(key.startswith(FAMILY_PIN_LABEL_PREFIX) for key in fork.labels)
     for parent in (source, fork):
-        with pytest.raises(OmnigentError, match="no longer available"):
+        with pytest.raises(ZofNeutralError, match="no longer available"):
             store.add_new_sibling(parent.id, first.id, user_id=user_id)
     store.set_labels(first.id, {pinned_label_key(user_id): "234"})
     store.set_family_pin(source.id, "", user_id=user_id)
     assert store.get_conversation(first.id).labels[pinned_label_key(user_id)] == "234"
     project_id = "4" * 32
-    with pytest.raises(OmnigentError, match="representative"):
+    with pytest.raises(ZofNeutralError, match="representative"):
         store.set_conversation_project(first.id, project_id)
     store.set_conversation_project(source.id, project_id)
     assert all(member.project_id == project_id for member in store.get_session_family(second.id))
@@ -10864,12 +10864,12 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     assert [member.id for member in store.get_session_family(second.id)] == [first.id, second.id]
     assert store.get_conversation(second.id).labels[family_pinned_label_key(user_id)] == "345"
     later = store.create_conversation(
-        conversation_id="5" * 32, title="Follow-up", labels={"omni_project": "Other project"}
+        conversation_id="5" * 32, title="Follow-up", labels={"zof_neutral_project": "Other project"}
     )
     store.add_new_sibling(second.id, later.id, user_id=user_id)
     assert store.get_conversation(later.id).family_id == source.id
     assert store.get_conversation(later.id).project_id == project_id
-    assert "omni_project" not in store.get_conversation(later.id).labels
+    assert "zof_neutral_project" not in store.get_conversation(later.id).labels
     assert store.get_conversation(later.id).labels[family_pinned_label_key(user_id)] == "345"
     reopened = SqlAlchemyConversationStore(
         f"sqlite:///{tmp_path / 'metadata.db'}",
@@ -10894,12 +10894,12 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     assert store.get_conversation(candidate.id).family_id != source.id
 
     another = store.create_conversation()
-    another_sibling = store.create_conversation(labels={"omni_project": "Other project"})
+    another_sibling = store.create_conversation(labels={"zof_neutral_project": "Other project"})
     store.add_new_sibling(another.id, another_sibling.id, user_id=user_id)
     assert store.get_conversation(another_sibling.id).project_id is None
-    assert "omni_project" not in store.get_conversation(another_sibling.id).labels
+    assert "zof_neutral_project" not in store.get_conversation(another_sibling.id).labels
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store._FAMILY_READ_BATCH_SIZE", 1
+        "zof_neutral.stores.conversation_store.sqlalchemy_store._FAMILY_READ_BATCH_SIZE", 1
     )
     query_sizes = []
 
@@ -10924,9 +10924,9 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
 async def test_live_family_limit_cleans_up_rejected_creation(
     conversation_store, monkeypatch, cleanup_failed, caplog
 ):
-    from omnigent.errors import OmnigentError
-    from omnigent.server.session_families import complete_sibling_creation
-    from omnigent.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.server.session_families import complete_sibling_creation
+    from zof_neutral.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
 
     store = conversation_store
     source = store.create_conversation()
@@ -10943,7 +10943,7 @@ async def test_live_family_limit_cleans_up_rejected_creation(
             raise RuntimeError("cleanup database unavailable")
 
         monkeypatch.setattr(store, "delete_conversation", fail_cleanup)
-    with pytest.raises(OmnigentError, match="Archive finished sessions"):
+    with pytest.raises(ZofNeutralError, match="Archive finished sessions"):
         await complete_sibling_creation(store, source.id, rejected.id, user_id="alice")
     if cleanup_failed:
         assert "Failed to discard rejected sibling" in caplog.text
@@ -10956,7 +10956,7 @@ async def test_live_family_limit_cleans_up_rejected_creation(
 @pytest.mark.parametrize("collision", [False, True], ids=["key-member", "fresh-key"])
 def test_full_family_protects_its_key_member_and_source(conversation_store, collision):
     # A fresh family key does not identify its starter, so archive order must decide.
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         ARCHIVED_AT_LABEL_KEY,
         MAX_SESSION_FAMILY_MEMBERS,
     )
@@ -11011,8 +11011,8 @@ def test_failed_family_membership_preserves_source_pin(
 ):
     import asyncio
 
-    from omnigent.server.session_families import complete_sibling_creation
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.server.session_families import complete_sibling_creation
+    from zof_neutral.stores.conversation_store import (
         family_pinned_label_key,
         pinned_label_key,
         sqlalchemy_store,
@@ -11029,9 +11029,9 @@ def test_failed_family_membership_preserves_source_pin(
         # Faults at real commit boundaries must never strand a detached worker's actor pin.
         from sqlalchemy import select
 
-        from omnigent.db import current_query_name
-        from omnigent.db.db_models import SqlConversationLabel, current_workspace_id
-        from omnigent.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
+        from zof_neutral.db import current_query_name
+        from zof_neutral.db.db_models import SqlConversationLabel, current_workspace_id
+        from zof_neutral.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
 
         workers = []
         for _ in range(MAX_SESSION_FAMILY_MEMBERS - 1):
@@ -11157,13 +11157,13 @@ def test_failed_family_membership_preserves_source_pin(
 
 @pytest.mark.parametrize("store_name", ["conversation_store", "split_db_conversation_store"])
 def test_move_one_session_between_nests(request, store_name, monkeypatch):
-    from omnigent.errors import OmnigentError
-    from omnigent.stores.conversation_store import family_pinned_label_key, pinned_label_key
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.stores.conversation_store import family_pinned_label_key, pinned_label_key
 
     store = request.getfixturevalue(store_name)
     clock = [100]
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: clock[0]
+        "zof_neutral.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: clock[0]
     )
     moved = store.create_conversation(host_id="b" * 32, runner_id="c" * 32, workspace="/workspace")
     clock[0] = 200
@@ -11198,7 +11198,7 @@ def test_move_one_session_between_nests(request, store_name, monkeypatch):
     assert store.get_conversation(fresh.id).labels[family_pinned_label_key("owner")] == "345"
     assert store.get_conversation(fresh.id).family_id != store.get_conversation(moved.id).family_id
     child = store.create_conversation(parent_conversation_id=head.id)
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         store.set_session_nest(child.id, head.id, user_id="owner")
     assert store.get_conversation(child.id).family_id is None
 
@@ -11223,7 +11223,7 @@ def test_failed_family_project_move_preserves_legacy_membership(
         f"sqlite:///{tmp_path / 'metadata.db'}",
         f"sqlite:///{tmp_path / 'messages.db'}" if split_database else None,
     )
-    source = store.create_conversation(labels={"omni_project": "Original"})
+    source = store.create_conversation(labels={"zof_neutral_project": "Original"})
     sibling = store.create_conversation()
     store.add_new_sibling(source.id, sibling.id, user_id="alice")
     original = store._session_immediate
@@ -11245,7 +11245,7 @@ def test_failed_family_project_move_preserves_legacy_membership(
             store.set_conversation_project(source.id, "a" * 32)
     for member in store.get_session_family(source.id):
         assert member.project_id is None
-        assert member.labels["omni_project"] == "Original"
+        assert member.labels["zof_neutral_project"] == "Original"
     if split_database:
 
         def fail_cleanup(_connection, _cursor, statement, _parameters, _context, _many):
@@ -11260,26 +11260,26 @@ def test_failed_family_project_move_preserves_legacy_membership(
             event.remove(store._conv_engine, "before_cursor_execute", fail_cleanup)
         for member in store.get_session_family(source.id):
             assert member.project_id == "a" * 32
-            assert member.labels["omni_project"] == "Original"
+            assert member.labels["zof_neutral_project"] == "Original"
     assert store.set_conversation_project(source.id, "a" * 32)
     for member in store.get_session_family(source.id):
         assert member.project_id == "a" * 32
-        assert "omni_project" not in member.labels
+        assert "zof_neutral_project" not in member.labels
 
 
 def test_generic_label_writes_cannot_change_family_pins(conversation_store) -> None:
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     store = conversation_store
     source = store.create_conversation()
-    key = "omnigent.family_pinned.alice"
+    key = "zof_neutral.family_pinned.alice"
     for operation in (
         lambda: store.create_conversation(labels={key: source.id}),
         lambda: store.set_labels(source.id, {key: source.id}),
         lambda: store.update_conversation_with_changes(source.id, label_updates={key: source.id}),
         lambda: store.delete_label(source.id, key),
     ):
-        with pytest.raises(OmnigentError, match="server-owned"):
+        with pytest.raises(ZofNeutralError, match="server-owned"):
             operation()
 
 
@@ -11287,7 +11287,7 @@ def test_family_membership_is_independent_of_labels(conversation_store) -> None:
     store = conversation_store
     source = store.create_conversation()
     sibling = store.create_conversation()
-    key = "omnigent.session_family_id"
+    key = "zof_neutral.session_family_id"
     standalone = store.create_conversation(labels={key: source.id})
     assert standalone.family_id is None
     assert [member.id for member in store.get_session_family(standalone.id)] == [standalone.id]

@@ -4,41 +4,41 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.connections.databricks import DatabricksConnectionStore
-from omnigent.connections.github import GithubConnectionStore
-from omnigent.planes.routes import (
+from zof_neutral.connections.databricks import DatabricksConnectionStore
+from zof_neutral.connections.github import GithubConnectionStore
+from zof_neutral.planes.routes import (
     PROJECT_SERVED_NOW,
     SHARED_ROUTES,
     record_route_planes,
     route_identity,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as app_module
-from omnigent.server.accounts_config import AccountsConfig
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.app import create_app
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.databricks_app import DatabricksConfig
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.github_app import GitHubAppConfig
-from omnigent.server.mcp_registry import McpRegistry, McpRegistryConfig
-from omnigent.server.oidc import OIDCConfig
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.credential_store.secret_cipher import KmsSecretCipher
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-from omnigent.stores.preference_store.sqlalchemy_store import SqlAlchemyPreferenceStore
-from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from omnigent.stores.space_store.local import LocalSpaceStore
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server import app as app_module
+from zof_neutral.server.accounts_config import AccountsConfig
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.databricks_app import DatabricksConfig
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.github_app import GitHubAppConfig
+from zof_neutral.server.mcp_registry import McpRegistry, McpRegistryConfig
+from zof_neutral.server.oidc import OIDCConfig
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.credential_store.secret_cipher import KmsSecretCipher
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from zof_neutral.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from zof_neutral.stores.preference_store.sqlalchemy_store import SqlAlchemyPreferenceStore
+from zof_neutral.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from zof_neutral.stores.space_store.local import LocalSpaceStore
 
 # Representative subsets catch ownership mistakes without rejecting new project URLs.
 PROJECT_PATHS = frozenset(
@@ -130,8 +130,8 @@ def test_project_routes_across_optional_routers(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str, web_ui: bool
 ) -> None:
     # Optional stores, auth alternatives and SPA mounts hide gaps from a default-app review.
-    monkeypatch.setenv("OMNIGENT_DEVICE_GRANT_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_DEVICE_CLIENT_SECRET", "route-inventory")
+    monkeypatch.setenv("ZOF_NEUTRAL_DEVICE_GRANT_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_DEVICE_CLIENT_SECRET", "route-inventory")
     ui = tmp_path / "web-ui"
     if web_ui:
         ui.mkdir()

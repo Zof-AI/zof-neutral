@@ -51,10 +51,10 @@ describe("a session's typed comparison", () => {
   });
 
   it("ignores storage it can't read", () => {
-    window.localStorage.setItem("omnigent.changes.custom-comparisons", "{not json");
+    window.localStorage.setItem("zof_neutral.changes.custom-comparisons", "{not json");
     expect(readCustomComparison("conv_1", WS)).toBeNull();
     window.localStorage.setItem(
-      "omnigent.changes.custom-comparisons",
+      "zof_neutral.changes.custom-comparisons",
       JSON.stringify({
         [JSON.stringify(["conv_1", "host_1", "/repo"])]: { base: "", head: "", savedAt: 1 },
         [JSON.stringify(["conv_2", "host_1", "/repo"])]: "v1",

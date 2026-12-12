@@ -1,6 +1,6 @@
-"""Databricks Apps entry point for omnigent.
+"""Databricks Apps entry point for zof-neutral.
 
-Starts omnigent with Lakebase (managed PostgreSQL) as the
+Starts zof-neutral with Lakebase (managed PostgreSQL) as the
 database and UC Volumes as the artifact store.
 """
 
@@ -17,12 +17,12 @@ from pathlib import Path as _Path
 from web_ui_archive import extract_web_ui_archive as _extract_web_ui_archive
 
 logging.basicConfig(level=logging.INFO, stream=sys.stderr, force=True)
-logger = logging.getLogger("omnigent-app")
+logger = logging.getLogger("zof-neutral-app")
 
 # ── Web UI location ────────────────────────────────────────
 #
 # The deploy ships the SPA outside the wheel as one archive beside this entry
-# point. Extract it before importing omnigent.server.app, which binds the
+# point. Extract it before importing zof_neutral.server.app, which binds the
 # static-file directory at module import time. A loose directory is supported
 # for compatibility with deployments made by the earlier packaging scheme.
 
@@ -36,14 +36,14 @@ def _prepare_web_ui() -> None:
     archive = here / "web-ui.tar.gz"
     loose = here / "web-ui"
     if loose.is_dir() and not archive.is_file():
-        os.environ.setdefault("OMNIGENT_WEB_UI_DIST", str(loose))
+        os.environ.setdefault("ZOF_NEUTRAL_WEB_UI_DIST", str(loose))
         logger.info("Web UI: serving legacy loose assets from %s", loose)
         return
     if not archive.is_file():
         logger.info("Web UI: no archive at %s; using packaged assets", archive)
         return
 
-    extracted = _Path(_tempfile.mkdtemp(prefix="omnigent-web-ui-"))
+    extracted = _Path(_tempfile.mkdtemp(prefix="zof-neutral-web-ui-"))
     try:
         _extract_web_ui_archive(archive, extracted)
     except (OSError, ValueError, _tarfile.TarError) as exc:
@@ -51,7 +51,7 @@ def _prepare_web_ui() -> None:
         logger.warning("Web UI: failed to extract %s: %s; using packaged assets", archive, exc)
         return
 
-    os.environ.setdefault("OMNIGENT_WEB_UI_DIST", str(extracted))
+    os.environ.setdefault("ZOF_NEUTRAL_WEB_UI_DIST", str(extracted))
     logger.info("Web UI: serving extracted assets from %s", extracted)
 
 
@@ -158,22 +158,22 @@ try:
         cparams["password"] = _get_cached_token(LAKEBASE_ENDPOINT)
         cparams["sslmode"] = PGSSLMODE
 
-    # ── Start omnigent ─────────────────────────────────────
+    # ── Start zof-neutral ─────────────────────────────────────
 
     import tempfile
 
     import uvicorn
 
-    from omnigent.runtime import init as init_runtime
-    from omnigent.runtime import telemetry
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.runtime.caps import RuntimeCaps
-    from omnigent.server.app import create_app
-    from omnigent.server.auth import create_auth_provider, warn_if_single_user_exposed
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.mcp_registry import build_mcp_registry_from_env
-    from omnigent.server.server_config import config_str_list, load_server_config
-    from omnigent.util.tunnel_limits import uvicorn_tunnel_kwargs
+    from zof_neutral.runtime import init as init_runtime
+    from zof_neutral.runtime import telemetry
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.runtime.caps import RuntimeCaps
+    from zof_neutral.server.app import create_app
+    from zof_neutral.server.auth import create_auth_provider, warn_if_single_user_exposed
+    from zof_neutral.server.managed_hosts import parse_sandbox_config
+    from zof_neutral.server.mcp_registry import build_mcp_registry_from_env
+    from zof_neutral.server.server_config import config_str_list, load_server_config
+    from zof_neutral.util.tunnel_limits import uvicorn_tunnel_kwargs
 
     # OTel: the Databricks Apps platform auto-injects
     # OTEL_EXPORTER_OTLP_ENDPOINT when `telemetry_export_destinations`
@@ -181,27 +181,27 @@ try:
     # OTLP to the platform collector, which writes to the configured
     # UC tables. No-op if neither OTEL nor MLflow env vars are set.
     telemetry.init()
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.databricks_volumes import (
+    from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from zof_neutral.stores.artifact_store.databricks_volumes import (
         DatabricksVolumesArtifactStore,
     )
-    from omnigent.stores.comment_store.sqlalchemy_store import (
+    from zof_neutral.stores.comment_store.sqlalchemy_store import (
         SqlAlchemyCommentStore,
     )
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from zof_neutral.stores.host_store import HostStore
+    from zof_neutral.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-    from omnigent.stores.project_store.sqlalchemy_store import (
+    from zof_neutral.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from zof_neutral.stores.project_store.sqlalchemy_store import (
         SqlAlchemyProjectStore,
     )
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -225,7 +225,7 @@ try:
     # with linear backoff so a cold start self-heals; a genuinely broken
     # DB still fails after the attempts are exhausted. Both knobs are
     # env-overridable (defaults: 8 attempts, 3s×attempt, ~84s budget).
-    from omnigent.db.utils import run_migrations_with_retry
+    from zof_neutral.db.utils import run_migrations_with_retry
 
     run_migrations_with_retry(
         DB_URI,
@@ -247,12 +247,12 @@ try:
 
     agent_cache = AgentCache(artifact_store=artifact_store, cache_dir=CACHE_DIR)
 
-    from omnigent.cli import (
+    from zof_neutral.cli import (
         _build_routing_backends,
         _parse_native_hook_allow_cache_seconds,
         parse_routing_settings,
     )
-    from omnigent.spec import parse_default_policies, parse_server_llm
+    from zof_neutral.spec import parse_default_policies, parse_server_llm
 
     cfg = load_server_config()
     server_llm = parse_server_llm(cfg.get("llm"))
@@ -285,9 +285,9 @@ try:
     # every request, so we run in header mode. Header is the
     # framework default, but pin it explicitly so the hosted product
     # keeps its existing behavior regardless of any ambient
-    # OMNIGENT_AUTH_ENABLED in the deploy env (an explicit
+    # ZOF_NEUTRAL_AUTH_ENABLED in the deploy env (an explicit
     # provider always wins over the enable switch).
-    os.environ.setdefault("OMNIGENT_AUTH_PROVIDER", "header")
+    os.environ.setdefault("ZOF_NEUTRAL_AUTH_PROVIDER", "header")
 
     # A single-user marker here would serve un-proxied requests as "local".
     _exposure = warn_if_single_user_exposed("0.0.0.0")
@@ -297,7 +297,7 @@ try:
     auth_provider = create_auth_provider()
 
     # Managed sandbox hosts (host_type="managed" sessions): parse the server
-    # config's ``sandbox:`` section like ``omnigent server`` does, so a typo
+    # config's ``sandbox:`` section like ``zof-neutral server`` does, so a typo
     # stops startup here instead of 502-ing the first managed session.
     try:
         sandbox_config = parse_sandbox_config(cfg.get("sandbox"))
@@ -309,22 +309,22 @@ try:
 
     # Databricks account connection: per-user OAuth tokens, which the
     # `databricks` sandbox provider needs to run each sandbox as its owner.
-    from omnigent.server.databricks_app import DatabricksConfig
+    from zof_neutral.server.databricks_app import DatabricksConfig
 
     databricks_config = DatabricksConfig.from_env()
     databricks_store = None
     if databricks_config is not None:
-        from omnigent.stores.credential_store import build_secret_cipher
+        from zof_neutral.stores.credential_store import build_secret_cipher
 
         dbx_cipher = build_secret_cipher()
         if dbx_cipher is None:
             logger.error(
                 "Databricks account connection is configured but disabled: set the "
-                "credential store's key (OMNIGENT_CREDENTIAL_KMS_KEY_ID or "
-                "OMNIGENT_CREDENTIAL_VAULT_KEY) to enable it."
+                "credential store's key (ZOF_NEUTRAL_CREDENTIAL_KMS_KEY_ID or "
+                "ZOF_NEUTRAL_CREDENTIAL_VAULT_KEY) to enable it."
             )
         else:
-            from omnigent.connections.databricks import DatabricksConnectionStore
+            from zof_neutral.connections.databricks import DatabricksConnectionStore
 
             databricks_store = DatabricksConnectionStore(DB_URI, dbx_cipher)
 
@@ -353,9 +353,9 @@ try:
     )
 
     if __name__ == "__main__":
-        from omnigent.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S, serve
+        from zof_neutral.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S, serve
 
-        logger.info("Starting omnigent on 0.0.0.0:%d", PORT)
+        logger.info("Starting zof-neutral on 0.0.0.0:%d", PORT)
         config = uvicorn.Config(
             app,
             host="0.0.0.0",
@@ -366,13 +366,13 @@ try:
             **uvicorn_tunnel_kwargs(),
             # Bound the graceful wait and drain SSE streams so a held session
             # stream can't keep the app alive until the platform SIGKILLs it.
-            # Matches `omnigent server`.
+            # Matches `zof-neutral server`.
             timeout_graceful_shutdown=SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S,
         )
         serve(config)
 
 except Exception:  # noqa: BLE001 — startup catch-all; we want every failure logged
-    logger.error("FATAL: omnigent failed to start:\n%s", traceback.format_exc())
+    logger.error("FATAL: zof-neutral failed to start:\n%s", traceback.format_exc())
     # Keep the process alive briefly so logs can be captured
     import time
 

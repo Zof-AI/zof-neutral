@@ -3,7 +3,7 @@
 The "laptop" (the desktop app's SSH connect code, its ssh client and a stand-in
 browser) runs in its own network namespace, so its localhost is not the remote
 machine's, as on a real laptop and EC2 box. ssh reaches the remote sshd through
-a Unix socket, which crosses namespaces. The remote side runs the real omnigent
+a Unix socket, which crosses namespaces. The remote side runs the real zof_neutral
 and Databricks CLIs against a fake workspace in front of a real local server.
 """
 
@@ -58,10 +58,10 @@ pytestmark = [
 
 # Loopback probes disable trust_env (and hence SSL_CERT_FILE); give the box's
 # CLI the test CA as its default bundle, keeping TLS verified.
-_OMNIGENT_ENTRY = (
+_ZOF_NEUTRAL_ENTRY = (
     "import os, certifi\n"
     "certifi.where = lambda: os.environ['SSL_CERT_FILE']\n"
-    "from omnigent.cli import main\n"
+    "from zof_neutral.cli import main\n"
     "main()\n"
 )
 
@@ -143,8 +143,8 @@ def test_ssh_connect_signs_in_through_forward_and_starts_host(tmp_path: Path) ->
         box_env = isolated_process_env(
             box / "home",
             {
-                "OMNIGENT_CONFIG_HOME": str(box / "home" / ".omnigent"),
-                "OMNIGENT_NO_UPDATE_CHECK": "1",
+                "ZOF_NEUTRAL_CONFIG_HOME": str(box / "home" / ".zof-neutral"),
+                "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
                 "DATABRICKS_CONFIG_FILE": str(box / "home" / ".databrickscfg"),
                 "SSL_CERT_FILE": str(workspace.cert),
                 "REQUESTS_CA_BUNDLE": str(workspace.cert),
@@ -160,9 +160,9 @@ def test_ssh_connect_signs_in_through_forward_and_starts_host(tmp_path: Path) ->
                 "/bin",
             ]
         )
-        omnigent = _write_executable(
-            box / "bin" / "omnigent",
-            f"#!/bin/sh\nexec {shlex.quote(sys.executable)} -c {shlex.quote(_OMNIGENT_ENTRY)}"
+        zof_neutral = _write_executable(
+            box / "bin" / "zof-neutral",
+            f"#!/bin/sh\nexec {shlex.quote(sys.executable)} -c {shlex.quote(_ZOF_NEUTRAL_ENTRY)}"
             ' "$@"\n',
         )
         exports = "".join(
@@ -278,7 +278,7 @@ def test_ssh_connect_signs_in_through_forward_and_starts_host(tmp_path: Path) ->
             assert result["identity"]["hostId"] in host_ids, diagnostics
         finally:
             subprocess.run(
-                [str(omnigent), "host", "stop", "--all"],
+                [str(zof_neutral), "host", "stop", "--all"],
                 env=box_env,
                 capture_output=True,
                 timeout=60,

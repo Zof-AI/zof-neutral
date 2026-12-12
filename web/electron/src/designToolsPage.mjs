@@ -15,10 +15,10 @@ const DESCRIBE_JS =
 // In-page JS defining `keyOf(el)`: a key that is the same for an element each time and
 // never another's, so a later hit test can tell it's still the same node.
 const KEY_JS =
-  "const keyOf = (el) => { const keys = window.omnigentElementKeys || " +
-  "(window.omnigentElementKeys = new WeakMap()); let key = keys.get(el); " +
-  "if (!key) { window.omnigentElementNext = (window.omnigentElementNext || 0) + 1; " +
-  "key = 'e' + window.omnigentElementNext; keys.set(el, key); } return key; }; ";
+  "const keyOf = (el) => { const keys = window.zofNeutralElementKeys || " +
+  "(window.zofNeutralElementKeys = new WeakMap()); let key = keys.get(el); " +
+  "if (!key) { window.zofNeutralElementNext = (window.zofNeutralElementNext || 0) + 1; " +
+  "key = 'e' + window.zofNeutralElementNext; keys.set(el, key); } return key; }; ";
 
 // In-page JS defining `at(x, y)`: the element at a viewport point, inside any open shadow
 // roots there (a web component's own controls).

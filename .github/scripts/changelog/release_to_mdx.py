@@ -32,21 +32,21 @@ _AUTOLINK_RE = re.compile(r"<((?:https?://)[^>\s]+)>")
 # "# Title" (space after #), so they never match.
 _PR_REF_RE = re.compile(r"(?<![\w/#\[])#(\d+)\b")
 
-AUTHOR = "Omnigent maintainers"
+AUTHOR = "Zof Neutral maintainers"
 # Average adult reading speed; used only for the "N min read" byline estimate.
 _WORDS_PER_MINUTE = 200
 
 WHATS_NEXT = """## What's Next
 
-Install or upgrade Omnigent:
+Install or upgrade Zof Neutral:
 
 ```bash
-curl -fsSL https://omnigent.ai/install.sh | sh
+curl -fsSL https://github.com/Zof-AI/zof-neutral#readme | sh
 ```
 
-- Star the project and file issues on [GitHub](https://github.com/omnigent-ai/omnigent).
-- Join the conversation on our [Discord](https://discord.gg/omnigent).
-- Browse the [docs](https://omnigent.ai/docs) to go deeper."""
+- Star the project and file issues on [GitHub](https://github.com/Zof-AI/zof-neutral).
+- Join the conversation on our [Discord](https://discord.gg/zof-neutral).
+- Browse the [docs](https://github.com/Zof-AI/zof-neutral#readme) to go deeper."""
 
 
 def mdx_escape(text: str) -> str:

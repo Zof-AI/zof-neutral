@@ -12,14 +12,14 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.pi_native.bridge import bridge_dir_for_session_id
+from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
 from tests._helpers.host import isolated_host
 from tests._helpers.pi_native import seed_pi_own_login_catalog
 from tests._helpers.polling import poll_until
 from tests._helpers.session import bundle_files, post_session_bundle
 
-_INSTRUCTIONS = "OMNI_PI_AUTHORED_ROLE: act as the chief of staff."
-_USER_ADDITION = "OMNI_PI_USER_ADDITION: keep replies concise."
+_INSTRUCTIONS = "ZOF_NEUTRAL_PI_AUTHORED_ROLE: act as the chief of staff."
+_USER_ADDITION = "ZOF_NEUTRAL_PI_USER_ADDITION: keep replies concise."
 _OBSERVER = """const fs = require('fs');
 module.exports = function(pi) {
   pi.on('session_start', (_event, ctx) => {
@@ -32,7 +32,7 @@ module.exports = function(pi) {
 """
 
 _SELECTION = "openai-codex/gpt-5.6-sol"
-_MANAGED_SELECTION = "omnigent/gpt-4o-mini"
+_MANAGED_SELECTION = "zof-neutral/gpt-4o-mini"
 _CONTEXT_MARKERS = ["PI_GLOBAL_CONTEXT", "PI_ANCESTOR_CONTEXT", "PI_WORKSPACE_CONTEXT"]
 _BASE_MARKER = "PI_DISCOVERED_BASE"
 _APPEND_MARKER = "PI_DISCOVERED_APPEND"
@@ -153,9 +153,9 @@ def test_cold_resume_preserves_model_and_prompt_settings(
         live_server,
         config=config,
         env={
-            "OMNIGENT_PI_PATH": os.environ.get("OMNIGENT_PI_PATH"),
+            "ZOF_NEUTRAL_PI_PATH": os.environ.get("ZOF_NEUTRAL_PI_PATH"),
             "PI_CODING_AGENT_DIR": "../custom-pi-agent" if provider_managed else None,
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "PI_CODING_AGENT_DIR" if provider_managed else None,
+            "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH": "PI_CODING_AGENT_DIR" if provider_managed else None,
         },
     ) as host:
         host.wait_online(http_client)
@@ -197,7 +197,7 @@ os_env:
                 "host_id": host.host_id,
                 "workspace": str(workspace),
                 "terminal_launch_args": terminal_args,
-                "labels": {"omnigent.ui": "terminal", "omnigent.wrapper": "pi-native-ui"},
+                "labels": {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": "pi-native-ui"},
             },
             timeout=60,
         )
@@ -211,7 +211,7 @@ os_env:
             prompts = workspace / "prompts.jsonl"
             poll_until(lambda: prompts.exists(), timeout_s=30, interval_s=0.2)
             first_prompt = json.loads(prompts.read_text().splitlines()[0])
-            bridge = host.home / ".omnigent/pi-native" / bridge_dir_for_session_id(session_id).name
+            bridge = host.home / ".zof-neutral/pi-native" / bridge_dir_for_session_id(session_id).name
             if provider_managed:
                 assert Path(first_prompt["agentDir"]).resolve() == (bridge / "pi-agent").resolve()
                 assert (bridge / "pi-agent/models.json").is_file()
@@ -242,7 +242,7 @@ os_env:
             (project_config / "APPEND_SYSTEM.md").unlink()
             # Hiding a saved model must preserve its launch identity.
             user_settings["enabledModels"] = [
-                "omnigent/not-enabled" if provider_managed else "openai-codex/gpt-5.5"
+                "zof-neutral/not-enabled" if provider_managed else "openai-codex/gpt-5.5"
             ]
             user_settings["extensions"] = ["./resource-settings/resumed.js"]
             (agent / "settings.json").write_text(json.dumps(user_settings))
@@ -274,8 +274,8 @@ os_env:
             model_arg = "gpt-4o-mini" if provider_managed else selection
             assert f"--model {model_arg}" in command.stdout
             if provider_managed:
-                assert "--provider omnigent" in command.stdout
-            assert f"omnigent/{selection}" not in command.stdout
+                assert "--provider zof-neutral" in command.stdout
+            assert f"zof_neutral/{selection}" not in command.stdout
             assert (bridge / "pi-agent/models.json").exists() is provider_managed
             options = _wait_for_catalog(http_client, session_id, selection)["model_options"]
             ids = {option["id"] for option in options}

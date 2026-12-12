@@ -8,15 +8,15 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.entities import Conversation, ErrorData
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.routes._sessions.helpers import (
+from zof_neutral.entities import Conversation, ErrorData
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.server.routes._sessions.helpers import (
     _NativeTerminalEnsureOutcome,
     _RunnerForwardResult,
 )
-from omnigent.server.routes.sessions import routes_core
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from zof_neutral.server.routes.sessions import routes_core
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -29,7 +29,7 @@ async def model_session(
     agent = await create_test_agent(client)
     response = await client.post(
         "/v1/sessions",
-        json={"agent_id": agent["id"], "labels": {"omnigent.wrapper": "codex-native-ui"}},
+        json={"agent_id": agent["id"], "labels": {"zof_neutral.wrapper": "codex-native-ui"}},
     )
     assert response.status_code == 201, response.text
     session_id = response.json()["id"]
@@ -132,7 +132,7 @@ async def test_failed_model_switch_keeps_previous_selection(
     session_id, store = model_session
     conv = store.get_conversation(session_id)
     controls["ensure_runner_connected"].return_value = (object(), conv)
-    error = OmnigentError("Runner is unavailable", code=ErrorCode.RUNNER_UNAVAILABLE)
+    error = ZofNeutralError("Runner is unavailable", code=ErrorCode.RUNNER_UNAVAILABLE)
     if failure == "offline":
         controls["ensure_runner_connected"].return_value = (None, conv)
     elif failure == "launch":

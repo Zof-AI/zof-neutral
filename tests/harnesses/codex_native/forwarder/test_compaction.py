@@ -8,13 +8,13 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.bridge import (
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     codex_home_for_bridge_dir,
     write_bridge_state,
 )
-from omnigent.harnesses.codex_native.forwarder import _persist_codex_compaction_item
+from zof_neutral.harnesses.codex_native.forwarder import _persist_codex_compaction_item
 from tests.harnesses.codex_native.forwarder._support import (
     _RecordingClient,
 )

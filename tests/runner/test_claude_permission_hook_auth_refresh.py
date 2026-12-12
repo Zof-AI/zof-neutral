@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.runner.native import orchestration
+from zof_neutral.harnesses.claude_native import bridge
+from zof_neutral.runner.native import orchestration
 
 
 async def test_refresh_writes_each_new_runner_bearer(

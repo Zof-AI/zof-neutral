@@ -22,11 +22,11 @@ from tests.scripts.test_dependabot_automerge import (
 )
 
 SIDECAR = "tests/codex_parity/sidecar/Cargo.lock"
-OMNIDEV = "dev/omnidev/Cargo.lock"
+ZOF_NEUTRAL_DEV = "dev/zof_neutral_dev/Cargo.lock"
 SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
 TARGETS = {
     SIDECAR: {"workflows": ["ci.yml", "e2e-ui.yml"], "checks": ["Pytest (codex-parity)"]},
-    OMNIDEV: {"workflows": ["ci.yml"], "checks": ["Rust tests (omnidev)"]},
+    ZOF_NEUTRAL_DEV: {"workflows": ["ci.yml"], "checks": ["Rust tests (zof-neutral-dev)"]},
 }
 
 
@@ -107,7 +107,7 @@ def cargo_update(policy_module, monkeypatch):
     return state, evaluate
 
 
-@pytest.mark.parametrize("target", [SIDECAR, OMNIDEV])
+@pytest.mark.parametrize("target", [SIDECAR, ZOF_NEUTRAL_DEV])
 def test_cargo_targets_accept_transitive_graph_churn(cargo_update, target):
     state, evaluate = cargo_update
     state["target"] = target
@@ -593,7 +593,7 @@ def test_cargo_manifest_preserves_workspace_and_settings(cargo_update, policy_mo
 
 
 @pytest.mark.parametrize(
-    "extra_path", [OMNIDEV, "other/Cargo.lock", "dev/omnidev/Cargo.toml", "README.md"]
+    "extra_path", [ZOF_NEUTRAL_DEV, "other/Cargo.lock", "dev/zof_neutral_dev/Cargo.toml", "README.md"]
 )
 def test_cargo_rejects_multiple_or_untested_targets(cargo_update, policy_module, extra_path):
     state, evaluate = cargo_update
@@ -616,7 +616,7 @@ def test_cargo_rejects_multiple_or_untested_targets(cargo_update, policy_module,
         "missing-inventory",
     ],
 )
-@pytest.mark.parametrize("target", [SIDECAR, OMNIDEV])
+@pytest.mark.parametrize("target", [SIDECAR, ZOF_NEUTRAL_DEV])
 def test_cargo_graph_updates_use_trusted_cli(tmp_path, api, cargo_update, target, entry):
     state, _evaluate = cargo_update
     manifest = '[dependencies]\nanyhow = { version = "1.2.3", features = ["std"] }\n'
@@ -659,9 +659,9 @@ def test_cargo_graph_updates_use_trusted_cli(tmp_path, api, cargo_update, target
         listing["total_count"] += 1
         listing["artifacts"].append({"name": artifact, "id": 13, "expired": False})
         api["artifact_reports"] = {"13": report}
-    api["routes"]["Rust tests (omnidev)"] = copy.deepcopy(api["routes"]["Pytest (codex-parity)"])
+    api["routes"]["Rust tests (zof-neutral-dev)"] = copy.deepcopy(api["routes"]["Pytest (codex-parity)"])
     api["routes"][f"{PREFIX}/actions/runs/12/jobs?per_page=100&page=1"]["jobs"].append(
-        {"name": "Rust tests (omnidev)", "conclusion": "success"}
+        {"name": "Rust tests (zof-neutral-dev)", "conclusion": "success"}
     )
     if entry == "skipped-consumer":
         required_check = TARGETS[target]["checks"][0]

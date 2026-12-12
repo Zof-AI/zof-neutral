@@ -1,4 +1,4 @@
-"""Unit tests for the Ctrl+O overview builders in ``omnigent.repl._repl``.
+"""Unit tests for the Ctrl+O overview builders in ``zof_neutral.repl._repl``.
 
 Covers the sidebar target discovery, the ``[N] type=...`` event renderers, and
 the overview assembly's error/empty states. The client and session are small
@@ -11,12 +11,12 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from omnigent_client import PaginatedList, StaleCursorError
-from omnigent_ui_sdk import OverlayTarget
+from zof_neutral_client import PaginatedList, StaleCursorError
+from zof_neutral_ui_sdk import OverlayTarget
 from rich.console import Console, RenderableType
 
-from omnigent.repl import _repl
-from omnigent.repl._repl import (
+from zof_neutral.repl import _repl
+from zof_neutral.repl._repl import (
     _build_debug_overview,
     _collect_overview_targets,
     _list_all_conversation_items,

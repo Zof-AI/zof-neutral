@@ -11,16 +11,16 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.errors import HarnessTransportClosedError
-from omnigent.inner import _proc
-from omnigent.inner.codex_executor import (
+from zof_neutral.errors import HarnessTransportClosedError
+from zof_neutral.inner import _proc
+from zof_neutral.inner.codex_executor import (
     CodexExecutor,
     _CodexAppServerSession,
     _CodexSessionState,
     _tool_signature,
 )
-from omnigent.inner.executor import TurnComplete
-from omnigent.runtime.harnesses import _executor_adapter
+from zof_neutral.inner.executor import TurnComplete
+from zof_neutral.runtime.harnesses import _executor_adapter
 from tests.inner.test_codex_executor import _FakeAppSession, _FakeProcess
 
 

@@ -8,11 +8,11 @@ from typing import cast
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.server import shutdown_state
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import orchestration
-from omnigent.stores.conversation_store import ConversationStore
+from zof_neutral.entities import Conversation
+from zof_neutral.server import shutdown_state
+from zof_neutral.server.routes import sessions
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.stores.conversation_store import ConversationStore
 
 _RUNNER = "runner_0123456789abcdef"
 

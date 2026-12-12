@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 from sqlalchemy import event
 
-from omnigent.db.utils import run_write_transaction
-from omnigent.entities import StoredFile
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore, merge_file_metadata
+from zof_neutral.db.utils import run_write_transaction
+from zof_neutral.entities import StoredFile
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore, merge_file_metadata
 
 # Files are always listed per session, so pagination/ordering tests
 # scope their fixtures to a single session id.
@@ -97,7 +97,7 @@ def test_delete(file_store: SqlAlchemyFileStore) -> None:
 def test_list_pagination(
     file_store: SqlAlchemyFileStore, monkeypatch: pytest.MonkeyPatch, order: str
 ) -> None:
-    monkeypatch.setattr("omnigent.stores.file_store.sqlalchemy_store.now_epoch", lambda: 1_000)
+    monkeypatch.setattr("zof_neutral.stores.file_store.sqlalchemy_store.now_epoch", lambda: 1_000)
     for i in range(4):
         file_store.create(filename=f"f{i}.txt", bytes=i, session_id=_SID)
 

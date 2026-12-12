@@ -7,12 +7,12 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
-  window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+  window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767";
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__ZOF_NEUTRAL_BASE_PATH__;
 });
 
 function jsonResponse(body: unknown, ok = true): Response {

@@ -17,7 +17,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import token_bound_runner_id
+from zof_neutral.runner.identity import token_bound_runner_id
 from tests.e2e.conftest import find_free_port
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -71,7 +71,7 @@ def acp_server(
         {
             "name": name,
             "command": shlex.join([sys.executable, str(executable), name, str(launches)]),
-            "omnigent_mcp": False,
+            "zof_neutral_mcp": False,
             "inject_system_prompt": False,
         }
         for name in ("Gemini", "Goose")
@@ -122,9 +122,9 @@ def acp_server(
         "PYTHONPATH": os.pathsep.join(
             [str(_REPO), str(_REPO / "sdks/python-client"), str(_REPO / "sdks/ui")]
         ),
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_AUTH_ENABLED": "0",
-        "OMNIGENT_DISABLE_KEYRING": "1",
+        "ZOF_NEUTRAL_AUTH_PROVIDER": "header",
+        "ZOF_NEUTRAL_AUTH_ENABLED": "0",
+        "ZOF_NEUTRAL_DISABLE_KEYRING": "1",
         "OPENAI_API_KEY": "unused-test-key",
         "NO_PROXY": "127.0.0.1,localhost",
         "no_proxy": "127.0.0.1,localhost",
@@ -139,7 +139,7 @@ def acp_server(
                     [
                         sys.executable,
                         "-m",
-                        "omnigent.cli",
+                        "zof_neutral.cli",
                         "server",
                         "--host",
                         "127.0.0.1",
@@ -154,8 +154,8 @@ def acp_server(
                     ],
                     env={
                         **env,
-                        "OMNIGENT_CONFIG_HOME": str(server_config),
-                        "OMNIGENT_RUNNER_TUNNEL_TOKEN": token,
+                        "ZOF_NEUTRAL_CONFIG_HOME": str(server_config),
+                        "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": token,
                     },
                     cwd=_REPO,
                     stdout=server_log,
@@ -164,15 +164,15 @@ def acp_server(
             )
             processes.append(
                 subprocess.Popen(
-                    [sys.executable, "-m", "omnigent.runner._entry"],
+                    [sys.executable, "-m", "zof_neutral.runner._entry"],
                     env={
                         **env,
-                        "OMNIGENT_CONFIG_HOME": str(runner_config),
-                        "OMNIGENT_RUNNER_ID": runner_id,
-                        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": token,
-                        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+                        "ZOF_NEUTRAL_CONFIG_HOME": str(runner_config),
+                        "ZOF_NEUTRAL_RUNNER_ID": runner_id,
+                        "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": token,
+                        "ZOF_NEUTRAL_RUNNER_PARENT_PID": str(os.getpid()),
                         "RUNNER_SERVER_URL": base_url,
-                        "OMNIGENT_RUNNER_WORKSPACE": str(root),
+                        "ZOF_NEUTRAL_RUNNER_WORKSPACE": str(root),
                     },
                     cwd=_REPO,
                     stdout=runner_log,

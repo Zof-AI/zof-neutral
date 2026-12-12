@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
@@ -35,21 +35,21 @@ def test_private_manager_launch_send_read_and_sharing(
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "TMPDIR"}}
     with tempfile.TemporaryDirectory(prefix="orch-native-", dir="/tmp") as native_state:
         env = {
-            "OMNIGENT_FEATURES": "sibling_sessions",
-            "OMNIGENT_CONFIG_HOME": str(config),
-            "OMNIGENT_CODEX_NATIVE_STATE_DIR": native_state,
-            "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
-            "OMNIGENT_HARNESS_STDERR_ENABLED": "1",
-            "OMNIGENT_AUTH_PROVIDER": "header",
-            "OMNIGENT_LOCAL_SINGLE_USER": "1",
+            "ZOF_NEUTRAL_FEATURES": "sibling_sessions",
+            "ZOF_NEUTRAL_CONFIG_HOME": str(config),
+            "ZOF_NEUTRAL_CODEX_NATIVE_STATE_DIR": native_state,
+            "ZOF_NEUTRAL_DISABLE_CATALOG_LOOKUP": "1",
+            "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
+            "ZOF_NEUTRAL_HARNESS_STDERR_ENABLED": "1",
+            "ZOF_NEUTRAL_AUTH_PROVIDER": "header",
+            "ZOF_NEUTRAL_LOCAL_SINGLE_USER": "1",
         }
         with server_runner(
             tmp_path / "stack", server_cwd=_REPO, server_env=env, base_env=base_env
         ) as stack:
             # The server's kill switch must work even when the runner opts in.
             host_features = None if orchestration_enabled else "session_orchestration"
-            stack.start_host(env={**env, "OMNIGENT_FEATURES": host_features}, cwd=_REPO)
+            stack.start_host(env={**env, "ZOF_NEUTRAL_FEATURES": host_features}, cwd=_REPO)
             with httpx.Client(base_url=stack.base_url, timeout=60, trust_env=False) as client:
                 poll_until(
                     lambda: [
@@ -78,14 +78,14 @@ def test_private_manager_launch_send_read_and_sharing(
                         responses,
                         match=marker,
                         required_tools=[
-                            "mcp__omnigent" if harness == "codex-native" else "sys_session_message"
+                            "mcp__zof-neutral" if harness == "codex-native" else "sys_session_message"
                         ],
                     )
 
                 def tool(name, args, call_id):
                     result = {"name": name, "arguments": json.dumps(args), "call_id": call_id}
                     if harness == "codex-native":
-                        result["namespace"] = "mcp__omnigent"
+                        result["namespace"] = "mcp__zof-neutral"
                     return result
 
                 def tool_results(call_id):
@@ -127,12 +127,12 @@ def test_private_manager_launch_send_read_and_sharing(
                     )
                     assert response.status_code == 202, response.text
 
-                def wait_for_omnigent_tools(session, label):
-                    # Codex can take a turn before its omnigent MCP tools are listed. The probe
+                def wait_for_zof_neutral_tools(session, label):
+                    # Codex can take a turn before its zof-neutral MCP tools are listed. The probe
                     # has no mock queue, so it cannot shadow later scripted matches.
                     if harness != "codex-native":
                         return
-                    probe = f"OMNIGENT_TOOLS_PROBE_{label}"
+                    probe = f"ZOF_NEUTRAL_TOOLS_PROBE_{label}"
                     send(session, probe)
                     seen_requests = 0
 
@@ -143,7 +143,7 @@ def test_private_manager_launch_send_read_and_sharing(
                             return False
                         requests = [r for r in get_mock_requests(mock) if probe in json.dumps(r)]
                         if any(
-                            t.get("name") == "mcp__omnigent"
+                            t.get("name") == "mcp__zof-neutral"
                             for r in requests
                             for t in r.get("tools", [])
                         ):
@@ -163,7 +163,7 @@ def test_private_manager_launch_send_read_and_sharing(
                         "workspace": str(stack.workspace),
                     }
                     if harness == "codex-native":
-                        # Codex's own default asks before each Omnigent tool call;
+                        # Codex's own default asks before each Zof Neutral tool call;
                         # the mocked automatic reviewer approves them instead.
                         metadata["terminal_launch_args"] = PERMISSION_LAUNCH_ARGS["codex-native"][
                             "approve-for-me"
@@ -201,8 +201,8 @@ def test_private_manager_launch_send_read_and_sharing(
                         created = response.json()
                     sessions.append(created["session_id"])
                 manager, worker = sessions
-                wait_for_omnigent_tools(manager, "MANAGER")
-                wait_for_omnigent_tools(worker, "WORKER")
+                wait_for_zof_neutral_tools(manager, "MANAGER")
+                wait_for_zof_neutral_tools(worker, "WORKER")
                 if not orchestration_enabled:
                     configure("BEFORE_SWITCH_TASK", [{"text": "BEFORE_SWITCH_RESULT"}])
                     configure(
@@ -225,7 +225,7 @@ def test_private_manager_launch_send_read_and_sharing(
                     wait_text(worker, "BEFORE_SWITCH_RESULT")
                     manager_runner = client.get(f"/v1/sessions/{manager}").json()["runner_id"]
                     stack.restart_server(
-                        env={"OMNIGENT_FEATURES": "sibling_sessions,-session_orchestration"}
+                        env={"ZOF_NEUTRAL_FEATURES": "sibling_sessions,-session_orchestration"}
                     )
                     poll_until(
                         lambda: (
@@ -349,7 +349,7 @@ def test_private_manager_launch_send_read_and_sharing(
                 created = next(row for row in rows if row["title"] == "Independent worker")
                 created = client.get(f"/v1/sessions/{created['id']}").json()
                 assert created["parent_session_id"] is None
-                assert created["labels"]["omnigent.created_by_session_id"] == manager
+                assert created["labels"]["zof_neutral.created_by_session_id"] == manager
                 assert created["project_id"] == project_id
                 assert created["host_id"] == host_id
                 wait_text(created["id"], "NEW_WORKER_RESULT")
@@ -500,7 +500,7 @@ def test_private_manager_launch_send_read_and_sharing(
                         "host_id": host_id,
                         "workspace": str(stack.workspace),
                         # Nobody watches an automation's turn, so Codex's own
-                        # default would park on the first Omnigent tool call.
+                        # default would park on the first Zof Neutral tool call.
                         **(
                             {"permission_mode": "approve-for-me"}
                             if harness == "codex-native"

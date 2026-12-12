@@ -16,10 +16,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_egress import detect_certificate_failure
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
-from omnigent.harnesses.codex_native.bridge import (
+from zof_neutral.harnesses.codex_egress import detect_certificate_failure
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native.app_server import CodexAppServerResponseError
+from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     read_bridge_state,
     read_certificate_failure,
@@ -27,7 +27,7 @@ from omnigent.harnesses.codex_native.bridge import (
     update_active_turn_id,
     write_bridge_state,
 )
-from omnigent.inner.databricks_executor import DatabricksAuthError
+from zof_neutral.inner.databricks_executor import DatabricksAuthError
 from tests.harnesses.codex_native.forwarder._support import (
     _deliver_to_parent,
     _RecordingClient,
@@ -1065,7 +1065,7 @@ def test_terminal_turn_status_edge_empty_turn_idle_and_warns(
     _seed_active_turn(tmp_path, "turn_123")
     params = {"turn": {"id": "turn_123", "status": "completed", "items": []}}
 
-    with caplog.at_level("WARNING", logger="omnigent.harnesses.codex_native.forwarder"):
+    with caplog.at_level("WARNING", logger="zof_neutral.harnesses.codex_native.forwarder"):
         edge = fwd._terminal_turn_status_edge(tmp_path, "turn/completed", params)
 
     assert edge is not None
@@ -1077,7 +1077,7 @@ def test_terminal_turn_status_edge_empty_turn_idle_and_warns(
     ), "expected a WARN log for the empty (zero-item) turn"
 
 
-def test_omnigent_status_from_resume_turn_error_parity() -> None:
+def test_zof_neutral_status_from_resume_turn_error_parity() -> None:
     """Resume parity: a completed resume turn carrying ``turn.error`` → ``failed``.
 
     Without this, a reconnect that backfills from ``thread/resume`` would close
@@ -1095,9 +1095,9 @@ def test_omnigent_status_from_resume_turn_error_parity() -> None:
         "items": [{"type": "agentMessage", "id": "a", "text": "hi"}],
     }
 
-    assert fwd._omnigent_status_from_resume_turn(turn_with_error) == "failed"
+    assert fwd._zof_neutral_status_from_resume_turn(turn_with_error) == "failed"
     # Parity check: the clean turn still resolves to idle.
-    assert fwd._omnigent_status_from_resume_turn(turn_clean) == "idle"
+    assert fwd._zof_neutral_status_from_resume_turn(turn_clean) == "idle"
 
 
 def test_resume_terminal_status_edge_attaches_error(tmp_path: Path) -> None:

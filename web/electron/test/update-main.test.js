@@ -22,7 +22,7 @@ function loadMainHarness({
   desktopVersionOverride,
   runningWork = { hosts: 0, localServer: false },
 } = {}) {
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-update-test-"));
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-update-test-"));
   fs.writeFileSync(path.join(userData, "settings.json"), JSON.stringify(settings), "utf8");
 
   const ipcHandlers = new Map();
@@ -110,7 +110,7 @@ function loadMainHarness({
 
   const electron = {
     app: {
-      name: "Omnigent",
+      name: "Zof Neutral",
       isPackaged,
       getPath: (name) => (name === "userData" ? userData : userData),
       getVersion: () => "0.3.0",
@@ -226,7 +226,7 @@ function loadMainHarness({
         return true;
       },
     },
-    "./omnigent_cli": {
+    "./zof_neutral_cli": {
       isExecutableFile: () => false,
       resolveCliPath: () => null,
       localHostId: () => "host_test",
@@ -271,8 +271,8 @@ function loadMainHarness({
       platform,
       env: {
         ...process.env,
-        OMNIGENT_DESKTOP_VERSION_OVERRIDE: desktopVersionOverride,
-        // No OMNIGENT_FORCE_DEV_UPDATE_CONFIG injection: main.js now derives
+        ZOF_NEUTRAL_DESKTOP_VERSION_OVERRIDE: desktopVersionOverride,
+        // No ZOF_NEUTRAL_FORCE_DEV_UPDATE_CONFIG injection: main.js now derives
         // forceDevUpdateConfig from !app.isPackaged (always true in this
         // harness), not an env var. The harness still controls the
         // autoUpdater.forceDevUpdateConfig property directly (above) for tests
@@ -359,7 +359,7 @@ describe("in-app navigation menu actions", () => {
     const newWindowItem = findMenuItem(menu, "new_window");
 
     settingsItem.click();
-    assert.deepEqual(harness.calls.sent, [{ channel: "omnigent:open-path", payload: "/settings" }]);
+    assert.deepEqual(harness.calls.sent, [{ channel: "zof-neutral:open-path", payload: "/settings" }]);
 
     assert.equal(newSessionItem.label, "New Session");
     assert.equal(newSessionItem.accelerator, "CmdOrCtrl+N");
@@ -368,7 +368,7 @@ describe("in-app navigation menu actions", () => {
     newSessionItem.click();
 
     assert.deepEqual(harness.calls.sent.at(-1), {
-      channel: "omnigent:open-path",
+      channel: "zof-neutral:open-path",
       payload: "/",
     });
   });
@@ -389,7 +389,7 @@ describe("diagnostics export menu wiring", () => {
     await flushPromises();
     assert.equal(harness.calls.showSaveDialog.length, 1);
     assert.deepEqual(harness.calls.exportedDiagnostics, ["/tmp/desktop-diagnostics.jsonl"]);
-    assert.equal(harness.ipcHandlers.has("omnigent:export-diagnostics"), false);
+    assert.equal(harness.ipcHandlers.has("zof-neutral:export-diagnostics"), false);
   });
 
   it("does not export when the save dialog is cancelled", async (t) => {
@@ -428,7 +428,7 @@ describe("About menu wiring", () => {
     const checkItem = findMenuItem(menu, "check_for_updates");
     aboutItem.click();
 
-    assert.equal(aboutItem.label, "About Omnigent");
+    assert.equal(aboutItem.label, "About Zof Neutral");
     assert.equal(harness.calls.aboutOpens.length, 1);
 
     checkItem.click();
@@ -446,7 +446,7 @@ describe("About menu wiring", () => {
     const aboutItem = findMenuItem(menu, "open_about");
     aboutItem.click();
 
-    assert.equal(aboutItem.label, "About Omnigent");
+    assert.equal(aboutItem.label, "About Zof Neutral");
     assert.equal(harness.calls.aboutOpens.length, 1);
   });
 });
@@ -471,7 +471,7 @@ describe("application menu layout", () => {
     const menu = harness.calls.setApplicationMenu.at(-1);
 
     assert.deepEqual(topLevelMenus(menu), [
-      "Omnigent",
+      "Zof Neutral",
       "File",
       "Edit",
       "View",
@@ -480,7 +480,7 @@ describe("application menu layout", () => {
       "Server",
       "windowMenu",
     ]);
-    assert.deepEqual(submenuIds(menu, "Omnigent"), [
+    assert.deepEqual(submenuIds(menu, "Zof Neutral"), [
       "open_about",
       "check_for_updates",
       "restart_to_update",
@@ -572,7 +572,7 @@ describe("application menu layout", () => {
 describe("desktop command menu items", () => {
   function reportState(harness, state, event = harness.events.pinned) {
     harness.api.registerIpc();
-    harness.ipcListeners.get("omnigent:set-desktop-command-state")(event, state);
+    harness.ipcListeners.get("zof-neutral:set-desktop-command-state")(event, state);
     return harness.calls.setApplicationMenu.at(-1);
   }
 
@@ -650,9 +650,9 @@ describe("desktop command menu items", () => {
     // Not reported, so the click is dropped rather than sent to a page that can't act.
     findMenuItem(menu, "new_browser_tab").click();
     assert.deepEqual(plain(harness.calls.sent), [
-      { channel: "omnigent:desktop-command", payload: { command: "new-terminal" } },
-      { channel: "omnigent:desktop-command", payload: { command: "toggle-pin-session" } },
-      { channel: "omnigent:desktop-command", payload: { command: "fork-session" } },
+      { channel: "zof-neutral:desktop-command", payload: { command: "new-terminal" } },
+      { channel: "zof-neutral:desktop-command", payload: { command: "toggle-pin-session" } },
+      { channel: "zof-neutral:desktop-command", payload: { command: "fork-session" } },
     ]);
   });
 
@@ -674,11 +674,11 @@ describe("desktop command menu items", () => {
     // The only window off macOS, so closing it would quit the app.
     assert.deepEqual(plain(harness.calls.sent), [
       {
-        channel: "omnigent:desktop-command",
+        channel: "zof-neutral:desktop-command",
         payload: { command: "close", browserViewId: null, closingQuits: true },
       },
       {
-        channel: "omnigent:desktop-command",
+        channel: "zof-neutral:desktop-command",
         payload: {
           command: "close",
           browserViewId: "browser-tab:session-1:tab-1",
@@ -728,7 +728,7 @@ describe("desktop command menu items", () => {
 
     assert.deepEqual(pageHistory, ["back", "forward"]);
     assert.deepEqual(plain(harness.calls.sent), [
-      { channel: "omnigent:desktop-command", payload: { command: "go-back" } },
+      { channel: "zof-neutral:desktop-command", payload: { command: "go-back" } },
     ]);
   });
 
@@ -766,9 +766,9 @@ describe("desktop command menu items", () => {
     assert.equal(harness.calls.reloads, 1);
     assert.equal(harness.calls.webContentsFocuses, 1);
     assert.deepEqual(plain(harness.calls.sent), [
-      { channel: "omnigent:desktop-command", payload: { command: "reload" } },
+      { channel: "zof-neutral:desktop-command", payload: { command: "reload" } },
       {
-        channel: "omnigent:desktop-command",
+        channel: "zof-neutral:desktop-command",
         payload: { command: "focus-address-bar", browserViewId: null },
       },
     ]);
@@ -793,7 +793,7 @@ describe("desktop command menu items", () => {
     assert.equal(harness.calls.webContentsFocuses, 1);
     assert.deepEqual(plain(harness.calls.sent), [
       {
-        channel: "omnigent:desktop-command",
+        channel: "zof-neutral:desktop-command",
         payload: { command: "new-browser-tab", browserViewId: "browser-tab:session-1:tab-1" },
       },
     ]);
@@ -843,7 +843,7 @@ describe("desktop command menu items", () => {
     t.after(harness.cleanup);
     harness.api.registerIpc();
     const builds = harness.calls.setApplicationMenu.length;
-    harness.ipcListeners.get("omnigent:set-desktop-command-state")(harness.events.unpinned, {
+    harness.ipcListeners.get("zof-neutral:set-desktop-command-state")(harness.events.unpinned, {
       commands: ["close", "new-terminal"],
     });
 
@@ -859,7 +859,7 @@ describe("close-window request", () => {
     harness.api.registerIpc();
 
     assert.equal(
-      await harness.ipcHandlers.get("omnigent:close-window")(harness.events.pinned),
+      await harness.ipcHandlers.get("zof-neutral:close-window")(harness.events.pinned),
       true,
     );
     assert.equal(harness.calls.windowCloses, 1);
@@ -872,7 +872,7 @@ describe("close-window request", () => {
     harness.api.registerIpc();
 
     assert.equal(
-      await harness.ipcHandlers.get("omnigent:close-window")(harness.events.unpinned),
+      await harness.ipcHandlers.get("zof-neutral:close-window")(harness.events.unpinned),
       false,
     );
     assert.equal(harness.calls.windowCloses, 0);
@@ -885,7 +885,7 @@ describe("system dictation request", () => {
     t.after(harness.cleanup);
     harness.api.registerIpc();
 
-    const started = harness.ipcHandlers.get("omnigent:start-system-dictation")(
+    const started = harness.ipcHandlers.get("zof-neutral:start-system-dictation")(
       harness.events.pinned,
     );
     assert.equal(harness.calls.webContentsFocuses, 1);
@@ -900,7 +900,7 @@ describe("system dictation request", () => {
     t.after(harness.cleanup);
     harness.api.registerIpc();
 
-    const started = harness.ipcHandlers.get("omnigent:start-system-dictation")(
+    const started = harness.ipcHandlers.get("zof-neutral:start-system-dictation")(
       harness.events.pinned,
     );
     harness.setFocusedWindow(null);
@@ -914,7 +914,7 @@ describe("system dictation request", () => {
     harness.api.registerIpc();
 
     assert.equal(
-      await harness.ipcHandlers.get("omnigent:start-system-dictation")(harness.events.unpinned),
+      await harness.ipcHandlers.get("zof-neutral:start-system-dictation")(harness.events.unpinned),
       false,
     );
     assert.deepEqual(harness.calls.firstResponderActions, []);
@@ -924,7 +924,7 @@ describe("system dictation request", () => {
     const harness = loadMainHarness({ platform: "darwin" });
     t.after(harness.cleanup);
     harness.api.registerIpc();
-    const start = harness.ipcHandlers.get("omnigent:start-system-dictation");
+    const start = harness.ipcHandlers.get("zof-neutral:start-system-dictation");
 
     // Dictation types into the key window, so a background window must not start it.
     for (const focused of [null, { isDestroyed: () => false }]) {
@@ -942,7 +942,7 @@ describe("system dictation request", () => {
     harness.api.registerIpc();
 
     assert.equal(
-      await harness.ipcHandlers.get("omnigent:start-system-dictation")(harness.events.pinned),
+      await harness.ipcHandlers.get("zof-neutral:start-system-dictation")(harness.events.pinned),
       false,
     );
     assert.deepEqual(harness.calls.firstResponderActions, []);
@@ -956,23 +956,23 @@ describe("global show shortcut IPC", () => {
     harness.api.registerIpc();
 
     assert.throws(
-      () => harness.ipcHandlers.get("omnigent:get-global-shortcut")(harness.events.unpinned),
+      () => harness.ipcHandlers.get("zof-neutral:get-global-shortcut")(harness.events.unpinned),
       /connected server page/,
     );
     assert.throws(
       () =>
-        harness.ipcHandlers.get("omnigent:set-global-shortcut")(harness.events.unpinned, {
+        harness.ipcHandlers.get("zof-neutral:set-global-shortcut")(harness.events.unpinned, {
           enabled: true,
           accelerator: "Control+Shift+K",
         }),
       /connected server page/,
     );
     assert.throws(
-      () => harness.ipcHandlers.get("omnigent:record-global-shortcut")(harness.events.unpinned),
+      () => harness.ipcHandlers.get("zof-neutral:record-global-shortcut")(harness.events.unpinned),
       /connected server page/,
     );
     assert.equal(
-      harness.ipcHandlers.get("omnigent:cancel-global-shortcut-recording")(harness.events.unpinned),
+      harness.ipcHandlers.get("zof-neutral:cancel-global-shortcut-recording")(harness.events.unpinned),
       false,
     );
     assert.equal(harness.readSettings().global_shortcut, undefined);
@@ -983,14 +983,14 @@ describe("global show shortcut IPC", () => {
     const refused = loadMainHarness({ dialogResponses: [{ response: 0 }] });
     t.after(refused.cleanup);
     refused.api.registerIpc();
-    const result = await refused.ipcHandlers.get("omnigent:set-global-shortcut")(
+    const result = await refused.ipcHandlers.get("zof-neutral:set-global-shortcut")(
       refused.events.pinned,
       setting,
     );
     assert.equal(result.ok, false);
     assert.equal(refused.calls.showMessageBox.length, 1);
     const { options } = refused.calls.showMessageBox[0];
-    assert.match(options.message, /show Omnigent from any app/);
+    assert.match(options.message, /show Zof Neutral from any app/);
     assert.match(options.detail, /system-wide shortcut/);
     assert.deepEqual(plain(options.buttons), ["Don't Allow", "Allow"]);
     assert.equal(options.cancelId, 0);
@@ -1004,7 +1004,7 @@ describe("global show shortcut IPC", () => {
     t.after(allowed.cleanup);
     allowed.api.registerIpc();
     const setting = { enabled: true, accelerator: "Control+Shift+K" };
-    const result = await allowed.ipcHandlers.get("omnigent:set-global-shortcut")(
+    const result = await allowed.ipcHandlers.get("zof-neutral:set-global-shortcut")(
       allowed.events.pinned,
       setting,
     );
@@ -1018,7 +1018,7 @@ describe("global show shortcut IPC", () => {
     t.after(harness.cleanup);
     harness.api.registerIpc();
     const set = (setting) =>
-      harness.ipcHandlers.get("omnigent:set-global-shortcut")(harness.events.pinned, setting);
+      harness.ipcHandlers.get("zof-neutral:set-global-shortcut")(harness.events.pinned, setting);
     await set({ enabled: true, accelerator: "Control+Shift+K" });
 
     const result = await set({ enabled: false });
@@ -1041,7 +1041,7 @@ describe("global show shortcut IPC", () => {
     const handler = (channel) => harness.ipcHandlers.get(channel);
     const setting = { enabled: true, accelerator: "Control+Alt+Space" };
 
-    const result = await handler("omnigent:set-global-shortcut")(
+    const result = await handler("zof-neutral:set-global-shortcut")(
       harness.events.pinned,
       setting,
       "floatingComposer",
@@ -1054,12 +1054,12 @@ describe("global show shortcut IPC", () => {
     assert.deepEqual(harness.readSettings().floating_composer_shortcut, setting);
     assert.equal(harness.readSettings().global_shortcut, undefined);
     assert.equal(
-      handler("omnigent:get-global-shortcut")(harness.events.pinned, "floatingComposer")
+      handler("zof-neutral:get-global-shortcut")(harness.events.pinned, "floatingComposer")
         .accelerator,
       "Control+Alt+Space",
     );
     assert.equal(
-      handler("omnigent:get-global-shortcut")(harness.events.pinned).accelerator,
+      handler("zof-neutral:get-global-shortcut")(harness.events.pinned).accelerator,
       "Alt+Space",
     );
   });
@@ -1076,12 +1076,12 @@ describe("global show shortcut IPC", () => {
       const handler = (channel) => harness.ipcHandlers.get(channel);
 
       assert.throws(
-        () => handler("omnigent:get-global-shortcut")(harness.events.pinned, id),
+        () => handler("zof-neutral:get-global-shortcut")(harness.events.pinned, id),
         /Unknown global shortcut/,
       );
       assert.throws(
         () =>
-          handler("omnigent:set-global-shortcut")(
+          handler("zof-neutral:set-global-shortcut")(
             harness.events.pinned,
             { enabled: true, accelerator: "Control+Alt+Space" },
             id,
@@ -1089,7 +1089,7 @@ describe("global show shortcut IPC", () => {
         /Unknown global shortcut/,
       );
       assert.throws(
-        () => handler("omnigent:record-global-shortcut")(harness.events.pinned, id),
+        () => handler("zof-neutral:record-global-shortcut")(harness.events.pinned, id),
         /Unknown global shortcut/,
       );
       assert.equal(harness.calls.showMessageBox.length, 0);
@@ -1107,7 +1107,7 @@ describe("global show shortcut IPC", () => {
       once: () => {},
       removeListener: () => {},
     });
-    const record = harness.ipcHandlers.get("omnigent:record-global-shortcut");
+    const record = harness.ipcHandlers.get("zof-neutral:record-global-shortcut");
 
     const first = record(harness.events.pinned);
     const second = record(harness.events.pinned, "floatingComposer");
@@ -1118,7 +1118,7 @@ describe("global show shortcut IPC", () => {
     });
     assert.equal(await Promise.race([first, stillRecording]), null);
     clearTimeout(timer);
-    harness.ipcHandlers.get("omnigent:cancel-global-shortcut-recording")(harness.events.pinned);
+    harness.ipcHandlers.get("zof-neutral:cancel-global-shortcut-recording")(harness.events.pinned);
     assert.equal(await second, null);
   });
 });
@@ -1135,7 +1135,7 @@ describe("Quit confirmation wiring", () => {
     });
     t.after(harness.cleanup);
     harness.api.registerIpc();
-    harness.ipcListeners.get("omnigent:set-desktop-command-state")(harness.events.pinned, {
+    harness.ipcListeners.get("zof-neutral:set-desktop-command-state")(harness.events.pinned, {
       commands: ["quit"],
     });
 
@@ -1143,7 +1143,7 @@ describe("Quit confirmation wiring", () => {
     quitItem(harness).click();
     assert.deepEqual(plain(harness.calls.sent), [
       {
-        channel: "omnigent:desktop-command",
+        channel: "zof-neutral:desktop-command",
         payload: {
           command: "quit",
           quitDetail: "Sessions running on this computer will go offline.",
@@ -1153,7 +1153,7 @@ describe("Quit confirmation wiring", () => {
     assert.equal(harness.calls.appQuit, 0);
     assert.equal(harness.calls.showMessageBox.length, 0);
 
-    const confirm = harness.ipcHandlers.get("omnigent:confirm-quit");
+    const confirm = harness.ipcHandlers.get("zof-neutral:confirm-quit");
     assert.equal(await confirm(harness.events.unpinned, { dontAskAgain: true }), false);
     assert.equal(harness.calls.appQuit, 0);
     assert.equal(await confirm(harness.events.pinned, { dontAskAgain: true }), true);
@@ -1165,7 +1165,7 @@ describe("Quit confirmation wiring", () => {
     const harness = loadMainHarness({ platform: "darwin" });
     t.after(harness.cleanup);
     harness.api.registerIpc();
-    harness.ipcListeners.get("omnigent:set-desktop-command-state")(harness.events.pinned, {
+    harness.ipcListeners.get("zof-neutral:set-desktop-command-state")(harness.events.pinned, {
       commands: ["quit"],
     });
     // A hung page can't show the dialog or answer it.
@@ -1198,7 +1198,7 @@ describe("Quit confirmation wiring", () => {
     const harness = loadMainHarness({ platform: "darwin" });
     t.after(harness.cleanup);
     harness.api.registerIpc();
-    harness.ipcListeners.get("omnigent:set-desktop-command-state")(harness.events.pinned, {
+    harness.ipcListeners.get("zof-neutral:set-desktop-command-state")(harness.events.pinned, {
       commands: ["quit"],
     });
     // Dock Quit starts shutdown; Cmd+Q during it must not offer a Cancel.
@@ -1351,12 +1351,12 @@ describe("auto-update main-process wiring", () => {
     harness.api.registerIpc();
 
     const cases = [
-      ["omnigent:get-update-config", []],
-      ["omnigent:get-update-status", []],
-      ["omnigent:update-check", []],
-      ["omnigent:update-download", []],
-      ["omnigent:update-install", []],
-      ["omnigent:set-update-config", [{ mode: "manual" }]],
+      ["zof-neutral:get-update-config", []],
+      ["zof-neutral:get-update-status", []],
+      ["zof-neutral:update-check", []],
+      ["zof-neutral:update-download", []],
+      ["zof-neutral:update-install", []],
+      ["zof-neutral:set-update-config", [{ mode: "manual" }]],
     ];
     await Promise.all(
       cases.map(([channel, args]) => {
@@ -1372,18 +1372,18 @@ describe("auto-update main-process wiring", () => {
   it("prompts for every privileged update channel before running it", async (t) => {
     const cases = [
       {
-        channel: "omnigent:update-download",
+        channel: "zof-neutral:update-download",
         args: [],
-        message: "Download an Omnigent update?",
+        message: "Download a Zof Neutral update?",
         prepare: () => {},
         assertRan: (harness) => {
           assert.equal(harness.calls.downloadUpdate, 1);
         },
       },
       {
-        channel: "omnigent:update-install",
+        channel: "zof-neutral:update-install",
         args: [],
-        message: "Restart Omnigent to install an update?",
+        message: "Restart Zof Neutral to install an update?",
         prepare: (harness) => {
           harness.autoUpdater.emit("update-downloaded", { version: "0.4.0" });
         },
@@ -1393,9 +1393,9 @@ describe("auto-update main-process wiring", () => {
         },
       },
       {
-        channel: "omnigent:set-update-config",
+        channel: "zof-neutral:set-update-config",
         args: [{ mode: "manual" }],
-        message: "Change Omnigent update settings?",
+        message: "Change Zof Neutral update settings?",
         prepare: () => {},
         assertRan: (harness) => {
           assert.equal(harness.readSettings().update_mode, "manual");
@@ -1419,7 +1419,7 @@ describe("auto-update main-process wiring", () => {
 
       assert.equal(harness.calls.showMessageBox.length, 1, item.channel);
       assert.equal(harness.calls.showMessageBox[0].win, harness.api.windows.keys().next().value);
-      assert.equal(harness.calls.showMessageBox[0].options.title, "Omnigent");
+      assert.equal(harness.calls.showMessageBox[0].options.title, "Zof Neutral");
       assert.equal(harness.calls.showMessageBox[0].options.message, item.message);
       assert.deepEqual(plain(harness.calls.showMessageBox[0].options.buttons), [
         "Don't Allow",
@@ -1433,7 +1433,7 @@ describe("auto-update main-process wiring", () => {
   it("does not let a cached hosting grant bypass update-control consent", async (t) => {
     const cases = [
       {
-        channel: "omnigent:update-download",
+        channel: "zof-neutral:update-download",
         args: [],
         prepare: () => {},
         assertBlocked: (harness) => {
@@ -1441,7 +1441,7 @@ describe("auto-update main-process wiring", () => {
         },
       },
       {
-        channel: "omnigent:update-install",
+        channel: "zof-neutral:update-install",
         args: [],
         prepare: (harness) => {
           harness.autoUpdater.emit("update-downloaded", { version: "0.4.0" });
@@ -1452,7 +1452,7 @@ describe("auto-update main-process wiring", () => {
         },
       },
       {
-        channel: "omnigent:set-update-config",
+        channel: "zof-neutral:set-update-config",
         args: [{ mode: "manual" }],
         prepare: () => {},
         assertBlocked: (harness) => {
@@ -1498,7 +1498,7 @@ describe("auto-update main-process wiring", () => {
     harness.autoUpdater.emit("update-downloaded", { version: "0.4.0" });
     harness.api.registerIpc();
 
-    await harness.ipcHandlers.get("omnigent:update-install")(harness.events.pinned);
+    await harness.ipcHandlers.get("zof-neutral:update-install")(harness.events.pinned);
 
     assert.equal(harness.calls.showMessageBox.length, 1);
     assert.equal(harness.api.updater.installPending, true);
@@ -1532,7 +1532,7 @@ describe("auto-update main-process wiring", () => {
     harness.api.updater.init();
     harness.autoUpdater.emit("update-downloaded", { version: "0.4.0" });
     harness.api.registerIpc();
-    await harness.ipcHandlers.get("omnigent:update-install")(harness.events.pinned);
+    await harness.ipcHandlers.get("zof-neutral:update-install")(harness.events.pinned);
     assert.equal(harness.api.updater.installPending, true);
     assert.equal(harness.calls.appQuit, 1); // installUpdateNow → app.quit()
 
@@ -1569,7 +1569,7 @@ describe("auto-update main-process wiring", () => {
     harness.api.updater.init();
     harness.autoUpdater.emit("update-downloaded", { version: "0.4.0" });
     harness.api.registerIpc();
-    await harness.ipcHandlers.get("omnigent:update-install")(harness.events.pinned);
+    await harness.ipcHandlers.get("zof-neutral:update-install")(harness.events.pinned);
 
     harness.api.setQuitTimeouts({ installFallback: 10, cleanup: 10 });
     harness.appEvents.get("before-quit")({ preventDefault: () => {} });
@@ -1635,7 +1635,7 @@ describe("auto-update main-process wiring", () => {
   });
 
   it("force-exits if before-quit cleanup hangs past the safety cap", async (t) => {
-    // A stuck shutdown (e.g. a hung `omnigent server stop`, or the known
+    // A stuck shutdown (e.g. a hung `zof-neutral server stop`, or the known
     // Electron hazard where re-issuing app.quit() after before-quit's
     // preventDefault doesn't terminate) must not strand the quit. The hard cap
     // force-exits. Here shutdown never settles, so the re-issued app.quit() in
@@ -1695,7 +1695,7 @@ describe("auto-update main-process wiring", () => {
     harness.api.registerIpc();
 
     await assert.rejects(
-      harness.ipcHandlers.get("omnigent:update-install")(harness.events.pinned),
+      harness.ipcHandlers.get("zof-neutral:update-install")(harness.events.pinned),
       /No downloaded update/,
     );
     assert.equal(harness.calls.showMessageBox.length, 1);
@@ -1727,7 +1727,7 @@ describe("auto-update main-process wiring", () => {
     harness.api.registerIpc();
 
     await assert.rejects(
-      harness.ipcHandlers.get("omnigent:update-check")(harness.events.pinned),
+      harness.ipcHandlers.get("zof-neutral:update-check")(harness.events.pinned),
       /latest\.yml/,
     );
 
@@ -1744,19 +1744,19 @@ describe("auto-update main-process wiring", () => {
     harness.api.registerIpc();
 
     await assert.rejects(
-      harness.ipcHandlers.get("omnigent:update-check")(harness.events.pinned),
+      harness.ipcHandlers.get("zof-neutral:update-check")(harness.events.pinned),
       /unavailable in development/,
     );
     await assert.rejects(
-      harness.ipcHandlers.get("omnigent:update-download")(harness.events.pinned),
+      harness.ipcHandlers.get("zof-neutral:update-download")(harness.events.pinned),
       /unavailable in development/,
     );
     await assert.rejects(
-      harness.ipcHandlers.get("omnigent:update-install")(harness.events.pinned),
+      harness.ipcHandlers.get("zof-neutral:update-install")(harness.events.pinned),
       /unavailable in development/,
     );
     await assert.rejects(
-      harness.ipcHandlers.get("omnigent:set-update-config")(harness.events.pinned, {
+      harness.ipcHandlers.get("zof-neutral:set-update-config")(harness.events.pinned, {
         mode: "manual",
       }),
       /unavailable in development/,
@@ -1814,7 +1814,7 @@ describe("auto-update main-process wiring", () => {
     });
     assert.deepEqual(plain(harness.calls.sent), [
       {
-        channel: "omnigent:update-status",
+        channel: "zof-neutral:update-status",
         payload: {
           state: "available",
           currentVersion: "0.3.0",

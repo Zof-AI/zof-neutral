@@ -11,26 +11,26 @@ from collections.abc import Sequence
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db import current_query_name
-from omnigent.db.compression import EncryptedTextPayload, decode, encode_encrypted
-from omnigent.db.db_models import MAX_STORED_VALUE_BYTES, SqlSessionJournalEntry
-from omnigent.db.utils import get_or_create_engine, shared_read_scope
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.entities.session_journal import (
+from zof_neutral.db import current_query_name
+from zof_neutral.db.compression import EncryptedTextPayload, decode, encode_encrypted
+from zof_neutral.db.db_models import MAX_STORED_VALUE_BYTES, SqlSessionJournalEntry
+from zof_neutral.db.utils import get_or_create_engine, shared_read_scope
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.entities.session_journal import (
     InvalidJournalEntryError,
     JournalFullError,
     StepNotReadyError,
 )
-from omnigent.errors import StaleCursorError
-from omnigent.server.journal_markers import (
+from zof_neutral.errors import StaleCursorError
+from zof_neutral.server.journal_markers import (
     record_journal_checkpoint,
     record_plan_marker,
     record_status_marker,
 )
-from omnigent.stores import session_journal_store
-from omnigent.stores.conversation_store import ConversationAlreadyExistsError
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.session_journal_store import (
+from zof_neutral.stores import session_journal_store
+from zof_neutral.stores.conversation_store import ConversationAlreadyExistsError
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.session_journal_store import (
     JOURNAL_DELETE_BATCH,
     JournalEntryTooLargeError,
     JournalSessionNotFoundError,
@@ -462,7 +462,7 @@ def test_a_fork_carries_the_journal_and_continues_it(
     failure: str | None,
     db_uri: str,
 ) -> None:
-    monkeypatch.setattr("omnigent.stores.session_journal_store.JOURNAL_COPY_BATCH", 2)
+    monkeypatch.setattr("zof_neutral.stores.session_journal_store.JOURNAL_COPY_BATCH", 2)
     journal.append(
         SESSION,
         "plan",
@@ -613,9 +613,9 @@ async def test_a_truncated_fork_copies_only_what_its_history_wrote(
     conversations: SqlAlchemyConversationStore,
     journal: SessionJournalStore,
 ) -> None:
-    monkeypatch.setattr("omnigent.stores.session_journal_store.now_epoch", lambda: 100)
+    monkeypatch.setattr("zof_neutral.stores.session_journal_store.now_epoch", lambda: 100)
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: 100
+        "zof_neutral.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: 100
     )
 
     def reply(response_id: str) -> None:
@@ -724,7 +724,7 @@ def test_a_workflows_runs_page_newest_first_across_sessions(
     journal: SessionJournalStore,
 ) -> None:
     times = iter((100, 200, 300, 400, 500, 500, 600))
-    monkeypatch.setattr("omnigent.stores.session_journal_store.now_epoch", lambda: next(times))
+    monkeypatch.setattr("zof_neutral.stores.session_journal_store.now_epoch", lambda: next(times))
     journal.append(SESSION, "plan", _plan("a"), idempotency_key="k0", workflow_id=WORKFLOW)
     journal.append(OTHER, "plan", _plan("a"), idempotency_key="k1", workflow_id=WORKFLOW)
     journal.append(SESSION, "plan", _plan("a", "b"), idempotency_key="k2")  # a replan

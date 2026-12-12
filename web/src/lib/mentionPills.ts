@@ -2,7 +2,7 @@ import type { SentMention } from "@/lib/composerMentions";
 import { chipSpans, type RoomTags } from "@/lib/roomTags";
 
 // A markdown link whose title starts with this renders as a mention pill.
-const MENTION_TITLE_PREFIX = "omnigent-mention:";
+const MENTION_TITLE_PREFIX = "zof-neutral-mention:";
 
 const MARKDOWN_SPECIAL_RE = /[\\`*_[\]<>~|#]/g;
 

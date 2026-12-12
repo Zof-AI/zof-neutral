@@ -225,7 +225,7 @@ describe("SettingsSidebarBody", () => {
     [false, false, false],
     [false, true, true],
   ])(
-    "shows Admin General when only Omni Advisor is offered, for admin=%s, single user=%s",
+    "shows Admin General when only Zof Neutral Advisor is offered, for admin=%s, single user=%s",
     (isAdmin, singleUser, visible) => {
       mocks.isAdmin = isAdmin;
       mocks.singleUser = singleUser;
@@ -427,7 +427,7 @@ describe("useSettingsRoute", () => {
     });
   });
 
-  it("accepts the admin general route on an Omni Advisor-only deploy", () => {
+  it("accepts the admin general route on an Zof Neutral Advisor-only deploy", () => {
     mocks.advisor = true;
     expect(routeHook("/settings/admin")).toEqual({ inSettings: true, section: "admin" });
   });
@@ -521,7 +521,7 @@ describe("useSettingsRoute", () => {
     // Basename-agnostic: the sidebar rebases links behind the app's back in the
     // embed, so detection keys off the `settings` segment wherever it lands.
     mocks.accountsEnabled = true;
-    expect(routeHook("/ml/omnigent-embed/settings/members")).toEqual({
+    expect(routeHook("/ml/zof-neutral-embed/settings/members")).toEqual({
       inSettings: true,
       section: "members",
     });
@@ -541,7 +541,7 @@ describe("custom agent settings availability", () => {
     (agentId) => {
       mocks.agentInstall = true;
       expect(
-        routeHook(`/ml/omnigent-embed/settings/custom-agents/${encodeURIComponent(agentId)}`),
+        routeHook(`/ml/zof-neutral-embed/settings/custom-agents/${encodeURIComponent(agentId)}`),
       ).toEqual({
         inSettings: true,
         section: "custom-agents",
@@ -593,7 +593,7 @@ describe("custom agent settings availability", () => {
     expect(
       groups.flatMap((group) => group.items).filter((item) => item.id === "harnesses"),
     ).toHaveLength(1);
-    expect(routeHook("/ml/omnigent-embed/settings/custom-agents/agent-1")).toEqual({
+    expect(routeHook("/ml/zof-neutral-embed/settings/custom-agents/agent-1")).toEqual({
       inSettings: true,
       section: "custom-agents",
       agentId: "agent-1",

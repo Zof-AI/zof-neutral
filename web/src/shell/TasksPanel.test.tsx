@@ -1357,7 +1357,7 @@ describe("TasksPanel", () => {
     const stop = vi.fn();
     const withdraw = registerStopWork("conv", stop);
     try {
-      busy({ "omnigent.side_chat": "1", "omnigent.fork.source_id": "conv" });
+      busy({ "zof_neutral.side_chat": "1", "zof_neutral.fork.source_id": "conv" });
       const { unmount } = renderPanel();
       expect(screen.getByTestId("tasks-row").dataset.state).toBe("stopped");
       expect(screen.queryByTestId("plan-stop")).toBeNull();

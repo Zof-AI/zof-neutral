@@ -46,10 +46,10 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.entities import Conversation, ResolvedAccess, SessionPermission
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runtime import _globals, set_runner_client, set_runner_router
-from omnigent.server.auth import (
+from zof_neutral.entities import Conversation, ResolvedAccess, SessionPermission
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.runtime import _globals, set_runner_client, set_runner_router
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
@@ -57,8 +57,8 @@ from omnigent.server.auth import (
     RESERVED_USER_PUBLIC,
     UnifiedAuthProvider,
 )
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.routes.sessions import create_sessions_router
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.routes.sessions import create_sessions_router
 from tests._helpers.connect_stream import connect_frame
 from tests.host.test_workspace_methods import (
     _PULL_REQUEST_OWNER_METHODS,
@@ -316,10 +316,10 @@ def app(runner_globals_reset: None, runner_client: _RecordingRunnerClient) -> Fa
         )
     )
 
-    @application.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @application.exception_handler(ZofNeutralError)
+    async def _handle_zof_neutral_error(
         request: Request,
-        exc: OmnigentError,
+        exc: ZofNeutralError,
     ) -> JSONResponse:
         del request
         return JSONResponse(
@@ -334,7 +334,7 @@ def app(runner_globals_reset: None, runner_client: _RecordingRunnerClient) -> Fa
             # local_single_user=False: this suite verifies the strict
             # (deployed multi-user) posture where a headerless request is
             # rejected, so opt out of the suite-wide single-user default
-            # set in tests/conftest.py (OMNIGENT_LOCAL_SINGLE_USER=1).
+            # set in tests/conftest.py (ZOF_NEUTRAL_LOCAL_SINGLE_USER=1).
             auth_provider=UnifiedAuthProvider(source="header", local_single_user=False),
             permission_store=perm_store,  # type: ignore[arg-type]
         ),
@@ -531,7 +531,7 @@ async def test_filesystem_marks_reach_scope_for_the_owner_only(
     assert resp.status_code == 200, resp.text
     assert len(runner_client.gets) == 1
     assert ("scope=reach" in runner_client.gets[0]) is (marked and scope is None)
-    assert resp.headers.get("X-Omnigent-File-Scope") == scope
+    assert resp.headers.get("X-Zof-Neutral-File-Scope") == scope
     if scope == "workspace":
         assert "scope=workspace" in runner_client.gets[0]
 
@@ -750,7 +750,7 @@ async def test_shared_download_does_not_wake_without_edit_access_or_on_wrong_rep
     """Shared viewers can download live files; recovery needs edit access and the right replica."""
     from unittest.mock import AsyncMock
 
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.server.routes.sessions import routes_resources
 
     payload = b"shared file"
     transport = httpx.MockTransport(
@@ -765,7 +765,7 @@ async def test_shared_download_does_not_wake_without_edit_access_or_on_wrong_rep
     async with httpx.AsyncClient(transport=transport, base_url="http://runner") as runner:
         lookup = AsyncMock(return_value=runner)
         if routing_error is not None:
-            lookup.side_effect = OmnigentError("runner unavailable here", code=routing_error)
+            lookup.side_effect = ZofNeutralError("runner unavailable here", code=routing_error)
         monkeypatch.setattr(routes_resources, "_get_runner_client_for_resource_access", lookup)
         response = await client.get(
             "/v1/sessions/conv_open/resources/environments/default/filesystem/report.txt",
@@ -1260,7 +1260,7 @@ async def test_workspace_api_follows_the_file_read_gate(
     streaming = method in ("ReadFile", "SearchText", "ReadBaseFile")
     resp = await client.post(
         f"/v1/sessions/{session}/workspace"
-        f"/omnigent.api.workspace.v1alpha1.WorkspaceService/{method}",
+        f"/zof_neutral.api.workspace.v1alpha1.WorkspaceService/{method}",
         headers={
             "X-Forwarded-Email": "viewer@example.com",
             "Content-Type": "application/connect+json" if streaming else "application/json",
@@ -1298,7 +1298,7 @@ async def test_workspace_api_gates_a_repository_folder_like_the_workspace(
     streaming = method == "ReadBaseFile"
     resp = await client.post(
         f"/v1/sessions/{session}/workspace"
-        f"/omnigent.api.workspace.v1alpha1.WorkspaceService/{method}",
+        f"/zof_neutral.api.workspace.v1alpha1.WorkspaceService/{method}",
         headers={
             "X-Forwarded-Email": "viewer@example.com",
             "Content-Type": "application/connect+json" if streaming else "application/json",
@@ -1453,7 +1453,7 @@ async def test_workspace_api_pull_request_reads_keep_their_rest_gates(
                     headers["X-Forwarded-Email"] = caller
                 resp = await client.post(
                     f"/v1/sessions/{session}/workspace"
-                    f"/omnigent.api.workspace.v1alpha1.WorkspaceService/{method}",
+                    f"/zof_neutral.api.workspace.v1alpha1.WorkspaceService/{method}",
                     headers=headers,
                     content=b'{"prUrl": "https://github.com/example/app/pull/7"}',
                 )
@@ -1492,7 +1492,7 @@ async def test_workspace_api_pull_request_changes_are_the_session_owners_alone(
                     expected = 200 if expected == 503 else expected
                 resp = await client.post(
                     f"/v1/sessions/{session}/workspace"
-                    f"/omnigent.api.workspace.v1alpha1.WorkspaceService/{method}",
+                    f"/zof_neutral.api.workspace.v1alpha1.WorkspaceService/{method}",
                     headers=headers,
                     content=content,
                 )
@@ -1512,13 +1512,13 @@ async def test_workspace_api_refuses_a_method_it_has_no_gate_for(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, method: str
 ) -> None:
     """A method the service serves but the gate table leaves out is refused, not served."""
-    from omnigent.server import workspace_access
+    from zof_neutral.server import workspace_access
 
     gates = {name: gate for name, gate in workspace_access.METHOD_GATES.items() if name != method}
     monkeypatch.setattr(workspace_access, "METHOD_GATES", gates)
     resp = await client.post(
         "/v1/sessions/conv_open/workspace"
-        f"/omnigent.api.workspace.v1alpha1.WorkspaceService/{method}",
+        f"/zof_neutral.api.workspace.v1alpha1.WorkspaceService/{method}",
         headers={
             "X-Forwarded-Email": "real-owner@example.com",
             "Content-Type": "application/json",

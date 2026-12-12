@@ -8,8 +8,8 @@ from collections.abc import Callable
 
 import pytest
 
-from omnigent.harness_availability import HarnessAvailability
-from omnigent.host.frames import (
+from zof_neutral.harness_availability import HarnessAvailability
+from zof_neutral.host.frames import (
     HARNESS_NOT_CONFIGURED_ERROR_CODE,
     LAUNCH_HANDLER_FAILED_ERROR_CODE,
     SERVER_CAP_TMUX_READINESS,
@@ -552,8 +552,8 @@ def test_encode_import_local_session_frames_rejects_unsafe_legacy_frame(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A session beyond an older server's cap fails before dropping the tunnel."""
-    monkeypatch.setattr("omnigent.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
-    monkeypatch.setattr("omnigent.host.frames.RUNNER_TUNNEL_MAX_MESSAGE_BYTES", 128)
+    monkeypatch.setattr("zof_neutral.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
+    monkeypatch.setattr("zof_neutral.host.frames.RUNNER_TUNNEL_MAX_MESSAGE_BYTES", 128)
 
     with pytest.raises(ImportSessionChunkingUnsupportedError):
         list(
@@ -567,7 +567,7 @@ def test_encode_import_local_session_frames_slices_oversized_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An oversized session is sliced into ordered chunk frames that reassemble."""
-    monkeypatch.setattr("omnigent.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
+    monkeypatch.setattr("zof_neutral.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
     session = dataclasses.replace(_session_with_payload("x" * 500), archived=True)
 
     frames = [
@@ -866,7 +866,7 @@ def test_hello_frame_round_trip() -> None:
         runners=["runner_token_aaa", "runner_token_bbb"],
         interactive_shells=["zsh", "bash"],
         connection_id="host-connection-1",
-        workspace_socket="/tmp/omnigent-workspace-x/workspace.sock",
+        workspace_socket="/tmp/zof-neutral-workspace-x/workspace.sock",
         workspace_token_key="key-abc",
     )
     decoded = decode_host_frame(encode_host_frame(original))
@@ -877,7 +877,7 @@ def test_hello_frame_round_trip() -> None:
     assert decoded.runners == ["runner_token_aaa", "runner_token_bbb"]
     assert decoded.interactive_shells == ["zsh", "bash"]
     assert decoded.connection_id == "host-connection-1"
-    assert decoded.workspace_socket == "/tmp/omnigent-workspace-x/workspace.sock"
+    assert decoded.workspace_socket == "/tmp/zof-neutral-workspace-x/workspace.sock"
     assert decoded.workspace_token_key == "key-abc"
     # The signing key must never reach a log line through the frame's repr.
     assert "key-abc" not in repr(decoded)
@@ -907,7 +907,7 @@ def test_hello_frame_without_interactive_shells_is_backward_compatible() -> None
 
 def test_hello_frame_capabilities_round_trip() -> None:
     """Advertised capability tokens survive encode → decode."""
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         CAP_CODEX_SIDE_CHAT,
         CAP_CODEX_SIDE_CHAT_RESUME,
         HOST_CAPABILITIES,
@@ -1278,7 +1278,7 @@ def test_unresponsive_cli_readiness_stays_decodable_by_older_servers(
     legacy_payload = json.loads(encoded)
     legacy_payload.pop("cli_unresponsive_harnesses", None)
     monkeypatch.setattr(
-        "omnigent.host.frames.is_harness_availability",
+        "zof_neutral.host.frames.is_harness_availability",
         lambda value: (
             isinstance(value, bool) or value in ("binary-missing", "needs-auth", "version-too-low")
         ),
@@ -1531,7 +1531,7 @@ def test_launch_runner_result_frame_error_code_round_trip() -> None:
     The server keys its 412 mapping on this exact string — if it's
     dropped, an unconfigured-harness refusal degrades to the generic
     warn-and-return-200 path and the user never sees the
-    `omnigent setup` recommendation.
+    `zof-neutral setup` recommendation.
     """
     original = HostLaunchRunnerResultFrame(
         request_id="req_001",
@@ -2634,7 +2634,7 @@ def test_store_secret_value_is_redacted_from_telemetry() -> None:
     is named so ``_REDACT_KEY_SUBSTRINGS`` masks it. A rename that broke this
     would leak the credential onto a trace.
     """
-    from omnigent.runtime import telemetry
+    from zof_neutral.runtime import telemetry
 
     redacted = telemetry._redact_payload(
         {"secret_value": "sk-ant-SECRET", "harness": "claude", "kind_": "key"}
@@ -3117,7 +3117,7 @@ def test_enablement_fields_survive_inventory_allow_list():
 
 def test_workspace_call_and_reply_frames_round_trip_bytes() -> None:
     """Request and response messages are raw protobuf bytes; base64 must carry them intact."""
-    from omnigent.host.frames import HostWorkspaceCallFrame, HostWorkspaceReplyFrame
+    from zof_neutral.host.frames import HostWorkspaceCallFrame, HostWorkspaceReplyFrame
 
     call = HostWorkspaceCallFrame("req1", "~/project", "ReadFile", b"\x00\xff\n")
     reply = HostWorkspaceReplyFrame("req1", message=b"\x00\xff\n")
@@ -3129,7 +3129,7 @@ def test_workspace_call_and_reply_frames_round_trip_bytes() -> None:
 
 
 def test_a_pull_request_call_carries_its_session_and_the_servers_vouch() -> None:
-    from omnigent.host.frames import HostWorkspaceCallFrame, PullRequestVouch
+    from zof_neutral.host.frames import HostWorkspaceCallFrame, PullRequestVouch
 
     vouch = PullRequestVouch(server_tracked=True, default_pr_url="https://example.com/a/b/pull/7")
     call = HostWorkspaceCallFrame("req1", "~/project", "GetPullRequest", b"", "conv_1", vouch)
@@ -3140,7 +3140,7 @@ def test_a_pull_request_call_carries_its_session_and_the_servers_vouch() -> None
 
 
 def test_a_workspace_call_from_an_older_server_has_no_session_or_vouch() -> None:
-    from omnigent.host.frames import HostWorkspaceCallFrame
+    from zof_neutral.host.frames import HostWorkspaceCallFrame
 
     decoded = decode_host_frame(
         json.dumps(
@@ -3152,7 +3152,7 @@ def test_a_workspace_call_from_an_older_server_has_no_session_or_vouch() -> None
 
 
 def test_a_review_read_carries_the_servers_ask_for_the_accounts_rights() -> None:
-    from omnigent.host.frames import HostWorkspaceCallFrame
+    from zof_neutral.host.frames import HostWorkspaceCallFrame
 
     asked = HostWorkspaceCallFrame(
         "r", "~/p", "ListReviewThreads", b"", "conv_1", None, account_rights=True
@@ -3209,7 +3209,7 @@ def test_a_workspace_call_whose_vouch_is_mistyped_is_refused(vouch: object) -> N
 
 
 def test_a_workspace_calls_vouch_ignores_keys_it_does_not_know() -> None:
-    from omnigent.host.frames import PullRequestVouch
+    from zof_neutral.host.frames import PullRequestVouch
 
     frame = {
         "kind": "host.workspace_call",
@@ -3274,7 +3274,7 @@ def test_disk_status_accepts_maximum_int64_byte_counts() -> None:
 
 
 def test_chrome_profile_setup_settings_frame_round_trips() -> None:
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         CAP_CHROME_PROFILE_SETUP,
         HOST_CAPABILITIES,
         HostChromeProfileSetupSettingsFrame,
@@ -3324,7 +3324,7 @@ def test_chrome_profile_setup_settings_frame_round_trips() -> None:
     ],
 )
 def test_chrome_profile_setup_frames_round_trip(frame_factory: Callable[..., object]) -> None:
-    from omnigent.host import frames
+    from zof_neutral.host import frames
 
     frame = frame_factory(frames)
 

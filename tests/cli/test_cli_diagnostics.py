@@ -12,9 +12,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent import chat as chat_module
-from omnigent import cli as cli_module
-from omnigent import cli_diagnostics, configuration_commands
+from zof_neutral import chat as chat_module
+from zof_neutral import cli as cli_module
+from zof_neutral import cli_diagnostics, configuration_commands
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ def _capture_logger_snapshots() -> dict[str, _LoggerSnapshot]:
     :returns: Snapshot keyed by logger name.
     """
     snapshots: dict[str, _LoggerSnapshot] = {}
-    for name in ("", "omnigent", "omnigent_ui_sdk", "databricks.sdk"):
+    for name in ("", "zof-neutral", "zof_neutral_ui_sdk", "databricks.sdk"):
         logger = logging.getLogger(name)
         snapshots[name] = _LoggerSnapshot(
             handlers=list(logger.handlers),
@@ -163,7 +163,7 @@ def test_setup_cli_logging_uses_data_dir_cli_destination(
     """CLI diagnostics live under ``<data-dir>/logs/cli``."""
     del isolated_cli_diagnostics
     data_dir = tmp_path / "data"
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(data_dir))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(data_dir))
 
     ctx = cli_diagnostics.setup_cli_logging(["run", "agent.yaml"])
 
@@ -175,12 +175,12 @@ def test_setup_cli_logging_honors_debug_level(
     isolated_cli_diagnostics: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``OMNIGENT_LOG_LEVEL=DEBUG`` makes debug records reach cli logs."""
+    """``ZOF_NEUTRAL_LOG_LEVEL=DEBUG`` makes debug records reach cli logs."""
     del isolated_cli_diagnostics
-    monkeypatch.setenv("OMNIGENT_LOG_LEVEL", "DEBUG")
+    monkeypatch.setenv("ZOF_NEUTRAL_LOG_LEVEL", "DEBUG")
     ctx = cli_diagnostics.setup_cli_logging(["run", "agent.yaml"])
 
-    logging.getLogger("omnigent.test").debug("debug-visible")
+    logging.getLogger("zof_neutral.test").debug("debug-visible")
 
     assert "debug-visible" in ctx.path.read_text(encoding="utf-8")
 
@@ -258,7 +258,7 @@ def test_log_cli_error_hint_uses_original_stderr_when_redirected(
 def test_stale_host_hint_recommends_generic_stop_command(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Tunnel rejection recovery should stop stale Omnigent processes."""
+    """Tunnel rejection recovery should stop stale Zof Neutral processes."""
     terminal_stderr = io.StringIO()
     monkeypatch.setattr(sys, "stderr", terminal_stderr)
 
@@ -268,17 +268,17 @@ def test_stale_host_hint_recommends_generic_stop_command(
     assert "runner tunnel rejection (HTTP 401)" in hint
     assert "stale host processes" in hint
     assert "`zof-neutral stop`" in hint
-    assert "existing Omnigent host instances" in hint
+    assert "existing Zof Neutral host instances" in hint
     assert "zof-neutral setup" not in hint
 
 
 def test_stale_host_hint_names_configured_wrapper(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Under a wrapper deployment the hint suggests the wrapper, not naked `omnigent`."""
+    """Under a wrapper deployment the hint suggests the wrapper, not naked `zof-neutral`."""
     terminal_stderr = io.StringIO()
     monkeypatch.setattr(sys, "stderr", terminal_stderr)
-    monkeypatch.setenv("OMNIGENT_WRAPPER_COMMAND", "isaac omni")
+    monkeypatch.setenv("ZOF_NEUTRAL_WRAPPER_COMMAND", "isaac omni")
 
     cli_diagnostics.print_stale_host_hint()
 
@@ -427,14 +427,14 @@ def test_main_logs_click_exceptions(
     :returns: ``None``.
     """
     del isolated_cli_diagnostics
-    from omnigent import cli as cli_module
+    from zof_neutral import cli as cli_module
 
     # An unsupported --harness is a deterministic ClickException trigger that
-    # raises before any daemon/network work. (A bare `omnigent run` no longer
+    # raises before any daemon/network work. (A bare `zof-neutral run` no longer
     # errors — it drops into first-run `configure harnesses` — so it can't be
     # the trigger here.)
-    monkeypatch.setattr(sys, "argv", ["omnigent", "run", "--harness", "not-a-real-harness"])
-    # Isolate from any real ~/.omnigent/config.yaml on the developer's machine.
+    monkeypatch.setattr(sys, "argv", ["zof-neutral", "run", "--harness", "not-a-real-harness"])
+    # Isolate from any real ~/.zof-neutral/config.yaml on the developer's machine.
     monkeypatch.setattr(cli_module, "_load_global_config", dict)
 
     with pytest.raises(SystemExit) as exc_info:
@@ -471,9 +471,9 @@ async def test_slash_command_exceptions_reach_cli_log(
     :returns: ``None``.
     """
     del isolated_cli_diagnostics
-    from omnigent_ui_sdk import RichBlockFormatter
+    from zof_neutral_ui_sdk import RichBlockFormatter
 
-    from omnigent.repl._repl import handle_slash_command
+    from zof_neutral.repl._repl import handle_slash_command
     from tests.repl.helpers import CapturingHost
 
     class _SessionWithoutModelSetter:
@@ -554,10 +554,10 @@ def test_main_reports_discovery_failure_without_runner_recovery_hint(
         return httpx.Response(failure, request=httpx.Request("GET", url))
 
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_WRAPPER_COMMAND", "isaac omni")
+    monkeypatch.setenv("ZOF_NEUTRAL_WRAPPER_COMMAND", "isaac omni")
     monkeypatch.setattr(chat_module.httpx, "get", _get)
     monkeypatch.setattr(cli_module, "_load_global_config", dict)
-    argv = ["omnigent", "run", "--server", server_url, "-p", "hi"]
+    argv = ["zof-neutral", "run", "--server", server_url, "-p", "hi"]
     if explicit_agent:
         argv.extend(["--agent", "scribe"])
     monkeypatch.setattr(sys, "argv", argv)
@@ -595,11 +595,11 @@ def test_main_reports_cloud_failure_without_runner_recovery_hint(
     def open_client(server: str, **_kwargs: object) -> httpx.AsyncClient:
         return httpx.AsyncClient(base_url=server, transport=httpx.MockTransport(fail_connection))
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_WRAPPER_BYPASS", "1")
-    monkeypatch.delenv("OMNIGENT_SERVER", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_WRAPPER_BYPASS", "1")
+    monkeypatch.delenv("ZOF_NEUTRAL_SERVER", raising=False)
     monkeypatch.setattr(configuration_commands, "open_server_client", open_client)
-    argv = ["omnigent", "config", "cloud"]
+    argv = ["zof-neutral", "config", "cloud"]
     if configured_server:
         argv.extend(["--server", "http://127.0.0.1:1"])
     monkeypatch.setattr(sys, "argv", [*argv, "show"])
@@ -635,7 +635,7 @@ def test_safe_mtime_returns_zero_for_vanished_file(tmp_path: Path) -> None:
 def test_prune_old_logs_survives_file_vanishing_mid_sort(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Concurrent ``omnigent run`` launches race to prune the same logs; a file
+    """Concurrent ``zof-neutral run`` launches race to prune the same logs; a file
     globbed by one but deleted by the other must not crash the sort (previously a
     FileNotFoundError in the stat sort key aborted CLI startup)."""
     real = [tmp_path / f"cli-{i:03d}.log" for i in range(cli_diagnostics.MAX_LOG_FILES + 3)]
@@ -672,7 +672,7 @@ def test_suppresses_recovery_hint_honors_marker_attribute() -> None:
     """
 
     class _Marked(Exception):
-        omnigent_suppress_recovery_hint = True
+        zof_neutral_suppress_recovery_hint = True
 
     assert getattr(_Marked, cli_diagnostics.SUPPRESS_RECOVERY_HINT_ATTR) is True
     assert cli_diagnostics.suppresses_recovery_hint(_Marked()) is True
@@ -683,7 +683,7 @@ def test_local_server_startup_error_suppresses_hint() -> None:
     The real ``LocalServerStartupError`` carries the marker, so a crashed
     background server does not trigger the misleading stale-host hint.
     """
-    from omnigent.host.local_server import LocalServerStartupError
+    from zof_neutral.host.local_server import LocalServerStartupError
 
     err = LocalServerStartupError("server failed to start")
     assert cli_diagnostics.suppresses_recovery_hint(err) is True
@@ -702,7 +702,7 @@ def test_does_not_suppress_hint_for_ordinary_errors() -> None:
 
 def test_suppresses_hint_for_usage_errors() -> None:
     """A parse-time ``click.UsageError`` (unknown command, bad flag) is never a
-    tunnel rejection, so the ``omnigent stop`` hint is withheld."""
+    tunnel rejection, so the ``zof-neutral stop`` hint is withheld."""
     import click
 
     unknown_command = click.UsageError("No such command 'x'.")
@@ -721,15 +721,15 @@ def test_main_reports_unknown_command_without_recovery_hint(
 
     import click
 
-    import omnigent.cli as cli
+    import zof_neutral.cli as cli
 
-    monkeypatch.setattr("omnigent.cli_diagnostics.setup_cli_logging", lambda argv: None)
+    monkeypatch.setattr("zof_neutral.cli_diagnostics.setup_cli_logging", lambda argv: None)
 
     def _unknown_command(*_args: object, **_kwargs: object) -> None:
         raise click.UsageError("No such command 'copilto'.")
 
     monkeypatch.setattr(cli, "cli", _unknown_command)
-    monkeypatch.setattr(sys, "argv", ["omnigent", "copilto"])
+    monkeypatch.setattr(sys, "argv", ["zof-neutral", "copilto"])
 
     stderr = io.StringIO()
     with contextlib.redirect_stderr(stderr), pytest.raises(SystemExit) as excinfo:
@@ -754,10 +754,10 @@ def test_daemon_exit_error_carries_server_log_tail(
     """
     from types import SimpleNamespace
 
-    import omnigent.cli as cli
-    from omnigent.host import local_server
+    import zof_neutral.cli as cli
+    from zof_neutral.host import local_server
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     log_dir = tmp_path / "logs" / "server"
     log_dir.mkdir(parents=True)
     failed_log = log_dir / "server-20260101-000000-000000.log"
@@ -765,7 +765,7 @@ def test_daemon_exit_error_carries_server_log_tail(
         "Traceback (most recent call last):\n"
         "ModuleNotFoundError: Database backend 'postgresql+psycopg' needs the "
         "PostgreSQL driver 'psycopg', which is not installed. Install it with "
-        "one of:\n    pip install 'omnigent[postgres]'\n"
+        "one of:\n    pip install 'zof-neutral[postgres]'\n"
     )
     # The daemon (this process, in the test) recorded the failing log before
     # dying; the CLI finds the dead daemon's record carrying the same PID.
@@ -778,15 +778,15 @@ def test_daemon_exit_error_carries_server_log_tail(
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: None)
     monkeypatch.setattr(cli, "_host_daemon_alive", lambda: False)
 
-    from omnigent.host.local_server import LocalServerStartupError
+    from zof_neutral.host.local_server import LocalServerStartupError
 
     with pytest.raises(LocalServerStartupError) as excinfo:
         cli._discover_local_server_url(timeout=1.0)
 
     message = str(excinfo.value)
-    assert "daemon exited before its Omnigent server became ready" in message
+    assert "daemon exited before its Zof Neutral server became ready" in message
     assert "Server log" in message
-    assert "omnigent[postgres]" in message  # the actionable cause, inline
+    assert "zof-neutral[postgres]" in message  # the actionable cause, inline
 
 
 def test_daemon_exit_error_omits_tail_without_attributable_record(
@@ -798,9 +798,9 @@ def test_daemon_exit_error_omits_tail_without_attributable_record(
     """
     from types import SimpleNamespace
 
-    import omnigent.cli as cli
+    import zof_neutral.cli as cli
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     log_dir = tmp_path / "logs" / "server"
     log_dir.mkdir(parents=True)
     # A fresh log exists (e.g. a concurrent dedicated server) but no failure
@@ -810,13 +810,13 @@ def test_daemon_exit_error_omits_tail_without_attributable_record(
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: None)
     monkeypatch.setattr(cli, "_host_daemon_alive", lambda: False)
 
-    from omnigent.host.local_server import LocalServerStartupError
+    from zof_neutral.host.local_server import LocalServerStartupError
 
     with pytest.raises(LocalServerStartupError) as excinfo:
         cli._discover_local_server_url(timeout=1.0)
 
     message = str(excinfo.value)
-    assert "daemon exited before its Omnigent server became ready" in message
+    assert "daemon exited before its Zof Neutral server became ready" in message
     assert "unrelated humming server" not in message
     assert "Last 50 lines" not in message
 
@@ -824,17 +824,17 @@ def test_daemon_exit_error_omits_tail_without_attributable_record(
 def test_redact_secrets_scrubs_url_userinfo() -> None:
     """
     The public redaction wrapper must scrub URL userinfo — the exact shape a
-    migration error embeds (``omnigent debug db-upgrade '<full uri>'``) —
+    migration error embeds (``zof-neutral debug db-upgrade '<full uri>'``) —
     while leaving the host/db part readable for diagnostics.
     """
     text = (
-        "run omnigent debug db-upgrade "
-        "'postgresql+psycopg://user:hunter2@db.example:5432/omnigent'"
+        "run zof-neutral debug db-upgrade "
+        "'postgresql+psycopg://user:hunter2@db.example:5432/zof-neutral'"
     )
     scrubbed = cli_diagnostics.redact_secrets(text)
     assert "hunter2" not in scrubbed
     assert "://user:" not in scrubbed  # whole userinfo gone, not just password
-    assert "db.example:5432/omnigent" in scrubbed  # target stays readable
+    assert "db.example:5432/zof-neutral" in scrubbed  # target stays readable
 
 
 @pytest.mark.parametrize(
@@ -851,12 +851,12 @@ def test_redact_secrets_scrubs_passwords_containing_separators(password: str) ->
     anchor on the *last* ``@`` of the token so no fragment of such a password
     survives into the surfaced text.
     """
-    text = f"connect to postgresql+psycopg://user:{password}@db.example:5432/omnigent failed"
+    text = f"connect to postgresql+psycopg://user:{password}@db.example:5432/zof-neutral failed"
     scrubbed = cli_diagnostics.redact_secrets(text)
     for fragment in ("ss", "s/s", password):
         assert f"{fragment}@db.example" not in scrubbed  # no password fragment survives
     assert "user:" not in scrubbed
-    assert "@db.example:5432/omnigent" in scrubbed  # target stays readable
+    assert "@db.example:5432/zof-neutral" in scrubbed  # target stays readable
     assert "[REDACTED]@db.example" in scrubbed
 
 
@@ -866,27 +866,27 @@ def test_main_surfaces_install_command_on_stderr_without_recovery_hint(
     """
     Foreground acceptance, part 2 (top-level ``main()``): the terminal output
     for a daemon-startup failure must contain the corrective install command
-    and must NOT contain the stale-host recovery hint — `omnigent stop`
+    and must NOT contain the stale-host recovery hint — `zof-neutral stop`
     cannot install a missing dependency.
     """
     import contextlib
     import io
 
-    import omnigent.cli as cli
-    from omnigent.host.local_server import LocalServerStartupError
+    import zof_neutral.cli as cli
+    from zof_neutral.host.local_server import LocalServerStartupError
 
     # Keep the test hermetic: no diagnostics log files, no update check.
-    monkeypatch.setattr("omnigent.cli_diagnostics.setup_cli_logging", lambda argv: None)
+    monkeypatch.setattr("zof_neutral.cli_diagnostics.setup_cli_logging", lambda argv: None)
 
     def _boom(*_args: object, **_kwargs: object) -> None:
         raise LocalServerStartupError(
-            "The local daemon exited before its Omnigent server became ready.\n"
+            "The local daemon exited before its Zof Neutral server became ready.\n"
             "  Last 50 lines:\n"
-            "  ModuleNotFoundError: ... pip install 'omnigent[postgres]' ..."
+            "  ModuleNotFoundError: ... pip install 'zof-neutral[postgres]' ..."
         )
 
     monkeypatch.setattr(cli, "cli", _boom)
-    monkeypatch.setattr(sys, "argv", ["omnigent", "run"])
+    monkeypatch.setattr(sys, "argv", ["zof-neutral", "run"])
 
     stderr = io.StringIO()
     with contextlib.redirect_stderr(stderr), pytest.raises(SystemExit) as excinfo:
@@ -894,5 +894,5 @@ def test_main_surfaces_install_command_on_stderr_without_recovery_hint(
 
     assert excinfo.value.code == 1
     output = stderr.getvalue()
-    assert "omnigent[postgres]" in output  # corrective command reaches the terminal
+    assert "zof-neutral[postgres]" in output  # corrective command reaches the terminal
     assert "stale host processes" not in output  # no misleading recovery hint

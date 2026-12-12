@@ -15,23 +15,23 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities.conversation import Conversation, MessageData, NewConversationItem
-from omnigent.runner import create_runner_app
-from omnigent.runtime import get_artifact_store, pending_inputs
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_live_state
-from omnigent.server.app import create_app
-from omnigent.server.bundles import bundle_location
-from omnigent.server.feature_flags import Feature
-from omnigent.server.routes import sessions
-from omnigent.server.startup_inputs import STARTUP_LABEL
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.db.utils import generate_agent_id
+from zof_neutral.entities.conversation import Conversation, MessageData, NewConversationItem
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runtime import get_artifact_store, pending_inputs
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server import session_live_state
+from zof_neutral.server.app import create_app
+from zof_neutral.server.bundles import bundle_location
+from zof_neutral.server.feature_flags import Feature
+from zof_neutral.server.routes import sessions
+from zof_neutral.server.startup_inputs import STARTUP_LABEL
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.budgets import budget
@@ -65,7 +65,7 @@ def budget_app(
     monkeypatch: pytest.MonkeyPatch,
     features: str,
 ) -> FastAPI:
-    monkeypatch.setenv("OMNIGENT_FEATURES", ",".join(filter(None, ("-factory", features))))
+    monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", ",".join(filter(None, ("-factory", features))))
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
         agent_store=SqlAlchemyAgentStore(db_uri),
@@ -177,7 +177,7 @@ async def test_idle_runner_query_budget(
     server_client = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://server"
     )
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="zof_neutral.server.routes.runner_tunnel")
     try:
         # Use the real runner ASGI app without starting a host or any harness process.
         for runner_id in runner_ids:
@@ -236,9 +236,9 @@ async def test_idle_runner_query_budget(
         rescan_shapes = Counter(
             shape
             for sql in observed
-            if "FROM omnigent_conversation_metadata WHERE " in (shape := _statement_shape(sql))
-            and "omnigent_conversation_metadata.runner_id = ?" in shape
-            and "ORDER BY omnigent_conversation_metadata.id LIMIT " in shape
+            if "FROM zof_neutral_conversation_metadata WHERE " in (shape := _statement_shape(sql))
+            and "zof_neutral_conversation_metadata.runner_id = ?" in shape
+            and "ORDER BY zof_neutral_conversation_metadata.id LIMIT " in shape
         )
         result = {
             "features": features,

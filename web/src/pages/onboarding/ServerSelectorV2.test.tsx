@@ -26,7 +26,7 @@ function openPresetDropdown() {
 describe("ServerSelectorV2", () => {
   it("starts on the landing step", () => {
     render(<ServerSelectorV2 setup={makeSetup()} />);
-    expect(screen.getByRole("heading", { name: "Meet Omnigent" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Meet Zof Neutral" })).toBeInTheDocument();
   });
 
   it("Get started locally shows the local intro (not install yet)", () => {
@@ -34,7 +34,7 @@ describe("ServerSelectorV2", () => {
     fireEvent.click(screen.getByRole("button", { name: /get started locally/i }));
     // Local/Cloud switcher was replaced by a single local intro; install starts
     // only after clicking Install Zof Neutral.
-    expect(screen.getByRole("heading", { name: /set up omnigent locally/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /set up zof-neutral locally/i })).toBeInTheDocument();
     expect(screen.queryByText(/starting the local server/i)).not.toBeInTheDocument();
   });
 
@@ -50,12 +50,12 @@ describe("ServerSelectorV2", () => {
       <ServerSelectorV2 setup={makeSetup({ recentServers: ["https://team.example.com/"] })} />,
     );
     expect(screen.getByText(/^Recents$/)).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Meet Omnigent" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Meet Zof Neutral" })).not.toBeInTheDocument();
   });
 
   it("an installed CLI alone doesn't make a returning user", () => {
     render(<ServerSelectorV2 setup={makeSetup({ installed: true })} />);
-    expect(screen.getByRole("heading", { name: "Meet Omnigent" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Meet Zof Neutral" })).toBeInTheDocument();
   });
 
   it.each([true, false])(
@@ -132,13 +132,13 @@ describe("ServerSelectorV2", () => {
         })}
       />,
     );
-    expect(screen.getByRole("heading", { name: "Meet Omnigent" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Meet Zof Neutral" })).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Could not load");
   });
 
   it("a returning user who cleared every server starts on the landing", () => {
     render(<ServerSelectorV2 setup={makeSetup({ connectedBefore: true })} />);
-    expect(screen.getByRole("heading", { name: "Meet Omnigent" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Meet Zof Neutral" })).toBeInTheDocument();
   });
 
   it("Join your team advances to the server-select step", () => {
@@ -182,7 +182,7 @@ describe("ServerSelectorV2", () => {
         })}
       />,
     );
-    expect(await screen.findByText("Omnigent server")).toBeInTheDocument();
+    expect(await screen.findByText("Zof Neutral server")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open Zof Neutral" }));
     await waitFor(() =>
       expect(onConnect).toHaveBeenCalledWith("http://localhost:6767/", expect.any(Function)),
@@ -227,7 +227,7 @@ describe("ServerSelectorV2", () => {
         })}
       />,
     );
-    expect(await screen.findByText("Omnigent server")).toBeInTheDocument();
+    expect(await screen.findByText("Zof Neutral server")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open Zof Neutral" }));
     await waitFor(() => expect(onStartLocal).toHaveBeenCalledOnce());
     expect(onConnect).not.toHaveBeenCalled();
@@ -559,7 +559,7 @@ describe("ServerSelectorV2", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /join your team \(team\)/i }));
     fireEvent.click(await screen.findByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Meet Omnigent" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Meet Zof Neutral" })).toBeInTheDocument();
   });
 
   async function installFromRunnerStep(

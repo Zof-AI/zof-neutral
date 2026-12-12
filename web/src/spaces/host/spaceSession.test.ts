@@ -170,7 +170,7 @@ function createFakeServer() {
 const fakeServer = createFakeServer();
 
 function parse(path: string): URL {
-  return new URL(path, "https://omnigent.example.com");
+  return new URL(path, "https://zof-neutral.example.com");
 }
 
 const API = "/v1/spaces";
@@ -455,7 +455,7 @@ describe("space session", () => {
     );
     // The session works without the viewer leaving the space.
     expect(navigate).not.toHaveBeenCalled();
-    // Recording the delivery lets Omnigent follow the action through the sessions doing it.
+    // Recording the delivery lets Zof Neutral follow the action through the sessions doing it.
     expect(await (await delivered).json()).toEqual({ session_id: "s_1" });
   });
 
@@ -1207,7 +1207,7 @@ describe("space session", () => {
       // A fresh composer would get the start message with just this quote.
       expect(opened.searchParams.get("prompt")).toContain("> Card B");
       expect(opened.searchParams.get("prompt")).not.toContain("Card A");
-      // The menu then shows the whole draft, not a message Omnigent wrote.
+      // The menu then shows the whole draft, not a message Zof Neutral wrote.
       expect(requestSpaceCreateSessionMenu).toHaveBeenLastCalledWith(null);
     });
 

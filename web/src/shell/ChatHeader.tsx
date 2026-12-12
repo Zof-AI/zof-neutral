@@ -59,7 +59,7 @@ import { RoomMembersButton } from "@/components/RoomMembers";
 import type { Agent } from "@/hooks/useAgents";
 import type { Conversation } from "@/hooks/useConversations";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { useZofNeutralAnalytics } from "@/lib/analytics";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { activeUiFeatureOverrides } from "@/lib/uiFeatureOverrides";
 import { openFeatureFlagsPicker } from "@/store/featureFlagsPicker";
@@ -212,9 +212,9 @@ interface ChatHeaderProps {
   /** The bound agent (mcp_servers + policies) for the info popover. */
   boundAgent: Agent | undefined;
   /**
-   * The session's ``omnigent.wrapper`` label, or ``null``. Names the vendor
+   * The session's ``zof_neutral.wrapper`` label, or ``null``. Names the vendor
    * in the sub-agent breadcrumb: a native sub-agent child reuses its
-   * parent's ``<vendor>-native-ui`` agent row, whose name is an Omnigent
+   * parent's ``<vendor>-native-ui`` agent row, whose name is a Zof Neutral
    * internal the user should never see.
    */
   wrapperLabel: string | null;
@@ -417,7 +417,7 @@ export function ChatHeader({
   const overrideLabel = `UI feature flags overridden: ${overrideNames.join(", ")}`;
   const canvas = useCanvasWorkspace();
   useCanvasHeaderPaletteCommands(canvas);
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   const hasPageTitle = !conversationId && pageTitle !== undefined;
   // Workspace-rail entries (Files · Changes · Agents · Shells · Logs), each
   // opening the matching rail tab as a full-screen drawer. Mobile only: they

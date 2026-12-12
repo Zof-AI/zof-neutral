@@ -13,16 +13,16 @@ pytest.importorskip("celpy", reason="cel-python not installed")
 
 import celpy
 
-from omnigent.policies.builtins.cel import (
+from zof_neutral.policies.builtins.cel import (
     _PROGRAM_CACHE_SIZE,
     _compile,
     _validation_duration,
     _warn_non_decision,
     cel_policy,
 )
-from omnigent.policies.function import FunctionPolicy, resolve_function_policy
-from omnigent.policies.types import EvaluationContext
-from omnigent.spec.types import (
+from zof_neutral.policies.function import FunctionPolicy, resolve_function_policy
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.spec.types import (
     FunctionPolicySpec,
     FunctionRef,
     Phase,
@@ -267,7 +267,7 @@ def test_non_decision_return_abstains_with_one_warning(
 ) -> None:
     """Non-decision returns abstain and warn once, though engines rebuild per event."""
     _warn_non_decision.cache_clear()
-    with caplog.at_level("WARNING", logger="omnigent.policies.builtins.cel"):
+    with caplog.at_level("WARNING", logger="zof_neutral.policies.builtins.cel"):
         for _ in range(2):
             evaluate = cel_policy(expression=expression)
             assert evaluate({"type": "tool_call", "data": {"name": "sys_os_shell"}}) is None
@@ -281,7 +281,7 @@ def test_non_decision_warning_omits_event_content(caplog: pytest.LogCaptureFixtu
     """A result echoed from the event is reported by type, never by value."""
     _warn_non_decision.cache_clear()
     evaluate = cel_policy(expression="event.data")
-    with caplog.at_level("WARNING", logger="omnigent.policies.builtins.cel"):
+    with caplog.at_level("WARNING", logger="zof_neutral.policies.builtins.cel"):
         assert evaluate({"type": "tool_call", "data": {"result": "synthetic_secret"}}) is None
     warnings = [record.getMessage() for record in caplog.records]
     assert len(warnings) == 1
@@ -294,7 +294,7 @@ def test_mixed_outcome_expression_still_decides_after_warning(
     """A warning for one event does not stop later events from getting a verdict."""
     _warn_non_decision.cache_clear()
     evaluate = cel_policy(expression='event.type == "tool_call" ? {"result": "DENY"} : false')
-    with caplog.at_level("WARNING", logger="omnigent.policies.builtins.cel"):
+    with caplog.at_level("WARNING", logger="zof_neutral.policies.builtins.cel"):
         assert evaluate({"type": "request", "data": "hi"}) is None
         assert evaluate({"type": "tool_call", "data": {"name": "x"}})["result"] == "DENY"
     warnings = [record.getMessage() for record in caplog.records]
@@ -309,7 +309,7 @@ def test_documented_abstain_returns_do_not_warn(
     """``null`` and a map without ``result`` are deliberate abstains."""
     _warn_non_decision.cache_clear()
     evaluate = cel_policy(expression=expression)
-    with caplog.at_level("WARNING", logger="omnigent.policies.builtins.cel"):
+    with caplog.at_level("WARNING", logger="zof_neutral.policies.builtins.cel"):
         assert evaluate({"type": "request"}) is None
     assert caplog.records == []
 
@@ -514,7 +514,7 @@ def _resolve(expression: str) -> FunctionPolicy:
             name="cel",
             on=[PhaseSelector(phase=Phase.TOOL_CALL, tool_name=None)],
             function=FunctionRef(
-                path="omnigent.policies.builtins.cel.cel_policy",
+                path="zof_neutral.policies.builtins.cel.cel_policy",
                 arguments={"expression": expression},
             ),
         )

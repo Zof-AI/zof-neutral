@@ -2,7 +2,7 @@
 //
 // Loaded by both the Electron main process (`require("./url")` in
 // `src/main.js`) and the bundled setup page (`<script src="../src/url.js">` in
-// `setup/index.html`, where it publishes `window.omnigentUrl`). One copy keeps
+// `setup/index.html`, where it publishes `window.zofNeutralUrl`). One copy keeps
 // the two from drifting — the setup page's plain-http warning and the main
 // process's navigation must agree on what a bare URL means.
 //
@@ -13,7 +13,7 @@
   if (typeof module === "object" && module.exports) {
     module.exports = api;
   }
-  root.omnigentUrl = api;
+  root.zofNeutralUrl = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
@@ -167,7 +167,7 @@
     }
   }
 
-  /** Path where the Omnigent SPA is mounted in a Databricks workspace. */
+  /** Path where the Zof Neutral SPA is mounted in a Databricks workspace. */
   const WORKSPACE_UI_PATH = "/omnigent";
 
   /**
@@ -254,7 +254,7 @@
 
   /**
    * True when a server URL is hosted by Databricks: a workspace domain
-   * (workspace-mounted Omnigent) or a Databricks App. Https-only: a local or
+   * (workspace-mounted Zof Neutral) or a Databricks App. Https-only: a local or
    * self-hosted server is never "managed", whatever its hostname claims. Used
    * to scope managed desktop features (e.g. the Arca host option) to managed servers.
    *
@@ -300,14 +300,14 @@
   const WORKSPACE_PROBE_TIMEOUT_MS = 8000;
 
   /**
-   * Expand a bare Databricks workspace URL to its Omnigent web-UI mount.
+   * Expand a bare Databricks workspace URL to its Zof Neutral web-UI mount.
    *
-   * Mirrors the omni CLI's behavioral detection
-   * (``omnigent/cli.py:_workspace_api_server_url``): rather than match
+   * Mirrors the zof-neutral CLI's behavioral detection
+   * (``zof_neutral/cli.py:_workspace_api_server_url``): rather than match
    * hostnames, probe the URL and adopt the mount only when the host answers
    * like a Databricks workspace — a response carrying the ``server: databricks``
    * header. URLs that already carry a path, or aren't https, are returned
-   * untouched WITHOUT a probe, so a user who pastes the full ``…/omnigent``
+   * untouched WITHOUT a probe, so a user who pastes the full ``…/zof-neutral``
    * URL (or connects to any non-workspace server) is never second-guessed.
    *
    * The CLI appends the API mount because it's an API client; the desktop shell
@@ -363,7 +363,7 @@
    * Path of the server's version manifest (RFC 8615 well-known URI). Served
    * unauthed so the shell can read it before the SPA loads / any login.
    */
-  const WELL_KNOWN_MANIFEST_PATH = "/.well-known/omnigent.json";
+  const WELL_KNOWN_MANIFEST_PATH = "/.well-known/zof-neutral.json";
 
   /**
    * The manifest a pre-manifest server implies: every server older than the
@@ -382,7 +382,7 @@
 
   /** Sign-in modes a server may name in its manifest's `auth.mode`. */
   const MANIFEST_AUTH_MODES = new Set(["oidc", "accounts", "header", "custom", "none"]);
-  /** The only session cookies an Omnigent server sets. */
+  /** The only session cookies a Zof Neutral server sets. */
   const SESSION_COOKIE_NAMES = new Set(["__Host-ap_session", "ap_session"]);
   /** Longest server name the shell displays, in characters. */
   const MAX_SERVER_NAME_LENGTH = 64;

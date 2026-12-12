@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from omnigent.inner.executor import NativeTurnAcceptance
-from omnigent.inner.os_env import OSEnvironment
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner import subagent_work
+from zof_neutral.inner.executor import NativeTurnAcceptance
+from zof_neutral.inner.os_env import OSEnvironment
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.runner import subagent_work
 
 
 def accept_subagent_turn(
@@ -29,12 +29,12 @@ def accept_subagent_turn(
 
 
 class NullServerClient:
-    """Minimal fake Omnigent server client for tests that do not exercise Omnigent interactions.
+    """Minimal fake Zof Neutral server client for tests that do not exercise Zof Neutral interactions.
 
-    Returns empty/204 responses to all requests so the runner's Omnigent calls
+    Returns empty/204 responses to all requests so the runner's Zof Neutral calls
     (session fetch, label patch, history load, etc.) succeed silently.
     Used wherever ``create_runner_app`` is called in tests that only
-    exercise runner-local behavior with no real Omnigent server.
+    exercise runner-local behavior with no real Zof Neutral server.
     """
 
     class _Response:

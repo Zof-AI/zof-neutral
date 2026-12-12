@@ -3,18 +3,18 @@
 import pytest
 from fastapi import Request
 
-from omnigent.db.account_authority import account_authority_scope
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.server.passwords import hash_password
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.zof_turn import finish_zof_turn, register_zof_turn, require_zof_turn_actor
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.zof.human_input import browser_chat_actor
+from zof_neutral.db.account_authority import account_authority_scope
+from zof_neutral.entities.conversation import MessageData, NewConversationItem
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.auth import LEVEL_EDIT
+from zof_neutral.server.passwords import hash_password
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.zof_turn import finish_zof_turn, register_zof_turn, require_zof_turn_actor
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.zof.human_input import browser_chat_actor
 from tests.server.test_accounts import _build_accounts_app
 
 
@@ -88,7 +88,7 @@ async def test_browser_issuance_and_queue_require_current_room_authority(
     with monkeypatch.context() as incompatible:
         incompatible.setattr(store, "exact_label_cas", False)
         assert not register_zof_turn(store, room, rows[0], "alice", runner_id=runner)
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             await authorize(room, rows[0], token)
     assert await authorize(room, rows[0], token) == "alice"
     for where, item, binding in (
@@ -96,19 +96,19 @@ async def test_browser_issuance_and_queue_require_current_room_authority(
         (other, rows[0], token),
         (room, rows[0], "other-runner"),
     ):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             await authorize(where, item, binding)
     finish_zof_turn(store, room, rows[0], runner_id=runner)
     assert await authorize(room, rows[1], token) == "bob"
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         await authorize(room, rows[0], token)
     SqlAlchemyPermissionStore(db_uri).revoke("bob", room)
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         await authorize(room, rows[1], token)
 
 
 async def test_session_reads_never_forward_private_advisory_grants(client, db_uri):
-    from omnigent.server.zof_turn import ZOF_TURNS_LABEL
+    from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL
     from tests.server.helpers import create_test_agent
 
     store = SqlAlchemyConversationStore(db_uri)

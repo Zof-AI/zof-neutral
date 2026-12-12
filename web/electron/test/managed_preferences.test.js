@@ -20,13 +20,13 @@ describe("managed server preferences", () => {
       platform: "darwin",
       getUserDefault: (...args) => {
         calls.push(args);
-        return ["omnigent.example.com", "https://workspace.example.com/ml/omnigents?o=123"];
+        return ["zof-neutral.example.com", "https://workspace.example.com/ml/omnigents?o=123"];
       },
     });
 
     assert.deepEqual(calls, [[SERVER_URLS_KEY, "array"]]);
     assert.deepEqual(urls, [
-      "https://omnigent.example.com/",
+      "https://zof-neutral.example.com/",
       "https://workspace.example.com/ml/omnigents?o=123",
     ]);
   });
@@ -37,7 +37,7 @@ describe("managed server preferences", () => {
       platform: "win32",
       getUserDefault: () => {
         reads += 1;
-        return ["https://omnigent.example.com"];
+        return ["https://zof-neutral.example.com"];
       },
     });
 
@@ -57,7 +57,7 @@ describe("managed server preferences", () => {
   });
 
   it("rejects an invalid configuration as a whole", () => {
-    assert.deepEqual(parseManagedServerUrls("https://omnigent.example.com"), []);
+    assert.deepEqual(parseManagedServerUrls("https://zof-neutral.example.com"), []);
     assert.deepEqual(
       parseManagedServerUrls(["https://valid.example.com", "http://insecure.example.com"]),
       [],
@@ -130,13 +130,13 @@ describe("managed server preferences", () => {
     );
   });
 
-  it("reads display names from an omnigentServerName query parameter", () => {
+  it("reads display names from a zofNeutralServerName query parameter", () => {
     const calls = [];
     const getUserDefault = (...args) => {
       calls.push(args);
       return [
-        "https://workspace.example.com/?o=123&omnigentServerName=%20Team%20A%20",
-        "https://other.example.com/ml?omnigentServerName=",
+        "https://workspace.example.com/?o=123&zofNeutralServerName=%20Team%20A%20",
+        "https://other.example.com/ml?zofNeutralServerName=",
         "plain.example.com",
       ];
     };
@@ -158,13 +158,13 @@ describe("managed server preferences", () => {
   it("names only the servers the list keeps", () => {
     const getUserDefault = () => [
       "https://team.example.com/",
-      "https://team.example.com/other?omnigentServerName=Dropped",
+      "https://team.example.com/other?zofNeutralServerName=Dropped",
     ];
     assert.deepEqual(getManagedServerNames({ platform: "darwin", getUserDefault }), {});
     assert.deepEqual(
       getManagedServerNames({
         platform: "darwin",
-        getUserDefault: () => ["https://team.example.com/?omnigentServerName=Team", "http://bad"],
+        getUserDefault: () => ["https://team.example.com/?zofNeutralServerName=Team", "http://bad"],
       }),
       {},
     );

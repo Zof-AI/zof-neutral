@@ -24,7 +24,7 @@ async function harness(
   const requests = [];
   const cancellations = [];
   let progress;
-  dom.window.omnigentSetup = {
+  dom.window.zofNeutralSetup = {
     getServerUrl: async () => SERVER,
     getManagedServers: async () => [],
     getRecentServers: async () => recents,
@@ -186,19 +186,19 @@ it("does not pretend login stopped if cancellation itself fails", async (t) => {
 
 it("names recent servers that named themselves, keeping the host visible", async (t) => {
   const h = await harness(t, {
-    recents: ["https://omni.example/", "http://localhost:6767/"],
-    serverNames: { "https://omni.example": "Acme Engineering" },
+    recents: ["https://zof-neutral.example/", "http://localhost:6767/"],
+    serverNames: { "https://zof-neutral.example": "Acme Engineering" },
   });
   await tick();
   const labels = [...h.document.querySelectorAll("#recents-list .recent-btn")].map(
     (button) => button.textContent,
   );
-  assert.deepEqual(labels, ["Acme Engineering (omni.example)", "localhost:6767"]);
+  assert.deepEqual(labels, ["Acme Engineering (zof-neutral.example)", "localhost:6767"]);
 });
 
 it("lists hosts when the shell has no server names", async (t) => {
-  const h = await harness(t, { recents: ["https://omni.example/"] });
+  const h = await harness(t, { recents: ["https://zof-neutral.example/"] });
   await tick();
   const [button] = h.document.querySelectorAll("#recents-list .recent-btn");
-  assert.equal(button.textContent, "omni.example");
+  assert.equal(button.textContent, "zof-neutral.example");
 });
