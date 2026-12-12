@@ -14620,16 +14620,10 @@
             "description": "Absolute path on disk where the runner cd's, e.g. `\"/Users/corey/universe/src/foo\"`. Set when the session was bound to a host workspace at create-time, or when the CLI captured `os.getcwd()` at session-create. Always `None` when not yet validated against a host. When a git worktree was created for the session, this is the worktree directory path.",
             "title": "Workspace"
           },
-          "zof_verification_repository": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Zof Verification Repository"
+          "zof_verification_enabled": {
+            "default": false,
+            "title": "Zof Verification Enabled",
+            "type": "boolean"
           },
           "zof_verification_unavailable": {
             "anyOf": [
@@ -18843,6 +18837,52 @@
           "updated_at"
         ],
         "title": "WorkflowSummary",
+        "type": "object"
+      },
+      "ZofStatus": {
+        "properties": {
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "console_origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Console Origin"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "connected"
+        ],
+        "title": "ZofStatus",
         "type": "object"
       }
     },
@@ -33773,6 +33813,27 @@
         "summary": "List Workflow Run Descendants",
         "tags": [
           "workflows"
+        ]
+      }
+    },
+    "/v1/zof/status": {
+      "get": {
+        "operationId": "zof_status_v1_zof_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZofStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Zof Status",
+        "tags": [
+          "integrations"
         ]
       }
     }

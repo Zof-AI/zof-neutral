@@ -91,6 +91,10 @@ const ProjectHomePage = withPageView(
 const TasksPage = withPaneLoading(
   lazy(() => import("@/pages/TasksPage").then((m) => ({ default: m.TasksPage }))),
 );
+const TestsPage = withPageView(
+  "tests",
+  withPaneLoading(lazy(() => import("@/pages/TestsPage").then((m) => ({ default: m.TestsPage })))),
+);
 const UsagePage = withPageView(
   "usage",
   withPaneLoading(lazy(() => import("@/pages/UsagePage").then((m) => ({ default: m.UsagePage })))),
@@ -305,6 +309,7 @@ function AppRoutes({ basename }: AppProps) {
             }
           />
           <Route path={`${prefix}/inbox`} element={<InboxPage />} />
+          <Route path={`${prefix}/tests`} element={<TestsPage />} />
           <Route path={`${prefix}/projects/:projectName`} element={<ProjectHomeRoute />} />
           <Route
             path={`${prefix}/canvas`}

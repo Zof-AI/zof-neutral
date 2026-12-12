@@ -369,6 +369,7 @@ function loadNavigationHarness({
       getPath: () => userData,
       setName: () => {},
       setPath: () => {},
+      commandLine: { hasSwitch: () => false },
       setBadgeCount: () => true,
       requestSingleInstanceLock: () => true,
       on: (eventName, listener) => appEvents.set(eventName, listener),
@@ -1485,7 +1486,11 @@ describe("Arca auto-connect wiring", () => {
       authenticated.add(firstTarget);
       finishLogin.get(firstTarget)({ ok: true });
       assert.equal((await first).ok, true);
-      finishLogin.get(secondTarget)({ ok: false, errorKind: "zof-neutral-auth", error: "Canceled" });
+      finishLogin.get(secondTarget)({
+        ok: false,
+        errorKind: "zof-neutral-auth",
+        error: "Canceled",
+      });
       assert.equal((await second).ok, false);
       assert.deepEqual(h.calls.arcaConnects, [firstTarget]);
     });
@@ -2561,7 +2566,9 @@ describe("Databricks auth mode wiring", () => {
     const first = h.ipc.get("zof-neutral:set-server-url")(event, workspace, { requestId: "first" });
     await tick();
     h.ipc.get("zof-neutral:cancel-server-connection")(event, "first");
-    const second = h.ipc.get("zof-neutral:set-server-url")(event, workspace, { requestId: "second" });
+    const second = h.ipc.get("zof-neutral:set-server-url")(event, workspace, {
+      requestId: "second",
+    });
     await tick();
     assert.equal(h.ipc.get("zof-neutral:cancel-server-connection")(event, "first"), false);
     pending[0].resolve();
@@ -2752,7 +2759,10 @@ describe("browser permission wiring", () => {
       const registry = h.api.createBrowserRegistryForWindow(h.win);
       const tab = registry.openOrNavigate("browser-tab:conv:t1", "https://login.example/").entry;
       assert.deepEqual(preloads, [undefined]);
-      assert.equal(tab.view.webContents.ipc.listenerCount("zof-neutral:browser-webauthn-pending"), 0);
+      assert.equal(
+        tab.view.webContents.ipc.listenerCount("zof-neutral:browser-webauthn-pending"),
+        0,
+      );
     } finally {
       h.cleanup();
     }
@@ -2978,6 +2988,13 @@ describe("panel windows", () => {
     assert.equal(h.calls.windowOptions.at(-1).minWidth, 480);
     h.emitWindow("close");
     assert.deepEqual(savedBounds(h), { x: 0, y: 0, width: 1280, height: 860, maximized: false });
+  });
+
+  it("shows the Zof icon on the main window's frame and taskbar off macOS", (t) => {
+    const h = loadNavigationHarness();
+    t.after(h.cleanup);
+    h.api.createWindow();
+    assert.match(String(h.calls.windowOptions.at(-1).icon), /icons[\\/]icon\.png$/);
   });
 
   it("tracks a panel without targeting it or saving its bounds as the main window's", (t) => {
@@ -4339,7 +4356,10 @@ describe("floating panel wiring", () => {
     assert.equal(h.calls.globalShortcuts, undefined);
     const event = { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } };
     assert.equal(h.ipc.get("zof-neutral:get-desktop-features")(event).floatingComposer, false);
-    assert.equal(h.ipc.get("zof-neutral:get-desktop-features")(event).floatingComposerShortcut, false);
+    assert.equal(
+      h.ipc.get("zof-neutral:get-desktop-features")(event).floatingComposerShortcut,
+      false,
+    );
   });
 
   it("Find does nothing while a panel has focus, instead of searching the window behind", async (t) => {
@@ -4661,7 +4681,9 @@ describe("floating panel wiring", () => {
     ...overrides,
   });
   const offerTo = (main) =>
-    main.sent.findLast(([channel]) => channel === "zof-neutral:floating-composer:launch-offer")?.[1];
+    main.sent.findLast(
+      ([channel]) => channel === "zof-neutral:floating-composer:launch-offer",
+    )?.[1];
   const confirmOffer = (h, event, offerId) =>
     h.ipc.get("zof-neutral:floating-composer:launch-confirm")(event, offerId);
 
@@ -4683,7 +4705,10 @@ describe("floating panel wiring", () => {
     assert.deepEqual(main.sent[0], ["zof-neutral:open-path", "/c/abc"]);
     const offer = offerTo(main);
     assert.deepEqual(offer, { offerId: offer.offerId, sessionId: "abc" });
-    const taken = await h.ipc.get("zof-neutral:floating-composer:launch-take")(event, offer.offerId);
+    const taken = await h.ipc.get("zof-neutral:floating-composer:launch-take")(
+      event,
+      offer.offerId,
+    );
     assert.deepEqual(taken, {
       text: "Fix the build",
       skill: null,
@@ -5540,9 +5565,13 @@ describe("Databricks reconnect overlay (src/main.js)", () => {
     assert.equal(h.overlay.hint, null);
     assert.equal(setupParams(h).url, workspace);
     h.api.setReconnectDelaysMs([20]);
-    const result = await h.ipc.get("zof-neutral:set-server-url")(setupEvent(h), setupParams(h).url, {
-      requestId: "connect",
-    });
+    const result = await h.ipc.get("zof-neutral:set-server-url")(
+      setupEvent(h),
+      setupParams(h).url,
+      {
+        requestId: "connect",
+      },
+    );
     assert.equal(result.reconnecting, true);
     assert.equal(h.overlay.hint, "Check your network connection.");
     online = true;
@@ -6661,7 +6690,8 @@ describe("onboarding runner IPC", () => {
     // Nothing left to cancel once it has finished.
     assert.equal(await h.ipc.get("zof-neutral:cancel-runner-connect")(event), false);
     assert.throws(
-      () => h.ipc.get("zof-neutral:cancel-runner-connect")({ sender, senderFrame: { url: server } }),
+      () =>
+        h.ipc.get("zof-neutral:cancel-runner-connect")({ sender, senderFrame: { url: server } }),
       /only available to the setup page/,
     );
   });
@@ -7361,7 +7391,9 @@ describe("find bar teardown (src/main.js)", () => {
   });
 
   it("closes when the window switches conversation, not within one or in a subframe, under a mount", (t) => {
-    const h = loadNavigationHarness({ serverUrl: "https://zof-neutral.example/tenant/c/foo/c/alpha" });
+    const h = loadNavigationHarness({
+      serverUrl: "https://zof-neutral.example/tenant/c/foo/c/alpha",
+    });
     t.after(h.cleanup);
     h.webContents.isDestroyed = () => false;
     h.webContents.stopFindInPage = () => {};
@@ -7375,7 +7407,11 @@ describe("find bar teardown (src/main.js)", () => {
     );
     h.webContents.emit("did-navigate-in-page", "https://embed.example/#tab", false);
     assert.equal(bar.isDestroyed(), false);
-    h.webContents.emit("did-navigate-in-page", "https://zof-neutral.example/tenant/c/foo/c/beta", true);
+    h.webContents.emit(
+      "did-navigate-in-page",
+      "https://zof-neutral.example/tenant/c/foo/c/beta",
+      true,
+    );
     assert.equal(bar.isDestroyed(), true);
   });
 });
@@ -8121,7 +8157,8 @@ describe("Close menu item", () => {
     h.ipc.get("zof-neutral:set-desktop-command-state")(pageEvent, { commands: ["close"] });
     h.api.buildMenu();
     const sentCloses = () =>
-      h.calls.progress.filter((message) => message.channel === "zof-neutral:desktop-command").length;
+      h.calls.progress.filter((message) => message.channel === "zof-neutral:desktop-command")
+        .length;
     const clickClose = () => h.calls.appMenu.getMenuItemById("close").click();
 
     h.emit("unresponsive");
@@ -8520,7 +8557,8 @@ describe("settings-based remote previews", () => {
         false,
       );
       assert.equal(
-        (await h.ipc.get("zof-neutral:remove-trusted-remote-host")(event, server, "example-host")).ok,
+        (await h.ipc.get("zof-neutral:remove-trusted-remote-host")(event, server, "example-host"))
+          .ok,
         false,
       );
       assert.equal(
@@ -8549,7 +8587,11 @@ describe("settings-based remote previews", () => {
         prompted = true;
         return consent.promise;
       };
-      const pending = h.ipc.get("zof-neutral:add-trusted-remote-host")(event, server, "example-host");
+      const pending = h.ipc.get("zof-neutral:add-trusted-remote-host")(
+        event,
+        server,
+        "example-host",
+      );
       await until(() => prompted, "native trust confirmation");
       assert.equal(fs.existsSync(h.settingsPath), false);
       if (changed === "server") h.api.windows.get(h.win).serverUrl = `${server}/other`;

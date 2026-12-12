@@ -72,7 +72,11 @@ const {
   parseManifestAuth,
   sanitizeServerName,
 } = require("./url");
-const { parseZofNeutralDeepLink, chooseDeepLinkStrategy, acceptCliDeepLink } = require("./deepLink");
+const {
+  parseZofNeutralDeepLink,
+  chooseDeepLinkStrategy,
+  acceptCliDeepLink,
+} = require("./deepLink");
 const { startDesktopOpenServer } = require("./desktopOpenServer");
 const {
   parseServerLabels,
@@ -110,7 +114,8 @@ const {
   TRUSTED_REMOTE_PREVIEW_PROTOCOL,
 } = require("./hostIdentity");
 const { isDeveloperModeEnabled } = require("./developer_mode");
-const { DEV_DOMAIN, getDevUserDefault } = require("./dev_preferences");
+const { getDevUserDefault } = require("./dev_preferences");
+const { appDisplayName, appIdFor, userDataDir } = require("./branding");
 const {
   excludingManagedServers,
   getDatabricksInternalFeaturesEnabled,
@@ -1178,7 +1183,9 @@ function usesBrowserAuth(url) {
       registerDefaults: systemPreferences.registerDefaults?.bind(systemPreferences),
       getUserDefault: systemPreferences.getUserDefault?.bind(systemPreferences),
     });
-    console.log(`[zof-neutral] databricks auth: selected workspace auth mode=${databricksAuthMode}`);
+    console.log(
+      `[zof-neutral] databricks auth: selected workspace auth mode=${databricksAuthMode}`,
+    );
   }
   return usesDatabricksBrowserAuth(url, databricksAuthMode);
 }
@@ -3206,7 +3213,9 @@ function createWindow(targetUrl, opts = {}) {
           // Keep the web layer's macOS clearance in index.css aligned with this.
           trafficLightPosition: { x: 16, y: 17 },
         }
-      : {}),
+      : // Windows and Linux draw the window's own icon in its frame and taskbar
+        // button; without it they show Electron's.
+        { icon: ICON_PNG }),
   };
   const win = new BrowserWindow({
     ...(isMain ? mainWindowOptions : opts.windowOptions),
@@ -4275,7 +4284,7 @@ async function exportDiagnostics() {
   try {
     const options = {
       title: "Export Zof Neutral Desktop Diagnostics",
-      defaultPath: `Zof Neutral-desktop-diagnostics-${new Date().toISOString().slice(0, 10)}.jsonl`,
+      defaultPath: `Zof-Neutral-desktop-diagnostics-${new Date().toISOString().slice(0, 10)}.jsonl`,
       filters: [{ name: "Diagnostic logs", extensions: ["jsonl"] }],
     };
     const { canceled, filePath } = parent
@@ -6074,9 +6083,9 @@ function registerIpc() {
     return serverManager.startLocalServer(cliPath, onLine);
   });
 
-  // Setup page → install the zof-neutral CLI (macOS). Runs the bundled
-  // install_oss.sh (ensuring uv first) and streams its output to the page, then
-  // re-probes status so the caller learns whether the binary is now resolvable.
+  // Setup page → install the zof-neutral CLI. It installs from source, so this
+  // only streams the steps to the page (nothing is run), then re-probes status
+  // so the caller learns whether the binary is now resolvable.
   // Single-flight guard: a duplicate cli-install (e.g. a renderer effect that
   // re-fired) joins the in-flight install instead of spawning a second one.
   let cliInstallInFlight = null;
@@ -6230,7 +6239,10 @@ function registerIpc() {
     if (!isSetupPageSender(event)) return;
     if (scheme !== "light" && scheme !== "dark" && scheme !== "system") return;
     nativeTheme.themeSource = scheme;
-    event.sender.send("zof-neutral:setup-theme", nativeTheme.shouldUseDarkColors ? "dark" : "light");
+    event.sender.send(
+      "zof-neutral:setup-theme",
+      nativeTheme.shouldUseDarkColors ? "dark" : "light",
+    );
   });
 
   // Track OS appearance changes once, and push to every WebContents CURRENTLY
@@ -6356,7 +6368,9 @@ function registerIpc() {
       return current() ? answer : null;
     });
   };
-  ipcMain.handle("zof-neutral:get-trusted-remote-hosts", (event) => trustedRemoteHostsResult(event));
+  ipcMain.handle("zof-neutral:get-trusted-remote-hosts", (event) =>
+    trustedRemoteHostsResult(event),
+  );
   ipcMain.handle("zof-neutral:add-trusted-remote-host", async (event, serverUrl, hostId) => {
     const listed = trustedRemoteHostsResult(event);
     if (!listed.ok) return listed;
@@ -7317,11 +7331,15 @@ async function handleDeepLink(raw) {
 // ---------------------------------------------------------------------------
 
 // Name drives the macOS app menu title and the notification source name.
-app.setName(isDevBuild ? "Zof Neutral Dev" : "Zof Neutral");
-if (isDevBuild) {
-  const devData = path.join(app.getPath("appData"), "Zof Neutral Dev");
-  fs.mkdirSync(devData, { recursive: true });
-  app.setPath("userData", devData);
+// Settings live in <appData>/Zof Neutral (or "Zof Neutral Dev"), set
+// explicitly so they never depend on the package name or share a folder with
+// an upstream install. The CLI's ~/.zof-neutral state is unaffected.
+// A release build still honours an explicit --user-data-dir.
+app.setName(appDisplayName(isDevBuild));
+if (isDevBuild || !app.commandLine.hasSwitch("user-data-dir")) {
+  const userData = userDataDir(app.getPath("appData"), isDevBuild);
+  fs.mkdirSync(userData, { recursive: true });
+  app.setPath("userData", userData);
 }
 
 // Single-instance: focus the existing window instead of opening a second.
@@ -7377,8 +7395,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     diagnostics.initialize(app);
     // App User Model ID so Windows attributes notifications/taskbar correctly.
-    if (process.platform === "win32")
-      app.setAppUserModelId(isDevBuild ? DEV_DOMAIN : "ai.zof.neutral");
+    if (process.platform === "win32") app.setAppUserModelId(appIdFor(isDevBuild));
     applyDockIcon();
     registerPermissions();
     registerLocalhostAccess();

@@ -71,6 +71,18 @@ function failedHttpStatus(err) {
   return Number.isInteger(statusCode) && statusCode >= 400 ? statusCode : null;
 }
 
+/**
+ * The feed is served statically, so a missing latest*.yml (404) means no release
+ * is published for this platform yet: there is nothing newer to install.
+ */
+function isNothingPublished(err) {
+  return (
+    err?.code === "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND" ||
+    failedHttpStatus(err) === 404 ||
+    failedHttpStatus(err?.cause) === 404
+  );
+}
+
 /** HTTP failures are never signing failures, whatever their response page says. */
 function isSecurityFailure(err) {
   return failedHttpStatus(err) === null && isUpdateSecurityError(String(err?.message ?? err));
@@ -282,7 +294,12 @@ function createDesktopUpdater({
       const wasManualCheck = manualCheckInFlight;
       manualCheckInFlight = false;
       console[isSecurity ? "error" : "warn"]("[zof-neutral] update error:", msg);
-      if (isSecurity || wasManualCheck) {
+      if (isNothingPublished(err)) {
+        if (wasManualCheck) broadcast({ state: "none" });
+        else if (currentUpdateStatus.state === "checking") {
+          broadcast(statusBeforeCheck ?? { state: "idle" });
+        }
+      } else if (isSecurity || wasManualCheck) {
         broadcast({
           state: isSecurity ? "error-security" : "idle",
           lastError: describeUpdateError(err),
@@ -312,6 +329,15 @@ function createDesktopUpdater({
         return undefined;
       })
       .catch((err) => {
+        if (isNothingPublished(err)) {
+          manualCheckInFlight = false;
+          if (manual) broadcast({ state: "none" });
+          else if (currentUpdateStatus.state === "checking") {
+            broadcast(statusBeforeCheck ?? { state: "idle" });
+          }
+          statusBeforeCheck = null;
+          return undefined;
+        }
         const lastError = describeUpdateError(err);
         if (manualCheckInFlight) {
           manualCheckInFlight = false;

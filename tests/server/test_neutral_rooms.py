@@ -269,7 +269,10 @@ class _CheckRoom(RoomService):
     def __init__(self, store, runner, check_states):
         self.states = list(check_states)
 
-        async def start(room, room_id, source, repo, *, start):
+        self.started: list[tuple[str, str, str, str, bool]] = []
+
+        async def start(room, source, repo, commit, *, start):
+            self.started.append((room, source, repo, commit, start))
             status = self.states.pop(0)
             return SimpleNamespace(
                 status=status, ledger_charges=1 if status == "passed" else 2, reason=None
@@ -292,16 +295,19 @@ def _room_texts(store, room):
     ]
 
 
-def _bind(monkeypatch, repo="example/payments-demo"):
-    from zof_neutral.server import zof_room_binding
+def _bind(monkeypatch, repo="example/payments-demo", answer=None):
+    """The room works in *repo*, and the Control Plane gives *answer* (allowed by default)."""
+    from zof_neutral.server import zof_repository_binding
 
-    async def binding(room_id, lookup=None, *, fresh=False):
-        return zof_room_binding.Bound(repo, None) if repo else zof_room_binding.Unbound()
+    async def binding(asked, lookup=None, *, fresh=False):
+        assert asked == repo
+        return answer if answer is not None else zof_repository_binding.Allowed(asked, "c")
 
     monkeypatch.setattr(
         "zof_neutral.server.zof_verification.verification_configured", lambda: True
     )
-    monkeypatch.setattr(zof_room_binding, "room_binding", binding)
+    monkeypatch.setattr(zof_repository_binding, "session_repository", lambda labels: repo)
+    monkeypatch.setattr(zof_repository_binding, "repository_binding", binding)
 
 
 def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monkeypatch):
@@ -333,6 +339,60 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
         f"https://github.com/example/payments-demo/commit/{combined}"
     )
     assert texts[1] == "Retest passed. One debit for one payment after the retry."
+    source = store.list_items(room, order="asc", type="message").data[0].id
+    assert service.started == [
+        (room, source, "example/payments-demo", combined, True),
+        (room, source, "example/payments-demo", combined, False),
+    ]
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    ["not_connected", "not_bound", "couldnt_check"],
+)
+def test_combined_check_posts_no_result_when_the_repository_is_refused_before_posting(
+    store, monkeypatch, refusal
+):
+    from zof_neutral.server import zof_repository_binding as binding
+
+    repo = "example/payments-demo"
+    answer = {
+        "not_connected": binding.NotConnected(repo),
+        "not_bound": binding.NotBound(),
+        "couldnt_check": binding.CouldntCheck("unavailable", repo),
+    }[refusal]
+    asked: list[bool] = []
+
+    async def lookup(asked_repo, lookup=None, *, fresh=False):
+        assert asked_repo == repo
+        asked.append(fresh)
+        # Allowed when the check starts, refused by the time its result would be posted.
+        return answer if fresh else binding.Allowed(asked_repo, "c")
+
+    monkeypatch.setattr(
+        "zof_neutral.server.zof_verification.verification_configured", lambda: True
+    )
+    monkeypatch.setattr(binding, "session_repository", lambda labels: repo)
+    monkeypatch.setattr(binding, "repository_binding", lookup)
+    monkeypatch.setattr("zof_neutral.server.neutral_rooms._CHECK_POLL_S", 0)
+    room = store.create_conversation(title="Payment retries").id
+    combined = "c" * 40
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": ("a" if session == room else "b") * 40, "head": "0" * 40}
+        return {"commit": combined, "conflicts": [], "pushed": True}
+
+    service = _CheckRoom(store, runner, ["running", "passed"])
+    default = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    member = RoomAgent("claude", "claude-native", "theo", "member-session")
+    asyncio.run(service.combined_check(None, room, [default, member]))
+
+    texts = _room_texts(store, room)
+    assert len(service.started) == 2
+    assert asked == [False, True]
+    assert texts[1:] == [f"Zof isn't sharing this check's result. {answer.message}"]
+    assert not any("passed" in text for text in texts)
 
 
 def test_combined_check_reports_a_conflict_without_verifying(store, monkeypatch):
@@ -420,10 +480,46 @@ def test_reserved_room_agent_prefix_is_rejected():
     reject_direct_response_id("resp_ordinary")
 
 
-def test_combined_check_names_a_room_with_no_repository(store, monkeypatch):
-    from zof_neutral.server.zof_room_binding import NO_REPOSITORY
+@pytest.mark.parametrize(
+    ("repo", "answer", "why"),
+    [
+        (
+            None,
+            None,
+            "Zof can't tell which one GitHub repository this room works in, so it can't test it.",
+        ),
+        (
+            "example/payments-demo",
+            "not_bound",
+            "This workspace isn't connected to Zof yet. "
+            "A workspace admin can connect it in the Zof Console.",
+        ),
+        (
+            "example/payments-demo",
+            "not_connected",
+            "example/payments-demo isn't connected to Zof for this workspace.",
+        ),
+        (
+            "example/payments-demo",
+            "couldnt_check",
+            "Zof couldn't check whether example/payments-demo is connected right now, "
+            "so Zof is waiting. Try again in 30 seconds.",
+        ),
+    ],
+    ids=["no-repository", "not-bound", "not-connected", "couldnt-check"],
+)
+def test_combined_check_says_why_it_cant_verify_and_posts_no_commit_link(
+    store, monkeypatch, repo, answer, why
+):
+    from zof_neutral.server import zof_repository_binding as binding
 
-    _bind(monkeypatch, repo=None)
+    answers = {
+        None: None,
+        "not_bound": binding.NotBound(),
+        "not_connected": binding.NotConnected("example/payments-demo"),
+        "couldnt_check": binding.CouldntCheck("unavailable", "example/payments-demo", 30.0),
+    }
+    _bind(monkeypatch, repo=repo, answer=answers[answer])
     room = store.create_conversation(title="Payment retries").id
 
     def runner(session, step, payload):
@@ -436,8 +532,31 @@ def test_combined_check_names_a_room_with_no_repository(store, monkeypatch):
     member = RoomAgent("claude", "claude-native", "theo", "member-session")
     asyncio.run(service.combined_check(None, room, [default, member]))
     assert _room_texts(store, room) == [
-        f"Combined the changes from Codex and Claude Code as {'c' * 12}. {NO_REPOSITORY}"
+        f"Combined the changes from Codex and Claude Code as {'c' * 12}. {why}"
     ]
+    assert service.started == []
+
+
+def test_the_room_repository_is_the_one_github_repository_in_its_labels(store, monkeypatch):
+    from zof_neutral.server import zof_repository_binding
+
+    asked: list[str] = []
+
+    async def binding(repo, lookup=None, *, fresh=False):
+        asked.append(repo)
+        return zof_repository_binding.Allowed(repo, "c")
+
+    monkeypatch.setattr(
+        "zof_neutral.server.zof_verification.verification_configured", lambda: True
+    )
+    monkeypatch.setattr(zof_repository_binding, "repository_binding", binding)
+    room = store.create_conversation(
+        title="Payment retries",
+        labels={"zof_neutral.sandbox.repo.0": "https://github.com/Example/Payments-Demo"},
+    ).id
+    service = _CheckRoom(store, lambda *a: None, [])
+    assert asyncio.run(service._room_repository(room)) == ("example/payments-demo", "")
+    assert asked == ["example/payments-demo"]
 
 
 def test_a_room_without_members_keeps_todays_path_for_several_tags():

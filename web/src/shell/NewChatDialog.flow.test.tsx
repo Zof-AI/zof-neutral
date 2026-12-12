@@ -1,6 +1,8 @@
 import { peekNewSessionHandoff } from "@/lib/newSessionHandoff";
 import type * as SandboxModelOptionsModule from "@/hooks/useSandboxModelOptions";
 
+// The Tests section has its own tests; these cover the composer and its requests.
+vi.mock("@/components/zof/ZofTestsSection", () => ({ ZofTestsSection: () => null }));
 vi.mock("@/hooks/useSandboxModelOptions", async (importOriginal) => ({
   ...(await importOriginal<typeof SandboxModelOptionsModule>()),
   useSandboxModelOptions: vi.fn(() => ({
@@ -3190,8 +3192,9 @@ describe("NewChatLandingScreen create flow", () => {
     // session's default.
     await waitFor(() =>
       expect(
-        JSON.parse(localStorage.getItem("zof-neutral:last-mode-by-harness") ?? "{}")["claude-native"]
-          ?.mode,
+        JSON.parse(localStorage.getItem("zof-neutral:last-mode-by-harness") ?? "{}")[
+          "claude-native"
+        ]?.mode,
       ).toBe("acceptEdits"),
     );
   });
@@ -3541,7 +3544,8 @@ describe("NewChatLandingScreen create flow", () => {
     expect(body.reasoning_effort).toBeUndefined();
     expect(body.labels?.["zof_neutral.wrapper"]).toBe("pi-native-ui");
     expect(
-      JSON.parse(localStorage.getItem("zof-neutral:last-mode-by-harness") ?? "{}")["pi-native"]?.model,
+      JSON.parse(localStorage.getItem("zof-neutral:last-mode-by-harness") ?? "{}")["pi-native"]
+        ?.model,
     ).toBe("zof-neutral-openai/system.ai.gpt-5-6-sol");
   });
 

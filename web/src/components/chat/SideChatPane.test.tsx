@@ -858,7 +858,7 @@ describe("side-chat selection reply", () => {
   afterEach(() => window.getSelection()?.removeAllRanges());
 
   it("routes @Zof from Reply to the child session and selected stored item", async () => {
-    mockSession.snapshot = { zofVerificationRepository: "demo/payments", permissionLevel: 2 };
+    mockSession.snapshot = { zofVerificationEnabled: true, permissionLevel: 2 };
     const url = "https://github.com/demo/payments/commit/" + "a".repeat(40);
     seedSentMessage(url);
     const request = vi
@@ -2621,7 +2621,9 @@ describe("history a side chat copied from its parent", () => {
 
     expect(screen.queryByText("Copied reply")).toBeNull();
     expect(screen.getByText("A saved side-chat turn")).toBeInTheDocument();
-    expect(localStorage.getItem(`zof_neutral.sideChatInherited:${childId}`)).toBe('["legacy_copy"]');
+    expect(localStorage.getItem(`zof_neutral.sideChatInherited:${childId}`)).toBe(
+      '["legacy_copy"]',
+    );
   });
 
   it("leaves a listed Codex side chat's own transcript alone", () => {

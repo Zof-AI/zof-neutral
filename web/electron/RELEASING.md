@@ -1,115 +1,72 @@
-# Desktop release runbook
+# Desktop builds and releases
 
-The desktop version comes from [`package.json`](package.json). Windows and Linux are built and published by the [`zof-neutral-desktop` workflow](https://github.com/databricks/secure-public-registry-releases-eng/actions/workflows/zof-neutral-desktop.yml); macOS is built, signed, notarized, and uploaded from a Mac. The workflow opens a PR in [`zof-neutral-site`](https://github.com/Zof-AI/zof-neutral-site) for the Windows/Linux feed. Add macOS to **that same PR** before merging it. Merging the site PR makes the update feed and download redirects live; uploading binaries alone does not.
+The desktop version comes from [`package.json`](package.json). Today Zof Neutral
+ships **unsigned builds only**, made by hand or by the manual
+`Desktop build (unsigned)` workflow. Nothing is published: there is no release
+page and no live update feed yet.
 
-## 1. Bump and merge the source version
+## Build locally
 
-Bump only `web/electron/package.json` on a PR against `Zof-AI/zof-neutral` (unless the release also needs other changes). The workspace `pnpm-lock.yaml` does not record this package's own version. Wait for CI and review, then merge. Record the **merge commit SHA** as `SOURCE_SHA` and check out that commit for the Mac build too. Do not build from an older clone or use a different source revision for macOS. Set `VERSION` to the version in the merged manifest (for example, `export VERSION=0.17.2`) and `SOURCE_SHA` to the actual merge commit SHA before running the commands below.
-
-## 2. Build and publish Windows/Linux
-
-Dispatch the secure workflow with the source merge SHA. Its `publish` input defaults to `dry-run`, so select `publish` explicitly for a release:
-
-```bash
-gh workflow run zof-neutral-desktop.yml \
-  --repo databricks/secure-public-registry-releases-eng --ref main \
-  -f ref="$SOURCE_SHA" -f publish=publish
-```
-
-Watch the run's Linux/Windows builds, security scans, Blob upload, and site-PR jobs. The workflow publishes under `win/` and `linux/` in the `zof-neutral-builds` Vercel Blob store, and opens a PR updating `latest.yml`, `latest-linux.yml`, and the Windows/Linux download redirects. A `dry-run` only previews these writes. Re-dispatching the same version in publish mode is not a retry strategy: uploads are create-only and existing paths cause a collision.
-
-## 3. Build the signed, notarized macOS release
-
-Use a Mac with the **Databricks, Inc. (8RMX4WU6F8)** Developer ID Application certificate and Apple notarization credentials. See [macOS code signing & notarization](README.md#macos-code-signing--notarization) for the supported `APPLE_API_KEY` / `APPLE_API_KEY_ID` / `APPLE_API_ISSUER` (or Apple ID) variables. Keep credentials in ignored local files or a secret manager; never commit, print, or paste them into the PR.
-
-From the source repository root at `SOURCE_SHA` (or a clean checkout containing that exact tree):
+From the repository root, with Node.js 22.13 or newer and the repo's pnpm:
 
 ```bash
-# --cpu installs the native Keychain binding for both architectures built below;
-# the build stops if either is missing.
-pnpm install --frozen-lockfile --filter ./web --filter ./web/electron --cpu x64 --cpu arm64
-# If the Apple variables are in an ignored web/electron/.env:
-set -a; source web/electron/.env; set +a
-pnpm --dir web/electron run build:mac:release
+pnpm install --frozen-lockfile --filter ./web --filter ./web/electron
+cd web/electron
+pnpm run build:overlay
+# Release build (Zof Neutral, ai.zof.neutral) into dist/, no signing, no publishing:
+pnpm exec electron-builder --win --publish never -c.mac.identity=null   # or --mac / --linux
+# Development build (Zof Neutral Dev, ai.zof.neutral-dev) into dist-dev/:
+pnpm run build:win   # or build:mac / build:linux
 ```
 
-**Do not use `build:mac` or `just electron-build` for a release.** Those make **Zof Neutral Dev** in `dist-dev/` and do not notarize. The release command makes **Zof Neutral** in `web/electron/dist/` for both x64 and arm64. Confirm the signing/notarization steps succeeded:
+On macOS, add `--cpu x64 --cpu arm64` to the install: the build stops unless
+the Keychain binding for both CPUs is present (`build/afterPack.js`).
 
-```bash
-for arch in mac mac-arm64; do
-  spctl -a -vv "web/electron/dist/$arch/Zof Neutral.app" # Notarized Developer ID
-  # RunAsNode, EnableNodeOptionsEnvironmentVariable and EnableNodeCliInspectArguments
-  # must read "Disabled"; the two asar fuses "Enabled".
-  pnpm dlx @electron/fuses read --app "web/electron/dist/$arch/Zof Neutral.app"
-done
-for dmg in web/electron/dist/Zof-Neutral-"$VERSION"-*.dmg; do
-  codesign --verify --verbose=2 "$dmg"
-  xcrun stapler validate "$dmg"
-done
-```
+## Build in CI
 
-**Fix the post-stapling metadata before publishing.** electron-builder generates `latest-mac.yml` and `.dmg.blockmap` files _before_ the DMGs are stapled. Stapling changes their bytes, so the generated DMG hashes/sizes and blockmaps no longer match. From the source repo root, after the release build completes, regenerate the two DMG blockmaps and update the manifest from the final artifacts:
+The workflow ships as a patch, `ci/desktop-build-workflow.patch`; apply it
+with `git am` to add `.github/workflows/desktop-build.yml`. Then run
+**Actions → Desktop build (unsigned) → Run workflow**. It builds macOS (dmg, zip), Windows
+(NSIS installer) and Linux (AppImage, deb), and uploads them as workflow
+artifacts for 14 days. It never signs or publishes.
 
-```bash
-node <<'JS'
-const fs = require('node:fs');
-const path = require('node:path');
-const crypto = require('node:crypto');
-const yaml = require('./web/electron/node_modules/js-yaml');
-const electronBuilder = require.resolve('electron-builder', { paths: ['./web/electron'] });
-const { buildBlockMap } = require(require.resolve(
-  'app-builder-lib/out/targets/blockmap/blockmap', { paths: [electronBuilder] },
-));
-const dir = 'web/electron/dist';
-const manifestPath = path.join(dir, 'latest-mac.yml');
-const manifest = yaml.load(fs.readFileSync(manifestPath, 'utf8'));
-(async () => {
-  if (manifest.files.length !== 4) throw new Error('Expected two ZIPs and two DMGs');
-  for (const entry of manifest.files) {
-    const file = path.join(dir, entry.url);
-    if (entry.url.endsWith('.dmg')) {
-      const info = await buildBlockMap(file, 'gzip', `${file}.blockmap`);
-      entry.sha512 = info.sha512;
-      entry.size = info.size;
-    }
-    const bytes = fs.readFileSync(file);
-    const hash = crypto.createHash('sha512').update(bytes).digest('base64');
-    if (entry.sha512 !== hash || entry.size !== bytes.length) {
-      throw new Error(`Manifest mismatch: ${entry.url}`);
-    }
-  }
-  const primary = manifest.files.find(f => f.url === manifest.path);
-  if (!primary) throw new Error('Primary artifact missing');
-  manifest.sha512 = primary.sha512;
-  fs.writeFileSync(manifestPath, yaml.dump(manifest, { lineWidth: -1 }));
-})().catch(error => { console.error(error); process.exitCode = 1; });
-JS
-```
+## Opening an unsigned build
 
-Check that `latest-mac.yml` says the intended `VERSION` and names the production `Zof-Neutral-...` artifacts, **not** `Zof-Neutral-Dev-...`. Re-check all four manifest hashes and sizes against the final files if anything changes after this step.
+- **macOS:** Gatekeeper blocks an unsigned, un-notarised app. Right-click the
+  app and choose Open, or allow it in System Settings → Privacy & Security.
+- **Windows:** SmartScreen warns about an unknown publisher. Choose
+  More info → Run anyway.
+- **Linux:** `chmod +x` the AppImage, or install the deb.
 
-## 4. Upload macOS to Vercel Blob
+## Icons
 
-Use the `zof-neutral-builds` store's `BLOB_READ_WRITE_TOKEN` (for example, from an ignored root `.env`). The Vercel CLI uses the token when `BLOB_STORE_ID` is unset; setting only the store ID alongside it makes the CLI try incomplete OIDC authentication. Confirm the store is the one backing the existing `mac/` URLs in `zof-neutral-site`.
+The icons in `icons/` are generated from the Zof mark in
+`web/public/favicon.svg`. After changing the mark, run
+`node scripts/build-icons.js`; `node scripts/build-icons.js --check` (and
+`test/build_icons.test.js`) fail when the icons are stale.
 
-```bash
-# In a shell at the source repo root; load the token without printing it.
-set -a; source .env; set +a
-unset BLOB_STORE_ID
-vercel blob list --prefix "mac/Zof-Neutral-$VERSION" --limit 100
-# Stop if any of this version's paths already exist; do not overwrite a release.
-for file in web/electron/dist/Zof-Neutral-"$VERSION"-*.zip \
-            web/electron/dist/Zof-Neutral-"$VERSION"-*.dmg \
-            web/electron/dist/Zof-Neutral-"$VERSION"-*.blockmap; do
-  vercel blob put "$file" --pathname "mac/$(basename "$file")" --access public
-done
-vercel blob list --prefix "mac/Zof-Neutral-$VERSION" --limit 100
-```
+## What signed, auto-updating releases would need
 
-Expect **eight** exact paths (two ZIPs, two DMGs, four blockmaps), with the store URL prefix used by the site's existing redirects. **Omit** `--add-random-suffix` and `--allow-overwrite`: the CLI defaults to stable pathnames and create-only uploads; passing `--add-random-suffix false` still enables a random suffix in some CLI versions, breaking the update feed. Check the listed sizes and HTTP availability of the final URLs before editing the site PR.
+None of this is set up. Each item costs money or needs an owner decision.
 
-## 5. Complete the site PR and verify
-
-On the workflow-created `zof-neutral-site` PR branch, copy the corrected `web/electron/dist/latest-mac.yml` to `public/_desktop/updates/latest-mac.yml`. Repoint `/download/mac` and `/download/mac-x64` to the new arm64/x64 DMGs in the same Blob store; add versioned `/download/mac/v<VERSION>` and `/download/mac-x64/v<VERSION>` routes while preserving the old versioned routes. Keep the Windows/Linux manifest and redirects from the workflow. Update the existing PR description so it no longer says macOS is untouched, then commit and push to **that PR branch**, not `main`.
-
-Run the site repo's `bun run fmt`, `bun run strip-lock-proxy:check`, and `bun run fmt:check` before pushing; verify the PR's CI and Vercel preview. Check that every manifest filename resolves to the exact uploaded Blob pathname, all four manifest hashes/sizes match the final artifacts, and both unversioned macOS redirects point to the intended architecture. Only merge the site PR once these checks pass and the release should go live. Do not re-dispatch the secure workflow after manually updating its PR branch: its site job can force-push that branch and discard the macOS changes.
+1. **macOS signing and notarisation.** An Apple Developer Program membership
+   (USD 99 a year) under Zof's legal entity, a _Developer ID Application_
+   certificate, and an App Store Connect API key for `notarytool`. Then set
+   `mac.identity` to that certificate's name, store the certificate and key
+   as CI secrets, and build with `build:mac:release` (it notarises the app and
+   the DMG; see `build/afterAllArtifactBuild.js`). Without notarisation macOS
+   blocks downloads by default, and auto-update on macOS needs a signed app.
+2. **Windows signing.** A code-signing certificate from a CA (OV, or EV for
+   immediate SmartScreen reputation), or Azure Trusted Signing. electron-builder
+   takes it through `CSC_LINK` / `CSC_KEY_PASSWORD` or `win.azureSignOptions`.
+3. **Hosting the update feed.** The app checks `https://updates.zof.ai/desktop/`
+   (`package.json` `publish`). That host needs DNS and static HTTPS hosting
+   serving `latest.yml`, `latest-mac.yml`, `latest-linux.yml` and the
+   installers. While nothing is published (404), checks stay quiet and
+   _Check for Updates…_ reports the app as up to date; if the host does not
+   resolve at all, a manual check shows an error.
+4. **Publishing releases.** A workflow that, on a version tag, builds and signs
+   all three platforms, uploads the installers and feed files to the update
+   host (and optionally a GitHub release), and only then makes the feed live.
+   Keep it separate from the manual unsigned workflow, behind a protected
+   environment, with the signing secrets scoped to it.

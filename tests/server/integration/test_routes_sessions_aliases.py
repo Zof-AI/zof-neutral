@@ -273,7 +273,8 @@ async def test_search_snippet_protects_generated_legacy_receipt_after_repo_switc
     denied = await auth_client.get(
         f"/v1/sessions/{room.id}/items/{source.id}/zof-check", headers=headers
     )
-    assert denied.status_code == 400 and "connected repository" in denied.text
+    assert denied.status_code == 409
+    assert f"{repo} isn't connected to Zof for this workspace." in denied.text
 
     previews = {}
     for term in ("Passed", "archived-order", "View verification receipt"):

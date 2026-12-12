@@ -53,11 +53,6 @@ describe("afterPack", () => {
           assert.match(err.message, /--cpu x64 --cpu arm64/);
           return true;
         });
-        // Nothing was added to an app that is about to be thrown away.
-        assert.equal(
-          fs.existsSync(path.join(root, "Zof Neutral.app", "Contents", "Resources", "Assets.car")),
-          false,
-        );
       } finally {
         fs.rmSync(root, { recursive: true, force: true });
       }
@@ -68,9 +63,11 @@ describe("afterPack", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-after-pack-"));
     try {
       await afterPack(packedApp(root, ARM64, ["x64", "arm64"]));
+      // The upstream dynamic icon (Assets.car) is no longer copied in; the
+      // bundle uses the Zof icon.icns that electron-builder installs.
       assert.equal(
         fs.existsSync(path.join(root, "Zof Neutral.app", "Contents", "Resources", "Assets.car")),
-        true,
+        false,
       );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

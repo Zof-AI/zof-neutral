@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import re
 from collections.abc import Callable, Coroutine
 from typing import Any, Literal, TypeVar
@@ -22,7 +23,7 @@ from zof_neutral.entities.conversation import ZOF_VERIFICATION_EVENT
 from zof_neutral.entities.conversation import zof_check_item_key as _item_key
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.runtime import session_stream
-from zof_neutral.server import zof_policy_verdict, zof_room_binding, zof_verification
+from zof_neutral.server import zof_policy_verdict, zof_repository_binding, zof_verification
 from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ, AuthProvider
 from zof_neutral.server.routes._auth_helpers import get_user_id, require_access
 from zof_neutral.server.schemas import OutputItemDoneEvent
@@ -68,7 +69,8 @@ class PostedCheck(BaseModel):
     evidence_validation: str | None = Field(default=None, exclude=True)
 
 
-def _revision(item: ConversationItem, repository: str) -> str:
+def _posted_commit(item: ConversationItem) -> tuple[str, str]:
+    """The ``owner/name`` and revision of the one commit link the message posts."""
     text = item.data
     if isinstance(text, MessageData) and not text.is_meta and item.status == "completed":
         links = {
@@ -79,11 +81,9 @@ def _revision(item: ConversationItem, repository: str) -> str:
             for repo, commit in _COMMIT_LINK.findall(block["text"])
         }
         if len(links) == 1:
-            repo, sha = links.pop()
-            if repo == repository.lower():
-                return sha
+            return links.pop()
     raise ZofNeutralError(
-        "Post one full commit link for this room's connected repository.",
+        "Post one full GitHub commit link, like https://github.com/owner/name/commit/<sha>.",
         code=ErrorCode.INVALID_INPUT,
     )
 
@@ -213,7 +213,7 @@ def register_zof_check_routes(
 ) -> Callable[..., Coroutine[Any, Any, PostedCheck]]:
     """Register the posted-check routes; return the checker for server-posted changes.
 
-    The returned ``resolve_check(session_id, room_id, item_id, repo, *, start)`` does no access
+    The returned ``resolve_check(session_id, item_id, repo, commit, *, start)`` does no access
     check: its caller has already authorized the person who asked for the check.
     """
     starting: dict[str, asyncio.Task[PostedCheck]] = {}
@@ -257,7 +257,7 @@ def register_zof_check_routes(
         _publish(session_id, marker)
         return saved
 
-    async def collect(session_id: str, room_id: str, key: str, running: PostedCheck) -> None:
+    async def collect(session_id: str, key: str, running: PostedCheck) -> None:
         failures = 0
         try:
             async with asyncio.timeout(_COLLECTION_WINDOW_SECONDS):
@@ -267,15 +267,12 @@ def register_zof_check_routes(
                             failures + 1, base_seconds=_POLL_INTERVAL_SECONDS, max_seconds=30.0
                         )
                     )
-                    binding = await zof_room_binding.room_binding(room_id)
-                    if isinstance(binding, zof_room_binding.Unknown):
+                    answer = await zof_repository_binding.repository_binding(running.repo)
+                    if isinstance(answer, zof_repository_binding.CouldntCheck):
                         failures += 1
                         continue
-                    if (
-                        not isinstance(binding, zof_room_binding.Bound)
-                        or binding.repo.lower() != running.repo.lower()
-                    ):
-                        return  # The room's repository changed or was disconnected.
+                    if not isinstance(answer, zof_repository_binding.Allowed):
+                        return  # The workspace or repository was disconnected.
                     try:
                         if await asyncio.to_thread(store.get_item, session_id, key) is None:
                             return  # The room or check was deleted.
@@ -290,7 +287,7 @@ def register_zof_check_routes(
             return  # A later authorized GET can resume from the durable run marker.
 
     async def open_run(
-        session_id: str, room_id: str, item_id: str, repo: str, commit: str, key: str
+        session_id: str, item_id: str, repo: str, commit: str, key: str
     ) -> PostedCheck:
         client = zof_verification.ZofVerificationClient.from_env(repo)
         run_id = await client.start(repo, commit, idempotency_key="neutral-" + key)
@@ -301,27 +298,20 @@ def register_zof_check_routes(
         running = _read_marker(pending, key, item_id, repo, commit)
         _publish(session_id, pending)
         if key not in collecting:
-            track(collecting, key, collect(session_id, room_id, key, running))
+            track(collecting, key, collect(session_id, key, running))
         return running
 
-    async def room_of(session_id: str) -> str:
-        conversation = await asyncio.to_thread(store.get_conversation, session_id)
-        if conversation is None:
-            raise ZofNeutralError("Posted change not found.", code=ErrorCode.NOT_FOUND)
-        room_id = await asyncio.to_thread(
-            zof_room_binding.room_id_of, conversation, store.get_conversation
-        )
-        if room_id is None:
-            raise ZofNeutralError(zof_room_binding.NO_REPOSITORY, code=ErrorCode.CONFLICT)
-        return room_id
-
-    async def room_repository(room_id: str, *, fresh: bool = False) -> str:
-        binding = await zof_room_binding.room_binding(room_id, fresh=fresh)
-        if isinstance(binding, zof_room_binding.Unknown):
-            raise HTTPException(503, binding.message)
-        if isinstance(binding, zof_room_binding.Unbound):
-            raise ZofNeutralError(binding.message, code=ErrorCode.CONFLICT)
-        return binding.repo.lower()
+    async def require_connected(repo: str, *, fresh: bool = False) -> None:
+        """Fail closed unless the workspace's company connected *repo*."""
+        answer = await zof_repository_binding.repository_binding(repo, fresh=fresh)
+        if isinstance(answer, zof_repository_binding.Allowed):
+            return
+        if isinstance(answer, zof_repository_binding.CouldntCheck):
+            # Couldn't check is never "not connected": the action waits and can be retried.
+            wait = answer.retry_after
+            headers = {"Retry-After": str(math.ceil(wait))} if wait is not None else None
+            raise HTTPException(503, answer.message, headers=headers)
+        raise ZofNeutralError(answer.message, code=ErrorCode.CONFLICT)
 
     async def check_post(
         request: Request, session_id: str, item_id: str, *, start: bool
@@ -337,9 +327,21 @@ def register_zof_check_routes(
         await require_access(
             user_id, session_id, LEVEL_EDIT if start else LEVEL_READ, permissions, store
         )
-        room_id = await room_of(session_id)
-        repo = await room_repository(room_id)
-        check = await resolve_check(session_id, room_id, item_id, repo, start=start)
+        conversation = await asyncio.to_thread(store.get_conversation, session_id)
+        source = await asyncio.to_thread(store.get_item, session_id, item_id)
+        room = (
+            await asyncio.to_thread(
+                zof_repository_binding.room_of, conversation, store.get_conversation
+            )
+            if conversation is not None
+            else None
+        )
+        if source is None or room is None:
+            raise ZofNeutralError("Posted change not found.", code=ErrorCode.NOT_FOUND)
+        room_id = room.id
+        repo, commit = _posted_commit(source)
+        await require_connected(repo)
+        check = await resolve_check(session_id, item_id, repo, commit, start=start)
         check = await _revalidate_historical(check)
         await require_access(user_id, session_id, LEVEL_READ, permissions, store)
         verdict = await zof_policy_verdict.policy_verdict(
@@ -353,19 +355,14 @@ def register_zof_check_routes(
                 verification_run_id=check.verification_run_id,
             )
         )
-        # The room may have been rebound while the check or the verdict lookup ran: disclose
-        # only its current repository.
-        if (await room_repository(room_id, fresh=True)) != check.repo.lower():
-            raise ZofNeutralError("Posted change not found.", code=ErrorCode.NOT_FOUND)
+        # The repository may have been disconnected while the check or the verdict lookup
+        # ran: ask again, fresh, before disclosing a receipt.
+        await require_connected(check.repo, fresh=True)
         return check.model_copy(update={"policy_verdict": verdict})
 
     async def resolve_check(
-        session_id: str, room_id: str, item_id: str, repo: str, *, start: bool
+        session_id: str, item_id: str, repo: str, commit: str, *, start: bool
     ) -> PostedCheck:
-        source = await asyncio.to_thread(store.get_item, session_id, item_id)
-        if source is None:
-            raise ZofNeutralError("Posted change not found.", code=ErrorCode.NOT_FOUND)
-        commit = _revision(source, repo)
         key = _item_key(
             "zof-check-v1", str(current_workspace_id()), session_id, item_id, repo, commit
         )
@@ -387,7 +384,7 @@ def register_zof_check_routes(
                             503, "Zof is checking other changes. Try again shortly."
                         )
                     opening = track(
-                        starting, key, open_run(session_id, room_id, item_id, repo, commit, key)
+                        starting, key, open_run(session_id, item_id, repo, commit, key)
                     )
                 running = await asyncio.shield(opening)
             else:
@@ -396,7 +393,7 @@ def register_zof_check_routes(
                     key not in collecting
                     and len(starting.keys() | collecting.keys()) < _MAX_COLLECTORS
                 ):
-                    track(collecting, key, collect(session_id, room_id, key, running))
+                    track(collecting, key, collect(session_id, key, running))
             result = await refresh(session_id, key, running)
             if result.status != "running" and (collector := collecting.get(key)) is not None:
                 collector.cancel()

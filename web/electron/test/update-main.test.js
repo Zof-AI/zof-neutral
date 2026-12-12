@@ -116,6 +116,7 @@ function loadMainHarness({
       getVersion: () => "0.3.0",
       setName: () => {},
       setPath: () => {},
+      commandLine: { hasSwitch: () => false },
       requestSingleInstanceLock: () => true,
       on: (name, listener) => appEvents.set(name, listener),
       whenReady: () => ({ then: () => {} }),
@@ -359,7 +360,9 @@ describe("in-app navigation menu actions", () => {
     const newWindowItem = findMenuItem(menu, "new_window");
 
     settingsItem.click();
-    assert.deepEqual(harness.calls.sent, [{ channel: "zof-neutral:open-path", payload: "/settings" }]);
+    assert.deepEqual(harness.calls.sent, [
+      { channel: "zof-neutral:open-path", payload: "/settings" },
+    ]);
 
     assert.equal(newSessionItem.label, "New Session");
     assert.equal(newSessionItem.accelerator, "CmdOrCtrl+N");
@@ -972,7 +975,9 @@ describe("global show shortcut IPC", () => {
       /connected server page/,
     );
     assert.equal(
-      harness.ipcHandlers.get("zof-neutral:cancel-global-shortcut-recording")(harness.events.unpinned),
+      harness.ipcHandlers.get("zof-neutral:cancel-global-shortcut-recording")(
+        harness.events.unpinned,
+      ),
       false,
     );
     assert.equal(harness.readSettings().global_shortcut, undefined);

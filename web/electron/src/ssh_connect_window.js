@@ -3,7 +3,7 @@
 /**
  * The SSH connect console: a SHELL-OWNED modal window that asks consent with
  * the exact commands, then shows progress, ssh's prompts (password, passphrase,
- * new host key) and the install question for the remote machine.
+ * new host key). Nothing is installed on the remote machine.
  *
  * Same trust model as the Arca connect console (arca_connect_window.js): the
  * server page can open it but can neither draw over it nor reach its IPC
@@ -184,11 +184,6 @@ function createSshConnectFlow({
       onOutput: (text) => send("ssh-connect:output", text),
       onStatus: (status) => send("ssh-connect:status", status),
       prompt: ({ kind, text, signal }) => ask(kind, text, signal),
-      askInstall: async () =>
-        (await ask(
-          "install",
-          `Zof Neutral isn't installed on ${destination}. Install it now? This runs the Zof Neutral installer there, which also installs uv and the Databricks CLI.`,
-        )) === "yes",
     };
 
     consoles.set(consoleId, {

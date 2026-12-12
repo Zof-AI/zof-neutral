@@ -11,6 +11,12 @@ import { COMMAND_TOKEN_CLASS } from "@/components/composer/commandToken";
 import { fetchSandboxProfiles, SANDBOX_PROFILES_QUERY_KEY } from "@/lib/sandboxProfilesApi";
 import type * as SandboxProfilesModule from "@/lib/sandboxProfilesApi";
 
+// The Tests section has its own tests; these cover the composer and its requests.
+vi.mock("@/components/zof/ZofTestsSection", () => ({
+  ZofTestsSection: ({ placement }: { placement: string }) => (
+    <div data-testid={`zof-tests-${placement}`} />
+  ),
+}));
 vi.mock("@/lib/sandboxProfilesApi", async (importOriginal) => ({
   ...(await importOriginal<typeof SandboxProfilesModule>()),
   fetchSandboxProfiles: vi.fn(),
@@ -3805,7 +3811,9 @@ describe("Run on Arca (flag-gated)", () => {
     expect(row.querySelector("svg")).toBeNull();
     expect(screen.queryByTestId("new-chat-landing-run-on-arca")).toBeNull();
     fireEvent.click(row);
-    await waitFor(() => expect(localStorage.getItem("zof-neutral:last-host-choice")).toBe("arca-1"));
+    await waitFor(() =>
+      expect(localStorage.getItem("zof-neutral:last-host-choice")).toBe("arca-1"),
+    );
   });
 
   it("keeps Run on Arca visible in an older shell without preview recovery", async () => {
@@ -3983,7 +3991,9 @@ describe("Run on Arca (flag-gated)", () => {
     fireEvent.click(await screen.findByTestId("new-chat-landing-run-on-arca"));
 
     // selectHost persists the pick — the observable effect of auto-selection.
-    await waitFor(() => expect(localStorage.getItem("zof-neutral:last-host-choice")).toBe("arca-1"));
+    await waitFor(() =>
+      expect(localStorage.getItem("zof-neutral:last-host-choice")).toBe("arca-1"),
+    );
     expect(vi.mocked(connectArcaHost)).toHaveBeenCalledTimes(1);
   });
 });
@@ -4300,6 +4310,14 @@ describe("NewChatLandingScreen", () => {
     expect(composer.className).not.toContain("has-[[data-composer-input]:focus]:border-");
   });
 
+  it("shows Zof's Tests section on the plain home screen only", () => {
+    const { unmount } = renderLanding();
+    expect(screen.getByTestId("zof-tests-home")).toBeInTheDocument();
+    unmount();
+    renderLanding({}, "/?project=Alpha");
+    expect(screen.queryByTestId("zof-tests-home")).toBeNull();
+  });
+
   it("renders the reference two-layer composer with one in-form control row", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
     vi.stubGlobal(
@@ -4356,7 +4374,9 @@ describe("NewChatLandingScreen", () => {
     expect(screen.getByTestId("new-chat-landing")).toHaveClass(
       "min-h-0",
       "items-stretch",
-      "md:items-center",
+      // Centred by the content's auto margins, so the Tests section below can scroll.
+      "md:items-start",
+      "md:overflow-y-auto",
       "md:pb-24",
     );
     expect(screen.getByTestId("new-chat-landing")).not.toHaveClass("pb-24");
@@ -4366,6 +4386,7 @@ describe("NewChatLandingScreen", () => {
       "px-4",
       "pb-[max(16px,env(safe-area-inset-bottom))]",
       "md:pb-16",
+      "md:my-auto",
     );
     expect(landingContent?.firstElementChild).toHaveClass("flex-1", "md:flex-none");
     expect(composerSurface.firstElementChild).toBe(workspaceControls);
@@ -7231,7 +7252,9 @@ describe("NewChatLandingScreen", () => {
     }
     const { body } = await submitAndReadBody();
     const labels = body.labels as Record<string, string>;
-    expect(labels["zof_neutral.codex_native.collaboration_mode"]).toBe(supported ? "plan" : undefined);
+    expect(labels["zof_neutral.codex_native.collaboration_mode"]).toBe(
+      supported ? "plan" : undefined,
+    );
     expect(labels["zof_neutral.wrapper"]).toBe("codex-native-ui");
   });
 

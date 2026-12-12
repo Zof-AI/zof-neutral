@@ -21,7 +21,7 @@ from zof_neutral.harness_aliases import canonicalize_harness
 from zof_neutral.inner._subprocess_lifecycle import to_thread_joined
 from zof_neutral.native.native_coding_agents import NATIVE_CODING_AGENTS
 from zof_neutral.runtime import pending_inputs
-from zof_neutral.server import zof_room_binding
+from zof_neutral.server import zof_repository_binding
 from zof_neutral.server.auth import LEVEL_EDIT, AuthProvider
 from zof_neutral.server.neutral_rooms import typed_message
 from zof_neutral.server.permissions import check_session_access
@@ -151,7 +151,7 @@ _TYPED_CHECK = re.compile(
 
 
 def typed_check_notice(question: str, repo: str | None = None) -> str | None:
-    """The fixed reply to a typed check request. *repo* is the room's bound repository."""
+    """The fixed reply to a typed check request. *repo* is the session's workspace repository."""
     match = _TYPED_CHECK.match(without_address(question))
     if not match:
         return None
@@ -160,10 +160,17 @@ def typed_check_notice(question: str, repo: str | None = None) -> str | None:
             f"Commit verification isn't set up on this Neutral server, so Zof can't verify "
             f"{match.group(1)[:12]}. Ask your Neutral administrator to turn it on."
         )
-    where = f" from github.com/{repo}" if repo else ""
+    if repo is None:
+        # Never guess which repository a bare ID belongs to: ask.
+        return (
+            f"Which repository is {match.group(1)[:12]} in? Zof verifies a posted commit, "
+            "not a typed ID. Post its full commit link, like "
+            "https://github.com/owner/name/commit/<full ID>, choose Reply on that message "
+            "and send @Zof, check this."
+        )
     return (
-        f"Zof verifies a posted commit, not a typed ID. Post the full commit link{where}, "
-        "choose Reply on that message and send @Zof, check this."
+        "Zof verifies a posted commit, not a typed ID. Post the full commit link from "
+        f"github.com/{repo}, choose Reply on that message and send @Zof, check this."
     )
 
 
@@ -173,9 +180,8 @@ async def _room_typed_check_notice(
     notice = typed_check_notice(question)
     if notice is None or not verification_configured():
         return notice
-    room_id = await asyncio.to_thread(zof_room_binding.room_id_of, conv, store.get_conversation)
-    binding = await zof_room_binding.room_binding(room_id) if room_id is not None else None
-    repo = binding.repo if isinstance(binding, zof_room_binding.Bound) else None
+    room = await asyncio.to_thread(zof_repository_binding.room_of, conv, store.get_conversation)
+    repo = zof_repository_binding.session_repository(room.labels) if room is not None else None
     return typed_check_notice(question, repo)
 
 

@@ -85,6 +85,7 @@ import {
   CircleAlertIcon,
   CircleStopIcon,
   CornerDownRightIcon,
+  FlaskConicalIcon,
   FolderGit2Icon,
   FolderIcon,
   FolderInputIcon,
@@ -701,6 +702,7 @@ function useActiveNavItem(): {
   isWorkflowsPage: boolean;
   isSpacePage: boolean;
   isUsagePage: boolean;
+  isTestsPage: boolean;
   activeExtensionPageId: string | null;
   newSessionProjectName: string | null;
   projectHomeName: string | null;
@@ -728,6 +730,7 @@ function useActiveNavItem(): {
   // /space (list), /space/new and /space/:spaceId.
   const isSpacePage = !isExtensionRoute && (leaf === "space" || segments.at(-2) === "space");
   const isUsagePage = !isExtensionRoute && leaf === "usage";
+  const isTestsPage = !isExtensionRoute && leaf === "tests";
   const activeExtensionPageId =
     resolveExtensionPageFromPath(extensions, location.pathname)?.page.id ?? null;
   const projectKanban = useProjectKanbanEnabled();
@@ -746,6 +749,7 @@ function useActiveNavItem(): {
     !isWorkflowsPage &&
     !isSpacePage &&
     !isUsagePage &&
+    !isTestsPage &&
     !isExtensionRoute;
   const searchParams = new URLSearchParams(location.search);
   const requestedProject = isNewSessionRoute ? searchParams.get("project") : null;
@@ -764,6 +768,7 @@ function useActiveNavItem(): {
     isWorkflowsPage,
     isSpacePage,
     isUsagePage,
+    isTestsPage,
     activeExtensionPageId,
     newSessionProjectName,
     projectHomeName,
@@ -1227,6 +1232,7 @@ function SidebarImpl({
     isWorkflowsPage,
     isSpacePage,
     isUsagePage,
+    isTestsPage,
     activeExtensionPageId,
     newSessionProjectName,
     projectHomeName,
@@ -1963,6 +1969,15 @@ function SidebarImpl({
                   )}
                 </Link>
               </Button>
+              <PrimaryNavLink
+                to="/tests"
+                label="Tests"
+                icon={FlaskConicalIcon}
+                active={isTestsPage}
+                onClick={onNavClick}
+                componentId="sidebar.tests"
+                testId="tests-nav"
+              />
               <SpaceSidebarNav active={isSpacePage} onNavigate={onNavClick} />
               {canvasEnabled && (
                 <PrimaryNavLink
