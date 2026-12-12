@@ -1,25 +1,91 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Spinner } from "@/components/ui/spinner";
 import { authenticatedFetch } from "@/lib/identity";
 import { queryRetryDelay } from "@/lib/queryRetry";
 import {
   SERVER_ANSWER_EVENT,
+  SERVER_RECONNECTED_MESSAGE,
   SERVER_RESTART_EVENT,
   SERVER_RESTART_MESSAGE,
 } from "@/lib/serverRestart";
+import { sessionUpdatesSocket } from "@/lib/sessionUpdatesSocket";
 
-/** Show sustained restart failures, then refresh the app when the server returns. */
-export function ServerRestartBanner() {
+/** How long a dropped live connection may stay down before the banner says so. */
+export const OUTAGE_DEBOUNCE_MS = 2_500;
+/** How long "Reconnected" stays up once the server answers again. */
+export const RECONNECTED_NOTICE_MS = 2_000;
+const PROBE_TIMEOUT_MS = 5_000;
+
+/** The live connection whose drops can mean the server is gone. */
+export interface ConnectionStatusSource {
+  isConnected: () => boolean;
+  subscribeStatus: (listener: () => void) => () => void;
+}
+
+type BannerState = "online" | "offline" | "reconnected";
+
+/** Whether the server answers its liveness check within the deadline. */
+async function serverAnswers(): Promise<boolean> {
+  const probeController = new AbortController();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<false>((resolve) => {
+    timeout = setTimeout(() => {
+      resolve(false);
+      probeController.abort();
+    }, PROBE_TIMEOUT_MS);
+  });
+  try {
+    const probe = async () => {
+      // No session parameters: this existing liveness check does no database reads.
+      const response = await authenticatedFetch("/health", { signal: probeController.signal });
+      if (probeController.signal.aborted) return false;
+      await response.body?.cancel();
+      return response.ok;
+    };
+    // Host fetchers and body cancellation need not settle when aborted.
+    return await Promise.race([probe(), deadline]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Say when the server can't be reached, keep checking, and refresh the app when it
+ * returns. An outage is noticed either from sustained failed reads or from the live
+ * updates connection dropping and the server then not answering; drops shorter than
+ * {@link OUTAGE_DEBOUNCE_MS} show nothing.
+ */
+export function ServerRestartBanner({
+  connection = sessionUpdatesSocket,
+}: {
+  connection?: ConnectionStatusSource;
+} = {}) {
   const queryClient = useQueryClient();
-  const [restarting, setRestarting] = useState(false);
+  const [state, setState] = useState<BannerState>("online");
+  const stateRef = useRef<BannerState>("online");
+  stateRef.current = state;
   const failureGeneration = useRef(0);
+  const retryNow = useRef<() => void>(() => {});
 
+  const recovered = useCallback(() => {
+    if (stateRef.current !== "offline") return;
+    stateRef.current = "reconnected";
+    setState("reconnected");
+    // Reads that succeeded or recovered on their own need no extra request.
+    void queryClient.invalidateQueries({
+      predicate: (query) => query.state.status === "error" || query.state.fetchFailureCount > 0,
+    });
+  }, [queryClient]);
+
+  // Sustained failed reads.
   useEffect(() => {
     let failuresInARow = 0;
     const onRestart = () => {
       failureGeneration.current += 1;
-      if (++failuresInARow >= 3) setRestarting(true);
+      if (++failuresInARow >= 3) setState("offline");
     };
     const onAnswer = () => {
       failuresInARow = 0;
@@ -32,70 +98,100 @@ export function ServerRestartBanner() {
     };
   }, []);
 
+  // The live updates connection: a drop that outlasts the debounce, with the server
+  // not answering, is an outage; the connection coming back ends one.
   useEffect(() => {
-    if (!restarting) return;
+    let wasConnected = connection.isConnected();
+    let debounce: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
+    const onStatus = () => {
+      const connected = connection.isConnected();
+      if (connected === wasConnected) return;
+      wasConnected = connected;
+      clearTimeout(debounce);
+      if (connected) {
+        recovered();
+        return;
+      }
+      debounce = setTimeout(async () => {
+        if (connection.isConnected()) return;
+        const back = await serverAnswers();
+        if (!cancelled && !back && !connection.isConnected()) setState("offline");
+      }, OUTAGE_DEBOUNCE_MS);
+    };
+    const unsubscribe = connection.subscribeStatus(onStatus);
+    return () => {
+      cancelled = true;
+      clearTimeout(debounce);
+      unsubscribe();
+    };
+  }, [connection, recovered]);
+
+  // While offline, keep checking with backoff; "Retry now" checks at once.
+  useEffect(() => {
+    if (state !== "offline") return;
+    let cancelled = false;
+    let checking = false;
     let attempts = 1;
     let timer: ReturnType<typeof setTimeout>;
-    let controller: AbortController | undefined;
     const schedule = () => {
+      clearTimeout(timer);
       timer = setTimeout(() => void check(), queryRetryDelay(attempts, null));
     };
     const check = async () => {
+      if (checking) return;
+      checking = true;
       const generation = failureGeneration.current;
-      const probeController = new AbortController();
-      controller = probeController;
-      let timeout: ReturnType<typeof setTimeout> | undefined;
-      const deadline = new Promise<false>((resolve) => {
-        timeout = setTimeout(() => {
-          resolve(false);
-          probeController.abort();
-        }, 5_000);
-      });
-      let back = false;
-      try {
-        const probe = async () => {
-          // No session parameters: this existing liveness check does no database reads.
-          const response = await authenticatedFetch("/health", { signal: probeController.signal });
-          if (probeController.signal.aborted) return false;
-          await response.body?.cancel();
-          return response.ok;
-        };
-        // Host fetchers and body cancellation need not settle when aborted.
-        back = await Promise.race([probe(), deadline]);
-      } catch {
-        // A dropped or stalled probe waits for the next backoff interval.
-      } finally {
-        clearTimeout(timeout);
-      }
+      const back = await serverAnswers();
+      checking = false;
       if (cancelled) return;
       if (back && generation === failureGeneration.current) {
-        setRestarting(false);
-        // Reads that succeeded or recovered on their own need no extra request.
-        void queryClient.invalidateQueries({
-          predicate: (query) => query.state.status === "error" || query.state.fetchFailureCount > 0,
-        });
+        recovered();
       } else {
         attempts += 1;
         schedule();
       }
     };
+    retryNow.current = () => {
+      clearTimeout(timer);
+      attempts = 1;
+      void check();
+    };
     schedule();
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      controller?.abort();
+      retryNow.current = () => {};
     };
-  }, [restarting, queryClient]);
+  }, [state, recovered]);
 
-  if (!restarting) return null;
+  useEffect(() => {
+    if (state !== "reconnected") return;
+    const timer = setTimeout(() => setState("online"), RECONNECTED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  if (state === "online") return null;
   return (
     <div
       role="status"
-      className="pointer-events-none fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm shadow-md"
+      className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm shadow-md"
     >
-      <Spinner aria-hidden className="size-3.5" />
-      {SERVER_RESTART_MESSAGE}
+      {state === "offline" ? (
+        <>
+          <Spinner aria-hidden className="size-3.5" />
+          {SERVER_RESTART_MESSAGE}
+          <button
+            type="button"
+            className="ml-1 rounded-full px-2 py-0.5 font-medium underline-offset-2 hover:underline focus-visible:outline-2"
+            onClick={() => retryNow.current()}
+          >
+            Retry now
+          </button>
+        </>
+      ) : (
+        SERVER_RECONNECTED_MESSAGE
+      )}
     </div>
   );
 }
