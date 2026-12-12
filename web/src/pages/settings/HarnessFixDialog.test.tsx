@@ -194,7 +194,7 @@ describe("HarnessFixDialog", () => {
     ).toBeVisible();
     expect(screen.getByText("zof-neutral setup")).toBeVisible();
     expect(
-      screen.getByText("Choose Codex, then the Databricks Unity Gateway credential."),
+      screen.getByText("Choose Codex, then add an API key, subscription or Gateway credential."),
     ).toBeVisible();
     expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Check again" })).toBeVisible();

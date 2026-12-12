@@ -1235,7 +1235,7 @@ function IsaacCommand({
       <DialogDescription>Run this in a terminal on {hostName}, then come back.</DialogDescription>
       <CommandRow command="zof-neutral setup" part="copyZofNeutralSetup" />
       <p className="text-sm text-muted-foreground">
-        Choose {harnessLabel}, then the Databricks Unity Gateway credential.
+        Choose {harnessLabel}, then add an API key, subscription or Gateway credential.
       </p>
       {stillNotReady && (
         <p role="status" className="text-sm text-destructive">
