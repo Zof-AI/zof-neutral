@@ -23,7 +23,7 @@ import {
   type SidebarShowField,
 } from "./sidebarViewPreferences";
 
-const STORAGE_KEY = "omnigent:sidebar-saved-views";
+const STORAGE_KEY = "zof-neutral:sidebar-saved-views";
 /** The most views one user keeps on a server; past it a new view is refused, never an old one dropped. */
 export const SAVED_VIEW_LIMIT = 20;
 /** The longest name a view takes. */

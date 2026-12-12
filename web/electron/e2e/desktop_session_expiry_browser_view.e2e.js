@@ -10,7 +10,7 @@
 // must not still cover the SPA after signing back in.
 //
 // Run from web/electron after building the SPA:
-//   OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_session_expiry_browser_view.e2e.js
+//   ZOF_NEUTRAL_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_session_expiry_browser_view.e2e.js
 
 "use strict";
 
@@ -61,13 +61,13 @@ const LOGIN_PAGE = `<!doctype html>
 </html>`;
 
 /**
- * A minimal SSO-style auth gate in front of the omnigent server, mirroring how
+ * A minimal SSO-style auth gate in front of the zof-neutral server, mirroring how
  * a workspace gate behaves: while healthy it transparently proxies every
  * request (including WebSocket upgrades); once "expired" it answers every
  * request with a 303 redirect to its own login page. The shell's
  * session-expiry watcher keys on exactly that redirect shape.
  *
- * @param {string} upstreamUrl The real omnigent server, e.g. "http://127.0.0.1:1234".
+ * @param {string} upstreamUrl The real zof-neutral server, e.g. "http://127.0.0.1:1234".
  * @returns {Promise<{ url: string, setExpired: (v: boolean) => void, close: () => Promise<void> }>}
  */
 function startAuthGate(upstreamUrl) {
@@ -177,13 +177,13 @@ async function shellWindow(electronApp, timeoutMs = 60_000) {
 }
 
 // Drive the preload-exposed browser APIs from the shell renderer. Each helper
-// runs in the SPA window's context, where window.omnigentDesktop exists.
+// runs in the SPA window's context, where window.zofNeutralDesktop exists.
 async function openView(window, conversationId, url) {
   return openBrowserFixture(window, conversationId, url);
 }
 
 async function setActive(window, conversationId) {
-  return window.evaluate((cid) => window.omnigentDesktop.browserSetActive(cid), conversationId);
+  return window.evaluate((cid) => window.zofNeutralDesktop.browserSetActive(cid), conversationId);
 }
 
 // Poll until the view has actually LANDED on the target origin. Each probe is
@@ -238,9 +238,9 @@ describe(
 
     before(async () => {
       recordDir =
-        process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
+        process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR ||
         fs.mkdtempSync(path.join(os.tmpdir(), "desktop-session-expiry-"));
-      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-desktop-e2e-"));
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-desktop-e2e-"));
       server = await spawnServer(tmpDir);
       gate = await startAuthGate(server.serverUrl);
     });
@@ -273,8 +273,8 @@ describe(
             .waitFor({ state: "visible", timeout: 90_000 });
           await window.waitForFunction(
             () =>
-              !!window.omnigentDesktop &&
-              typeof window.omnigentDesktop.browserOpenOrNavigate === "function",
+              !!window.zofNeutralDesktop &&
+              typeof window.zofNeutralDesktop.browserOpenOrNavigate === "function",
             null,
             { timeout: 20_000 },
           );

@@ -1,12 +1,12 @@
 """E2E: harness readiness on a credential-less host.
 
-Journey from the bug report: self-host ``omnigent host`` from an environment
+Journey from the bug report: self-host ``zof-neutral host`` from an environment
 whose image ships the harness CLIs but has **no** credentials configured, then
 open the new-session picker against that host. The daemon's readiness map
 (``configured_harnesses`` in its hello frame) drives the picker's warnings.
 
 Unlike the stubbed availability tests in this directory, these tests register a
-REAL ``omnigent host`` daemon (isolated ``HOME``, no provider keys or CLI
+REAL ``zof-neutral host`` daemon (isolated ``HOME``, no provider keys or CLI
 logins) against the live e2e server, so the daemon's actual readiness map — not
 a hand-written wire body — is what the picker renders.
 
@@ -34,7 +34,7 @@ keeps the row selectable and warns via the under-composer notice. The SDK test
 therefore drives the normal picker path (click the row, observe the notice,
 launch). CLI-backed harnesses (pi) keep #7882's blocking treatment — their row
 is disabled with a warning badge — so the pi test seeds the persisted last pick
-(``omnigent:last-agent-id``) to keep the launch journey drivable.
+(``zof_neutral:last-agent-id``) to keep the launch journey drivable.
 
 The async-in-a-fresh-thread shape is inherited from
 ``start_session/test_start_session.py``: once a pytest-playwright sync test has
@@ -64,8 +64,6 @@ from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from playwright.async_api import async_playwright, expect
 
-from omnigent.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, CLAUDE_AUTH_FAILED_TITLE
-from omnigent.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
 from tests._helpers.browser import async_user_page
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
@@ -76,6 +74,8 @@ from tests.e2e_ui.chat._claude_oauth_refresh_proxy import (
     ClaudeOAuthRefreshRejectingProxy,
 )
 from tests.e2e_ui.conftest import _register_agent_yaml
+from zof_neutral.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, CLAUDE_AUTH_FAILED_TITLE
+from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -96,7 +96,7 @@ def credentialless_host(
     live_server: str,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Iterator[dict[str, Any]]:
-    """A real ``omnigent host`` daemon with harness CLIs on PATH but no credentials.
+    """A real ``zof-neutral host`` daemon with harness CLIs on PATH but no credentials.
 
     Spawns the daemon with an isolated ``HOME`` (so no ``config.yaml``
     providers, no ``~/.claude`` / ``~/.codex`` / ``~/.pi`` logins) and an
@@ -123,7 +123,7 @@ def credentialless_host(
             command=[
                 runner_executable(),
                 "-m",
-                "omnigent",
+                "zof-neutral",
                 "host",
                 "--server",
                 live_server,
@@ -198,14 +198,14 @@ async def _seed_last_agent(page: Any, agent_id: str) -> None:
     and the test exercises the normal picker path.
     """
     await page.add_init_script(
-        f'window.localStorage.setItem("omnigent:last-agent-id", {json.dumps(agent_id)})'
+        f'window.localStorage.setItem("zof-neutral:last-agent-id", {json.dumps(agent_id)})'
     )
 
 
 async def _seed_recent_workspace(page: Any, host_id: str, workspace: str) -> None:
     await page.add_init_script(
         "window.localStorage.setItem("
-        '"omnigent:recent-workspaces", '
+        '"zof-neutral:recent-workspaces", '
         f"JSON.stringify({json.dumps({host_id: [workspace]})}))"
     )
 
@@ -422,10 +422,10 @@ class _ExpiredLoginHost:
         }
         env = isolated_process_env(self.home, {}, base_env)
         env.update(
-            OMNIGENT_CONFIG_HOME=str(self.home / ".omnigent"),
-            OMNIGENT_HOST_ID=self.host_id,
-            OMNIGENT_HOST_NAME=self.name,
-            OMNIGENT_RUNNER_ENV_PASSTHROUGH="HTTPS_PROXY,NO_PROXY,NODE_EXTRA_CA_CERTS",
+            ZOF_NEUTRAL_CONFIG_HOME=str(self.home / ".zof-neutral"),
+            ZOF_NEUTRAL_HOST_ID=self.host_id,
+            ZOF_NEUTRAL_HOST_NAME=self.name,
+            ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH="HTTPS_PROXY,NO_PROXY,NODE_EXTRA_CA_CERTS",
             **self.proxy.env(),
         )
         env[PROCESS_LOG_FILE_ENV_VAR] = str(self.log_path)
@@ -434,7 +434,7 @@ class _ExpiredLoginHost:
                 [
                     runner_executable(),
                     "-m",
-                    "omnigent",
+                    "zof-neutral",
                     "host",
                     "--server",
                     self.base_url,
@@ -476,7 +476,7 @@ def expired_claude_login_host(
     mock_llm_server_url: str,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Iterator[_ExpiredLoginHost]:
-    """A real ``omnigent host`` whose only Claude credential is an expired claude.ai login.
+    """A real ``zof-neutral host`` whose only Claude credential is an expired claude.ai login.
 
     Codex is served by an openai-family provider aimed at the mock model server.
     ``isolated_host`` owns ``config.yaml`` as identity-only, so the daemon is spawned here.
@@ -493,8 +493,8 @@ def expired_claude_login_host(
     )
     try:
         host.workspace.mkdir()
-        (host.home / ".omnigent").mkdir(parents=True)
-        (host.home / ".omnigent" / "config.yaml").write_text(
+        (host.home / ".zof-neutral").mkdir(parents=True)
+        (host.home / ".zof-neutral" / "config.yaml").write_text(
             yaml.safe_dump(
                 {
                     "host": {"host_id": host.host_id, "name": host.name},
@@ -519,7 +519,7 @@ def expired_claude_login_host(
     finally:
         host.stop()
         proxy.close()
-        if record_dir := os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+        if record_dir := os.environ.get("ZOF_NEUTRAL_E2E_RECORD_DIR"):
             for src in (host.log_path, proxy.log_path):
                 if src.exists():
                     shutil.copy(src, Path(record_dir) / src.name)
@@ -662,7 +662,7 @@ async def _drive_expired_login(
     # Fallback only: queued entries would outlive this test on the shared mock
     # and answer the next gpt-4o session's turns with this "pong".
     set_fallback_mock_llm(mock_url, _CODEX_CONTROL_MODEL, "pong")
-    record_dir = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+    record_dir = os.environ.get("ZOF_NEUTRAL_E2E_RECORD_DIR")
     context_options: dict[str, Any] = {}
     if record_dir:
         context_options = {

@@ -46,7 +46,7 @@ describe("afterPack", () => {
     ["a universal app with one binding", UNIVERSAL, ["arm64"], /keyring\.darwin-x64\.node/],
   ]) {
     it(`refuses ${name} and says how to install it`, async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-after-pack-"));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-after-pack-"));
       try {
         await assert.rejects(afterPack(packedApp(root, arch, bindings)), (err) => {
           assert.match(err.message, missing);
@@ -60,10 +60,10 @@ describe("afterPack", () => {
   }
 
   it("accepts an app that carries the binding for its CPU", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-after-pack-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-after-pack-"));
     try {
       await afterPack(packedApp(root, ARM64, ["x64", "arm64"]));
-      // The Omnigent dynamic icon (Assets.car) is no longer copied in; the
+      // The upstream dynamic icon (Assets.car) is no longer copied in; the
       // bundle uses the Zof icon.icns that electron-builder installs.
       assert.equal(
         fs.existsSync(path.join(root, "Zof Neutral.app", "Contents", "Resources", "Assets.car")),
@@ -75,7 +75,7 @@ describe("afterPack", () => {
   });
 
   it("leaves other platforms alone", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-after-pack-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-after-pack-"));
     try {
       await afterPack(packedApp(root, X64, [], "linux"));
     } finally {

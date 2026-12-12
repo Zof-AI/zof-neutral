@@ -52,7 +52,7 @@ test("skips pop-outs that closed, moved to another page, or failed to load", () 
 });
 
 test("finds a pop-out that is still loading or signing in", () => {
-  for (const url of ["", "about:blank", "https://idp.example/authorize?client=omnigent"]) {
+  for (const url of ["", "about:blank", "https://idp.example/authorize?client=zof-neutral"]) {
     const pending = fakeWindow(url);
     const windows = new Map([[pending, { serverUrl, sessionWindowId: "conv_1" }]]);
     assert.equal(findSessionWindow(windows, { serverUrl, sessionId: "conv_1" }), pending, url);

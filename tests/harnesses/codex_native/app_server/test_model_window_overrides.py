@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-from omnigent.harnesses.codex_native.app_server import codex_model_window_overrides
+from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
+from zof_neutral.harnesses.codex_native.app_server import codex_model_window_overrides
 
 
 @pytest.mark.parametrize(

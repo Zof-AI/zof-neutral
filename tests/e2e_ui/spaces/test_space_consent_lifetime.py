@@ -28,10 +28,10 @@ Declarations: capabilities ["sessions.read"]; actions []
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Consent lifetime probe</title></head>
-<body class="omni-page">
-<div class="omni-stack">
-<h1 class="omni-title">Consent lifetime probe</h1>
-<button type="button" id="watch" class="omni-button">
+<body class="zof-neutral-page">
+<div class="zof-neutral-stack">
+<h1 class="zof-neutral-title">Consent lifetime probe</h1>
+<button type="button" id="watch" class="zof-neutral-button">
 Show waiting sessions
 </button>
 <p id="consent-status" role="status">idle</p>
@@ -39,7 +39,7 @@ Show waiting sessions
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id);
-  const client = await window.omnigent.connect();
+  const client = await window.zofNeutral.connect();
   let stop = null;
   $("watch").addEventListener("click", () => {
     $("consent-status").textContent = "asking…";

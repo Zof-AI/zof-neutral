@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { authenticatedFetch, getIdentityStatus } from "./identity";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "./host";
+import { getZofNeutralHostGeneration, getZofNeutralServerIdentity } from "./host";
 import type { ReplyQuote } from "./replyDraft";
 import { apiErrorFromResponse } from "./sessionsApi";
 
@@ -33,28 +33,33 @@ export interface ZofCheck {
   policy_verdict?: ZofPolicyVerdict | null;
 }
 
-/** Match the server's whole-link boundaries, including ordinary Markdown link destinations. */
-export function postedCommit(text: string, repository: string): string | null {
+/**
+ * The one GitHub commit a message posts, matching the server's whole-link boundaries,
+ * including ordinary Markdown link destinations. The workspace decides on check whether
+ * its repository is connected.
+ */
+export function postedCommit(text: string): { repo: string; commit: string } | null {
   const links = text.matchAll(
     /(?:^|[ \t\r\n\f\v([<"'\x60])https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/commit\/([0-9a-f]{40})(?=$|[ \t\r\n\f\v)\]>"'\x60]|[.,;:!](?:$|[ \t\r\n\f\v]))/gi,
   );
-  const revisions = new Set<string>();
+  let found: { repo: string; commit: string } | null = null;
   for (const [, repo, commit] of links) {
-    if (repo.toLowerCase() !== repository.toLowerCase()) return null;
-    revisions.add(commit.toLowerCase());
+    const next = { repo: repo!.toLowerCase(), commit: commit!.toLowerCase() };
+    if (found && (found.repo !== next.repo || found.commit !== next.commit)) return null;
+    found = next;
   }
-  return revisions.size === 1 ? [...revisions][0]! : null;
+  return found;
 }
 
 export function zofCommandTarget(
   text: string,
   quotes: readonly Pick<ReplyQuote, "before" | "sourceItemId">[],
-  repository: string | null | undefined,
+  enabled: boolean | undefined,
   hasOtherContext: boolean,
-): { itemId: string; repository: string } | { error: string } | null {
+): { itemId: string } | { error: string } | null {
   const authored = [...quotes.map((quote) => quote.before.trim()), text.trim()].filter(Boolean);
   if (!authored.some((part) => part.toLowerCase() === ZOF_CHECK_COMMAND.toLowerCase())) return null;
-  if (!repository) return { error: "Zof verification is unavailable in this session." };
+  if (!enabled) return { error: "Zof verification is unavailable in this session." };
   if (hasOtherContext || authored.length !== 1) {
     return {
       error: "Send the check with only one quoted message and no attachments or other context.",
@@ -67,13 +72,13 @@ export function zofCommandTarget(
         "Select a posted change, choose Reply, and send @Zof, check this. You can also use the action on the message.",
     };
   }
-  return { itemId: quote.sourceItemId, repository };
+  return { itemId: quote.sourceItemId };
 }
 
 export function zofCheckViewer() {
   const identity = getIdentityStatus();
   return JSON.stringify([
-    getOmnigentServerIdentity() ?? getOmnigentHostGeneration(),
+    getZofNeutralServerIdentity() ?? getZofNeutralHostGeneration(),
     identity.kind,
     identity.kind === "signedIn" ? identity.userId : null,
   ]);
@@ -82,17 +87,12 @@ export function zofCheckViewer() {
 export const zofCheckItemKey = (sessionId: string, itemId: string) =>
   ["zof-check", sessionId, itemId] as const;
 
-export const zofCheckKey = (
-  sessionId: string,
-  itemId: string,
-  repository: string,
-  viewer = zofCheckViewer(),
-) => [...zofCheckItemKey(sessionId, itemId), repository.toLowerCase(), viewer] as const;
+export const zofCheckKey = (sessionId: string, itemId: string, viewer = zofCheckViewer()) =>
+  [...zofCheckItemKey(sessionId, itemId), viewer] as const;
 
 async function requestCheck(
   sessionId: string,
   itemId: string,
-  repository: string,
   method: "GET" | "POST",
   signal?: AbortSignal,
 ) {
@@ -101,22 +101,13 @@ async function requestCheck(
   if (method === "GET" && response.status === 404) return null;
   if (!response.ok) throw await apiErrorFromResponse(response);
   const check = (await response.json()) as ZofCheck | null;
-  if (
-    check?.source_item_id !== itemId ||
-    typeof check.repo !== "string" ||
-    check.repo.toLowerCase() !== repository.toLowerCase()
-  )
-    throw new Error("The Zof receipt does not match this message and repository.");
+  if (check?.source_item_id !== itemId || typeof check.repo !== "string")
+    throw new Error("The Zof receipt does not match this message.");
   return check;
 }
 
-export function getZofCheck(
-  sessionId: string,
-  itemId: string,
-  repository: string,
-  signal?: AbortSignal,
-) {
-  return requestCheck(sessionId, itemId, repository, "GET", signal);
+export function getZofCheck(sessionId: string, itemId: string, signal?: AbortSignal) {
+  return requestCheck(sessionId, itemId, "GET", signal);
 }
 
 /** Share one submission between the message action and either composer. */
@@ -124,9 +115,8 @@ export async function startZofCheck(
   client: QueryClient,
   sessionId: string,
   itemId: string,
-  repository: string,
 ): Promise<ZofCheck> {
-  const key = zofCheckKey(sessionId, itemId, repository);
+  const key = zofCheckKey(sessionId, itemId);
   const existing = client.getQueryState<ZofCheck | null>(key);
   if (
     existing?.status === "success" &&
@@ -141,13 +131,11 @@ export async function startZofCheck(
     retry: false,
     queryFn: async () => {
       await client.cancelQueries({ queryKey: key, exact: true });
-      const submitted = (await requestCheck(sessionId, itemId, repository, "POST"))!;
+      const submitted = (await requestCheck(sessionId, itemId, "POST"))!;
       // A repeated start may return a terminal run. Authenticate its receipt through
       // the same item-scoped read used for history before putting it on screen.
       const check =
-        submitted.status === "running"
-          ? submitted
-          : await getZofCheck(sessionId, itemId, repository);
+        submitted.status === "running" ? submitted : await getZofCheck(sessionId, itemId);
       if (!check) throw new Error("The Zof receipt does not match this message.");
       client.setQueryData(key, check);
       return check;

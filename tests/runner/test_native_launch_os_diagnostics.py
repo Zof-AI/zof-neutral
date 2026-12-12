@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from omnigent.runner.native import orchestration
+from zof_neutral.runner.native import orchestration
 
 
 @pytest.mark.parametrize("wrapped", [False, True])

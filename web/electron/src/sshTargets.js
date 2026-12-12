@@ -71,7 +71,7 @@ function createSshTargetChecks(deps) {
     try {
       deps.record(serverUrl, hostId, alias);
     } catch (error) {
-      console.warn("[omnigent] couldn't record the SSH alias:", error);
+      console.warn("[zof-neutral] couldn't record the SSH alias:", error);
     }
     return true;
   }

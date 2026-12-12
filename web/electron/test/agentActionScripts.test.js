@@ -317,7 +317,7 @@ it("stops a picker or select change at the deadline when a focus handler paused 
       for (const type of ["input", "change"]) el.addEventListener(type, () => events.push(el.id));
     }
     // As runActionScript's wrapper defines it, with a 2000 ms deadline.
-    window.omnigentLive = () => {
+    window.zofNeutralLive = () => {
       if (now > 2000) throw new Error("browser action expired before the page ran it");
     };
     const type = (selector, text) =>
@@ -331,7 +331,7 @@ it("stops a picker or select change at the deadline when a focus handler paused 
     assert.deepEqual(events, [], "nothing changed or dispatched after the deadline");
     // In time, both still go in.
     now = 1000;
-    window.omnigentLive = () => {};
+    window.zofNeutralLive = () => {};
     assert.deepEqual(JSON.parse(type("#when", "2026-03-04")), { mode: "set" });
   } finally {
     dom.window.close();
@@ -379,8 +379,8 @@ it("validates the new actions' arguments before building a script", () => {
 
 /** Snapshot refs, as browser_snapshot stores them. */
 function refsFor(window, els) {
-  window["__omni_refs__"] = new window.Map(els.map((el, i) => [i + 1, new window.WeakRef(el)]));
-  window["__omni_snapshot_id__"] = "snap";
+  window["__zof_neutral_refs__"] = new window.Map(els.map((el, i) => [i + 1, new window.WeakRef(el)]));
+  window["__zof_neutral_snapshot_id__"] = "snap";
 }
 
 it("keeps measuring the list it scrolled after the item it was given unmounts", () => {
@@ -537,7 +537,7 @@ it("refuses a ref whose element the page has removed, instead of acting on it de
     const { window } = dom;
     const item = window.document.querySelector("#item");
     // A snapshot's ref, kept after the page took its element out.
-    Reflect.set(window, "__omni_refs__", new Map([[1, new window.WeakRef(item)]]));
+    Reflect.set(window, "__zof_neutral_refs__", new Map([[1, new window.WeakRef(item)]]));
     item.remove();
     assert.throws(
       () => runInPage(window, buildAgentActionScript("scroll", { ref: 1, direction: "down" })),
@@ -556,12 +556,12 @@ it("ignores a slot the page overwrites between a step and its confirmation", asy
     const run = (action, args) => runInPage(window, buildAgentActionScript(action, args));
     const symbolFor = (suffix) =>
       Object.getOwnPropertySymbols(window).find((s) =>
-        String(s.description).startsWith(`omnigent.${suffix}`),
+        String(s.description).startsWith(`zof-neutral.${suffix}`),
       );
     run("focus", { selector: "#a" });
     // The page moves focus and claims the slot, by its old public name or by assignment.
     doc.getElementById("c").focus();
-    window[window.Symbol.for("omnigent.agentFocusTarget")] = doc.getElementById("c");
+    window[window.Symbol.for("zof_neutral.agentFocusTarget")] = doc.getElementById("c");
     assert.equal(
       Reflect.set(window, symbolFor("agentFocusTarget"), doc.getElementById("c")),
       false,
@@ -569,7 +569,7 @@ it("ignores a slot the page overwrites between a step and its confirmation", asy
     await assert.rejects(run("focus_confirm", {}), /moved focus to another element/);
     run("type_prepare", { selector: "#a", text: "x" });
     doc.getElementById("c").focus();
-    window[window.Symbol.for("omnigent.agentTypeTarget")] = {
+    window[window.Symbol.for("zof_neutral.agentTypeTarget")] = {
       el: doc.getElementById("c"),
       field: true,
     };
@@ -699,7 +699,7 @@ it("doesn't select once the deadline passed during the preflight", () => {
     const events = [];
     select.addEventListener("input", () => events.push("input"));
     let now = 1000;
-    window.omnigentLive = () => {
+    window.zofNeutralLive = () => {
       if (now > 2000) throw new Error("browser action expired before the page ran it");
     };
     // A page-visible call before the change pauses past the deadline.

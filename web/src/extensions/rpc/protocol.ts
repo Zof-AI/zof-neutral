@@ -1,4 +1,4 @@
-export const EXTENSION_RPC_SOURCE = "omnigent-extension";
+export const EXTENSION_RPC_SOURCE = "zof-neutral-extension";
 export const EXTENSION_RPC_VERSION = 1;
 export const MAX_EXTENSION_MESSAGE_BYTES = 64 * 1024;
 

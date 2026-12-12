@@ -18,7 +18,7 @@ YAML, and include **every** key below, even when empty (`""`, `[]`).
 
 ```json
 {
-  "feature_url": "https://linear.app/omnigent/issue/OMNI-1234",
+  "feature_url": "https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-1234",
   "mode": "authored_feature",
   "outcome": "implemented",
   "feature_summary": "People can now rename a session from the session list instead of opening it first.",
@@ -42,7 +42,7 @@ YAML, and include **every** key below, even when empty (`""`, `[]`).
       "surface": "web",
       "covered": true,
       "tests": ["tests/e2e_ui/sessions/test_rename_from_list.py::test_rename_from_list"],
-      "recordings": ["recordings/omni-1234/demo-cuj-1.mp4"],
+      "recordings": ["recordings/zof-neutral-1234/demo-cuj-1.mp4"],
       "recording_blocker": "",
       "manual_test": "",
       "not_covered_reason": ""
@@ -60,7 +60,7 @@ YAML, and include **every** key below, even when empty (`""`, `[]`).
     }
   ],
   "recordings": [
-    {"cuj": "CUJ-1", "surface": "web", "path": "recordings/omni-1234/demo-cuj-1.mp4",
+    {"cuj": "CUJ-1", "surface": "web", "path": "recordings/zof-neutral-1234/demo-cuj-1.mp4",
      "format": "mp4", "capture_mode": "playwright_ui",
      "caption": "open the session list → choose Rename → type a name → the row shows the new name"}
   ],
@@ -86,9 +86,9 @@ YAML, and include **every** key below, even when empty (`""`, `[]`).
     "not_applicable_reason": ""
   },
   "remaining_work": [],
-  "pr_url": "https://github.com/omnigent-ai/omnigent/pull/4200",
+  "pr_url": "upstream #4200",
   "reviewed_pr_url": "",
-  "pushed_branch": "feat/omni-1234",
+  "pushed_branch": "feat/zof-neutral-1234",
   "ci_status": "green (all required checks pass)",
   "polly_review": "clean on <full candidate HEAD SHA>",
   "ocr_review": "clean on <full candidate HEAD SHA>: no findings",

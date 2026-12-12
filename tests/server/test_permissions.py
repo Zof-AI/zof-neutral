@@ -1,7 +1,7 @@
 """Unit tests for the session permission resolution function.
 
-Tests :func:`omnigent.server.permissions.check_session_access` and
-:func:`omnigent.server.permissions.check_is_manager` against all
+Tests :func:`zof_neutral.server.permissions.check_session_access` and
+:func:`zof_neutral.server.permissions.check_is_manager` against all
 resolution branches:
 
 1. Admin user -> allow
@@ -24,9 +24,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.entities.conversation import Conversation
-from omnigent.entities.permission import ResolvedAccess, SessionPermission
-from omnigent.server.auth import (
+from zof_neutral.entities.conversation import Conversation
+from zof_neutral.entities.permission import ResolvedAccess, SessionPermission
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
@@ -34,7 +34,7 @@ from omnigent.server.auth import (
     RESERVED_USER_PUBLIC,
     env_var_is_truthy,
 )
-from omnigent.server.permissions import (
+from zof_neutral.server.permissions import (
     check_is_manager,
     check_session_access,
     resolved_allows,
@@ -838,15 +838,15 @@ def test_header_mode_rejects_missing_header(
     Falling back to the shared ``"local"`` identity here would give
     every unauthenticated request OWNER access to every other
     unauthenticated user's sessions. The fallback is reserved for
-    explicit single-user local runtimes (OMNIGENT_LOCAL_SINGLE_USER=1).
+    explicit single-user local runtimes (ZOF_NEUTRAL_LOCAL_SINGLE_USER=1).
     """
     from unittest.mock import MagicMock
 
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     # Clear the single-user marker so an ambient value from the dev
     # shell can't flip the provider into the fallback path.
-    monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", raising=False)
     provider = UnifiedAuthProvider(source="header")
     # Build a minimal mock request with no headers.
     # MagicMock is acceptable here: we only need
@@ -874,7 +874,7 @@ def test_header_mode_accepts_valid_header() -> None:
     """
     from unittest.mock import MagicMock
 
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     provider = UnifiedAuthProvider(source="header")
     mock_request = MagicMock()
@@ -903,7 +903,7 @@ def test_header_mode_rejects_reserved_names(reserved_name: str) -> None:
     """
     from unittest.mock import MagicMock
 
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     provider = UnifiedAuthProvider(source="header")
     mock_request = MagicMock()
@@ -929,7 +929,7 @@ def test_header_mode_rejects_reserved_names(reserved_name: str) -> None:
 )
 def test_canonical_grantee_id_matches_how_each_mode_signs_in(source: str, expected: str) -> None:
     """A typed grantee is lowercased only where sign-in lowercases identities."""
-    from omnigent.server.auth import UnifiedAuthProvider, canonical_grantee_id
+    from zof_neutral.server.auth import UnifiedAuthProvider, canonical_grantee_id
 
     provider = UnifiedAuthProvider(source=source, local_single_user=False)
 
@@ -941,9 +941,9 @@ def test_canonical_grantee_id_keeps_the_machine_subject_case(
     source: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The machine client signs in as its exact subject, so only that spelling keeps case."""
-    from omnigent.server.auth import UnifiedAuthProvider, canonical_grantee_id
+    from zof_neutral.server.auth import UnifiedAuthProvider, canonical_grantee_id
 
-    monkeypatch.setenv("OMNIGENT_MACHINE_SUB", "BuildBot")
+    monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_SUB", "BuildBot")
     provider = UnifiedAuthProvider(source=source, local_single_user=False)
 
     assert canonical_grantee_id(provider, " BuildBot ") == "BuildBot"
@@ -952,7 +952,7 @@ def test_canonical_grantee_id_keeps_the_machine_subject_case(
 
 def test_canonical_grantee_id_only_trims_without_a_provider() -> None:
     """With auth off there is no sign-in to match, so only outer space goes."""
-    from omnigent.server.auth import canonical_grantee_id
+    from zof_neutral.server.auth import canonical_grantee_id
 
     assert canonical_grantee_id(None, " Alice ") == "Alice"
 

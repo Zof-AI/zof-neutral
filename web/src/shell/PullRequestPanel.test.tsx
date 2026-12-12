@@ -1724,8 +1724,8 @@ describe("PullRequestPanel", () => {
       data: {
         available: true,
         data: [
-          file("omnigent/runner/app.py", "modified"),
-          file("omnigent/runner/util.py", "created"),
+          file("zof_neutral/runner/app.py", "modified"),
+          file("zof_neutral/runner/util.py", "created"),
         ],
       },
       isLoading: false,
@@ -1733,9 +1733,9 @@ describe("PullRequestPanel", () => {
       isFetching: false,
     };
     renderChanges();
-    // The lone omnigent → runner chain collapses to a single "omnigent/runner"
+    // The lone zof-neutral → runner chain collapses to a single "zof_neutral/runner"
     // folder row (exact name; the diff section headers carry the full path).
-    expect(await screen.findByRole("button", { name: "omnigent/runner" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "zof_neutral/runner" })).toBeInTheDocument();
     // Each file shows as a leaf keyed by its basename.
     expect(screen.getAllByRole("button", { name: /app\.py/ }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /util\.py/ }).length).toBeGreaterThan(0);
@@ -1764,14 +1764,14 @@ describe("PullRequestPanel", () => {
     state.changes = {
       data: {
         available: true,
-        data: [file("omnigent/runner/app.py", "modified")],
+        data: [file("zof_neutral/runner/app.py", "modified")],
       },
       isLoading: false,
       error: null,
       isFetching: false,
     };
     renderChanges();
-    const folder = await screen.findByRole("button", { name: "omnigent/runner" });
+    const folder = await screen.findByRole("button", { name: "zof_neutral/runner" });
     // Before collapse: the sidebar leaf + the diff section header both match.
     expect(fileRowButtons(/app\.py/)).toHaveLength(2);
     fireEvent.click(folder);
@@ -1781,13 +1781,13 @@ describe("PullRequestPanel", () => {
 
   it("shows a pure rename as a note with an old → new header", async () => {
     state.changes = {
-      data: { available: true, data: [file("omnigent/new_name.py", "renamed")] },
+      data: { available: true, data: [file("zof_neutral/new_name.py", "renamed")] },
       isLoading: false,
       error: null,
       isFetching: false,
     };
     state.parsedFiles = [
-      { name: "omnigent/new_name.py", prevName: "omnigent/old_name.py", type: "rename-pure" },
+      { name: "zof_neutral/new_name.py", prevName: "zof_neutral/old_name.py", type: "rename-pure" },
     ];
     renderChanges();
     // No diff body for a 100%-similarity rename — a note instead.
@@ -1796,7 +1796,7 @@ describe("PullRequestPanel", () => {
     // The section header reads old → new.
     expect(
       screen.getByRole("button", {
-        name: /omnigent\/old_name\.py\s*→\s*omnigent\/new_name\.py/,
+        name: /zof_neutral\/old_name\.py\s*→\s*zof_neutral\/new_name\.py/,
       }),
     ).toBeInTheDocument();
   });
@@ -2011,9 +2011,9 @@ describe("PullRequestPanel", () => {
       expect(screen.getByText(`glab auth login --hostname ${remoteHost}`)).toHaveClass("font-mono");
       expect(screen.getByText(`gh auth login --hostname ${remoteHost}`)).toHaveClass("font-mono");
       expect(note).toHaveTextContent(
-        "For a GitHub SSH alias, run git config --local omnigent.gitprovider github in this checkout, then refresh for installation or sign-in help.",
+        "For a GitHub SSH alias, run git config --local zof-neutral.gitprovider github in this checkout, then refresh for installation or sign-in help.",
       );
-      expect(screen.getByText("git config --local omnigent.gitprovider github")).toHaveClass(
+      expect(screen.getByText("git config --local zof-neutral.gitprovider github")).toHaveClass(
         "font-mono",
       );
     },
@@ -2033,7 +2033,7 @@ describe("PullRequestPanel", () => {
     };
     renderPanel();
     expect(
-      screen.getByText("Omnigent couldn’t identify this workspace’s git provider."),
+      screen.getByText("Zof Neutral couldn’t identify this workspace’s git provider."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/GitHub Enterprise/)).toBeNull();
     expect(screen.queryByText(/gh auth login/)).toBeNull();
@@ -3427,7 +3427,7 @@ describe("session PR selection", () => {
   });
 
   describe("row fields", () => {
-    const FIELDS_KEY = "omnigent:pull-request-panel-fields";
+    const FIELDS_KEY = "zof-neutral:pull-request-panel-fields";
     const longUrl =
       "https://github.enterprise.example.com/acme/an-extremely-long-repository-name/pull/12345";
     const longLabel =

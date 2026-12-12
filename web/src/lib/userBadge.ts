@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 // Deterministic per-user avatar styling (initials + color) derived
 // from the user's email. The server only knows email identities, so
 // the same email always renders the same circle everywhere it appears
@@ -62,4 +64,16 @@ export function userColor(userId: string): string {
  */
 export function userColorTint(userId: string): string {
   return `color-mix(in oklab, ${userColor(userId)} 15%, transparent)`;
+}
+
+/** OKLab lightness above which black initials out-contrast white (mid-grey's L, where both meet). */
+export const AVATAR_TEXT_LIGHTNESS_THRESHOLD = 0.5636;
+
+/** Initials text: white by default; index.css switches it to black or white by the avatar colour where relative colours work. */
+export const AVATAR_INITIALS_CLASS = "avatar-initials text-white";
+
+/** The avatar's background, also handed to CSS as `--avatar-bg` for the initials colour. */
+export function userAvatarStyle(userId: string): CSSProperties & { "--avatar-bg": string } {
+  const background = userColor(userId);
+  return { backgroundColor: background, "--avatar-bg": background };
 }

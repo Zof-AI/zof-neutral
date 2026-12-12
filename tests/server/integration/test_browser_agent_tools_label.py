@@ -8,11 +8,11 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.tools.browser_agent_tools import (
+from tests.server.helpers import create_test_agent
+from zof_neutral.tools.browser_agent_tools import (
     BROWSER_AGENT_TOOLS_HEADER,
     BROWSER_AGENT_TOOLS_LABEL,
 )
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 
@@ -21,7 +21,7 @@ def _route_to_runner(monkeypatch: pytest.MonkeyPatch, runner: httpx.AsyncClient)
     async def resolve(session_id: str, runner_router: object, *, conversation: Any = None):
         return runner
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", resolve)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._get_runner_client", resolve)
 
 
 @pytest.mark.parametrize(

@@ -11,7 +11,6 @@ import pytest
 import yaml
 from playwright.sync_api import Page, expect
 
-from omnigent.config import global_config_path
 from tests._helpers.live_server import terminate_process
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
@@ -19,8 +18,9 @@ from tests.e2e_ui.conftest import (
     _bind_session_runner,
     _ensure_runner_online,
     _server_state,
-    _temp_omnigent_mock_config,
+    _temp_zof_neutral_mock_config,
 )
+from zof_neutral.config import global_config_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _ALLOWED_MODEL = "system.ai.gpt-5-6-sol"
@@ -35,7 +35,7 @@ _client = httpx.Client(trust_env=False)
 @contextlib.contextmanager
 def _codex_native_model_allowlist(mock_llm_server_url: str) -> Iterator[None]:
     """Bind codex-native to the mock provider with only ``_ALLOWED_MODEL`` allowed."""
-    with _temp_omnigent_mock_config(mock_llm_server_url, "codex"):
+    with _temp_zof_neutral_mock_config(mock_llm_server_url, "codex"):
         config_path = global_config_path()
         config = yaml.safe_load(config_path.read_text())
         config["inference"] = {

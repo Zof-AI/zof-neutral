@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from omnigent.entities import ScheduledTask
-from omnigent.server.scheduled.rrule import RRuleSearchError, RRuleValidationError
-from omnigent.server.scheduled.schedule import (
+from zof_neutral.entities import ScheduledTask
+from zof_neutral.server.scheduled.rrule import RRuleSearchError, RRuleValidationError
+from zof_neutral.server.scheduled.schedule import (
     continued_sandbox_host_id,
     is_trigger_automation,
     next_scheduled_time,
@@ -80,10 +80,10 @@ def test_sandbox_identity_is_pinned_for_any_task_id_form(
 def test_trigger_automations_are_recognized_by_their_opening_sentence(task, source) -> None:
     from dataclasses import replace
 
-    opening = f"This automation watches {source} and starts one Omnigent session per item."
+    opening = f"This automation watches {source} and starts one Zof Neutral session per item."
     assert is_trigger_automation(replace(task, prompt=opening, session_mode="continue"))
     # The trigger form's saved state line can come first.
-    saved = f'<!-- omnigent-trigger v1 {{"source": "{source.lower()}"}} -->\n{opening}'
+    saved = f'<!-- zof-neutral-trigger v1 {{"source": "{source.lower()}"}} -->\n{opening}'
     assert is_trigger_automation(replace(task, prompt=saved, session_mode="continue"))
     # A trigger keeps one session, and the sentence has to open the prompt.
     assert not is_trigger_automation(replace(task, prompt=opening, session_mode="new"))
@@ -157,7 +157,7 @@ def test_persisted_schedule_keeps_local_time_across_daylight_saving(task) -> Non
 
 
 def test_persisted_schedule_propagates_search_budget_errors(task, monkeypatch) -> None:
-    monkeypatch.setattr("omnigent.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
+    monkeypatch.setattr("zof_neutral.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
     with pytest.raises(RRuleSearchError, match="work limit"):
         next_scheduled_time(task, task.created_at)
 
@@ -250,7 +250,7 @@ def test_a_rule_a_timer_never_saves_is_invalid(task, rule: str) -> None:
 
 
 def test_retries_of_an_occurrence_count_up_from_its_original_key() -> None:
-    from omnigent.server.scheduled.schedule import (
+    from zof_neutral.server.scheduled.schedule import (
         original_trigger_key,
         retry_attempt,
         retry_trigger_key,
@@ -283,7 +283,7 @@ def test_retries_of_an_occurrence_count_up_from_its_original_key() -> None:
 
 @pytest.mark.parametrize("session_id", [None, "a" * 32])
 def test_manual_requests_keep_their_authorized_session_through_retries(session_id) -> None:
-    from omnigent.server.scheduled.schedule import (
+    from zof_neutral.server.scheduled.schedule import (
         manual_session_id,
         manual_trigger_key,
         retry_trigger_key,

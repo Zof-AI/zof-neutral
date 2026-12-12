@@ -2,6 +2,6 @@ spec_version: 1
 name: zof
 description: Ask Zof for advice, explanations, and reviews.
 executor:
-  type: omnigent
+  type: zof-neutral
   config:
     harness: zof

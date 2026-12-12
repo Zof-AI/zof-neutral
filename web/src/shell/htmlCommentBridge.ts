@@ -33,28 +33,28 @@ import { SCROLL_RESTORE_BUDGET_MS } from "./useScrollRestore";
 export const BRIDGE_VERSION = 1;
 
 /** Tag stamped on every message so we ignore unrelated postMessage traffic. */
-export const BRIDGE_SOURCE = "omni-html-comment";
+export const BRIDGE_SOURCE = "zof-neutral-html-comment";
 
 /** Message type strings shared by parent and the injected script. */
 export const BRIDGE_MSG = {
   /** parent → iframe: hands over the MessagePort (transferred). */
-  init: "omni:init",
+  init: "zof-neutral:init",
   /** iframe → parent: port adopted, ready to receive state. */
-  ready: "omni:ready",
+  ready: "zof-neutral:ready",
   /** parent → iframe: full set of comments to highlight. */
-  setComments: "omni:setComments",
+  setComments: "zof-neutral:setComments",
   /** parent → iframe: the currently-active comment/selection (or null). */
-  setActive: "omni:setActive",
+  setActive: "zof-neutral:setActive",
   /** iframe → parent: the user made a non-empty text selection. */
-  selection: "omni:selection",
+  selection: "zof-neutral:selection",
   /** iframe → parent: the user clicked inside an existing comment range. */
-  commentClick: "omni:commentClick",
+  commentClick: "zof-neutral:commentClick",
   /** iframe → parent: the selection collapsed without hitting a comment. */
-  selectionCleared: "omni:selectionCleared",
+  selectionCleared: "zof-neutral:selectionCleared",
   /** iframe → parent: the user pressed a zoom shortcut inside the preview. */
-  zoom: "omni:zoom",
+  zoom: "zof-neutral:zoom",
   /** iframe → parent: the document's vertical scroll offset after it scrolled. */
-  scroll: "omni:scroll",
+  scroll: "zof-neutral:scroll",
 } as const;
 
 /** Rect of a selection in the iframe's own viewport coordinates. */
@@ -308,8 +308,8 @@ export const HTML_COMMENT_BRIDGE_RUNTIME = bridgeRuntime;
 /** A `<style>` block that colors the Custom Highlight ranges painted by the bridge. */
 const BRIDGE_HIGHLIGHT_STYLE =
   "<style>" +
-  "::highlight(omni-comment){background-color:rgba(250,204,21,0.25);}" +
-  "::highlight(omni-comment-active){background-color:rgba(250,204,21,0.5);}" +
+  "::highlight(zof-neutral-comment){background-color:rgba(250,204,21,0.25);}" +
+  "::highlight(zof-neutral-comment-active){background-color:rgba(250,204,21,0.5);}" +
   "</style>";
 
 /**
@@ -322,9 +322,9 @@ function restoreHideStyle(nonce: string): string {
   // The runtime's budget starts only when the bridge script at the end of the body runs.
   const fallbackMs = 2 * SCROLL_RESTORE_BUDGET_MS;
   return (
-    `<style data-omni-restore-hide="${escapeHtmlAttr(nonce)}">` +
-    `html{animation:omni-restore-hide ${fallbackMs}ms!important}` +
-    "@keyframes omni-restore-hide{from,to{opacity:0;pointer-events:none}}</style>"
+    `<style data-zof-neutral-restore-hide="${escapeHtmlAttr(nonce)}">` +
+    `html{animation:zof-neutral-restore-hide ${fallbackMs}ms!important}` +
+    "@keyframes zof-neutral-restore-hide{from,to{opacity:0;pointer-events:none}}</style>"
   );
 }
 
@@ -361,13 +361,13 @@ export function injectCommentBridge(
   const body = runtimeUrl ? "" : HTML_COMMENT_BRIDGE_RUNTIME;
   const protocol = escapeHtmlAttr(JSON.stringify({ source: BRIDGE_SOURCE, types: BRIDGE_MSG }));
   const restore = restoring
-    ? ` data-omni-restore-scroll="${escapeHtmlAttr(
+    ? ` data-zof-neutral-restore-scroll="${escapeHtmlAttr(
         JSON.stringify({ top: restoreScrollTop, budgetMs: SCROLL_RESTORE_BUDGET_MS }),
       )}"`
     : "";
   const inject =
     BRIDGE_HIGHLIGHT_STYLE +
-    `<script${src} data-omni-nonce="${escapeHtmlAttr(nonce)}" data-omni-protocol="${protocol}"${restore}>${body}</script>`;
+    `<script${src} data-zof-neutral-nonce="${escapeHtmlAttr(nonce)}" data-zof-neutral-protocol="${protocol}"${restore}>${body}</script>`;
 
   const bodyClose = prepared.search(/<\/body\s*>/i);
   if (bodyClose !== -1) {

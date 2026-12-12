@@ -1,7 +1,7 @@
 import { MethodOptions_IdempotencyLevel } from "@bufbuild/protobuf/wkt";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceService } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { WorkspaceService } from "@/gen/zof_neutral/api/workspace/v1alpha1/workspace_pb";
 import {
   pullRequestIntegrations,
   registerPullRequestIntegrations,

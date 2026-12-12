@@ -1,6 +1,6 @@
 """
 Unit tests for the bracketed-paste abstraction in
-:mod:`omnigent_ui_sdk.terminal._host`.
+:mod:`zof_neutral_ui_sdk.terminal._host`.
 
 Covers the pure threshold/format helpers, the host-level registry
 methods, the ``Keys.BracketedPaste`` key binding, and the
@@ -15,7 +15,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from omnigent_ui_sdk.terminal._host import (
+from prompt_toolkit.keys import Keys
+from zof_neutral_ui_sdk.terminal._host import (
     _PASTE_CHAR_THRESHOLD,
     _PASTE_LINE_THRESHOLD,
     TerminalHost,
@@ -23,7 +24,6 @@ from omnigent_ui_sdk.terminal._host import (
     _normalize_paste,
     _should_abstract_paste,
 )
-from prompt_toolkit.keys import Keys
 
 
 class _RecordingBuffer:

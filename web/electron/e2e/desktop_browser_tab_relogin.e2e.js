@@ -22,9 +22,9 @@ const { startFakeOidcIdp, oidcServerEnv } = require("./fixtures/fakeOidcIdp");
 const deps = desktopDepsAvailable();
 const FAKE_BROWSER = path.join(__dirname, "fixtures", "fakeSystemBrowser.cjs");
 const RECORD_DIR =
-  process.env.OMNIGENT_DESKTOP_RECORD_DIR ??
+  process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR ??
   path.join(__dirname, "recordings", "desktop-browser-tab-relogin");
-const RECORDING = Boolean(process.env.OMNIGENT_DESKTOP_RECORD_DIR);
+const RECORDING = Boolean(process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR);
 const PAGE_TITLE = "Release checklist";
 
 // Holds each state on screen long enough to read in a recording.
@@ -37,7 +37,7 @@ const pause = (ms = 2_500) =>
 const embeddedPages = (electronApp) =>
   electronApp.evaluate(() => {
     const pages = [];
-    for (const registry of global.omnigentTestBrowserRegistries) {
+    for (const registry of global.zofNeutralTestBrowserRegistries) {
       registry.forEach((entry, id) => {
         const contents = entry.view.webContents;
         pages.push({ id, url: contents.getURL(), title: contents.getTitle() });
@@ -58,7 +58,7 @@ it(
   "keeps a Browser tab's address after re-login and opens it on Reload",
   { skip: deps.ok ? false : `missing deps: ${deps.missing.join(", ")}`, timeout: 180_000 },
   async () => {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-browser-relogin-"));
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-browser-relogin-"));
     const fixture = http.createServer((_request, response) => {
       response.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" });
       response.end(

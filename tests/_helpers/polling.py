@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from omnigent.inner.terminal import TerminalInstance
+    from zof_neutral.inner.terminal import TerminalInstance
 
 
 def poll_until(

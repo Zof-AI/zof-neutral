@@ -29,8 +29,8 @@ def tabs_spaces_server(built_spa: None, tmp_path_factory: pytest.TempPathFactory
     with isolated_local_server(
         tmp_path_factory.mktemp("tabs_spaces_server"),
         env={
-            "OMNIGENT_FEATURES": "spaces,workspace_sidebar_v2",
-            "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+            "ZOF_NEUTRAL_FEATURES": "spaces,workspace_sidebar_v2",
+            "ZOF_NEUTRAL_WEB_UI_DIST": str(_BUILD_OUTPUT),
             "PYTHONPATH": server_pythonpath(_REPO_ROOT),
         },
         executable=server_executable(),

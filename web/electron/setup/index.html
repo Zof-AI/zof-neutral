@@ -270,7 +270,7 @@
       #start-local:hover:not(:disabled) {
         background: color-mix(in srgb, var(--primary) 90%, transparent);
       }
-      /* Settings gear (top-right) — opens the Omnigent CLI modal. no-drag so it's
+      /* Settings gear (top-right) — opens the Zof Neutral CLI modal. no-drag so it's
          clickable over the drag strip. */
       .gear-btn {
         position: fixed;
@@ -521,7 +521,7 @@
           <input
             id="cli-path"
             type="text"
-            placeholder="/path/to/omni"
+            placeholder="/path/to/zof-neutral"
             autocomplete="off"
             spellcheck="false"
           />
@@ -536,11 +536,11 @@
     </div>
     <script src="../src/url.js"></script>
     <script>
-      // Shared URL helpers (electron/src/url.js), exposed as window.omnigentUrl
+      // Shared URL helpers (electron/src/url.js), exposed as window.zofNeutralUrl
       // — the same module the main process uses, so the two never drift.
-      const { isPlainHttpRemote, serverDisplayLabel } = window.omnigentUrl;
+      const { isPlainHttpRemote, serverDisplayLabel } = window.zofNeutralUrl;
       // Uses the Electron preload bridge (electron/src/preload.js).
-      const setup = window.omnigentSetup;
+      const setup = window.zofNeutralSetup;
       const input = document.getElementById("url");
       const button = document.getElementById("connect");
       const connectGroup = document.getElementById("connect-group");
@@ -776,10 +776,10 @@
         if (e.key === "Enter") connect();
       });
 
-      // --- Start locally + omnigent CLI detection ---------------------------
-      // "Start locally" runs `omnigent server` via the main process, then
+      // --- Start locally + zof-neutral CLI detection ---------------------------
+      // "Start locally" runs `zof-neutral server` via the main process, then
       // connects this window to it through the normal flow. It
-      // needs the local omnigent CLI, so we detect the CLI on load and, when
+      // needs the local zof-neutral CLI, so we detect the CLI on load and, when
       // it's missing, show install instructions plus a way to point at the
       // binary. Remote Connect never depends on the CLI.
       const startLocalBtn = document.getElementById("start-local");
@@ -834,7 +834,7 @@
             ? `Found: ${status.version}`
             : "Zof Neutral CLI found."
           : "Zof Neutral CLI not found.";
-        cliPathInput.placeholder = status.path || "/path/to/omni";
+        cliPathInput.placeholder = status.path || "/path/to/zof-neutral";
         // Draw the eye to the (otherwise quiet) gear when the CLI is missing,
         // unless policy disabled the gear entirely.
         cliGear.classList.toggle("attention", !cliCustomizationDisabled && !installed);

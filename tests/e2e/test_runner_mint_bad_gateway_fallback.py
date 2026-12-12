@@ -37,7 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import httpx
 import pytest
 
-from omnigent.runner._entry import _ManagedMintTokenFactory, _RunnerDatabricksAuth
+from zof_neutral.runner._entry import _ManagedMintTokenFactory, _RunnerDatabricksAuth
 
 # ---------------------------------------------------------------------------
 # Fake 502 server (stands in for the relay / intermediary)

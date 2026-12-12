@@ -20,7 +20,7 @@ import os
 import shutil
 from pathlib import Path
 
-from omnigent.harnesses.codex_native import process_registry as registry
+from zof_neutral.harnesses.codex_native import process_registry as registry
 
 # One macOS-shaped line whose command column carries raw invalid UTF-8,
 # mimicking the reporter's UltraEdit process.

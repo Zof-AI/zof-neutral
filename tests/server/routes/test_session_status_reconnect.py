@@ -10,16 +10,16 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from omnigent import runtime
-from omnigent.runner import app as runner_module
-from omnigent.runner.app import create_runner_app
-from omnigent.runtime import session_stream
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import common, orchestration
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
+from zof_neutral import runtime
+from zof_neutral.runner import app as runner_module
+from zof_neutral.runner.app import create_runner_app
+from zof_neutral.runtime import session_stream
+from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
+from zof_neutral.server.routes import sessions
+from zof_neutral.server.routes._sessions import common, orchestration
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.mark.asyncio

@@ -160,7 +160,7 @@ export function rankMentionEntries<T extends { name: string; type: string }>(
     .slice(0, cap);
 }
 
-/** Another Omnigent session tagged through the composer's ``@`` menu. */
+/** Another Zof Neutral session tagged through the composer's ``@`` menu. */
 export interface SessionMention {
   /** Session id the agent passes to the ``sys_session_*`` tools. */
   id: string;
@@ -178,7 +178,7 @@ export interface SessionMention {
  * ``[Tagged sessions:`` prefix only, so the wording can be tuned freely. It
  * rides in the message because native TUI harnesses never see framework prompt
  * text. Keep in sync with ``_SESSION_MENTION_HINT_RE`` in
- * ``omnigent/entities/conversation.py``.
+ * ``zof_neutral/entities/conversation.py``.
  */
 export const SESSION_MENTION_HINT =
   "[Tagged sessions: read with sys_session_get_history; if asked to message one, use " +
@@ -688,6 +688,11 @@ export function mergeTaggedDrafts(
     if (next !== undefined) text = text.slice(0, range.start) + next + text.slice(range.end);
   }
   return { text, mentions: { files, sessions } };
+}
+
+/** Composer tokens of tagged sessions that are attached for their history, not subagents. */
+export function historyMentionTokens(sessions: readonly SessionMention[]): string[] {
+  return sessions.filter((session) => !session.isSubagent).map(sessionTokenOf);
 }
 
 function sessionTokenOf(session: SessionMention): string {

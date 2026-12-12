@@ -3,18 +3,18 @@
 ``_child_session_summary_from_conversation`` builds a ``ChildSessionSummary``
 for a sub-agent row. Every other serialization path collapses per-user pin keys
 via ``_labels_for_viewer``; this one must at least strip them so a shared
-child's summary can never expose another viewer's ``omnigent.pinned.<user>``
+child's summary can never expose another viewer's ``zof_neutral.pinned.<user>``
 key. Child sessions aren't pinnable, so there's nothing to surface — just the
 strip.
 """
 
 from __future__ import annotations
 
-from omnigent.entities import Conversation
-from omnigent.server.routes._sessions.helpers import (
+from zof_neutral.entities import Conversation
+from zof_neutral.server.routes._sessions.helpers import (
     _child_session_summary_from_conversation,
 )
-from omnigent.stores.conversation_store import muted_label_key, pinned_label_key
+from zof_neutral.stores.conversation_store import muted_label_key, pinned_label_key
 
 
 def _child(labels: dict[str, str]) -> Conversation:
@@ -38,14 +38,14 @@ def test_child_summary_strips_per_user_pin_keys() -> None:
             pinned_label_key("bob@example.com"): "1721760001000",
             muted_label_key("alice@example.com"): "1",
             muted_label_key("bob@example.com"): "1",
-            "omni_project": "Moonshot",
+            "zof_neutral_project": "Moonshot",
         }
     )
-    conv.labels["omnigent.zof_human_turns"] = "private-fixture-marker"
+    conv.labels["zof_neutral.zof_human_turns"] = "private-fixture-marker"
     summary = _child_session_summary_from_conversation(conv, "conv_parent", None)
-    assert "omnigent.zof_human_turns" not in summary.labels
+    assert "zof_neutral.zof_human_turns" not in summary.labels
     # No pin key of any kind survives — not the canonical one, not a per-user one.
-    assert not any(k.startswith("omnigent.pinned") for k in summary.labels)
-    assert not any(k.startswith("omnigent.muted") for k in summary.labels)
+    assert not any(k.startswith("zof_neutral.pinned") for k in summary.labels)
+    assert not any(k.startswith("zof_neutral.muted") for k in summary.labels)
     # Unrelated labels are preserved.
-    assert summary.labels.get("omni_project") == "Moonshot"
+    assert summary.labels.get("zof_neutral_project") == "Moonshot"

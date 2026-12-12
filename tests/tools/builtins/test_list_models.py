@@ -1,4 +1,4 @@
-"""Unit tests for :mod:`omnigent.tools.builtins.list_models`."""
+"""Unit tests for :mod:`zof_neutral.tools.builtins.list_models`."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins.list_models import SysListModelsTool
 from tests._helpers.providers import isolate_provider_resolution
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
+from zof_neutral.tools.base import ToolContext
+from zof_neutral.tools.builtins.list_models import SysListModelsTool
 
 
 def _make_spec() -> AgentSpec:
@@ -62,7 +62,7 @@ def test_invoke_returns_catalog(
         },
     }
     with patch(
-        "omnigent.models.model_catalog.catalog_for_spec",
+        "zof_neutral.models.model_catalog.catalog_for_spec",
         return_value=fake_catalog,
     ) as mock_catalog:
         tool = SysListModelsTool(spec=_make_spec())
@@ -95,7 +95,7 @@ def test_invoke_lists_acp_curated_models_without_gateway_credentials(
         spec_version=1,
         name="acp_worker",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "acp:custom"},
             auth=ProviderAuth(name="gateway"),
         ),

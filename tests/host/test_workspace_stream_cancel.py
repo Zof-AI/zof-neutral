@@ -14,12 +14,14 @@ from typing import Any, cast
 import pytest
 from connectrpc.errors import ConnectError
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from tests._helpers.polling import poll_until_async
+from tests.host.test_connect import _make_host_process
+from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     ListDirectoryRequest,
     SearchTextRequest,
 )
-from omnigent.host import workspace_service
-from omnigent.host.frames import (
+from zof_neutral.host import workspace_service
+from zof_neutral.host.frames import (
     HostHelloFrame,
     HostWorkspaceCallFrame,
     HostWorkspaceCancelFrame,
@@ -27,12 +29,10 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.host.workspace_methods import CANCELLABLE_STREAMS, WORKSPACE_METHODS
-from omnigent.server import workspace_api
-from omnigent.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
-from omnigent.server.workspace_api import HostTarget, HostWorkspaceService
-from tests._helpers.polling import poll_until_async
-from tests.host.test_connect import _make_host_process
+from zof_neutral.host.workspace_methods import CANCELLABLE_STREAMS, WORKSPACE_METHODS
+from zof_neutral.server import workspace_api
+from zof_neutral.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
+from zof_neutral.server.workspace_api import HostTarget, HostWorkspaceService
 
 
 def test_a_cancel_frame_round_trips() -> None:

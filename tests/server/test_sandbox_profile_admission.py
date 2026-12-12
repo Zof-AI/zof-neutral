@@ -11,18 +11,18 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from omnigent.errors import OmnigentError
-from omnigent.onboarding.sandboxes.profiles import ProviderSandboxProfile, SandboxProfileChanged
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
 from tests.server.helpers import FakeSandboxLauncher
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.onboarding.sandboxes.profiles import ProviderSandboxProfile, SandboxProfileChanged
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ def test_shared_admission_rejects_unavailable_profiles(admission_app, reason):
 def test_failed_host_admission_does_not_adopt_profile(admission_app):
     app, _hosts, conversations, host_id, _profile = admission_app
     target = conversations.create_conversation()
-    with pytest.raises(OmnigentError, match="no longer bound"):
+    with pytest.raises(ZofNeutralError, match="no longer bound"):
         app.state.host_registry.launch_authorizer(host_id, target.id, None, None)
     assert app.state.sandbox_profiles.get_session_snapshot(target.id) is None
 

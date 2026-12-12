@@ -11,8 +11,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from tests.budgets import budget
+from tests.server.integration.test_hosts_api import _HOST_ID, _connect_host, _StubAuthProvider
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.host.frames import (
     CAP_CHROME_PROFILE_SETUP,
     CAP_CHROME_PROFILE_SETUP_FLOW,
     HostChromeProfileResetFrame,
@@ -27,16 +29,14 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes import _host_launch
-from omnigent.server.routes.chrome_browser_setup import create_chrome_browser_setup_router
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.budgets import budget
-from tests.server.integration.test_hosts_api import _HOST_ID, _connect_host, _StubAuthProvider
+from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ
+from zof_neutral.server.host_registry import HostRegistry
+from zof_neutral.server.routes import _host_launch
+from zof_neutral.server.routes.chrome_browser_setup import create_chrome_browser_setup_router
+from zof_neutral.server.routes.host_tunnel import create_host_tunnel_router
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _FrameT = TypeVar("_FrameT")
 _OWNER = {"x-test-user": "owner@example.com"}
@@ -81,8 +81,8 @@ def _app(
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def _omnigent_error(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def _zof_neutral_error(_request: Request, exc: ZofNeutralError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"code": exc.code})
 
     session_id = conversations.create_conversation(host_id=_HOST_ID, workspace="/workspace").id

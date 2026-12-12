@@ -7,33 +7,6 @@ from uuid import uuid4
 
 import pytest
 
-from omnigent._wrapper_labels import WRAPPER_LABEL_KEY
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import (
-    FEATURES_ENV_VAR,
-    Feature,
-    FeatureFlags,
-    resolve_feature_flags,
-)
-from omnigent.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE
-from omnigent.server.sharing_settings import write_peer_session_messaging_override
-from omnigent.stores.conversation_store import (
-    CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY,
-    CREATED_BY_SESSION_LABEL_KEY,
-    MUTED_LABEL_KEY,
-    SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
-    SCHEDULED_TASK_LAUNCH_LABEL_KEY,
-    SCHEDULED_TASK_ORIGIN_LABEL_KEY,
-    SIDE_CHAT_SOURCE_LABEL_KEY,
-    muted_label_key,
-)
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.tools.builtins.session_message import SESSION_MESSAGE_MAX_CHARS
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 from tests.debug_log_helpers import capture_debug_rows
 from tests.server.integration.conversation_helpers import set_created_at
 from tests.server.integration.test_managed_startup_inputs import auth_app as auth_app
@@ -46,15 +19,42 @@ from tests.server.integration.test_sessions_permissions import _create_session_a
 from tests.server.integration.test_sessions_subagent_context import (
     two_replica_stack as two_replica_stack,
 )
+from zof_neutral._wrapper_labels import WRAPPER_LABEL_KEY
+from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from zof_neutral.runner.tool_dispatch import execute_tool
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from zof_neutral.server.feature_flags import (
+    FEATURES_ENV_VAR,
+    Feature,
+    FeatureFlags,
+    resolve_feature_flags,
+)
+from zof_neutral.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE
+from zof_neutral.server.sharing_settings import write_peer_session_messaging_override
+from zof_neutral.stores.conversation_store import (
+    CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY,
+    CREATED_BY_SESSION_LABEL_KEY,
+    MUTED_LABEL_KEY,
+    SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
+    SCHEDULED_TASK_LAUNCH_LABEL_KEY,
+    SCHEDULED_TASK_ORIGIN_LABEL_KEY,
+    SIDE_CHAT_SOURCE_LABEL_KEY,
+    muted_label_key,
+)
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.tools.builtins.session_message import SESSION_MESSAGE_MAX_CHARS
+from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 
 pytestmark = pytest.mark.asyncio
 
 
 @pytest.fixture(autouse=True)
 def orchestration_environment(monkeypatch, request, tmp_path):
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+    monkeypatch.setenv("ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
     features = getattr(request, "param", None)
-    monkeypatch.setenv("OMNIGENT_FEATURES", features or "")
+    monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", features or "")
     return features
 
 
@@ -88,7 +88,7 @@ async def _send(client, source, target, message="Please inspect the PR"):
 async def test_private_sender_can_message_shared_receiver(
     auth_client, peers, db_uri, monkeypatch, policy_denied, orchestration_environment
 ):
-    from omnigent.server.routes.sessions import routes_events
+    from zof_neutral.server.routes.sessions import routes_events
 
     source, target, captured = peers
     # The server snapshot is already built; leave the runner at its default.
@@ -277,8 +277,8 @@ async def test_runner_is_trusted_for_other_owned_sessions_it_hosts(auth_client, 
 
 @pytest.mark.parametrize("batch", [False, True])
 async def test_peer_message_tracks_runner_startup(auth_client, peers, monkeypatch, batch):
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes import sessions
+    from zof_neutral.server.routes._sessions import orchestration
 
     source, target, _ = peers
     started = []
@@ -482,7 +482,7 @@ async def test_editor_beyond_first_grant_page_blocks_controls(auth_client, peers
 async def test_sharing_during_receiver_startup_blocks_delivery(
     auth_client, peers, db_uri, monkeypatch, restriction
 ):
-    from omnigent.server.routes import sessions
+    from zof_neutral.server.routes import sessions
 
     source, target, captured = peers
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -626,10 +626,12 @@ async def test_side_chat_requires_resolvable_source(
 async def test_scheduled_origin_allows_new_controls_children_and_reads(
     auth_client, auth_app, peers, db_uri, monkeypatch, execution_target, full_fork
 ):
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.scheduled.fire import FireDeps, build_on_fire
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     source, target, captured = peers
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -820,8 +822,10 @@ async def test_scheduled_origin_workers_use_the_automation_permission_mode(
     launch_args,
     labels,
 ):
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     source, _target, _captured = peers
     worker_agent_id = await _upload_native_worker(auth_client, **(worker_config or {}))
@@ -897,8 +901,10 @@ async def test_requested_permission_mode_wins_over_the_automation_mode(
     requested_mode,
     launch_args,
 ):
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     source, _target, _captured = peers
     worker_agent_id = await _upload_native_worker(auth_client)
@@ -950,12 +956,14 @@ async def test_worker_started_before_a_legacy_run_is_recorded_uses_the_automatio
 ):
     """A legacy fire sends the prompt before writing its run row; workers the turn
     starts first still get the automation's mode."""
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.scheduled.fire import FireDeps, build_on_fire
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
+    from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     worker_agent_id = await _upload_native_worker(auth_client)
     schedules = SqlAlchemyScheduledTaskStore(db_uri)
@@ -1021,8 +1029,10 @@ async def test_worker_started_before_a_legacy_run_is_recorded_uses_the_automatio
 
 def _shared_automation(auth_app, db_uri, monkeypatch, agent_id, grantees, **fields):
     """Alice's automation, shared at Read with *grantees*, with managed launches stubbed."""
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     schedules = SqlAlchemyScheduledTaskStore(db_uri)
     task = schedules.create(
@@ -1139,7 +1149,7 @@ async def test_launches_from_a_run_tree_are_shared_with_the_automation_grantees(
 async def test_a_launch_skips_grantees_who_can_no_longer_see_its_source(
     auth_client, auth_app, peers, db_uri, monkeypatch, case
 ):
-    from omnigent.server.scheduled.run_sharing import sync_task_session
+    from zof_neutral.server.scheduled.run_sharing import sync_task_session
 
     source, _target, _captured = peers
     first = _shared_automation(auth_app, db_uri, monkeypatch, source["agent_id"], ["bob", "dana"])
@@ -1182,7 +1192,7 @@ async def test_a_launch_skips_grantees_who_can_no_longer_see_its_source(
 
 def _answer_workspace_and_launch(connection, payload):
     """Answer a host's workspace check and runner launch as an online host does."""
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
 
     frame = decode_host_frame(payload)
     if isinstance(frame, HostStatFrame):
@@ -1200,8 +1210,8 @@ async def test_restricted_sharing_shares_a_launch_without_a_workspace_only_as_a_
     auth_client, auth_app, peers, db_uri, monkeypatch, placement, shared
 ):
     """A new sandbox has no workspace yet; a same-host launch in a home directory is refused."""
-    from omnigent.server.auth import SharingMode
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.server.auth import SharingMode
 
     source, _target, _captured = peers
     task = _shared_automation(auth_app, db_uri, monkeypatch, source["agent_id"], ["bob"])
@@ -1232,9 +1242,9 @@ async def test_a_launch_is_shared_before_its_first_task_can_dispatch(
     worker's own launches need its grants, so its task is saved only once sharing settles."""
     from unittest.mock import AsyncMock
 
-    from omnigent.host.frames import HostHelloFrame
-    from omnigent.server.scheduled import run_sharing
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.host.frames import HostHelloFrame
+    from zof_neutral.server.scheduled import run_sharing
 
     source, _target, _captured = peers
     task = _shared_automation(auth_app, db_uri, monkeypatch, source["agent_id"], ["bob"])
@@ -1416,9 +1426,9 @@ async def test_same_host_creation_from_runner_keeps_source_surface(
     auth_client, auth_app, peers, db_uri, monkeypatch
 ) -> None:
     """A web session's runner creates a same_host session, which is labeled web."""
-    from omnigent.telemetry.request_headers import client_user_agent
-    from omnigent.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.telemetry.request_headers import client_user_agent
+    from zof_neutral.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
 
     source, _, _ = peers
     host_id = "b" * 32
@@ -1430,7 +1440,7 @@ async def test_same_host_creation_from_runner_keeps_source_surface(
     monkeypatch.setattr(auth_app.state.host_registry, "send_text", _answer_workspace_and_launch)
     # The runner's own tool call carries the component User-Agent.
     auth_client.headers["User-Agent"] = client_user_agent().replace(
-        "omnigent-cli/", "omnigent-runner/"
+        "zof-neutral-cli/", "zof-neutral-runner/"
     )
     result = json.loads(
         await execute_tool(
@@ -1468,10 +1478,10 @@ async def test_same_host_creation_uses_current_source_and_stays_private(
     policy_denied,
     source_viewers,
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.server.routes.sessions import routes_core, routes_events
-    from omnigent.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from zof_neutral.server.routes.sessions import routes_core, routes_events
+    from zof_neutral.server.sharing_settings import DefaultPublicSessions
 
     source, _, captured = peers
     hosts = [uuid4().hex for _ in range(3)]
@@ -1687,7 +1697,7 @@ async def test_created_session_launches_in_the_requested_permission_mode(
     spec_config,
     expected,
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     worker_agent_id = await _upload_native_worker(auth_client, **spec_config)
@@ -1723,9 +1733,9 @@ async def test_a_session_an_agent_starts_in_auto_still_asks_before_scheduling(
     """
     import asyncio
 
-    from omnigent.server.routes.sessions import routes_core
     from tests.server.helpers import policy_tool_call_request
     from tests.server.integration.test_sessions_policy_evaluate import _drain_elicitation_id
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     worker_agent_id = await _upload_native_worker(auth_client, harness="claude-native")
@@ -1803,7 +1813,7 @@ async def _codex_creator(auth_client, auth_app, db_uri, monkeypatch, permission_
     )
     # Codex reports its live mode on this label.
     store.set_labels(
-        creator["session_id"], {"omnigent.codex_native.approval_mode": permission_mode}
+        creator["session_id"], {"zof_neutral.codex_native.approval_mode": permission_mode}
     )
     auth_client.headers.update(_bind_runner(db_uri, creator["session_id"]))
 
@@ -1882,7 +1892,7 @@ async def test_nested_agent_starts_in_its_creators_permission_mode(
     worker_config,
     expected,
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     creator = await _codex_creator(creator_client, auth_app, db_uri, monkeypatch, creator_mode)
     agent_id = creator["agent_id"]
@@ -1929,7 +1939,7 @@ async def test_a_planted_reported_mode_does_not_skip_approval_for_nested_agents(
     SqlAlchemyPermissionStore(db_uri).grant("bob", session_id, LEVEL_EDIT)
     planted = await creator_client.patch(
         f"/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.codex_native.approval_mode": "full-access"}},
+        json={"labels": {"zof_neutral.codex_native.approval_mode": "full-access"}},
         headers={"X-Forwarded-Email": "bob"},
     )
     assert planted.status_code == 200, planted.text
@@ -1963,7 +1973,7 @@ async def test_any_spec_permission_setting_keeps_the_creators_mode_out(config, l
     """A worker spec that sets any permission key, even to its default, keeps its own mode."""
     from types import SimpleNamespace
 
-    from omnigent.server.routes._sessions.orchestration import _spec_leaves_permission_mode_open
+    from zof_neutral.server.routes._sessions.orchestration import _spec_leaves_permission_mode_open
 
     spec = SimpleNamespace(executor=SimpleNamespace(config=config))
     assert _spec_leaves_permission_mode_open(spec) is leaves_open
@@ -1974,10 +1984,10 @@ async def test_a_worker_whose_spec_cannot_be_read_keeps_its_agent_default(
     creator_client, auth_app, db_uri, monkeypatch
 ):
     """A worker spec the server can't read might set its own mode, so the creator's isn't used."""
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.routes.sessions import routes_core
     from tests._helpers.session import post_session_bundle
     from tests.server.helpers import build_agent_bundle
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.server.routes.sessions import routes_core
 
     creator = await _codex_creator(creator_client, auth_app, db_uri, monkeypatch, "approve-for-me")
     # A wrapper agent's harness resolves from its name, without its bundle.
@@ -2013,11 +2023,15 @@ async def test_a_worker_whose_spec_cannot_be_read_keeps_its_agent_default(
     assert worker.terminal_launch_args is None
 
 
-_CLAUDE_AUTO_PARENT = ("claude-native", {"omnigent.claude_native.permission_mode": "auto"}, None)
+_CLAUDE_AUTO_PARENT = (
+    "claude-native",
+    {"zof_neutral.claude_native.permission_mode": "auto"},
+    None,
+)
 
 
 def _set_native_parent(db_uri, session_id, parent) -> None:
-    from omnigent.native.native_coding_agents import native_coding_agent_for_harness
+    from zof_neutral.native.native_coding_agents import native_coding_agent_for_harness
 
     harness, labels, launch_args = parent
     store = SqlAlchemyConversationStore(db_uri)
@@ -2094,7 +2108,7 @@ async def test_custom_native_parent_passes_on_its_mode(auth_client, peers, db_ur
     parent_id = uploaded.json()["session_id"]
     store = SqlAlchemyConversationStore(db_uri)
     assert WRAPPER_LABEL_KEY not in store.get_conversation(parent_id).labels
-    store.set_labels(parent_id, {"omnigent.claude_native.permission_mode": "auto"})
+    store.set_labels(parent_id, {"zof_neutral.claude_native.permission_mode": "auto"})
     worker_agent_id = await _upload_native_worker(auth_client)
     result = json.loads(
         await execute_tool(
@@ -2154,7 +2168,7 @@ async def test_uploaded_child_starts_in_its_parents_permission_mode(
 async def test_added_agent_and_independent_worker_inheritance(
     auth_client, peers, db_uri, monkeypatch
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     _set_native_parent(db_uri, source["id"], _CLAUDE_AUTO_PARENT)
@@ -2225,7 +2239,7 @@ async def test_created_session_refuses_an_unusable_permission_mode(
 async def test_created_session_starts_as_a_run_of_a_saved_workflow(
     auth_client, peers, monkeypatch, placement
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     worker_agent_id = await _upload_native_worker(auth_client)
@@ -2323,9 +2337,9 @@ async def test_managed_creation_uses_default_provider_and_saves_private_first_ta
     import asyncio
     from dataclasses import replace
 
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.sharing_settings import DefaultPublicSessions
+    from zof_neutral.server.managed_hosts import parse_sandbox_config
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.server.sharing_settings import DefaultPublicSessions
 
     source, _, _ = peers
     deployment = parse_sandbox_config(
@@ -2407,8 +2421,8 @@ async def test_cancelled_request_still_finishes_an_independent_create(
     """
     import asyncio
 
-    from omnigent.server.routes.sessions import routes_core
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     launched = asyncio.Event()
@@ -2532,7 +2546,7 @@ async def test_cancelled_child_create_is_removed_after_its_grant_lands(
 def _rows_for(db_uri, model, conversation_id):
     from sqlalchemy import func, select
 
-    from omnigent.db.utils import get_or_create_engine
+    from zof_neutral.db.utils import get_or_create_engine
 
     with get_or_create_engine(db_uri).connect() as connection:
         return connection.execute(
@@ -2555,13 +2569,13 @@ async def test_cancelled_child_create_settles_its_first_input_writes(
     import asyncio
     import threading
 
-    from omnigent.db.db_models import (
+    from zof_neutral.db.db_models import (
         SqlConversationItem,
         SqlConversationLabel,
         SqlSessionJournalEntry,
     )
-    from omnigent.server.startup_inputs import STARTUP_LABEL
-    from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+    from zof_neutral.server.startup_inputs import STARTUP_LABEL
+    from zof_neutral.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
 
     source, target, _ = peers
     started, landed, deleted = threading.Event(), threading.Event(), threading.Event()
@@ -2598,7 +2612,7 @@ async def test_cancelled_child_create_settles_its_first_input_writes(
 
         # With no runner to dispatch to, the child appends the seed itself.
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
+            "zof_neutral.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
         )
         body = {
             "agent_id": source["agent_id"],
@@ -2653,9 +2667,9 @@ class _ListLabelSelection:
 
     def validate(self, request, services, *, spec, user_id):
         if "revoked" in services:
-            from omnigent.errors import ErrorCode, OmnigentError
+            from zof_neutral.errors import ErrorCode, ZofNeutralError
 
-            raise OmnigentError("revoked", code=ErrorCode.FORBIDDEN)
+            raise ZofNeutralError("revoked", code=ErrorCode.FORBIDDEN)
         return tuple(services)
 
     def session_labels(self, services):
@@ -2676,8 +2690,8 @@ async def test_managed_worker_starts_with_the_source_mcp_services(
     import asyncio
     from dataclasses import replace
 
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.managed_hosts import parse_sandbox_config
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -2724,7 +2738,7 @@ async def test_managed_creation_requires_launchable_provider(
 ):
     from dataclasses import replace
 
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     deployment = auth_app.state.sandbox_config
@@ -2750,7 +2764,7 @@ async def test_managed_creation_requires_launchable_provider(
 
 
 async def test_orchestrated_endpoint_requires_source(auth_client, peers, monkeypatch):
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
 
@@ -2771,7 +2785,7 @@ async def test_orchestrated_endpoint_requires_source(auth_client, peers, monkeyp
 async def test_startup_queue_admission_and_replay(
     auth_client, auth_app, peers, db_uri, monkeypatch, restriction, before_admission
 ):
-    from omnigent.server.startup_inputs import STARTUP_LABEL
+    from zof_neutral.server.startup_inputs import STARTUP_LABEL
 
     source, target, captured = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -2827,11 +2841,11 @@ async def test_peer_message_readdresses_across_replicas(
 ):
     import httpx
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.routes import _host_launch, sessions
-    from omnigent.server.routes._sessions.helpers import _get_runner_client_impl
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, open_server_client
+    from zof_neutral.runner._entry import _RunnerDatabricksAuth
+    from zof_neutral.server.routes import _host_launch, sessions
+    from zof_neutral.server.routes._sessions.helpers import _get_runner_client_impl
 
     stack = two_replica_stack
     source = await _create_session_as(stack.keyless_client, "", "alice")
@@ -2863,19 +2877,20 @@ async def test_peer_message_readdresses_across_replicas(
         side = await _create_session_as(stack.tunnel_client, "", "alice")
         _bind_runner(db_uri, side["id"])
         stack.conv_store.set_labels(
-            side["id"], {"omnigent.side_chat": "1", "omnigent.side_chat.source_id": target["id"]}
+            side["id"],
+            {"zof_neutral.side_chat": "1", "zof_neutral.side_chat.source_id": target["id"]},
         )
         target = side
     captured.clear()
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "sender-host")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", "sender-host")
     received = []
     transports = [
         httpx.ASGITransport(app=app) for app in (stack.keyless_replica, stack.tunnel_replica)
     ]
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER)
         on_target = key is None if legacy_host else key == host_id
         response = await transports[int(on_target)].handle_async_request(request)
         await response.aread()
@@ -2889,7 +2904,7 @@ async def test_peer_message_readdresses_across_replicas(
         transport=httpx.MockTransport(ingress),
     ) as client:
         result = await _send(client, source, target)
-        assert client.headers[OMNIGENT_SLICE_KEY_HEADER] == "sender-host"
+        assert client.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == "sender-host"
     assert result.get("queued") is True, result
     posts = [(key, status) for method, path, key, status in received if method == "POST"]
     # The first attempt uses the sender's key; a refusal re-resolves the target's host.
@@ -2911,15 +2926,15 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
 ):
     import httpx
 
-    from omnigent import session_host
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
-    from omnigent.server.routes import _host_launch, sessions
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.server.routes._sessions.helpers import _get_runner_client_impl
-    from omnigent.stores.host_store import HostStore
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral import session_host
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, open_server_client
+    from zof_neutral.runner._entry import _RunnerDatabricksAuth
+    from zof_neutral.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+    from zof_neutral.server.routes import _host_launch, sessions
+    from zof_neutral.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions.helpers import _get_runner_client_impl
+    from zof_neutral.stores.host_store import HostStore
 
     stack = two_replica_stack
     parent = await _create_session_as(stack.keyless_client, "", "alice")
@@ -2954,10 +2969,10 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
         if force:
             forced_wakes.append(woken_host_id)
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", count_wake)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.resume_managed_host", count_wake)
     captured.clear()
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "parent-host")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", "parent-host")
     transports = [
         httpx.ASGITransport(app=app) for app in (stack.keyless_replica, stack.tunnel_replica)
     ]
@@ -2966,7 +2981,7 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
     current_round = 0
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER)
         on_target = key == host_id
         response = await transports[int(on_target)].handle_async_request(request)
         await response.aread()
@@ -3018,15 +3033,15 @@ async def test_managed_create_is_addressed_before_provisioning(
 
     import httpx
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, open_server_client
+    from zof_neutral.runner._entry import _RunnerDatabricksAuth
+    from zof_neutral.server.routes.sessions import routes_core
 
     stack = two_replica_stack
     source = await _create_session_as(stack.keyless_client, "", "alice")
     headers = {"X-Forwarded-Email": "alice", **_bind_runner(db_uri, source["id"])}
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "sender-host")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", "sender-host")
     launched = asyncio.Event()
     captured = {}
 
@@ -3041,7 +3056,7 @@ async def test_managed_create_is_addressed_before_provisioning(
     reserved = []
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER)
         if request.method == "POST":
             body = json.loads(request.content)
             assert key == body["host_id"] and key != "sender-host"
@@ -3075,7 +3090,7 @@ async def test_managed_create_is_addressed_before_provisioning(
     assert reserved == [captured["host_id"]]
     assert captured["host_registry"] is stack.tunnel_replica.state.host_registry
     worker = stack.conv_store.get_conversation(result["conversation_id"])
-    assert worker.labels["omnigent.sandbox.requested_host_id"] == reserved[0]
+    assert worker.labels["zof_neutral.sandbox.requested_host_id"] == reserved[0]
     pending = stack.conv_store.list_pending_inputs(worker.id)
     assert len(pending) == 1
     assert (
@@ -3092,11 +3107,11 @@ async def test_same_host_creation_across_replicas(
 ):
     import httpx
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.routes import _host_launch
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, open_server_client
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from zof_neutral.runner._entry import _RunnerDatabricksAuth
+    from zof_neutral.server.routes import _host_launch
 
     stack = two_replica_stack
     source = await _create_session_as(stack.tunnel_client, "", "alice")
@@ -3136,15 +3151,15 @@ async def test_same_host_creation_across_replicas(
 
     monkeypatch.setattr(stack.tunnel_replica.state.host_registry, "send_text", answer_host)
     monkeypatch.setattr(_host_launch, "_host_sharded", routing != "offline")
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "0" if routing == "keyless" else "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", host_id)
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "0" if routing == "keyless" else "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", host_id)
     transports = [
         httpx.ASGITransport(app=app) for app in (stack.keyless_replica, stack.tunnel_replica)
     ]
     posts = []
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER)
         on_target = key is None if routing in {"keyless", "wrong_replica"} else key == host_id
         response = await transports[int(on_target)].handle_async_request(request)
         await response.aread()
@@ -3216,13 +3231,13 @@ async def test_same_host_creation_across_replicas(
 async def test_nested_agent_gate_tracks_request_context_before_creation(
     auth_client, auth_app, peers, db_uri, monkeypatch, entry
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import (
         _register_online_host,
         build_agent_bundle,
     )
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.server.sharing_settings import DefaultPublicSessions
 
     source, _, _ = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -3349,8 +3364,8 @@ async def test_nested_agent_gate_tracks_request_context_before_creation(
 async def test_siblings_are_private_roots_and_owner_only_in_lists(
     auth_client, auth_app, peers, db_uri, bundled, monkeypatch
 ):
-    from omnigent.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import build_agent_bundle
+    from zof_neutral.server.sharing_settings import DefaultPublicSessions
 
     source, target, _ = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -3369,7 +3384,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     metadata = {"sibling_source_id": source["id"], "title": "Private sibling"}
     # Leave a distinct timestamp between the target and sibling for the side chat.
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+        "zof_neutral.stores.conversation_store.sqlalchemy_store.now_epoch",
         lambda: max(source["created_at"], target["created_at"]) + 2,
     )
     if bundled:
@@ -3395,7 +3410,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     sibling = store.get_conversation(sibling_id)
     assert sibling.parent_conversation_id is None and sibling.root_conversation_id == sibling.id
     assert sibling.family_id == source["id"]
-    assert "omnigent.session_family_id" not in sibling.labels
+    assert "zof_neutral.session_family_id" not in sibling.labels
     assert [grant.user_id for grant in permissions.list_for_session(sibling_id)[0]] == ["alice"]
     assert store.list_child_conversation_ids_by_parent([source["id"]])[source["id"]] == []
     renamed = await auth_client.patch(
@@ -3422,12 +3437,12 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     assert {row["id"] for row in expanded.json()["data"]} == {source["id"], sibling_id}
     assert expanded.json()["page_boundary"]["id"] == sibling_id
     # Filtering a cursor side chat must not move the boundary into appended family context.
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY
+    from zof_neutral.server.auth import LEVEL_OWNER
+    from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY
 
     with monkeypatch.context() as clock:
         clock.setattr(
-            "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+            "zof_neutral.stores.conversation_store.sqlalchemy_store.now_epoch",
             lambda: sibling.created_at - 1,
         )
         hidden = store.create_conversation(
@@ -3453,7 +3468,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     }
     assert {row["id"] for row in filtered["data"]} == {source["id"], sibling_id, last_listed.id}
     pinned = await auth_client.patch(
-        f"/v1/sessions/{sibling_id}", json={"labels": {"omnigent.pinned": "1"}}
+        f"/v1/sessions/{sibling_id}", json={"labels": {"zof_neutral.pinned": "1"}}
     )
     assert pinned.status_code == 200, pinned.text
     for expand in (False, True):
@@ -3478,7 +3493,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
         after = page["last_id"]
     assert len(ids) == len(set(ids))
     assert {source["id"], sibling_id} <= set(ids)
-    for pin_request in ({"family_pinned": True}, {"labels": {"omnigent.pinned": "1"}}):
+    for pin_request in ({"family_pinned": True}, {"labels": {"zof_neutral.pinned": "1"}}):
         refused_pin = await auth_client.patch(
             f"/v1/sessions/{source['id']}", json={**pin_request, "reasoning_effort": "bogus"}
         )
@@ -3491,7 +3506,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     assert snapshot.status_code == 200
     assert not snapshot.json().get("family")
     assert "family_id" not in snapshot.json()
-    assert "omnigent.session_family_id" not in snapshot.json()["labels"]
+    assert "zof_neutral.session_family_id" not in snapshot.json()["labels"]
     response = await auth_client.patch(
         f"/v1/sessions/{source['id']}", json={"family_id": sibling_id}
     )
@@ -3529,8 +3544,10 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     assert from_side.status_code == 201, from_side.text
     assert store.get_conversation(from_side.json()["id"]).family_id == source["id"]
 
-    monkeypatch.setattr("omnigent.server.routes.sessions.routes_core._SESSION_LIST_BATCH_SIZE", 2)
-    monkeypatch.setattr("omnigent.server.session_families._FAMILY_GRANT_BATCH_SIZE", 2)
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions.routes_core._SESSION_LIST_BATCH_SIZE", 2
+    )
+    monkeypatch.setattr("zof_neutral.server.session_families._FAMILY_GRANT_BATCH_SIZE", 2)
     list_grants = SqlAlchemyPermissionStore.list_for_sessions
     grant_sizes = []
     is_admin = SqlAlchemyPermissionStore.is_admin
@@ -3589,10 +3606,10 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
 async def test_sibling_destination_policy_is_enforced_before_creation(
     auth_client, auth_app, peers, db_uri, monkeypatch, policy, target, allowed, transport
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.server.sharing_settings import SiblingSessionDestinations
 
     source, _, _ = peers
     source_host, other_host = uuid4().hex, uuid4().hex
@@ -3651,7 +3668,7 @@ async def test_sibling_destination_policy_is_enforced_before_creation(
             },
         )
     elif transport == "orchestrated":
-        from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
+        from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
 
         # Runners identify the source through the header; the server derives placement.
         for key in ("sibling_source_id", "host_id", "workspace"):
@@ -3688,7 +3705,7 @@ async def test_sibling_destination_policy_is_enforced_before_creation(
 async def test_sibling_destination_policy_checks_runner_reassignment(
     auth_client, auth_app, peers, db_uri, policy, binding, enabled, allowed
 ):
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
+    from zof_neutral.server.sharing_settings import SiblingSessionDestinations
 
     source, target, captured = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -3743,7 +3760,7 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
     store = SqlAlchemyConversationStore(db_uri)
     pinned = await auth_client.patch(
         f"/v1/sessions/{source['id']}",
-        json={"labels": {"omnigent.pinned": "1" * 300}, "title": "Pinned family"},
+        json={"labels": {"zof_neutral.pinned": "1" * 300}, "title": "Pinned family"},
     )
     assert pinned.status_code == 200, pinned.text
     assert pinned.json()["title"] == "Pinned family"
@@ -3751,40 +3768,40 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
         snapshot = (await auth_client.get(f"/v1/sessions/{session_id}")).json()
         assert snapshot["family"]["pinned_at"] == "1" * 256
     # A legacy personal pin must not divert the representative's family action.
-    from omnigent.stores.conversation_store import pinned_label_key
+    from zof_neutral.stores.conversation_store import pinned_label_key
 
     cleared = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": ""}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"zof_neutral.pinned": ""}}
     )
     assert cleared.status_code == 200, cleared.text
     store.set_labels(source["id"], {pinned_label_key("alice"): "old-pin"})
     repinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": "42"}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"zof_neutral.pinned": "42"}}
     )
     assert repinned.status_code == 200, repinned.text
     assert repinned.json()["family"]["pinned_at"] == "42"
     unpinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": ""}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"zof_neutral.pinned": ""}}
     )
     assert unpinned.status_code == 200, unpinned.text
     assert not unpinned.json()["family"]["pinned"]
-    assert "omnigent.pinned" not in unpinned.json()["labels"]
+    assert "zof_neutral.pinned" not in unpinned.json()["labels"]
     assert pinned_label_key("alice") not in store.get_conversation(source["id"]).labels
     pins = (await auth_client.get("/v1/sessions", params={"pinned": True})).json()["data"]
     assert source["id"] not in {row["id"] for row in pins}
     repinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": "42"}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"zof_neutral.pinned": "42"}}
     )
     assert repinned.status_code == 200, repinned.text
     store.set_conversation_project(source["id"], "a" * 32)
     refused = await auth_client.patch(
         f"/v1/sessions/{source['id']}",
-        json={"project_id": "", "labels": {"omni_project": "Stray"}, "title": "Rejected"},
+        json={"project_id": "", "labels": {"zof_neutral_project": "Stray"}, "title": "Rejected"},
     )
     assert refused.status_code == 400, refused.text
     for member in store.get_session_family(source["id"]):
         assert member.project_id == "a" * 32
-        assert member.labels.get("omni_project") != "Stray"
+        assert member.labels.get("zof_neutral_project") != "Stray"
     assert store.get_conversation(source["id"]).title == "Pinned family"
     refused = await auth_client.patch(f"/v1/sessions/{sibling_id}", json={"project_id": ""})
     assert refused.status_code == 409, refused.text
@@ -3793,7 +3810,7 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
         json={
             "archived": True,
             "project_id": "",
-            "labels": {"omni_project": ""},
+            "labels": {"zof_neutral_project": ""},
         },
     )
     assert removed.status_code == 200, removed.text
@@ -3805,7 +3822,7 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
     assert snapshot["family"]["representative_id"] == source["id"]
 
     unpinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": ""}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"zof_neutral.pinned": ""}}
     )
     assert unpinned.status_code == 200, unpinned.text
     for session_id in (source["id"], sibling_id):
@@ -3821,14 +3838,14 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
 async def test_scripted_host_worktree_respects_ownership_and_policy(
     auth_client, auth_app, peers, db_uri, monkeypatch, scenario, nested
 ):
-    from omnigent.host.frames import (
+    from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.host.frames import (
         HostCreateWorktreeFrame,
         HostLaunchRunnerFrame,
         HostStatFrame,
         decode_host_frame,
     )
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
-    from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.server.sharing_settings import SiblingSessionDestinations
 
     source, _, _ = peers
     auth_app.state.feature_flags = resolve_feature_flags(
@@ -3919,10 +3936,10 @@ async def test_scripted_host_worktree_respects_ownership_and_policy(
 async def test_scripted_pr_link_checks_source_and_target(
     auth_client, auth_app, peers, db_uri, monkeypatch, scenario
 ):
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.server.routes import _host_filesystem
-    from omnigent.server.routes.sessions import routes_resources
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
+    from zof_neutral.server.routes import _host_filesystem
+    from zof_neutral.server.routes.sessions import routes_resources
 
     source, target, _ = peers
     auth_app.state.feature_flags = resolve_feature_flags(
@@ -3946,7 +3963,7 @@ async def test_scripted_pr_link_checks_source_and_target(
 
     # Exercise the host fallback after the remote runner reports it is offline.
     async def offline_runner(*args, **kwargs):
-        raise OmnigentError("Runner offline", code=ErrorCode.RUNNER_UNAVAILABLE)
+        raise ZofNeutralError("Runner offline", code=ErrorCode.RUNNER_UNAVAILABLE)
 
     monkeypatch.setattr(routes_resources, "_get_runner_client_for_resource_access", offline_runner)
     captured = []

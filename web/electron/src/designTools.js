@@ -16,7 +16,7 @@ const NO_BRIDGE_PRELOAD = path.join(__dirname, "popup_preload.js");
 const DESIGN_TOOLS_WORLD_ID = 1789;
 
 // windowOpen only treats an open whose frame name starts with this as an overlay's.
-const FRAME_PREFIX = "omnigent-design-tools:";
+const FRAME_PREFIX = "zof-neutral-design-tools:";
 
 const NOT_OPEN = "the design tool isn't open on this page";
 const ZOOM_CHANGED = "the page's zoom changed";
@@ -669,13 +669,13 @@ function isBrowserViewFocused(entry) {
 }
 
 /**
- * The `omnigent:browser-design-tools` channel: `start`, `stop`, and the open tool's
+ * The `zof-neutral:browser-design-tools` channel: `start`, `stop`, and the open tool's
  * requests, for a view in the sender's window. `gateRegistry` is browserIpc's trust gate.
  */
 function registerDesignToolsIpc({ ipcMain, gateRegistry, tools: given }) {
   // Resolved on first use, so registering doesn't load Electron (its IPC tests stub it).
   const designTools = () => given ?? sharedDesignTools();
-  ipcMain.handle("omnigent:browser-design-tools", async (event, args) => {
+  ipcMain.handle("zof-neutral:browser-design-tools", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const viewId = args?.conversationId;

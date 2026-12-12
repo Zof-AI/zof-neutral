@@ -43,7 +43,7 @@ vi.mock("./hooks/useAgents", () => ({ useSessionAgent: () => ({ data: undefined 
 // URL inside vitest's module graph, so it can't locate the file.
 const indexCssSource = readFileSync("src/index.css", "utf8");
 const generatedPaletteCssSource = readFileSync("src/themePalettes.generated.css", "utf8");
-const centerGlowSvgSource = readFileSync("src/assets/omnigent-center-glow.svg", "utf8");
+const centerGlowSvgSource = readFileSync("src/assets/zof-neutral-center-glow.svg", "utf8");
 const cssSource = `${generatedPaletteCssSource}\n${indexCssSource}`;
 
 // Innermost `selector { ... }` blocks with their match indices, shared by
@@ -70,7 +70,7 @@ const rawMdMediaBlocks = [
 describe("shared glass fallback", () => {
   it("uses the solid theme surface only when both backdrop filters are unsupported", () => {
     expect(indexCssSource).toMatch(
-      /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*\{\s*\.omni-glass-surface\s*\{\s*--omni-glass-background: var\(--card-solid\);/,
+      /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)\s*\{\s*\.zof-neutral-glass-surface\s*\{\s*--zof-neutral-glass-background: var\(--card-solid\);/,
     );
   });
 });
@@ -205,7 +205,7 @@ describe("palette-aware surface composition", () => {
   const darkTokens = indexCssSource.match(/\.dark \{[^}]*\}/)?.[0];
   const appShellRule = indexCssSource.match(/\.dark \.app-shell \{[^}]*\}/)?.[0];
   const sidebarRule = indexCssSource.match(
-    /\.dark \.omnigent-native-sidebar-surface,[\s\S]*?\.dark \.omnigent-sidebar-panel \{[^}]*\}/,
+    /\.dark \.zof-neutral-native-sidebar-surface,[\s\S]*?\.dark \.zof-neutral-sidebar-panel \{[^}]*\}/,
   )?.[0];
   const composerRule = indexCssSource.match(/\.dark \.composer-reference-surface \{[^}]*\}/)?.[0];
   const composerContextRule = indexCssSource.match(/\.composer-context-bar \{[^}]*\}/)?.[0];
@@ -227,7 +227,7 @@ describe("palette-aware surface composition", () => {
     expect(darkTokens).toContain("--app-shell-bg: var(--background)");
     expect(darkTokens).toContain("--session-composer-mask-bg: var(--app-shell-bg)");
     expect(appShellRule).toContain("background-color: var(--app-shell-bg)");
-    expect(appShellRule).toContain('background-image: url("./assets/omnigent-center-glow.svg")');
+    expect(appShellRule).toContain('background-image: url("./assets/zof-neutral-center-glow.svg")');
     const stopColors = [...centerGlowSvgSource.matchAll(/stop-color="([^"]+)"/g)].map(
       (match) => match[1],
     );
@@ -424,9 +424,9 @@ describe("index.css app-shell viewport lock", () => {
 });
 
 const allWidthNativeLayoutRules = [
-  ["iOS keyboard viewport", "[data-ios-native].app-shell", "--omnigent-viewport-height"],
-  ["native chat header", ".chat-header", "--omnigent-safe-top"],
-  ["native task preview", ".chat-tasks-preview", "--omnigent-safe-top"],
+  ["iOS keyboard viewport", "[data-ios-native].app-shell", "--zof-neutral-viewport-height"],
+  ["native chat header", ".chat-header", "--zof-neutral-safe-top"],
+  ["native task preview", ".chat-tasks-preview", "--zof-neutral-safe-top"],
 ] as const;
 
 describe("index.css native tablet layout", () => {
@@ -454,12 +454,12 @@ describe("index.css native tablet layout", () => {
 // today). Matching ALL blocks, not the first, so if the rule is ever split
 // no trailing block's panels silently escape the assertions below.
 const nativePanelBlocks = cssBlocks
-  .filter(([block]) => block.includes('data-testid="') && block.includes("--omnigent-safe-top"))
+  .filter(([block]) => block.includes('data-testid="') && block.includes("--zof-neutral-safe-top"))
   .map((match) => ({ block: match[0], index: match.index! }));
 const nativePanelRule = nativePanelBlocks.map(({ block }) => block).join("\n");
 const rootSafeAreaRule =
   cssBlocks.find(
-    ([block]) => block.includes(":root") && block.includes("--omnigent-safe-top"),
+    ([block]) => block.includes(":root") && block.includes("--zof-neutral-safe-top"),
   )?.[0] ?? "";
 
 /* Panel testids DERIVED from the index.css rule, so the stub coverage tracks
@@ -501,13 +501,13 @@ function withStyle(css: string, assertions: () => void): void {
  * the sliver-rail suite); without the var the cap falls back to the full inset. */
 function expectSafeAreaPadding(element: HTMLElement): void {
   const computed = getComputedStyle(element);
-  expect(computed.paddingTop).toBe("var(--omnigent-safe-top)");
-  expect(computed.paddingBottom).toBe("var(--omnigent-safe-bottom)");
+  expect(computed.paddingTop).toBe("var(--zof-neutral-safe-top)");
+  expect(computed.paddingBottom).toBe("var(--zof-neutral-safe-bottom)");
   expect(computed.paddingLeft).toBe(
-    "min(var(--omnigent-safe-left), var(--omnigent-lateral-inset-cap))",
+    "min(var(--zof-neutral-safe-left), var(--zof-neutral-lateral-inset-cap))",
   );
   expect(computed.paddingRight).toBe(
-    "min(var(--omnigent-safe-right), var(--omnigent-lateral-inset-cap))",
+    "min(var(--zof-neutral-safe-right), var(--zof-neutral-lateral-inset-cap))",
   );
 }
 
@@ -569,11 +569,11 @@ describe("index.css native safe-area layout", () => {
   it("folds Android and browser safe areas on both lateral edges", () => {
     withStyle(rootSafeAreaRule, () => {
       const computed = getComputedStyle(document.documentElement);
-      expect(computed.getPropertyValue("--omnigent-safe-left")).toContain(
-        "--omnigent-android-safe-area-left",
+      expect(computed.getPropertyValue("--zof-neutral-safe-left")).toContain(
+        "--zof-neutral-android-safe-area-left",
       );
-      expect(computed.getPropertyValue("--omnigent-safe-right")).toContain(
-        "--omnigent-android-safe-area-right",
+      expect(computed.getPropertyValue("--zof-neutral-safe-right")).toContain(
+        "--zof-neutral-android-safe-area-right",
       );
     });
   });
@@ -679,7 +679,7 @@ describe("index.css native safe-area layout", () => {
   });
 
   it("does not double-count app-owned bar footprints", () => {
-    expect(nativePanelRule).not.toMatch(/--omnigent-(?:inset|native)-/);
+    expect(nativePanelRule).not.toMatch(/--zof-neutral-(?:inset|native)-/);
   });
 });
 
@@ -776,11 +776,11 @@ describe("index.css native safe-area layout on the rendered WorkspacePanel", () 
       // wider than the width the layout reserved for it.
       const rail = renderRail(40);
       expect(rail.style.width).toBe("40px");
-      expect(rail.style.getPropertyValue("--omnigent-reserved-width")).toBe("40px");
+      expect(rail.style.getPropertyValue("--zof-neutral-reserved-width")).toBe("40px");
       const computed = getComputedStyle(rail);
       // jsdom strips whitespace inside custom-property values; compare bare.
-      expect(computed.getPropertyValue("--omnigent-lateral-inset-cap").replace(/\s/g, "")).toBe(
-        "calc(var(--omnigent-reserved-width,100000px)/2)",
+      expect(computed.getPropertyValue("--zof-neutral-lateral-inset-cap").replace(/\s/g, "")).toBe(
+        "calc(var(--zof-neutral-reserved-width,100000px)/2)",
       );
       expectSafeAreaPadding(rail);
     });
@@ -904,7 +904,7 @@ describe("index.css sidebar canvas", () => {
     /:root:not\(\.dark\) \.conversations-sidebar \{[^}]*\}/,
   )?.[0];
   const darkCanvasRule = indexCssSource.match(
-    /\.dark \.omnigent-native-sidebar-surface,[\s\S]*?\.dark \.omnigent-sidebar-panel \{[^}]*\}/,
+    /\.dark \.zof-neutral-native-sidebar-surface,[\s\S]*?\.dark \.zof-neutral-sidebar-panel \{[^}]*\}/,
   )?.[0];
   const lightEdgeRule = cssSource.match(
     /html:not\(\.dark\) \.conversations-sidebar(?::not\(\.is-peek\))? \{[^}]*\}/,
@@ -1003,7 +1003,7 @@ describe("index.css floating panes", () => {
     );
     for (const rule of paneRules) {
       for (const selector of rule.selector.split(/,\s*/)) {
-        if (selector.includes(".omnigent-sidebar-panel")) continue;
+        if (selector.includes(".zof-neutral-sidebar-panel")) continue;
         expect(selector).toContain("[data-main-view");
       }
     }
@@ -1029,7 +1029,7 @@ describe("index.css floating panes", () => {
     expect(backdrop).toContain("background: var(--floating-backdrop-image) !important");
     expect(backdrop).toContain("background-color: var(--sidebar) !important");
     const overBackdrop = ruleFor(
-      ".dark .app-shell[data-floating-panes] .omnigent-sidebar-panel:not(.is-peek), .dark .app-shell[data-floating-panes] [data-main-view] .main-terminal-view",
+      ".dark .app-shell[data-floating-panes] .zof-neutral-sidebar-panel:not(.is-peek), .dark .app-shell[data-floating-panes] [data-main-view] .main-terminal-view",
     );
     expect(overBackdrop).toContain("background: none");
     const token = (name: string) =>
@@ -1058,7 +1058,7 @@ describe("index.css floating panes", () => {
     // A token declared on :root would read the width there, where it is never set.
     expect(indexCssSource.match(/--floating-card-canvas:/g)).toHaveLength(1);
     expect(ruleFor(".app-shell[data-floating-panes]")).toContain(
-      '--floating-card-canvas: url("./assets/omnigent-center-glow.svg") right center / calc(100% - var(--app-sidebar-width, 0px)) 100% no-repeat fixed, var(--app-shell-bg);',
+      '--floating-card-canvas: url("./assets/zof-neutral-center-glow.svg") right center / calc(100% - var(--app-sidebar-width, 0px)) 100% no-repeat fixed, var(--app-shell-bg);',
     );
   });
 
@@ -1367,7 +1367,7 @@ describe("index.css mobile sidebar transparency", () => {
 
   it("overrides the shared canvas after both theme rules", () => {
     const lightPalette = indexCssSource.indexOf(":root:not(.dark) .conversations-sidebar {");
-    const darkPalette = indexCssSource.indexOf(".dark .omnigent-native-sidebar-surface,");
+    const darkPalette = indexCssSource.indexOf(".dark .zof-neutral-native-sidebar-surface,");
     const mobile = indexCssSource.indexOf(mobileRule!);
     expect(lightPalette).toBeGreaterThan(-1);
     expect(darkPalette).toBeGreaterThan(-1);
@@ -1868,8 +1868,8 @@ describe("index.css native safe-area insets for mobile overlays", () => {
 
   it("has the inset rule this test exists to protect", () => {
     expect(rule).not.toBeNull();
-    expect(rule?.body).toContain("padding-top: var(--omnigent-safe-top)");
-    expect(rule?.body).toContain("padding-bottom: var(--omnigent-safe-bottom)");
+    expect(rule?.body).toContain("padding-top: var(--zof-neutral-safe-top)");
+    expect(rule?.body).toContain("padding-bottom: var(--zof-neutral-safe-bottom)");
   });
 
   it.each([

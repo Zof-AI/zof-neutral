@@ -233,7 +233,7 @@ def package_upgrade(name: str, old: str, new: str, policy: dict) -> None:
 def registry_json(url: str) -> dict:
     request = Request(
         url,
-        headers={"User-Agent": "omnigent-dependency-updates (github.com/omnigent-ai/omnigent)"},
+        headers={"User-Agent": "zof-neutral-dependency-updates (github.com/Zof-AI/zof-neutral)"},
     )
     with urlopen(request, timeout=30) as response:
         return json.load(response)

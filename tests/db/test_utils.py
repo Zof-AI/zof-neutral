@@ -1,4 +1,4 @@
-"""Tests for database engine pool configuration (omnigent/db/utils.py)."""
+"""Tests for database engine pool configuration (zof_neutral/db/utils.py)."""
 
 from __future__ import annotations
 
@@ -15,8 +15,9 @@ import pytest
 from alembic import command
 from sqlalchemy import Engine, create_engine, event, insert, text
 
-from omnigent.db.db_models import SqlUser
-from omnigent.db.utils import (
+from tests.budgets import budget
+from zof_neutral.db.db_models import SqlUser
+from zof_neutral.db.utils import (
     _LAKEBASE_POOL_RECYCLE_SECONDS,
     _SERVER_POOL_RECYCLE_SECONDS,
     _build_alembic_config,
@@ -46,13 +47,12 @@ from omnigent.db.utils import (
     shared_read_scope,
     strip_nul_bytes,
 )
-from omnigent.entities.conversation import (
+from zof_neutral.entities.conversation import (
     ErrorData,
     NewConversationItem,
     ResourceEventData,
     SlashCommandData,
 )
-from tests.budgets import budget
 
 
 @pytest.fixture(autouse=True)
@@ -79,12 +79,12 @@ def test_non_sqlite_engine_has_pool_settings(
         return mock_engine
 
     monkeypatch.setattr(
-        "omnigent.db.utils.create_engine",
+        "zof_neutral.db.utils.create_engine",
         _capturing_create_engine,
     )
     # Skip migrations -- we only care about engine creation kwargs.
     monkeypatch.setattr(
-        "omnigent.db.utils._run_migrations",
+        "zof_neutral.db.utils._run_migrations",
         lambda engine, db_uri: None,
     )
 
@@ -112,7 +112,7 @@ def test_cockroachdb_dialect_helpers_and_url() -> None:
 
 
 def test_cockroachdb_engine_settings(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.db import utils
+    from zof_neutral.db import utils
 
     captured: dict[str, Any] = {}
     mock_engine = MagicMock()
@@ -143,7 +143,7 @@ def test_run_write_transaction_retries_rolled_back_concurrency_failures(
 
     from sqlalchemy.exc import DBAPIError
 
-    from omnigent.db import current_query_name, query_name_scope
+    from zof_neutral.db import current_query_name, query_name_scope
 
     class SerializationFailure(Exception):
         sqlstate = "40001"
@@ -152,7 +152,7 @@ def test_run_write_transaction_retries_rolled_back_concurrency_failures(
         def __init__(self) -> None:
             self.engine = MagicMock()
             self.engine.dialect.name = dialect
-            self.query_name_prefix = "omnigent.test"
+            self.query_name_prefix = "zof-neutral.test"
             self.sessions: list[MagicMock] = []
 
         @contextmanager
@@ -172,7 +172,7 @@ def test_run_write_transaction_retries_rolled_back_concurrency_failures(
     observed_names: list[str | None] = []
     retry_metrics: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        "omnigent.db.utils.record_transaction_retry",
+        "zof_neutral.db.utils.record_transaction_retry",
         lambda operation, outcome: retry_metrics.append((operation, outcome)),
     )
 
@@ -196,10 +196,10 @@ def test_run_write_transaction_retries_rolled_back_concurrency_failures(
     assert result == "committed"
     assert attempts == 3
     assert sleeps == [0.025, 0.05]
-    assert observed_names == ["omnigent.test.write"] * 3
+    assert observed_names == ["zof-neutral.test.write"] * 3
     assert retry_metrics == [
-        ("omnigent.test.write", "scheduled"),
-        ("omnigent.test.write", "scheduled"),
+        ("zof-neutral.test.write", "scheduled"),
+        ("zof-neutral.test.write", "scheduled"),
     ]
     assert [session.rollback.call_count for session in maker.sessions] == [1, 1, 0]
     assert [session.commit.call_count for session in maker.sessions] == [0, 0, 1]
@@ -228,7 +228,7 @@ def test_run_write_transaction_retries_rolled_back_concurrency_failures(
 
     with pytest.raises(DBAPIError):
         run_write_transaction(maker, "exhausted", serialization_failure, max_retries=0)
-    assert retry_metrics[-1] == ("omnigent.test.exhausted", "exhausted")
+    assert retry_metrics[-1] == ("zof-neutral.test.exhausted", "exhausted")
 
 
 def test_missing_psycopg_translates_to_actionable_error(
@@ -241,21 +241,21 @@ def test_missing_psycopg_translates_to_actionable_error(
     Simulates the driver being absent by making ``create_engine`` raise the
     same ``ModuleNotFoundError`` SQLAlchemy raises when it lazily imports the
     DBAPI. ``_create_engine`` must catch it and re-raise a message that names
-    the install command and the ``omnigent[postgres]`` extra.
+    the install command and the ``zof-neutral[postgres]`` extra.
     """
 
     def _raise_missing_driver(uri: str, **_kwargs: Any) -> MagicMock:
         raise ModuleNotFoundError("No module named 'psycopg'", name="psycopg")
 
-    monkeypatch.setattr("omnigent.db.utils.create_engine", _raise_missing_driver)
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", lambda engine, db_uri: None)
+    monkeypatch.setattr("zof_neutral.db.utils.create_engine", _raise_missing_driver)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", lambda engine, db_uri: None)
 
     with pytest.raises(ModuleNotFoundError) as excinfo:
         get_or_create_engine("postgresql+psycopg://user:pass@host:5432/db")
 
     message = str(excinfo.value)
     # Names the extra and at least one concrete install command.
-    assert "omnigent[postgres]" in message
+    assert "zof-neutral[postgres]" in message
     assert "psycopg[binary]" in message
     # ``name`` is preserved so callers keying on the missing module still work.
     assert excinfo.value.name == "psycopg"
@@ -324,7 +324,7 @@ def test_paas_postgres_scheme_is_normalized_by_the_engine_factory(
     ``postgresql+psycopg://`` (spawn-path parity), so a direct
     ``--database-uri`` in the PaaS form simply works.
     """
-    from omnigent.db import utils
+    from zof_neutral.db import utils
 
     captured: dict[str, Any] = {}
 
@@ -347,14 +347,14 @@ def test_unnormalizable_postgres_scheme_gets_conversion_guidance() -> None:
     """
     from sqlalchemy.exc import NoSuchModuleError
 
-    from omnigent.db import utils
+    from zof_neutral.db import utils
 
     with pytest.raises(NoSuchModuleError) as excinfo:
         utils._create_engine("postgres+asyncpg://user:secret@host:5432/db")
 
     message = str(excinfo.value)
     assert "postgresql+psycopg://" in message
-    assert "omnigent[postgres]" in message
+    assert "zof-neutral[postgres]" in message
     assert "secret" not in message
     assert excinfo.value.__cause__ is not None  # original plugin error chained
 
@@ -367,7 +367,7 @@ def test_non_postgres_dialect_error_passes_through() -> None:
     """
     from sqlalchemy.exc import NoSuchModuleError
 
-    from omnigent.db import utils
+    from zof_neutral.db import utils
 
     with pytest.raises(NoSuchModuleError) as excinfo:
         utils._create_engine("bogusdb://user@host/db")
@@ -390,8 +390,8 @@ def test_unrelated_import_error_reraises_without_self_cause(
     def _raise_unrelated(uri: str, **_kwargs: Any) -> MagicMock:
         raise original
 
-    monkeypatch.setattr("omnigent.db.utils.create_engine", _raise_unrelated)
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", lambda engine, db_uri: None)
+    monkeypatch.setattr("zof_neutral.db.utils.create_engine", _raise_unrelated)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", lambda engine, db_uri: None)
 
     with pytest.raises(ModuleNotFoundError) as excinfo:
         get_or_create_engine("postgresql+psycopg://u@h/db")
@@ -409,7 +409,7 @@ def test_sqlite_engine_skips_server_pool_settings_and_enables_wal(
     (``pool_pre_ping`` / ``pool_recycle``) — those are meaningful
     only for multi-connection server databases. They must, however,
     enable WAL journal mode and a 20s ``busy_timeout`` on every
-    connection so multi-process workloads (REPL + Omnigent server +
+    connection so multi-process workloads (REPL + Zof Neutral server +
     runner subprocess + DBOS scheduler all hitting the same
     ``chat.db``) don't surface as ``disk I/O error`` /
     ``database is locked`` under default ``journal_mode=DELETE``.
@@ -421,7 +421,7 @@ def test_sqlite_engine_skips_server_pool_settings_and_enables_wal(
     took effect on a fresh DBAPI connection.
     """
     monkeypatch.setattr(
-        "omnigent.db.utils._run_migrations",
+        "zof_neutral.db.utils._run_migrations",
         lambda engine, db_uri: None,
     )
 
@@ -458,7 +458,7 @@ def test_sqlite_engine_skips_server_pool_settings_and_enables_wal(
 def _clear_lakebase_override() -> Any:
     """Ensure the process-wide token provider override never leaks across
     tests (it is module-global state). Clears before and after each test."""
-    from omnigent.db.utils import set_lakebase_token_provider as _set
+    from zof_neutral.db.utils import set_lakebase_token_provider as _set
 
     _set(None)
     yield
@@ -474,10 +474,10 @@ def test_static_postgres_uri_path_unchanged(monkeypatch: pytest.MonkeyPatch) -> 
     attached. A regression here would mean the opt-in path leaked into the
     default static-password Postgres deploy.
     """
-    from omnigent.db import utils
+    from zof_neutral.db import utils
 
     # No override installed (autouse fixture) and no env var → no token path.
-    monkeypatch.delenv("OMNIGENT_LAKEBASE_INSTANCE", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_LAKEBASE_INSTANCE", raising=False)
     assert _resolve_lakebase_token_provider() is None
 
     engine = utils._create_engine("postgresql+psycopg://user:pass@host:5432/db")
@@ -515,16 +515,16 @@ def test_static_postgres_uri_path_unchanged(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_resolve_token_provider_env_and_override(monkeypatch: pytest.MonkeyPatch) -> None:
     """
-    The provider resolves from ``OMNIGENT_LAKEBASE_INSTANCE`` when set, and an
+    The provider resolves from ``ZOF_NEUTRAL_LAKEBASE_INSTANCE`` when set, and an
     explicit override installed via :func:`set_lakebase_token_provider` takes
     precedence over the env var.
     """
     # Env var unset → no provider.
-    monkeypatch.delenv("OMNIGENT_LAKEBASE_INSTANCE", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_LAKEBASE_INSTANCE", raising=False)
     assert _resolve_lakebase_token_provider() is None
 
     # Env var set → a provider resolves (the SDK-backed lambda).
-    monkeypatch.setenv("OMNIGENT_LAKEBASE_INSTANCE", "omnigent-db")
+    monkeypatch.setenv("ZOF_NEUTRAL_LAKEBASE_INSTANCE", "zof-neutral-db")
     assert callable(_resolve_lakebase_token_provider())
 
     # Explicit override wins over the env var.
@@ -586,7 +586,7 @@ def test_create_engine_wires_token_refresh_and_short_recycle(
     listener (verified by spying on the install helper to confirm it receives
     the resolved provider).
     """
-    from omnigent.db import utils
+    from zof_neutral.db import utils
 
     def _override() -> str:
         return "live-token"
@@ -631,7 +631,7 @@ def test_alembic_env_override_preserves_percent_encoded_database_url(
     """The environment override survives Alembic's ConfigParser boundary."""
     uri = f"sqlite:///{tmp_path / 'override%25.db'}"
     config = _build_alembic_config("sqlite:///:memory:")
-    monkeypatch.setenv("OMNIGENT_DB_URL", uri)
+    monkeypatch.setenv("ZOF_NEUTRAL_DB_URL", uri)
 
     command.upgrade(config, "head")
 
@@ -664,7 +664,7 @@ def test_migration_head_is_shared_across_database_uris(
     location = migration_directory("shared_head")
     config = _build_alembic_config("sqlite://")
     config.set_main_option("script_location", str(location))
-    monkeypatch.setattr("omnigent.db.utils._build_alembic_config", lambda _uri: config)
+    monkeypatch.setattr("zof_neutral.db.utils._build_alembic_config", lambda _uri: config)
     load = ScriptDirectory.get_current_head
     loads = []
 
@@ -700,7 +700,7 @@ def test_migration_head_cache_separates_script_and_version_locations(
     second = migration_directory("second_head")
     config = _build_alembic_config("sqlite://")
     config.set_main_option("script_location", str(first))
-    monkeypatch.setattr("omnigent.db.utils._build_alembic_config", lambda _uri: config)
+    monkeypatch.setattr("zof_neutral.db.utils._build_alembic_config", lambda _uri: config)
 
     assert _get_head_db_revision("sqlite:///first.db") == "first_head"
     if separate_versions:
@@ -720,7 +720,7 @@ def test_migration_head_cache_separates_recursive_version_discovery(
     (nested / "child.py").write_text("revision = 'child_head'\ndown_revision = 'parent_head'\n")
     config = _build_alembic_config("sqlite://")
     config.set_main_option("script_location", str(location))
-    monkeypatch.setattr("omnigent.db.utils._build_alembic_config", lambda _uri: config)
+    monkeypatch.setattr("zof_neutral.db.utils._build_alembic_config", lambda _uri: config)
 
     assert _get_head_db_revision("sqlite:///first.db") == "parent_head"
     config.set_main_option("recursive_version_locations", "true")
@@ -873,7 +873,7 @@ def test_initialize_or_verify_schema_reports_manual_retry_when_auto_migration_fa
         if migration_raises:
             raise RuntimeError(f"Driver could not upgrade {url}")
 
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", _fail_migration)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", _fail_migration)
     engine = create_engine(sqlite_uri)
     try:
         with pytest.raises(RuntimeError) as exc_info:
@@ -883,7 +883,7 @@ def test_initialize_or_verify_schema_reports_manual_retry_when_auto_migration_fa
 
     msg = str(exc_info.value)
     assert stale_revision in msg and head in msg
-    assert "omnigent debug db-upgrade" in msg
+    assert "zof-neutral debug db-upgrade" in msg
     assert password not in "".join(traceback.format_exception(exc_info.value))
 
 
@@ -918,7 +918,7 @@ def test_initialize_or_verify_schema_does_not_migrate_database_from_newer_build(
     """Startup must leave a database from a newer build untouched."""
     uri = _make_db_at_unknown_revision(tmp_path / "newer.db", "deadbeef1234")
     run_migrations = MagicMock()
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", run_migrations)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", run_migrations)
 
     engine = create_engine(uri)
     try:
@@ -999,8 +999,8 @@ def test_item_type_id_and_data_registries_cover_the_same_types() -> None:
     loud unit-test failure instead of a per-item production traceback — exactly
     how ``resource_event`` slipped through (added to the data map, forgotten in
     the id map)."""
-    from omnigent.db.utils import _ITEM_TYPES
-    from omnigent.entities.conversation import ITEM_TYPE_TO_DATA_CLS
+    from zof_neutral.db.utils import _ITEM_TYPES
+    from zof_neutral.entities.conversation import ITEM_TYPE_TO_DATA_CLS
 
     assert set(_ITEM_TYPES) == set(ITEM_TYPE_TO_DATA_CLS), (
         "item-type registries diverged — "
@@ -1462,7 +1462,7 @@ def test_run_migrations_with_retry_succeeds_first_try(
     def _migrate(_engine: Any, _uri: str) -> None:
         calls["migrate"] += 1
 
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", _migrate)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", _migrate)
     slept: list[float] = []
 
     run_migrations_with_retry(
@@ -1499,7 +1499,7 @@ def test_run_migrations_with_retry_recovers_after_cold_start(
         if attempts["n"] < 3:
             raise _operational_error()
 
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", _migrate)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", _migrate)
     slept: list[float] = []
 
     run_migrations_with_retry(
@@ -1527,7 +1527,7 @@ def test_run_migrations_with_retry_raises_after_exhaustion(
     def _always_cold(_engine: Any, _uri: str) -> None:
         raise _operational_error()
 
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", _always_cold)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", _always_cold)
     engines: list[MagicMock] = []
     slept: list[float] = []
 
@@ -1560,7 +1560,7 @@ def test_run_migrations_with_retry_propagates_non_operational_error(
     def _bad_migration(_engine: Any, _uri: str) -> None:
         raise ValueError("bad revision")
 
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", _bad_migration)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", _bad_migration)
     engine = MagicMock()
     slept: list[float] = []
 

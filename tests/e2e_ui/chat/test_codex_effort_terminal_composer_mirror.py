@@ -18,10 +18,6 @@ import uuid
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.codex_native.bridge import (
-    bridge_dir_for_bridge_id,
-    codex_home_for_bridge_dir,
-)
 from tests.e2e_ui.conftest import (
     configure_mock_llm,
     reset_mock_llm,
@@ -44,6 +40,10 @@ from tests.e2e_ui.messages.test_native_codex_render_parity import (
     _open_terminal_view,
     _type_into_tui,
     _wait_terminal_connected,
+)
+from zof_neutral.harnesses.codex_native.bridge import (
+    bridge_dir_for_bridge_id,
+    codex_home_for_bridge_dir,
 )
 
 _log = logging.getLogger(__name__)

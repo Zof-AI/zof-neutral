@@ -55,12 +55,12 @@ describe("resolveIdentity", () => {
       fetchMock.mockResolvedValueOnce(mockJsonResponse({ user_id: "alice", is_admin: eligible }));
       const identity = await import("./identity");
       await identity.resolveIdentity();
-      document.cookie = "omnigent_admin_view=off; Path=/";
+      document.cookie = "zof_neutral_admin_view=off; Path=/";
       try {
         expect(identity.getCurrentIsAdmin()).toBe(expectedAdmin);
         expect(identity.getCurrentAdminEligibility()).toBe(eligible);
       } finally {
-        document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+        document.cookie = "zof_neutral_admin_view=; Max-Age=0; Path=/";
       }
     },
   );
@@ -432,7 +432,7 @@ describe("resolveIdentity base-path login redirect", () => {
 
   afterEach(() => {
     Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
-    delete window.__OMNIGENT_BASE_PATH__;
+    delete window.__ZOF_NEUTRAL_BASE_PATH__;
   });
 
   function mockLocation(pathname: string): void {
@@ -450,7 +450,7 @@ describe("resolveIdentity base-path login redirect", () => {
   }
 
   it("redirects to the base-prefixed login URL on 401", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767";
     mockLocation("/proxy/6767/c/abc");
     fetchMock.mockResolvedValueOnce(
       mockJsonResponse({ user_id: null, login_url: "/login" }, { ok: false, status: 401 }),
@@ -465,7 +465,7 @@ describe("resolveIdentity base-path login redirect", () => {
   });
 
   it("does not redirect when already on the base-prefixed login path", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767";
     mockLocation("/proxy/6767/login");
     fetchMock.mockResolvedValueOnce(
       mockJsonResponse({ user_id: null, login_url: "/login" }, { ok: false, status: 401 }),
@@ -585,7 +585,7 @@ describe("authenticatedFetch", () => {
         setSessionHost("other-b", "host_modal");
         if (mode === "known") setSessionHost("session-a", "host_target");
         vi.doMock("./host", () => ({
-          getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+          getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
           hostFetch: fetchMock,
           isDatabricksWorkspace: vi.fn(() => true),
           isHostRoutingEnabled: vi.fn(() => true),
@@ -624,7 +624,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -657,7 +657,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({})),
+        getZofNeutralHostConfig: vi.fn(() => ({})),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -684,7 +684,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -712,7 +712,7 @@ describe("authenticatedFetch", () => {
       const { setSessionHost } = await import("./sessionHost");
       setSessionHost("sess_xyz", "host_789");
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -756,7 +756,7 @@ describe("authenticatedFetch", () => {
         setSessionHost("parent", "host_parent");
         setSessionParent("child", "parent");
         vi.doMock("./host", () => ({
-          getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+          getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
           hostFetch: fetchMock,
           isDatabricksWorkspace: vi.fn(() => true),
           isHostRoutingEnabled: vi.fn(() => true),
@@ -812,7 +812,7 @@ describe("authenticatedFetch", () => {
       // host-less read from the workspace on one replica.
       vi.doUnmock("./sessionHost");
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -839,7 +839,7 @@ describe("authenticatedFetch", () => {
       setSessionHost("session-a", "host_modal");
       resolveModalHost(["host_modal"]);
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -871,7 +871,7 @@ describe("authenticatedFetch", () => {
     it("keys a session sub-path with an unknown host by the client key", async () => {
       vi.doUnmock("./sessionHost");
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -901,7 +901,7 @@ describe("authenticatedFetch", () => {
           isModalHostResolved: vi.fn(() => true),
         }));
         vi.doMock("./host", () => ({
-          getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+          getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
           hostFetch: fetchMock,
           isDatabricksWorkspace: vi.fn(() => true),
           isHostRoutingEnabled: vi.fn(() => true),
@@ -940,7 +940,7 @@ describe("authenticatedFetch", () => {
       setSessionHost("conv_src", "host_source");
       resolveModalHost(["host_modal"]);
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getZofNeutralHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -963,7 +963,7 @@ describe("authenticatedFetch", () => {
 
 describe("OSS host routing", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
   });
 
   it("resolves a cold session's host before sending a runner request", async () => {
@@ -1157,7 +1157,7 @@ describe("login redirect", () => {
   it("leaves an embedded host in control when a recovered probe requires login", async () => {
     vi.doMock("./host", async (importOriginal) => ({
       ...(await importOriginal<typeof HostApi>()),
-      getOmnigentHostConfig: () => ({ fetcher: fetchMock }),
+      getZofNeutralHostConfig: () => ({ fetcher: fetchMock }),
       hostFetch: fetchMock,
     }));
     fetchMock.mockRejectedValueOnce(new Error("offline"));

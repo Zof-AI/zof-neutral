@@ -6,8 +6,8 @@ import {
   unpinSessionWorkspaceTabs,
 } from "./sessionWorkspaceState";
 
-const STORAGE_KEY = "omnigent:default-workspace-tab";
-export const PINNED_WORKSPACE_TABS_STORAGE_KEY = "omnigent:pinned-workspace-tabs";
+const STORAGE_KEY = "zof-neutral:default-workspace-tab";
+export const PINNED_WORKSPACE_TABS_STORAGE_KEY = "zof-neutral:pinned-workspace-tabs";
 
 const preferenceListeners = new Set<() => void>();
 

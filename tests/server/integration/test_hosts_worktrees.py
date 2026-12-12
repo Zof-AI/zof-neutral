@@ -19,21 +19,21 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.host.frames import (
+from tests.server.helpers import websocket_scope as _websocket_scope
+from zof_neutral.host.frames import (
     HostHelloFrame,
     HostListWorktreesFrame,
     HostListWorktreesResultFrame,
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.server.host_registry import HostRegistry
+from zof_neutral.server.routes.host_tunnel import create_host_tunnel_router
+from zof_neutral.server.routes.hosts import create_hosts_router
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
-from tests.server.helpers import websocket_scope as _websocket_scope
+from zof_neutral.stores.host_store import HostStore
 
 # Same liveness-race flake mitigation as test_hosts_filesystem: the
 # mock-WS host can be deregistered under parallel CI load, yielding a

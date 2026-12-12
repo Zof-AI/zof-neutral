@@ -1,6 +1,6 @@
 "use strict";
 
-const api = window.omnigentAbout;
+const api = window.zofNeutralAbout;
 const appIcon = document.getElementById("app-icon");
 const productKind = document.getElementById("product-kind");
 const desktopHeading = document.getElementById("desktop-heading");
@@ -20,7 +20,7 @@ const closeButton = document.getElementById("close");
 
 function versionOnly(value) {
   if (typeof value !== "string" || value.trim() === "") return "Unavailable";
-  return value.match(/^omnigent\s+(\S+)/i)?.[1] ?? value;
+  return value.match(/^zof-neutral\s+(\S+)/i)?.[1] ?? value;
 }
 
 function showResult(element, result) {

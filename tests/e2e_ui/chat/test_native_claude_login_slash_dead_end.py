@@ -167,7 +167,7 @@ def test_login_slash_is_not_silently_spent_on_the_model(
     error = response.json()["error"]
     assert error["code"] == "invalid_input"
     assert "require its terminal" in error["message"]
-    assert "Run omnigent setup on the host" in error["message"]
+    assert "Run zof-neutral setup on the host" in error["message"]
     expect(page.get_by_placeholder(_COMPOSER)).to_have_value("/login")
     expect(page.locator(_USER, has_text="/login")).to_have_count(0)
 
@@ -201,7 +201,7 @@ def test_login_slash_is_not_silently_spent_on_the_model(
             f"{_LOGIN_EXPIRED_LINE!r} dead-end, so the session can never be "
             "recovered from the web UI. /login (and /logout) must be "
             "intercepted before injection and answered with what actually "
-            "re-authenticates (e.g. `omni setup` on the host) instead."
+            "re-authenticates (e.g. `zof-neutral setup` on the host) instead."
         )
 
     assert _user_item_texts(base_url, session_id) == user_texts_before

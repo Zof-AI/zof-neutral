@@ -1,7 +1,7 @@
-project("Omnigent.xcodeproj")
-scheme("Omnigent")
-test_target_name("Omnigent")
-only_testing(["OmnigentUITests/OmnigentUITests/testLocalServerSnapshot"])
+project("ZofNeutral.xcodeproj")
+scheme("Zof Neutral")
+test_target_name("Zof Neutral")
+only_testing(["ZofNeutralUITests/ZofNeutralUITests/testLocalServerSnapshot"])
 configuration("Debug")
 
 devices([

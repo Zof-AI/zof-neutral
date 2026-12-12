@@ -20,13 +20,13 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.errors import ErrorCode
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
-from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.helpers import create_test_agent, register_test_runner
+from zof_neutral.errors import ErrorCode
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
+from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -277,7 +277,7 @@ async def test_bind_own_runner_succeeds(
     """
     # Stub out the runner-notification helper so the PATCH handler
     # doesn't try to POST into the fake tunnel (which would hang).
-    from omnigent.server.routes import sessions as sessions_mod
+    from zof_neutral.server.routes import sessions as sessions_mod
 
     async def _stub_get_runner_client(
         session_id: str,
@@ -335,7 +335,7 @@ async def test_parent_session_runner_inheritance_blocked_cross_user(
     (defense-in-depth).
     """
     # Stub out runner notification to avoid hanging on the fake tunnel.
-    from omnigent.server.routes import sessions as sessions_mod
+    from zof_neutral.server.routes import sessions as sessions_mod
 
     async def _stub_get_runner_client(
         session_id: str,
@@ -406,7 +406,7 @@ async def test_fork_is_unbound_and_only_forker_can_bind_runner(
     # Stub the runner-notification helper so PATCH doesn't POST into the
     # fake tunnel (which would hang) — same pattern as
     # ``test_bind_own_runner_succeeds``.
-    from omnigent.server.routes import sessions as sessions_mod
+    from zof_neutral.server.routes import sessions as sessions_mod
 
     async def _stub_get_runner_client(
         session_id: str,

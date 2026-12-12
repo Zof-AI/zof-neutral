@@ -19,7 +19,7 @@ def _isolate_ucode_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     :param monkeypatch: Fixture used to redirect the state path.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state._STATE_PATH", tmp_path / "no-ucode-state.json"
+        "zof_neutral.onboarding.ucode_state._STATE_PATH", tmp_path / "no-ucode-state.json"
     )
 
 
@@ -32,4 +32,6 @@ def _no_installed_codex_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
 
     :param monkeypatch: Fixture used to stub the catalog read.
     """
-    monkeypatch.setattr("omnigent.harnesses.codex_native.app_server._codex_catalog_models", list)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.codex_native.app_server._codex_catalog_models", list
+    )

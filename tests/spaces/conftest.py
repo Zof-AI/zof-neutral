@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.spaces.access import (
+from zof_neutral.spaces.access import (
     FULL_ACCESS,
     NO_ACCESS,
     TEMPLATE_ONLY,
@@ -16,10 +16,10 @@ from omnigent.spaces.access import (
     SpaceAccess,
     SpacePermissions,
 )
-from omnigent.spaces.progress import SessionStateReader
-from omnigent.spaces.service import SpaceService, SpaceViewer
-from omnigent.stores.space_store import Space, SpaceFiles
-from omnigent.stores.space_store.local import LocalSpaceStore
+from zof_neutral.spaces.progress import SessionStateReader
+from zof_neutral.spaces.service import SpaceService, SpaceViewer
+from zof_neutral.stores.space_store import Space, SpaceFiles
+from zof_neutral.stores.space_store.local import LocalSpaceStore
 
 READ = SpacePermissions(read=True)
 DATA_EDIT = SpacePermissions(read=True, write_data=True)

@@ -4,7 +4,7 @@
 const SERVER_URLS_KEY = "serverUrls";
 
 /** Optional query parameter on a serverUrls entry naming that server. */
-const SERVER_NAME_PARAM = "omnigentServerName";
+const SERVER_NAME_PARAM = "zofNeutralServerName";
 
 /**
  * Managed Preferences key gating managed features (e.g. the Arca

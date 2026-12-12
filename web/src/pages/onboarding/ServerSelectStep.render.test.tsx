@@ -23,7 +23,7 @@ describe("ServerSelectStep", () => {
         onConnect={onConnect}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /open omnigent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /open zof neutral/i }));
     expect(onConnect).toHaveBeenCalledWith("https://team.example.com/");
   });
 
@@ -31,12 +31,12 @@ describe("ServerSelectStep", () => {
     render(
       <ServerSelectStep
         {...baseProps}
-        recentServers={["https://omni.example/", "https://plain.example/"]}
-        serverNames={{ "https://omni.example": "Acme Engineering" }}
+        recentServers={["https://zof-neutral.example/", "https://plain.example/"]}
+        serverNames={{ "https://zof-neutral.example": "Acme Engineering" }}
         onConnect={vi.fn()}
       />,
     );
-    expect(screen.getByText("Acme Engineering (omni.example)")).toBeInTheDocument();
+    expect(screen.getByText("Acme Engineering (zof-neutral.example)")).toBeInTheDocument();
     expect(screen.getByText("plain.example")).toBeInTheDocument();
   });
 
@@ -56,9 +56,9 @@ describe("ServerSelectStep", () => {
     render(
       <ServerSelectStep
         {...baseProps}
-        managedServers={["https://omni.example/"]}
-        managedServerNames={{ "https://omni.example/": "Engineering" }}
-        serverNames={{ "https://omni.example": "Self-chosen" }}
+        managedServers={["https://zof-neutral.example/"]}
+        managedServerNames={{ "https://zof-neutral.example/": "Engineering" }}
+        serverNames={{ "https://zof-neutral.example": "Self-chosen" }}
         onConnect={vi.fn()}
       />,
     );
@@ -90,7 +90,7 @@ describe("ServerSelectStep", () => {
       />,
     );
     // List mode: a recent is pre-selected → Open enabled, no URL input yet.
-    expect(screen.getByRole("button", { name: /open omnigent/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /open zof neutral/i })).toBeEnabled();
     expect(screen.queryByLabelText("Server URL")).not.toBeInTheDocument();
     // "Add server" switches to the add view: input appears, action becomes Join.
     fireEvent.click(screen.getByRole("button", { name: /add server/i }));
@@ -110,9 +110,9 @@ describe("ServerSelectStep", () => {
     // Added + selected → Join enabled, connects to the normalized URL.
     const normalized = "https://my-server.example.com/";
     expect(onCheckServer).toHaveBeenCalledWith(normalized);
-    expect(screen.getByRole("button", { name: /open omnigent/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /open zof neutral/i })).toBeEnabled();
     // The probe result surfaces on the card.
-    await waitFor(() => expect(screen.getByText("Omnigent server")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Zof Neutral server")).toBeInTheDocument());
   });
 
   it("Add shows an error for an invalid URL and adds nothing", () => {
@@ -135,7 +135,7 @@ describe("ServerSelectStep", () => {
         onConnect={onConnect}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /open omnigent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /open zof neutral/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That server rejected the connection.",
     );

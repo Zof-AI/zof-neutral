@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { showToast } from "@/components/ui/toast";
-import { useOmnigentAnalytics, useOmnigentPageView } from "@/lib/analytics";
+import { useZofNeutralAnalytics, useZofNeutralPageView } from "@/lib/analytics";
 import { CreateScheduledTaskDialog } from "@/components/scheduled/CreateScheduledTaskDialog";
 import { AutomationListPaletteCommands } from "@/components/scheduled/automationListPaletteCommands";
 import { AutomationsIntro } from "@/components/scheduled/AutomationsIntro";
@@ -139,7 +139,7 @@ export function TasksPage({ templatesOnly = false }: { templatesOnly?: boolean }
   const [introOpens, setIntroOpens] = useState(0);
   const [pointerTabInteraction, setPointerTabInteraction] = useState(false);
   const { data: tasks, isLoading, isError, refetch } = useScheduledTasks();
-  const { trackClick, trackValueChange } = useOmnigentAnalytics();
+  const { trackClick, trackValueChange } = useZofNeutralAnalytics();
   // A single shared, slowly-ticking clock for the whole list. Passing it down to
   // each row (rather than each row owning a timer) keeps the relative next-run
   // labels fresh with ONE interval regardless of how many rows are on screen.
@@ -179,7 +179,7 @@ export function TasksPage({ templatesOnly = false }: { templatesOnly?: boolean }
       : requestedViewParam === "shared" && (info === "loading" || sharedListAvailable)
         ? "shared"
         : "yours";
-  useOmnigentPageView(
+  useZofNeutralPageView(
     view === "templates" ? "tasks.templates" : view === "shared" ? "tasks.shared" : "tasks",
   );
   const sharedQuery = useSharedScheduledTasks(sharedListAvailable && view === "shared");
@@ -196,7 +196,7 @@ export function TasksPage({ templatesOnly = false }: { templatesOnly?: boolean }
     info !== "loading" &&
     info.scheduled_task_session_modes === true &&
     isFeatureEnabled(info, "session_orchestration");
-  // Workers' links are posted outside Omnigent, so they go through the same
+  // Workers' links are posted outside Zof Neutral, so they go through the same
   // share-link path as the Share dialog, host transform included.
   const rebasePath = useRebasePath();
   const templatesFallbackText =

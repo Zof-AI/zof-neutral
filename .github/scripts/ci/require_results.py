@@ -17,7 +17,7 @@ def validate_results(suite: str, needs: dict, *, draft: bool) -> None:
     if suite == "ci":
         if any(
             outputs[key] not in {"true", "false"}
-            for key in ("backend", "database", "beta_database", "omnidev", "sidecar")
+            for key in ("backend", "database", "beta_database", "zof-neutral-dev", "sidecar")
         ):
             raise ValueError("Invalid CI selection outputs")
         database = outputs["database"] == "true"
@@ -31,7 +31,10 @@ def validate_results(suite: str, needs: dict, *, draft: bool) -> None:
         selected["claude-containment"] = outputs["backend"] == "true"
         selected["seatbelt-containment"] = outputs["backend"] == "true"
         selected.update(
-            {"omnidev": outputs["omnidev"] == "true", "codex-parity": outputs["sidecar"] == "true"}
+            {
+                "zof-neutral-dev": outputs["zof-neutral-dev"] == "true",
+                "codex-parity": outputs["sidecar"] == "true",
+            }
         )
     elif suite == "ui":
         if outputs["ui"] not in {"full", "dependency", "sidecar", "none"}:

@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent session export``."""
+"""Unit tests for ``zof-neutral session export``."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import httpx
 import respx
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.util.server_url import ServerUrl
+from zof_neutral.cli import cli
+from zof_neutral.util.server_url import ServerUrl
 
 _BASE = "http://localhost:6767"
 _SPOG_DISPLAY = "https://example.databricks.com/omnigent?o=123"
@@ -58,7 +58,7 @@ _ITEMS_PAGE = {
 def _patch_server(base_url: str = _BASE) -> Any:
     """Patch the CLI so it uses *base_url* without spawning a real server."""
     return patch(
-        "omnigent.cli._resolve_attach_server_url",
+        "zof_neutral.cli._resolve_attach_server_url",
         return_value=ServerUrl(base_url),
     )
 
@@ -104,7 +104,7 @@ def test_session_export_spog_url_sends_workspace_selector(
 ) -> None:
     """A pasted SPOG URL keeps its ``?o=`` selector in request headers."""
     monkeypatch.setattr(
-        "omnigent.cli._workspace_api_server_url",
+        "zof_neutral.cli._workspace_api_server_url",
         lambda _server: _SPOG_API,
     )
     session_route = respx.get(f"{_SPOG_API}/v1/sessions/conv_abc123").mock(

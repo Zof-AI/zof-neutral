@@ -15,7 +15,7 @@ const terminalError = [
   "Terminal diagnostics:",
   "terminal: claude:main",
   "command: claude (arguments omitted)",
-  "cwd: /workspace/omnigent",
+  "cwd: /workspace/zof-neutral",
   "pid: 48291",
   "runtime: claude-code 1.0.83",
   "exit_code: 0",
@@ -112,7 +112,7 @@ export const ProviderAuthRequired: Story = {
       source="execution"
       code="PROVIDER_AUTH_REQUIRED"
       title="Sign in to continue"
-      cause="Omnigent could not obtain a model credential for this session."
+      cause="Zof Neutral could not obtain a model credential for this session."
       remediation="ucode configure"
     />
   ),

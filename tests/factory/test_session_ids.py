@@ -7,11 +7,12 @@ from typing import Any
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.session_ids import UUID_SESSION_IDS
-from omnigent.factory.ticket_store import (
+from tests.factory.test_project_settings import _stages
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.session_ids import UUID_SESSION_IDS
+from zof_neutral.factory.ticket_store import (
     NOTIFICATION_DIGEST_PENDING,
     EventActor,
     SqlAlchemyProjectTicketStore,
@@ -19,8 +20,7 @@ from omnigent.factory.ticket_store import (
     TicketStoreError,
     notification_singleton_recipient,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.factory.test_project_settings import _stages
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 OWNER = "owner@example.com"
 
@@ -201,7 +201,7 @@ def test_a_session_id_the_codec_cant_store_is_refused_not_dropped(db_uri: str) -
         )
     with pytest.raises(TicketStoreError):
         tickets.ticket_sessions(project_id, ticket.id, after=a_uuid)
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         identities.create_identity(
             project_id, actor_user_id=OWNER, name="Helper", created_by_session_id=a_uuid
         )

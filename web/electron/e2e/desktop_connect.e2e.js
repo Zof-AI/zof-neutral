@@ -36,7 +36,7 @@ describe(
     let server;
 
     before(async () => {
-      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-desktop-e2e-"));
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-desktop-e2e-"));
       server = await spawnServer(tmpDir);
     });
 

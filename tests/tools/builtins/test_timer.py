@@ -20,14 +20,14 @@ import json
 
 import pytest
 
-from omnigent.spec import AgentSpec
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins.timer import (
+from zof_neutral.spec import AgentSpec
+from zof_neutral.tools.base import ToolContext
+from zof_neutral.tools.builtins.timer import (
     SysTimerCancelTool,
     SysTimerSetTool,
     validate_timer_set_args,
 )
-from omnigent.tools.manager import ToolManager
+from zof_neutral.tools.manager import ToolManager
 
 # Stub :class:`ToolContext` for the validation paths below. All the
 # parametrized invalid-argument tests hit early-exit error branches

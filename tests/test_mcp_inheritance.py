@@ -3,13 +3,13 @@
 import pytest
 import yaml
 
-from omnigent import mcp_inheritance
-from omnigent.mcp_inheritance import McpInheritance, resolve_mcp_inheritance
+from zof_neutral import mcp_inheritance
+from zof_neutral.mcp_inheritance import McpInheritance, resolve_mcp_inheritance
 
 
 @pytest.fixture(autouse=True)
 def config_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "user"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "user"))
     monkeypatch.setattr(mcp_inheritance, "_warned", set())
     (tmp_path / "user").mkdir()
     return tmp_path / "user"
@@ -22,12 +22,12 @@ def test_missing_config_inherits_everything():
 
 
 def test_global_setting_applies_to_every_launch_executor():
-    cfg = {"mcp": {"inherit": False, "allow": ["docs", "omnigent"]}}
+    cfg = {"mcp": {"inherit": False, "allow": ["docs", "zof-neutral"]}}
     for executor in ("claude-native", "claude-sdk", "codex-native", "codex"):
         inheritance = resolve_mcp_inheritance(executor, cfg)
-        assert inheritance == McpInheritance(False, frozenset({"docs", "omnigent"}))
-        assert inheritance.allowed_names() == ("omnigent", "docs")
-        assert inheritance.allows("omnigent") and inheritance.allows("docs")
+        assert inheritance == McpInheritance(False, frozenset({"docs", "zof-neutral"}))
+        assert inheritance.allowed_names() == ("zof-neutral", "docs")
+        assert inheritance.allows("zof-neutral") and inheritance.allows("docs")
         assert not inheritance.allows("mail")
 
 
@@ -111,8 +111,8 @@ def test_malformed_fields_warn_once_and_are_ignored(cfg, inherit, allow, warning
 
 def test_reads_user_config_and_ignores_project_config(config_home, tmp_path, monkeypatch):
     project = tmp_path / "project"
-    (project / ".omnigent").mkdir(parents=True)
-    (project / ".omnigent/config.yaml").write_text(
+    (project / ".zof-neutral").mkdir(parents=True)
+    (project / ".zof-neutral/config.yaml").write_text(
         yaml.safe_dump(
             {"mcp": {"inherit": False}, "harness": {"codex": {"mcp": {"inherit": False}}}}
         )
@@ -123,7 +123,7 @@ def test_reads_user_config_and_ignores_project_config(config_home, tmp_path, mon
         yaml.safe_dump({"mcp": {"inherit": False, "allow": ["docs"]}})
     )
     assert resolve_mcp_inheritance("codex") == McpInheritance(False, frozenset({"docs"}))
-    (project / ".omnigent/config.yaml").write_text(
+    (project / ".zof-neutral/config.yaml").write_text(
         yaml.safe_dump(
             {
                 "mcp": {"inherit": True, "allow": ["project-only"]},
@@ -144,7 +144,7 @@ def test_unreadable_user_config_warns_once_and_inherits(config_home, caplog, mon
         def load_global_config():
             raise PermissionError(13, "Permission denied", str(path))
 
-        monkeypatch.setattr("omnigent.config.load_global_config", load_global_config)
+        monkeypatch.setattr("zof_neutral.config.load_global_config", load_global_config)
     for _ in range(2):
         assert resolve_mcp_inheritance("claude-sdk").inherit
     warnings = [

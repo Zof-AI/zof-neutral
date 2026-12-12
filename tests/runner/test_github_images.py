@@ -16,13 +16,17 @@ import httpcore
 import httpx
 import pytest
 
-from omnigent.inner.async_utils import run_sync_on_thread
-from omnigent.runner import github_images
-from omnigent.runner import github_resource as github
-from omnigent.runner.github_images import ImageRefused, checked_image_url, read_pull_request_image
-from omnigent.runner.session_prs import PullRequestRef
-from omnigent.util import tls
 from tests._helpers.https_server import enable_https
+from zof_neutral.inner.async_utils import run_sync_on_thread
+from zof_neutral.runner import github_images
+from zof_neutral.runner import github_resource as github
+from zof_neutral.runner.github_images import (
+    ImageRefused,
+    checked_image_url,
+    read_pull_request_image,
+)
+from zof_neutral.runner.session_prs import PullRequestRef
+from zof_neutral.util import tls
 
 TOKEN = "ghp_example_token_value"
 OTHER_TOKEN = "ghp_other_example_token"
@@ -84,7 +88,7 @@ def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """No stored or configured gh hosts, no GH_HOST and every read slot free."""
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))
     monkeypatch.delenv("GH_HOST", raising=False)
-    monkeypatch.delenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
     monkeypatch.setattr(github_images, "_read_slots", threading.BoundedSemaphore(4))
     yield
 

@@ -17,7 +17,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from omnigent.harnesses.goose_native import forwarder as f
+from zof_neutral.harnesses.goose_native import forwarder as f
 
 _SCHEMA = """
 CREATE TABLE sessions (
@@ -41,7 +41,7 @@ def _seed_db(path: Path) -> None:
     con = sqlite3.connect(path)
     con.executescript(_SCHEMA)
     con.execute(
-        "INSERT INTO sessions(id, name, working_dir) VALUES('20260619_1', 'omni-1', '/tmp')"
+        "INSERT INTO sessions(id, name, working_dir) VALUES('20260619_1', 'zof-neutral-1', '/tmp')"
     )
     con.execute(
         "INSERT INTO messages(session_id, role, content_json, created_timestamp) VALUES (?,?,?,?)",
@@ -79,7 +79,7 @@ def test_content_text_handles_shapes() -> None:
 def test_resolve_session_id_by_name(tmp_path: Path) -> None:
     db = tmp_path / "sessions.db"
     _seed_db(db)
-    assert f._resolve_goose_session_id(db, "omni-1") == "20260619_1"
+    assert f._resolve_goose_session_id(db, "zof-neutral-1") == "20260619_1"
     assert f._resolve_goose_session_id(db, "missing") is None
 
 
@@ -299,7 +299,9 @@ def _seed_empty_db(path: Path) -> None:
     """Schema + session row only; tests insert messages as the 'turn' unfolds."""
     con = sqlite3.connect(path)
     con.executescript(_SCHEMA)
-    con.execute(f"INSERT INTO sessions(id, name, working_dir) VALUES('{_SID}', 'omni-1', '/tmp')")
+    con.execute(
+        f"INSERT INTO sessions(id, name, working_dir) VALUES('{_SID}', 'zof-neutral-1', '/tmp')"
+    )
     con.commit()
     con.close()
 
@@ -360,7 +362,7 @@ async def _run_loop(db, bridge_dir, rec, monkeypatch, until, max_ticks=1500) -> 
             session_id="conv_1",
             bridge_dir=bridge_dir,
             agent_name="goose-native",
-            goose_session_name="omni-1",
+            goose_session_name="zof-neutral-1",
             db_path=db,
             poll_interval_s=0.001,
         )

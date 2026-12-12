@@ -36,7 +36,6 @@ import psutil
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN, token_bound_runner_id
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -47,6 +46,7 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
     set_fallback_mock_llm,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 
 _ROOT = Path(__file__).resolve().parents[2]
 _CHILD_MODEL = "pi-startup-child"
@@ -114,7 +114,7 @@ def _records(path: Path) -> list[dict[str, Any]]:
 def _mcp(client: httpx.Client, parent: str, name: str, arguments: dict[str, Any]) -> str:
     response = client.post(
         f"/v1/sessions/{parent}/mcp",
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN},
         json={
             "jsonrpc": "2.0",
             "id": uuid.uuid4().hex,
@@ -145,7 +145,7 @@ class PiRig:
 @pytest.fixture
 def pi_startup_rig(tmp_path: Path) -> Iterator[PiRig]:
     """Start isolated real server/runner processes and the installed Pi binary."""
-    pi_binary = os.environ.get("OMNIGENT_PI_PATH") or shutil.which("pi")
+    pi_binary = os.environ.get("ZOF_NEUTRAL_PI_PATH") or shutil.which("pi")
     if not pi_binary:
         pytest.skip("The real Pi CLI is required")
     for binary in (pi_binary, "node"):
@@ -159,7 +159,7 @@ def pi_startup_rig(tmp_path: Path) -> Iterator[PiRig]:
     workspace = tmp_path / "workspace"
     evidence = tmp_path / "evidence"
     isolated_home = tmp_path / "home"
-    config = isolated_home / ".omnigent"
+    config = isolated_home / ".zof-neutral"
     extensions = isolated_home / ".pi" / "agent" / "extensions"
     for directory in (workspace, evidence, config, extensions):
         directory.mkdir(parents=True, exist_ok=True)
@@ -177,19 +177,19 @@ def pi_startup_rig(tmp_path: Path) -> Iterator[PiRig]:
         key: value
         for key, value in os.environ.items()
         if not key.startswith(
-            ("OMNIGENT_", "RUNNER_", "DATABRICKS_", "PI_", "OPENAI_", "ANTHROPIC_")
+            ("ZOF_NEUTRAL_", "RUNNER_", "DATABRICKS_", "PI_", "OPENAI_", "ANTHROPIC_")
         )
         and key not in ("TMUX", "HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
     }
     env.update(
         {
             "HOME": str(isolated_home),
-            "OMNIGENT_CONFIG_HOME": str(config),
-            "OMNIGENT_DATA_DIR": str(config),
-            "OMNIGENT_PI_PATH": pi_binary,
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
-            "OMNIGENT_SKIP_WEB_UI": "1",
-            "OMNIGENT_SUBAGENT_LAUNCH_TIMEOUT_S": str(_WATCHDOG_SECONDS),
+            "ZOF_NEUTRAL_CONFIG_HOME": str(config),
+            "ZOF_NEUTRAL_DATA_DIR": str(config),
+            "ZOF_NEUTRAL_PI_PATH": pi_binary,
+            "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
+            "ZOF_NEUTRAL_SKIP_WEB_UI": "1",
+            "ZOF_NEUTRAL_SUBAGENT_LAUNCH_TIMEOUT_S": str(_WATCHDOG_SECONDS),
             "PI_STARTUP_TEST_EVIDENCE_DIR": str(evidence),
             "PI_OFFLINE": "1",
             "PI_TELEMETRY": "0",
@@ -223,7 +223,7 @@ def pi_startup_rig(tmp_path: Path) -> Iterator[PiRig]:
                         "--artifact-location",
                         str(tmp_path / "artifacts"),
                     ],
-                    env={**env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": token},
+                    env={**env, "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": token},
                     cwd=_ROOT,
                     stdout=server_log,
                     stderr=subprocess.STDOUT,
@@ -231,13 +231,13 @@ def pi_startup_rig(tmp_path: Path) -> Iterator[PiRig]:
             )
             processes.append(
                 subprocess.Popen(
-                    [sys.executable, "-m", "omnigent.runner._entry"],
+                    [sys.executable, "-m", "zof_neutral.runner._entry"],
                     env={
                         **env,
-                        "OMNIGENT_RUNNER_ID": runner_id,
-                        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": token,
-                        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
-                        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
+                        "ZOF_NEUTRAL_RUNNER_ID": runner_id,
+                        "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": token,
+                        "ZOF_NEUTRAL_RUNNER_PARENT_PID": str(os.getpid()),
+                        "ZOF_NEUTRAL_RUNNER_WORKSPACE": str(workspace),
                         "RUNNER_SERVER_URL": base_url,
                     },
                     cwd=_ROOT,
@@ -278,7 +278,7 @@ def test_real_pi_child_startup_cannot_complete_or_timeout_running_work(
     rig = pi_startup_rig
     client, workspace, evidence = rig.client, rig.workspace, rig.evidence
     model_url = isolated_mock_llm_server_url
-    config_path = workspace.parent / "home/.omnigent/config.yaml"
+    config_path = workspace.parent / "home/.zof-neutral/config.yaml"
     config_path.write_text(
         yaml.safe_dump(
             {

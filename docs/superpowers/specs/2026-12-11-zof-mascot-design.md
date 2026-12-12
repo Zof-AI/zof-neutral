@@ -34,5 +34,5 @@ Under `prefers-reduced-motion` there is no blink and the pupils stay centred, as
 
 ## What keeps Otto
 
-`PoweredByOmnigent` keeps Otto because it credits Omnigent, the upstream product. `OttoIcon`,
+`PoweredByZofNeutral` keeps Otto because it credits Zof Neutral, the upstream product. `OttoIcon`,
 `OttoEyes` and the starfish asset stay for it; the favicon and apple-touch icon are unchanged.

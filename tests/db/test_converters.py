@@ -1,4 +1,4 @@
-"""Tests for entity <-> ORM row converters (omnigent/db/converters.py).
+"""Tests for entity <-> ORM row converters (zof_neutral/db/converters.py).
 
 The converter layer currently provides ``sql_agent_to_entity``.
 Tests verify round-trip fidelity: entity -> ORM row -> entity, and
@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import time
 
-from omnigent.db.converters import sql_agent_to_entity
-from omnigent.db.db_models import SqlAgent
-from omnigent.db.enum_codecs import encode_agent_kind
-from omnigent.db.utils import get_or_create_engine, make_managed_session_maker
-from omnigent.entities import Agent
+from zof_neutral.db.converters import sql_agent_to_entity
+from zof_neutral.db.db_models import SqlAgent
+from zof_neutral.db.enum_codecs import encode_agent_kind
+from zof_neutral.db.utils import get_or_create_engine, make_managed_session_maker
+from zof_neutral.entities import Agent
 
 AGENT_KIND_SERVER = encode_agent_kind("server")
 AGENT_KIND_USER = encode_agent_kind("user")

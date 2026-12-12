@@ -29,9 +29,12 @@ from websockets.exceptions import ConnectionClosedError, InvalidStatus, InvalidU
 from websockets.frames import Close
 from websockets.http11 import Response
 
-from omnigent import debug_logging
-from omnigent.host import HOST_FATAL_EXIT_CODE, daemon_launch
-from omnigent.host.connect import (
+from tests._helpers.polling import poll_until_async
+from tests._helpers.providers import isolate_provider_resolution
+from tests.budgets import budget
+from zof_neutral import debug_logging
+from zof_neutral.host import HOST_FATAL_EXIT_CODE, daemon_launch
+from zof_neutral.host.connect import (
     HostConnectError,
     HostProcess,
     HostRetryableConnectionError,
@@ -42,7 +45,7 @@ from omnigent.host.connect import (
     _RunnerHandle,
     run_host_process,
 )
-from omnigent.host.frames import (
+from zof_neutral.host.frames import (
     CAP_WORKTREE_CREATE_BUDGET,
     HARNESS_NOT_CONFIGURED_ERROR_CODE,
     HOST_CAPABILITIES,
@@ -108,15 +111,15 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.host.git_worktree import CreatedWorktree
-from omnigent.host.identity import HostIdentity
-from omnigent.host.maintenance import HostMaintenanceJanitor
-from omnigent.host.runner_zygote import ZygoteManager, ZygoteRunnerProc, ZygoteUnavailable
-from omnigent.host.session_env import session_env_handoff
-from omnigent.onboarding import harness_install
-from omnigent.onboarding.harness_install import READINESS_CLI_PROBE_TIMEOUT_S
-from omnigent.onboarding.harness_login import CodexDeviceLogin
-from omnigent.runner.identity import (
+from zof_neutral.host.git_worktree import CreatedWorktree
+from zof_neutral.host.identity import HostIdentity
+from zof_neutral.host.maintenance import HostMaintenanceJanitor
+from zof_neutral.host.runner_zygote import ZygoteManager, ZygoteRunnerProc, ZygoteUnavailable
+from zof_neutral.host.session_env import session_env_handoff
+from zof_neutral.onboarding import harness_install
+from zof_neutral.onboarding.harness_install import READINESS_CLI_PROBE_TIMEOUT_S
+from zof_neutral.onboarding.harness_login import CodexDeviceLogin
+from zof_neutral.runner.identity import (
     RUNNER_CONNECT_MARKER_ENV_VAR,
     RUNNER_DELEGATED_AUTH_ENV_VAR,
     RUNNER_HOST_OWNS_GLOBAL_CLEANUP_ENV_VAR,
@@ -129,10 +132,7 @@ from omnigent.runner.identity import (
     RUNNER_WORKSPACE_ENV_VAR,
     token_bound_runner_id,
 )
-from omnigent.runtime.harnesses.paths import HARNESS_TMP_PARENT_ENV_VAR
-from tests._helpers.polling import poll_until_async
-from tests._helpers.providers import isolate_provider_resolution
-from tests.budgets import budget
+from zof_neutral.runtime.harnesses.paths import HARNESS_TMP_PARENT_ENV_VAR
 
 pytestmark = pytest.mark.asyncio
 
@@ -147,12 +147,12 @@ def _isolated_model_catalog_store(
 
     The model-options lanes read and write the on-disk catalog store; a
     test must never touch (or be poisoned by) the developer's real
-    ``~/.omnigent`` cache. Only the store's directory seam is redirected —
-    ``OMNIGENT_DATA_DIR`` itself stays untouched so log-path tests keep
+    ``~/.zof-neutral`` cache. Only the store's directory seam is redirected —
+    ``ZOF_NEUTRAL_DATA_DIR`` itself stays untouched so log-path tests keep
     seeing the real default layout.
     """
     store_dir = tmp_path_factory.mktemp("model_catalog_store")
-    monkeypatch.setattr("omnigent.models.model_catalog_store._data_dir", lambda: store_dir)
+    monkeypatch.setattr("zof_neutral.models.model_catalog_store._data_dir", lambda: store_dir)
 
 
 @pytest.fixture(autouse=True)
@@ -169,12 +169,12 @@ def _no_real_zygote(monkeypatch: pytest.MonkeyPatch) -> None:
 
     ``HostProcess.run()`` prewarms the zygote at daemon start, so without
     this opt-out every test that drives ``run()`` would spawn a real
-    ``python -m omnigent.runner._zygote`` (a 1-2s import of the runner
+    ``python -m zof_neutral.runner._zygote`` (a 1-2s import of the runner
     graph). Zygote behavior itself is exercised via ``_FakeZygote`` here
     and with real ``ZygoteManager`` instances in ``test_runner_zygote.py``
     (which this construction-time gate does not affect).
     """
-    from omnigent.runner._zygote import ZYGOTE_ENABLED_ENV_VAR
+    from zof_neutral.runner._zygote import ZYGOTE_ENABLED_ENV_VAR
 
     monkeypatch.setenv(ZYGOTE_ENABLED_ENV_VAR, "0")
 
@@ -293,7 +293,7 @@ async def test_host_skills_rejects_invalid_directory(
 async def test_host_skills_distinguishes_empty_and_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.host import skills as skill_sources
+    from zof_neutral.host import skills as skill_sources
 
     host = _make_host_process()
     frame = HostSkillsFrame(request_id="r", harness="claude-native", path=str(tmp_path))
@@ -302,8 +302,8 @@ async def test_host_skills_distinguishes_empty_and_failure(
         assert host._handle_skills(frame) == HostSkillsResultFrame(request_id="r", status="ok")
     assert rows == []
 
-    from omnigent.spec.skill_sources import SkillSourceContext
-    from omnigent.spec.types import SkillSpec
+    from zof_neutral.spec.skill_sources import SkillSourceContext
+    from zof_neutral.spec.types import SkillSpec
 
     warning = "Codex plugin skills unavailable: `codex plugin list` exited 1"
 
@@ -402,7 +402,7 @@ async def test_skill_bundle_fetch_survives_a_deleted_ssl_cert_file(
     """
     import httpx
 
-    from omnigent.util import tls
+    from zof_neutral.util import tls
 
     monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "deleted-ca.pem"))
     monkeypatch.setattr(tls, "_client_ssl_context", None)
@@ -424,7 +424,7 @@ async def test_skill_bundle_fetch_survives_a_deleted_ssl_cert_file(
 async def test_host_skills_does_not_block_tunnel(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.host import skills as skill_sources
+    from zof_neutral.host import skills as skill_sources
 
     host = _make_host_process()
     ws = _RecordingWS()
@@ -463,7 +463,7 @@ async def test_host_skills_does_not_block_tunnel(
 
 @pytest.mark.parametrize("fails", [False, True])
 async def test_host_answers_launch_settings(monkeypatch, fails):
-    from omnigent.host.harness_startup import HarnessStartup
+    from zof_neutral.host.harness_startup import HarnessStartup
 
     expected = HarnessStartup(
         command="claude",
@@ -482,7 +482,7 @@ async def test_host_answers_launch_settings(monkeypatch, fails):
             raise ValueError("SECRET")
         return expected
 
-    monkeypatch.setattr("omnigent.host.harness_startup.describe_harness_startup", describe)
+    monkeypatch.setattr("zof_neutral.host.harness_startup.describe_harness_startup", describe)
     host, ws = _make_host_process(), _RecordingWS()
     host._start_frame_task(
         ws, encode_host_frame(HostHarnessStartupFrame("startup", "claude-native"))
@@ -544,7 +544,7 @@ async def test_handle_model_options_serves_the_claude_catalog(
     the endpoint's routable set rides along, and the second request is
     served from the fingerprint store — the harness is probed once.
     """
-    from omnigent.harnesses.claude_native import main as claude_native
+    from zof_neutral.harnesses.claude_native import main as claude_native
 
     config = claude_native.ClaudeNativeUcodeConfig(
         env={"ANTHROPIC_BASE_URL": "https://gw.example"},
@@ -618,7 +618,7 @@ async def test_handle_model_options_claude_probe_failure_is_failed(
     There is no configured/static fallback lane left: a probe that cannot
     run returns a failure with the reason, never invented rows.
     """
-    from omnigent.harnesses.claude_native import main as claude_native
+    from zof_neutral.harnesses.claude_native import main as claude_native
 
     monkeypatch.setattr(
         claude_native,
@@ -647,22 +647,22 @@ async def test_handle_model_options_claude_probe_failure_is_failed(
 async def test_handle_model_options_uses_host_pi_configuration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Pi's launch picker uses only models configured through Omnigent."""
-    from omnigent.harnesses.pi_native import credentials as pi_native_credentials
+    """Pi's launch picker uses only models configured through Zof Neutral."""
+    from zof_neutral.harnesses.pi_native import credentials as pi_native_credentials
 
     monkeypatch.setattr(
         pi_native_credentials,
         "pi_native_model_options",
         lambda: [
             {
-                "id": "omnigent-openai/system.ai.gpt-5-6-sol",
-                "model": "omnigent-openai/system.ai.gpt-5-6-sol",
-                "displayName": "omnigent-openai/GPT 5.6 Sol",
+                "id": "zof-neutral-openai/system.ai.gpt-5-6-sol",
+                "model": "zof-neutral-openai/system.ai.gpt-5-6-sol",
+                "displayName": "zof-neutral-openai/GPT 5.6 Sol",
             }
         ],
     )
     monkeypatch.setattr(
-        "omnigent.host.connect._model_configuration_source_for_harness", lambda harness: None
+        "zof_neutral.host.connect._model_configuration_source_for_harness", lambda harness: None
     )
     host = _make_host_process()
 
@@ -675,9 +675,9 @@ async def test_handle_model_options_uses_host_pi_configuration(
         status="ok",
         models=[
             {
-                "id": "omnigent-openai/system.ai.gpt-5-6-sol",
-                "model": "omnigent-openai/system.ai.gpt-5-6-sol",
-                "displayName": "omnigent-openai/GPT 5.6 Sol",
+                "id": "zof-neutral-openai/system.ai.gpt-5-6-sol",
+                "model": "zof-neutral-openai/system.ai.gpt-5-6-sol",
+                "displayName": "zof-neutral-openai/GPT 5.6 Sol",
             }
         ],
     )
@@ -687,8 +687,8 @@ async def test_handle_model_options_serves_the_pi_harness(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The headless ``pi`` harness gets the same launch picker as ``pi-native``."""
-    from omnigent.harnesses.pi_native import credentials as pi_native_credentials
-    from omnigent.host import connect as host_connect
+    from zof_neutral.harnesses.pi_native import credentials as pi_native_credentials
+    from zof_neutral.host import connect as host_connect
 
     # The source decoration comes from the host's ambient provider config; pin it.
     monkeypatch.setattr(
@@ -705,8 +705,8 @@ async def test_handle_model_options_serves_the_pi_harness(
         "pi_native_model_options",
         lambda: [
             {
-                "id": "omnigent/glm-5.3",
-                "model": "omnigent/glm-5.3",
+                "id": "zof-neutral/glm-5.3",
+                "model": "zof-neutral/glm-5.3",
                 "displayName": "glm-5.3",
             }
         ],
@@ -722,8 +722,8 @@ async def test_handle_model_options_serves_the_pi_harness(
         status="ok",
         models=[
             {
-                "id": "omnigent/glm-5.3",
-                "model": "omnigent/glm-5.3",
+                "id": "zof-neutral/glm-5.3",
+                "model": "zof-neutral/glm-5.3",
                 "displayName": "glm-5.3",
                 "source": {
                     "kind": "subscription",
@@ -742,14 +742,14 @@ async def test_handle_model_options_missing_devin_is_quiet(
     harness: str,
 ) -> None:
     """Repeated picker requests for an absent optional CLI must not flood host logs."""
-    from omnigent.harnesses.devin_native import main as devin_native
+    from zof_neutral.harnesses.devin_native import main as devin_native
 
     monkeypatch.setattr(devin_native, "resolve_cli_binary", lambda *_args, **_kwargs: None)
     run = Mock(side_effect=AssertionError("a missing CLI must not spawn a subprocess"))
     monkeypatch.setattr(devin_native, "subprocess", SimpleNamespace(run=run))
     host = _make_host_process()
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         for i in range(3):
             result = await host._handle_model_options(
                 HostModelOptionsFrame(request_id=f"missing_{i}", harness=harness),
@@ -758,7 +758,7 @@ async def test_handle_model_options_missing_devin_is_quiet(
             assert result.models == []
             assert result.error is not None
             assert "requires the 'devin' CLI" in result.error
-            assert "OMNIGENT_DEVIN_PATH" in result.error
+            assert "ZOF_NEUTRAL_DEVIN_PATH" in result.error
 
     run.assert_not_called()
     assert not caplog.records
@@ -768,11 +768,11 @@ async def test_handle_model_options_devin_recovers_after_install(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A failed preview must not hide a later install or configured executable."""
-    from omnigent.harnesses.devin_native import main as devin_native
+    from zof_neutral.harnesses.devin_native import main as devin_native
 
     resolve = Mock(return_value=None)
     monkeypatch.setattr(devin_native, "resolve_cli_binary", resolve)
-    monkeypatch.setenv("OMNIGENT_DEVIN_PATH", "/custom/bin/devin")
+    monkeypatch.setenv("ZOF_NEUTRAL_DEVIN_PATH", "/custom/bin/devin")
     host = _make_host_process()
     host._configured_harnesses = {"devin-native": False}
     first = await host._handle_model_options(
@@ -823,11 +823,11 @@ async def test_handle_model_options_devin_probe_failure_still_warns(
     failure: Exception,
 ) -> None:
     """Failures from an installed CLI remain diagnosable in the host log."""
-    from omnigent.harnesses.devin_native import main as devin_native
+    from zof_neutral.harnesses.devin_native import main as devin_native
 
     monkeypatch.setattr(devin_native, "list_devin_cli_model_options", Mock(side_effect=failure))
     host = _make_host_process()
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         result = await host._handle_model_options(
             HostModelOptionsFrame(request_id="failed", harness="devin-native"),
         )
@@ -851,7 +851,7 @@ async def test_handle_model_options_codex_probe_failure_is_failed(
     machinery raises or resolves nothing, the host returns the reason as a
     failed lookup, never invented rows.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
 
     async def _no_catalog(**_kwargs: object) -> list[dict[str, object]] | None:
         if failure == "raises":
@@ -892,7 +892,7 @@ async def test_handle_model_options_reports_the_endpoints_wider_catalog(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Generations no picker row names are still launchable, so they ship too."""
-    from omnigent.harnesses.claude_native import main as claude_native
+    from zof_neutral.harnesses.claude_native import main as claude_native
 
     monkeypatch.setattr(
         claude_native,
@@ -965,7 +965,7 @@ async def test_local_host_does_not_dial_port_after_its_server_exits(
         return _RejectedConnection()
 
     monkeypatch.setattr(host, "_build_connect_headers", dict)
-    monkeypatch.setattr("omnigent.host.connect.websockets.asyncio.client.connect", _connect)
+    monkeypatch.setattr("zof_neutral.host.connect.websockets.asyncio.client.connect", _connect)
 
     with pytest.raises(ConnectionError, match="dialed"):
         await host._connect_and_serve()
@@ -1038,7 +1038,7 @@ async def test_handle_launch_spawns_subprocess(
             stderr=subprocess.DEVNULL,
         )
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
         result = await host._handle_launch(frame)
 
     assert isinstance(result, HostLaunchRunnerResultFrame)
@@ -1055,9 +1055,9 @@ async def test_handle_launch_spawns_subprocess(
 
     # Verify env vars passed to the subprocess.
     assert spawned_env.get("RUNNER_SERVER_URL") == "http://localhost:8000"
-    assert spawned_env.get("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN") == "test_token_abc"
+    assert spawned_env.get("ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN") == "test_token_abc"
     assert spawned_env.get(RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR) == "host-bootstrap-bearer"
-    assert spawned_env.get("OMNIGENT_RUNNER_WORKSPACE") == str(workspace)
+    assert spawned_env.get("ZOF_NEUTRAL_RUNNER_WORKSPACE") == str(workspace)
 
     # Runners must get a clean /dev/null stdin, not the daemon's inherited fd:
     # a long-lived (e.g. nohup'd) daemon can end up with a closed/recycled
@@ -1128,8 +1128,8 @@ async def test_handle_launch_recreates_missing_workspace(
         )
 
     with (
-        caplog.at_level(logging.WARNING, logger="omnigent.host.connect"),
-        patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen),
+        caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"),
+        patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen),
     ):
         result = await host._handle_launch(frame)
 
@@ -1184,7 +1184,7 @@ async def test_handle_launch_refuses_when_workspace_parent_missing(
         session_id="session_missing_parent",
     )
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         result = await host._handle_launch(frame)
 
     assert isinstance(result, HostLaunchRunnerResultFrame)
@@ -1227,8 +1227,8 @@ async def test_handle_launch_refuses_when_workspace_mkdir_denied(
         raise AssertionError("a workspace that cannot be recreated must not spawn a runner")
 
     with (
-        caplog.at_level(logging.WARNING, logger="omnigent.host.connect"),
-        patch("omnigent.host.connect.subprocess.Popen", side_effect=_unexpected_popen),
+        caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"),
+        patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_unexpected_popen),
         patch.object(Path, "mkdir", _deny_mkdir),
     ):
         result = await host._handle_launch(frame)
@@ -1273,7 +1273,7 @@ async def test_chrome_profile_frames_are_unavailable_without_host_owned_chrome(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A host that doesn't own its Chrome answers setup and reset as unavailable."""
-    monkeypatch.setenv("OMNIGENT_CHROME_BROWSER_PROFILE_SETUP", _HOST_PROFILE_SETUP)
+    monkeypatch.setenv("ZOF_NEUTRAL_CHROME_BROWSER_PROFILE_SETUP", _HOST_PROFILE_SETUP)
     host = _make_host_process()
     assert host._current_chrome_profile_setup() is not None
     await host._dispatch_host_frame(  # type: ignore[arg-type]
@@ -1320,9 +1320,9 @@ async def test_launch_passes_the_chrome_profile_setup_with_the_server_value_winn
 ) -> None:
     """Runners get this connection's server setting when it sent one, else the host's own."""
     if host_value is None:
-        monkeypatch.delenv("OMNIGENT_CHROME_BROWSER_PROFILE_SETUP", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_CHROME_BROWSER_PROFILE_SETUP", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_CHROME_BROWSER_PROFILE_SETUP", host_value)
+        monkeypatch.setenv("ZOF_NEUTRAL_CHROME_BROWSER_PROFILE_SETUP", host_value)
     host = _make_host_process()
     host._auth_token_factory = lambda: "host-bootstrap-bearer"
     host._auth_token_factory_resolved = True
@@ -1345,7 +1345,7 @@ async def test_launch_passes_the_chrome_profile_setup_with_the_server_value_winn
         )
 
     try:
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await host._handle_launch(
                 HostLaunchRunnerFrame(
                     request_id="req_profile", binding_token="tok_profile", workspace=str(workspace)
@@ -1355,7 +1355,7 @@ async def test_launch_passes_the_chrome_profile_setup_with_the_server_value_winn
     finally:
         _cleanup_host(host)
 
-    assert spawned_env.get("OMNIGENT_CHROME_BROWSER_PROFILE_SETUP") == expected
+    assert spawned_env.get("ZOF_NEUTRAL_CHROME_BROWSER_PROFILE_SETUP") == expected
 
 
 @_FORWARDS_SESSION_ENV
@@ -1371,7 +1371,7 @@ async def test_cli_launch_forwards_named_shell_env_to_only_that_sessions_runner(
     workspace = tmp_path / "project"
     workspace.mkdir()
     forwarded_names = ("ARCATERM_CAPABILITY", "MACTERM_SOCKET", "ARCATERM_PROJECTS_ROOT")
-    monkeypatch.setenv("OMNIGENT_SESSION_ENV_PASSTHROUGH", " , ".join(forwarded_names))
+    monkeypatch.setenv("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", " , ".join(forwarded_names))
     monkeypatch.setenv("ARCATERM_CAPABILITY", "capability-for-pane-1")
     monkeypatch.setenv("MACTERM_SOCKET", "/tmp/macterm-pane-1.sock")
     monkeypatch.delenv("ARCATERM_PROJECTS_ROOT", raising=False)
@@ -1382,7 +1382,7 @@ async def test_cli_launch_forwards_named_shell_env_to_only_that_sessions_runner(
     async def _server(request: httpx.Request) -> httpx.Response:
         launch_requests.append(request.content)
         body = json.loads(request.content)
-        for name in ("OMNIGENT_SESSION_ENV_PASSTHROUGH", *forwarded_names):
+        for name in ("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", *forwarded_names):
             monkeypatch.delenv(name, raising=False)
         session_id = body["session_id"]
 
@@ -1393,7 +1393,7 @@ async def test_cli_launch_forwards_named_shell_env_to_only_that_sessions_runner(
             )
 
         frame = _relayed_launch_frame(body, f"req_{session_id}")
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await host._handle_launch(frame)
         assert result.status == "launched", result.error
         return httpx.Response(200, json={"runner_id": result.runner_id})
@@ -1424,11 +1424,12 @@ async def test_cli_launch_forwards_named_shell_env_to_only_that_sessions_runner(
     assert arcaterm_env["MACTERM_SOCKET"] == "/tmp/macterm-pane-1.sock"
     assert "ARCATERM_PROJECTS_ROOT" not in arcaterm_env
     assert (
-        arcaterm_env["OMNIGENT_RUNNER_SESSION_ENV_NAMES"] == "ARCATERM_CAPABILITY,MACTERM_SOCKET"
+        arcaterm_env["ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES"]
+        == "ARCATERM_CAPABILITY,MACTERM_SOCKET"
     )
     plain_env = spawned_envs["conv_plain"]
     assert not {"ARCATERM_CAPABILITY", "MACTERM_SOCKET"} & plain_env.keys()
-    assert "OMNIGENT_RUNNER_SESSION_ENV_NAMES" not in plain_env
+    assert "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES" not in plain_env
 
 
 @pytest.mark.parametrize("binding_token", ["token_xyz", "", "   "])
@@ -1456,7 +1457,7 @@ async def test_handle_launch_fails_for_bad_workspace(
         session_id="session_missing_workspace",
     )
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         result = await host._handle_launch(frame)
 
     assert isinstance(result, HostLaunchRunnerResultFrame)
@@ -1491,7 +1492,7 @@ async def test_handle_launch_fails_for_bad_workspace(
 async def test_host_boot_skips_managed_gateway_with_malformed_profile(
     tmp_path, monkeypatch, caplog
 ):
-    from omnigent.host.connect import _generate_ucode_configs
+    from zof_neutral.host.connect import _generate_ucode_configs
 
     profile = tmp_path / "databrickscfg"
     profile.write_text("token = private-malformed-secret\n")
@@ -1501,7 +1502,7 @@ async def test_host_boot_skips_managed_gateway_with_malformed_profile(
         pytest.fail("Malformed profiles must not reach managed gateway setup")
 
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_setup.configure_ucode_for_sandbox", unexpected_configure
+        "zof_neutral.onboarding.ucode_setup.configure_ucode_for_sandbox", unexpected_configure
     )
     _generate_ucode_configs()
     assert "repair the Databricks profile file" in caplog.text
@@ -1515,9 +1516,9 @@ async def test_handle_launch_attributes_spawn_failure_to_host(
     tmp_path: Path,
 ) -> None:
     """A spawn OSError (e.g. a full disk) is a host fault, not an unattributed one."""
-    from omnigent.entities.scheduled_task import ScheduledRunLogContext
-    from omnigent.host.frames import decode_host_frame, encode_host_frame
     from tests.debug_log_helpers import capture_debug_rows
+    from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
+    from zof_neutral.host.frames import decode_host_frame, encode_host_frame
 
     host = _make_host_process()
 
@@ -1544,7 +1545,7 @@ async def test_handle_launch_attributes_spawn_failure_to_host(
     decoded = decode_host_frame(encode_host_frame(frame))
     assert isinstance(decoded, HostLaunchRunnerFrame)
     with capture_debug_rows("host") as rows:
-        with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
             result = await host._handle_launch(decoded)
     row = next(row for row in rows if row["event_name"] == "runner_launch_failed")
     assert row["attributes"]["run_id"] == "run"
@@ -1587,7 +1588,7 @@ async def test_handle_launch_refuses_unconfigured_harness(
     """
     Verify _handle_launch refuses to spawn when the frame's harness is
     not configured, with the structured error_code and a message that
-    names the harness, the host, and the `omni setup` fix.
+    names the harness, the host, and the `zof-neutral setup` fix.
 
     If this regresses, an unconfigured launch spawns a runner whose
     first turn dies inside the executor — the exact dead-session UX
@@ -1600,7 +1601,7 @@ async def test_handle_launch_refuses_unconfigured_harness(
     # Patch the symbol connect.py imported, with the real function's
     # signature; the workspace exists so ONLY the harness check can fail.
     monkeypatch.setattr(
-        "omnigent.host.connect.harness_is_configured",
+        "zof_neutral.host.connect.harness_is_configured",
         lambda harness: harness_ready,
     )
 
@@ -1609,10 +1610,10 @@ async def test_handle_launch_refuses_unconfigured_harness(
             host, "_spawn_runner_proc", Mock(side_effect=AssertionError("Pi must not spawn"))
         )
         monkeypatch.setattr(
-            "omnigent.harnesses.pi_native.main.resolve_pi_executable", lambda: "/selected/pi"
+            "zof_neutral.harnesses.pi_native.main.resolve_pi_executable", lambda: "/selected/pi"
         )
         monkeypatch.setattr(
-            "omnigent.harnesses.pi_native.main.pi_version",
+            "zof_neutral.harnesses.pi_native.main.pi_version",
             lambda _executable: selected_pi_version,
         )
     elif harness == "pi-native":
@@ -1620,12 +1621,14 @@ async def test_handle_launch_refuses_unconfigured_harness(
         def missing_pi() -> str:
             raise click.ClickException("Pi is not installed")
 
-        monkeypatch.setattr("omnigent.harnesses.pi_native.main.resolve_pi_executable", missing_pi)
+        monkeypatch.setattr(
+            "zof_neutral.harnesses.pi_native.main.resolve_pi_executable", missing_pi
+        )
 
     inference_config = None
     if inference_bound:
         monkeypatch.setattr(
-            "omnigent.onboarding.harness_install.missing_harness_cli",
+            "zof_neutral.onboarding.harness_install.missing_harness_cli",
             lambda _harness, _timeout=None: None,
         )
         inference_config = {
@@ -1653,7 +1656,7 @@ async def test_handle_launch_refuses_unconfigured_harness(
     else:
         assert repr(harness) in (result.error or "")
         assert "test-laptop" in (result.error or "")
-        assert "omni setup" in (result.error or "")
+        assert "zof-neutral setup" in (result.error or "")
     assert result.runner_id is None
     # No runner subprocess may exist after a refusal.
     assert host._runners == {}
@@ -1685,8 +1688,8 @@ async def test_handle_launch_does_not_ask_to_install_a_resolvable_pi_that_never_
         )
     )
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_home))
-    monkeypatch.delenv("OMNIGENT_PI_PATH", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(config_home))
+    monkeypatch.delenv("ZOF_NEUTRAL_PI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_PI_PATH", raising=False)
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
     original_run = harness_install.run_isolated
@@ -1775,8 +1778,8 @@ async def test_handle_launch_native_cursor_message_points_at_cursor_installer(
 ) -> None:
     """
     A native-Cursor refusal must name the ``cursor-agent`` installer and
-    login, not ``omni setup`` — which only configures the SDK ``cursor``
-    harness and never installs the ``cursor-agent`` CLI ``omni cursor`` boots.
+    login, not ``zof-neutral setup`` — which only configures the SDK ``cursor``
+    harness and never installs the ``cursor-agent`` CLI ``zof-neutral cursor`` boots.
 
     Here ``harness_setup_hint`` is the real function (only the readiness check
     is forced False), so this exercises the connect.py → hint wiring end to end.
@@ -1785,7 +1788,7 @@ async def test_handle_launch_native_cursor_message_points_at_cursor_installer(
     workspace = tmp_path / "project"
     workspace.mkdir()
     monkeypatch.setattr(
-        "omnigent.host.connect.harness_is_configured",
+        "zof_neutral.host.connect.harness_is_configured",
         lambda harness: False,
     )
 
@@ -1804,7 +1807,7 @@ async def test_handle_launch_native_cursor_message_points_at_cursor_installer(
     assert "test-laptop" in message
     assert "cursor.com/install" in message
     assert "cursor-agent login" in message
-    assert "omni setup" not in message
+    assert "zof-neutral setup" not in message
     assert host._runners == {}
 
 
@@ -1837,15 +1840,15 @@ async def test_handle_launch_configured_harness_proceeds_to_spawn(
     workspace = tmp_path / "project"
     workspace.mkdir()
     monkeypatch.setattr(
-        "omnigent.host.connect.harness_is_configured",
+        "zof_neutral.host.connect.harness_is_configured",
         lambda harness: True,
     )
     if harness in {"pi", "pi-native"}:
         monkeypatch.setattr(
-            "omnigent.harnesses.pi_native.main.resolve_pi_executable", lambda: "/selected/pi"
+            "zof_neutral.harnesses.pi_native.main.resolve_pi_executable", lambda: "/selected/pi"
         )
         monkeypatch.setattr(
-            "omnigent.harnesses.pi_native.main.pi_version", lambda _executable: pi_version
+            "zof_neutral.harnesses.pi_native.main.pi_version", lambda _executable: pi_version
         )
     if discovery_pending:
 
@@ -1877,7 +1880,7 @@ async def test_handle_launch_configured_harness_proceeds_to_spawn(
         harness=harness,
     )
     try:
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await asyncio.wait_for(host._handle_launch(frame), timeout=2.0)
 
         assert result.status == "launched", (
@@ -1920,7 +1923,7 @@ async def test_handle_launch_without_harness_skips_check(
         raise AssertionError("harness_is_configured must not be called when frame.harness is None")
 
     monkeypatch.setattr(
-        "omnigent.host.connect.harness_is_configured",
+        "zof_neutral.host.connect.harness_is_configured",
         _must_not_be_called,
     )
 
@@ -1944,7 +1947,7 @@ async def test_handle_launch_without_harness_skips_check(
         binding_token="token_ghi",
         workspace=str(workspace),
     )
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
         result = await host._handle_launch(frame)
 
     assert result.status == "launched"
@@ -1976,10 +1979,10 @@ async def test_handle_launch_prints_exact_runner_log_path(
     real output — the agent turn, tracebacks — lands only in the per-runner
     log file. The user needs that precise path to tail it, so the launch
     print must include it. We repoint ``Path.home`` so the log lands under
-    tmp (no write to the developer's real ``~/.omnigent``).
+    tmp (no write to the developer's real ``~/.zof-neutral``).
     """
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / ".omnigent"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / ".zof-neutral"))
     host = _make_host_process()
     workspace = tmp_path / "project"
     workspace.mkdir()
@@ -2008,11 +2011,11 @@ async def test_handle_launch_prints_exact_runner_log_path(
 
     try:
         with (
-            patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen),
-            patch("omnigent.host.connect.print", side_effect=console_error, create=True)
+            patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen),
+            patch("zof_neutral.host.connect.print", side_effect=console_error, create=True)
             if console_error is not None
             else contextlib.nullcontext(),
-            patch("omnigent.host.connect._logger.warning", side_effect=BrokenPipeError())
+            patch("zof_neutral.host.connect._logger.warning", side_effect=BrokenPipeError())
             if log_sink_closed
             else contextlib.nullcontext(),
         ):
@@ -2022,13 +2025,13 @@ async def test_handle_launch_prints_exact_runner_log_path(
 
     assert result.status == "launched", result.error
     # Exactly one runner-*.log was created under the runner log dir.
-    runner_log_dir = tmp_path / ".omnigent" / "logs" / "runner"
+    runner_log_dir = tmp_path / ".zof-neutral" / "logs" / "runner"
     log_files = list(runner_log_dir.glob("runner-*.log"))
     assert len(log_files) == 1
     if console_error is None:
         out = capsys.readouterr().out
         assert "↑ Runner started:" in out
-        assert f"log: ~/.omnigent/logs/runner/{log_files[0].name}" in out
+        assert f"log: ~/.zof-neutral/logs/runner/{log_files[0].name}" in out
         assert "session: conv_log" in out
     elif not log_sink_closed:
         [record] = [
@@ -2140,7 +2143,7 @@ def test_unavailable_harness_quick_probe_is_ttl_cached(monkeypatch: pytest.Monke
     the TTL the cached verdict serves the cadence; expiry re-probes so a
     new install still surfaces.
     """
-    from omnigent.host import connect as connect_mod
+    from zof_neutral.host import connect as connect_mod
 
     calls: list[str] = []
     monkeypatch.setattr(connect_mod, "harness_is_configured", lambda h: calls.append(h) or False)
@@ -2168,7 +2171,7 @@ def test_quick_probe_cache_survives_configured_flip_within_ttl(
 ) -> None:
     """Within the TTL a cached miss is authoritative — an external install
     surfaces on the next expiry, not the next 5s tick."""
-    from omnigent.host import connect as connect_mod
+    from zof_neutral.host import connect as connect_mod
 
     state = {"configured": False}
     monkeypatch.setattr(connect_mod, "harness_is_configured", lambda _h: state["configured"])
@@ -2198,7 +2201,7 @@ async def test_live_host_real_readiness_map_recovers_after_tmux_install(
     tmp_path: Path,
 ) -> None:
     """The periodic full refresh flips a native harness once tmux appears on PATH."""
-    import omnigent._platform as platform
+    import zof_neutral._platform as platform
 
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -2207,10 +2210,10 @@ async def test_live_host_real_readiness_map_recovers_after_tmux_install(
     devin.chmod(0o755)
     monkeypatch.setenv("PATH", str(bin_dir))
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setattr(platform, "_cli_fallback_dirs", lambda: ())
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 0.01)
     host = _make_host_process()
     host._configured_harnesses = await host._probe_configured_harnesses(startup=False)
     assert host._configured_harnesses is not None
@@ -2249,9 +2252,9 @@ async def test_live_readiness_matches_server_vocabulary(
 ) -> None:
     """An older server still gets an unrelated harness's update instead of a rejected frame."""
     readiness = iter(({"codex": True, "devin-native": "tmux-unavailable"},))
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", lambda: next(readiness))
-    monkeypatch.setattr("omnigent.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", lambda: next(readiness))
+    monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 0.01)
     host = _make_host_process()
     host._server_capabilities = server_capabilities
     host._configured_harnesses = {"codex": "needs-auth", "devin-native": "tmux-unavailable"}
@@ -2327,17 +2330,17 @@ async def test_live_host_refreshes_harness_readiness_without_reconnect(
     receive loop, so a slow probe can never stall the tunnel keepalive.
     """
     readiness = iter(({"pi": True},))
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", lambda: {"codex": True})
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", lambda: {"codex": True})
     monkeypatch.setattr(
-        "omnigent.host.connect.configured_harness_map",
+        "zof_neutral.host.connect.configured_harness_map",
         lambda: next(readiness),
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.harness_is_configured",
+        "zof_neutral.host.connect.harness_is_configured",
         lambda harness: harness == "pi",
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S",
+        "zof_neutral.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S",
         0.01,
     )
     host = _make_host_process()
@@ -2364,13 +2367,13 @@ async def test_live_host_full_refresh_detects_auth_completion(
 ) -> None:
     """The full-refresh fallback catches readiness changes beyond binary installs."""
     readiness = iter(({"codex": True},))
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", lambda: {"codex": True})
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", lambda: {"codex": True})
     monkeypatch.setattr(
-        "omnigent.host.connect.configured_harness_map",
+        "zof_neutral.host.connect.configured_harness_map",
         lambda: next(readiness),
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S",
+        "zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S",
         0.01,
     )
     host = _make_host_process()
@@ -2402,10 +2405,10 @@ async def test_live_host_does_not_repeat_unchanged_readiness(
         calls["n"] += 1
         return {"codex": "needs-auth"}
 
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", _unchanged_map)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", lambda: {"codex": True})
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", _unchanged_map)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", lambda: {"codex": True})
     monkeypatch.setattr(
-        "omnigent.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S",
+        "zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S",
         0.01,
     )
     host = _make_host_process()
@@ -2435,15 +2438,15 @@ async def test_live_host_repushes_when_only_gateway_inference_changes(
     """A gateway-inference flip alone must reach the server, readiness unchanged."""
     gateway = iter(({"codex": False}, {"codex": True}))
     monkeypatch.setattr(
-        "omnigent.host.connect.configured_harness_map",
+        "zof_neutral.host.connect.configured_harness_map",
         lambda: {"codex": True},
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.gateway_inference_map",
+        "zof_neutral.host.connect.gateway_inference_map",
         lambda: next(gateway, {"codex": True}),
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S",
+        "zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S",
         0.01,
     )
     host = _make_host_process()
@@ -2481,7 +2484,7 @@ async def test_handle_launch_immediate_exit_reports_exit_code_and_log_tail(
     can surface the cause to the user verbatim.
     """
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / ".omnigent"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / ".zof-neutral"))
     host = _make_host_process()
     maintenance_reasons: list[str] = []
     host._maintenance_janitor = SimpleNamespace(trigger=maintenance_reasons.append)  # type: ignore[assignment]
@@ -2517,8 +2520,8 @@ async def test_handle_launch_immediate_exit_reports_exit_code_and_log_tail(
         workspace=str(workspace),
     )
     with (
-        caplog.at_level(logging.WARNING, logger="omnigent.host.connect"),
-        patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen),
+        caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"),
+        patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen),
     ):
         result = await host._handle_launch(frame)
 
@@ -2527,7 +2530,7 @@ async def test_handle_launch_immediate_exit_reports_exit_code_and_log_tail(
     # The exit code identifies the failure class without log-reading.
     assert "code 7" in error
     # The log path lets the user fetch the full log on the host.
-    assert "~/.omnigent/logs/runner/runner-" in error
+    assert "~/.zof-neutral/logs/runner/runner-" in error
     # The tail carries the actual cause — the whole point of the report.
     assert "RuntimeError: boom-traceback" in error
     # Host lifecycle output names the failure and log location but must not
@@ -2567,9 +2570,9 @@ async def test_watch_runner_reports_unexpected_exit(
     directory on the host.
     """
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
-    from omnigent.entities.scheduled_task import ScheduledRunLogContext
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
     from tests.debug_log_helpers import capture_debug_rows
+    from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
 
     host = _make_host_process()
     maintenance_reasons: list[str] = []
@@ -2615,7 +2618,7 @@ async def test_watch_runner_reports_unexpected_exit(
         ),
     )
     with capture_debug_rows("host") as rows:
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await host._handle_launch(frame)
         assert result.status == "launched", result.error
 
@@ -2675,12 +2678,12 @@ async def test_watch_runner_reports_refused_credentials_as_sign_in(
     """
     import httpx
 
-    from omnigent.host.identity import HOST_TOKEN_ENV_VAR
-    from omnigent.runner.identity import RUNNER_AUTH_REJECTED_EXIT_CODE
+    from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
+    from zof_neutral.runner.identity import RUNNER_AUTH_REJECTED_EXIT_CODE
 
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.0)
     monkeypatch.delenv(HOST_TOKEN_ENV_VAR, raising=False)
     checks: list[httpx.Request] = []
 
@@ -2714,7 +2717,7 @@ async def test_watch_runner_reports_refused_credentials_as_sign_in(
     frame = HostLaunchRunnerFrame(
         request_id="req_auth", binding_token="tok_auth", workspace=str(workspace)
     )
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
         result = await host._handle_launch(frame)
     assert result.status == "launched", result.error
     handle = host._runners[token_bound_runner_id("tok_auth")]
@@ -2722,7 +2725,7 @@ async def test_watch_runner_reports_refused_credentials_as_sign_in(
     if connected:
         handle.connect_marker.touch()
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         await asyncio.wait_for(asyncio.gather(*host._watcher_tasks), timeout=5.0)
 
     [report] = [decode_host_frame(sent) for sent in tunnel.sent]
@@ -2767,10 +2770,10 @@ async def test_host_drops_tunnel_only_when_server_refuses_its_credentials(
     """Only an authentication refusal drops the tunnel; other outcomes keep it."""
     import httpx
 
-    from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+    from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
 
     monkeypatch.delenv(HOST_TOKEN_ENV_VAR, raising=False)
-    monkeypatch.setattr("omnigent.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.0)
 
     def _reply(_transport: object, request: httpx.Request) -> httpx.Response:
         if reply == "network_error":
@@ -2806,12 +2809,12 @@ async def test_rejected_tunnel_refuses_launches_until_starting_runners_settle(
     """
     import httpx
 
-    from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+    from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
 
     settle_s = 0.05
     monkeypatch.delenv(HOST_TOKEN_ENV_VAR, raising=False)
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect._REJECTED_TUNNEL_SETTLE_S", settle_s)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._REJECTED_TUNNEL_SETTLE_S", settle_s)
     monkeypatch.setattr(
         httpx.HTTPTransport,
         "handle_request",
@@ -2858,7 +2861,7 @@ async def test_rejected_tunnel_refuses_launches_until_starting_runners_settle(
     await poll_until_async(
         lambda: host._credentials_rejected_ws is rejected_tunnel, timeout_s=5, interval_s=0.01
     )
-    with patch("omnigent.host.connect.subprocess.Popen") as popen:
+    with patch("zof_neutral.host.connect.subprocess.Popen") as popen:
         refused = await host._handle_launch(frame)
     assert refused.status == "failed"
     assert refused.error is not None
@@ -2897,12 +2900,12 @@ async def test_rejected_tunnel_drain_always_drops_the_tunnel(
     """The drain drops the tunnel on time when starting work never settles or cannot be read."""
     import httpx
 
-    from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+    from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
 
     monkeypatch.delenv(HOST_TOKEN_ENV_VAR, raising=False)
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.05)
-    monkeypatch.setattr("omnigent.host.connect._REJECTED_TUNNEL_DRAIN_CAP_S", drain_cap_s)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.05)
+    monkeypatch.setattr("zof_neutral.host.connect._REJECTED_TUNNEL_DRAIN_CAP_S", drain_cap_s)
     monkeypatch.setattr(
         httpx.HTTPTransport,
         "handle_request",
@@ -2963,7 +2966,7 @@ async def test_rejected_tunnel_drain_drops_the_tunnel_when_interrupted(
     """An error or cancellation during the drain still drops the rejected tunnel."""
     import httpx
 
-    from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+    from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
 
     monkeypatch.delenv(HOST_TOKEN_ENV_VAR, raising=False)
     monkeypatch.setattr(
@@ -2993,7 +2996,7 @@ async def test_credential_check_skips_managed_hosts_overlaps_and_replaced_tunnel
     """Managed hosts never probe, overlapping exits share one probe, and a new tunnel survives."""
     import httpx
 
-    from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+    from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
 
     host = _host()
     host._auth_token_factory = lambda: "host-token"
@@ -3037,12 +3040,12 @@ async def test_idle_credential_probe_drops_a_tunnel_only_on_a_confirmed_refusal(
     """An idle host goes offline when the server keeps refusing its credentials."""
     import httpx
 
-    from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+    from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
 
     monkeypatch.delenv(HOST_TOKEN_ENV_VAR, raising=False)
-    monkeypatch.setattr("omnigent.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._CREDENTIAL_PROBE_INTERVAL_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect._CREDENTIAL_PROBE_RECHECK_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._REJECTED_TUNNEL_SETTLE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._CREDENTIAL_PROBE_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._CREDENTIAL_PROBE_RECHECK_S", 0.0)
     pending = list(replies)
     checks: list[str] = []
 
@@ -3107,7 +3110,7 @@ async def test_watch_runner_silent_on_intentional_stop(
     cleanly stopped session.
     """
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
     host = _make_host_process()
     maintenance_reasons: list[str] = []
     host._maintenance_janitor = SimpleNamespace(trigger=maintenance_reasons.append)  # type: ignore[assignment]
@@ -3137,13 +3140,13 @@ async def test_watch_runner_silent_on_intentional_stop(
         binding_token="tok_stop",
         workspace=str(workspace),
     )
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
         result = await host._handle_launch(launch)
     assert result.status == "launched", result.error
 
     runner_id = token_bound_runner_id("tok_stop")
     with (
-        patch("omnigent.host.connect.print", side_effect=BrokenPipeError(), create=True)
+        patch("zof_neutral.host.connect.print", side_effect=BrokenPipeError(), create=True)
         if console_closed
         else contextlib.nullcontext()
     ):
@@ -3178,7 +3181,7 @@ async def test_watch_runner_silent_on_clean_exit(
     ``test_watch_runner_reports_unexpected_exit``.
     """
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
     host = _make_host_process()
     maintenance_reasons: list[str] = []
     host._maintenance_janitor = SimpleNamespace(trigger=maintenance_reasons.append)  # type: ignore[assignment]
@@ -3212,7 +3215,7 @@ async def test_watch_runner_silent_on_clean_exit(
         binding_token="tok_clean",
         workspace=str(workspace),
     )
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
         result = await host._handle_launch(frame)
     assert result.status == "launched", result.error
 
@@ -3237,7 +3240,7 @@ async def test_watch_runner_reports_clean_exit_before_connect(
 ) -> None:
     """Report a clean pre-connect exit as a failed launch."""
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
     host = _make_host_process()
     maintenance_reasons: list[str] = []
     host._maintenance_janitor = SimpleNamespace(trigger=maintenance_reasons.append)  # type: ignore[assignment]
@@ -3262,7 +3265,7 @@ async def test_watch_runner_reports_clean_exit_before_connect(
         binding_token="tok_clean_preconn",
         workspace=str(workspace),
     )
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
         result = await host._handle_launch(frame)
     assert result.status == "launched", result.error
 
@@ -3296,7 +3299,7 @@ async def test_connect_watchdog_errors_when_runner_never_connects(
 ) -> None:
     """Log a runner- and session-correlated ERROR for a hung launch."""
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_CONNECT_DEADLINE_S", 0.05)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_CONNECT_DEADLINE_S", 0.05)
     host = _make_host_process()
     workspace = tmp_path / "project"
     workspace.mkdir()
@@ -3320,8 +3323,8 @@ async def test_connect_watchdog_errors_when_runner_never_connects(
         workspace=str(workspace),
         session_id="conv_conn_watch",
     )
-    with caplog.at_level(logging.INFO, logger="omnigent.host.connect"):
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.host.connect"):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await host._handle_launch(frame)
         assert result.status == "launched", result.error
         errors = await _wait_for_error_record(caplog, timeout_s=5.0)
@@ -3347,9 +3350,9 @@ async def test_connect_watchdog_errors_on_silent_pre_connect_exit(
 ) -> None:
     """Log a clean pre-connect exit without waiting for the deadline."""
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
     # A long deadline distinguishes exit-triggered logging from timeout.
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_CONNECT_DEADLINE_S", 60.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_CONNECT_DEADLINE_S", 60.0)
     host = _make_host_process()
     workspace = tmp_path / "project"
     workspace.mkdir()
@@ -3371,8 +3374,8 @@ async def test_connect_watchdog_errors_on_silent_pre_connect_exit(
         workspace=str(workspace),
         session_id="conv_conn_exit0",
     )
-    with caplog.at_level(logging.INFO, logger="omnigent.host.connect"):
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.host.connect"):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await host._handle_launch(frame)
         assert result.status == "launched", result.error
         errors = await _wait_for_error_record(caplog, timeout_s=5.0)
@@ -3395,7 +3398,7 @@ async def test_connect_watchdog_silent_when_runner_connects(
 ) -> None:
     """Suppress the watchdog ERROR after a timely tunnel connect."""
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_CONNECT_DEADLINE_S", 0.15)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_CONNECT_DEADLINE_S", 0.15)
     host = _make_host_process()
     workspace = tmp_path / "project"
     workspace.mkdir()
@@ -3417,8 +3420,8 @@ async def test_connect_watchdog_silent_when_runner_connects(
         workspace=str(workspace),
         session_id="conv_conn_ok",
     )
-    with caplog.at_level(logging.INFO, logger="omnigent.host.connect"):
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.host.connect"):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await host._handle_launch(frame)
         assert result.status == "launched", result.error
 
@@ -3440,8 +3443,8 @@ async def test_connect_watchdog_allows_the_runner_sign_in_budget(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A runner connecting after its allowed sign-in wait is not reported as hung."""
-    from omnigent.host import connect as connect_module
-    from omnigent.runner.transports.ws_tunnel.serve import _SIGN_IN_PENDING_WAIT_S
+    from zof_neutral.host import connect as connect_module
+    from zof_neutral.runner.transports.ws_tunnel.serve import _SIGN_IN_PENDING_WAIT_S
 
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
     host = _make_host_process()
@@ -3466,7 +3469,7 @@ async def test_connect_watchdog_allows_the_runner_sign_in_budget(
         SimpleNamespace(**{**vars(asyncio), "wait": _connect_after_sign_in}),
     )
     try:
-        with caplog.at_level(logging.ERROR, logger="omnigent.host.connect"):
+        with caplog.at_level(logging.ERROR, logger="zof_neutral.host.connect"):
             await host._watch_runner_connect(runner_id, exit_watcher=exit_watcher)
     finally:
         host._runners.pop(runner_id)
@@ -3487,7 +3490,7 @@ async def test_connect_watchdog_silent_on_intentional_stop(
 ) -> None:
     """Suppress the watchdog ERROR after an intentional stop."""
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_CONNECT_DEADLINE_S", 0.2)
+    monkeypatch.setattr("zof_neutral.host.connect._RUNNER_CONNECT_DEADLINE_S", 0.2)
     host = _make_host_process()
     workspace = tmp_path / "project"
     workspace.mkdir()
@@ -3509,8 +3512,8 @@ async def test_connect_watchdog_silent_on_intentional_stop(
         workspace=str(workspace),
         session_id="conv_conn_stop",
     )
-    with caplog.at_level(logging.INFO, logger="omnigent.host.connect"):
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.host.connect"):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             result = await host._handle_launch(frame)
         assert result.status == "launched", result.error
 
@@ -3558,7 +3561,7 @@ async def test_unreported_exit_flushes_after_reconnect(
     tunnel = _FakeTunnel()
     if console_error is not None:
         monkeypatch.setattr(
-            "omnigent.host.connect.print", Mock(side_effect=console_error), raising=False
+            "zof_neutral.host.connect.print", Mock(side_effect=console_error), raising=False
         )
 
     # _serve_frames sends hello, flushes parked reports, then hits the
@@ -3593,7 +3596,7 @@ async def test_capability_probe_timeout_preserves_unknown_registration_fallback(
 
     monkeypatch.setattr(host, "_probe_configured_harnesses", _blocked)
     monkeypatch.setattr(host, "_probe_gateway_inference", _blocked)
-    monkeypatch.setattr("omnigent.host.connect._HOST_CAPABILITY_INIT_TIMEOUT_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._HOST_CAPABILITY_INIT_TIMEOUT_S", 0.01)
 
     tunnel = _FakeTunnel()
     with pytest.raises(ConnectionError, match="test disconnect"):
@@ -3653,7 +3656,7 @@ async def test_hello_advertises_the_workspace_socket_only_while_it_runs(
     monkeypatch.setattr(host, "_initialize_capabilities", _discover)
     if serving:
         host._workspace_binding = SimpleNamespace(  # type: ignore[assignment]
-            path=Path("/tmp/omnigent-workspace-x/workspace.sock"), token_key="key-abc"
+            path=Path("/tmp/zof-neutral-workspace-x/workspace.sock"), token_key="key-abc"
         )
     tunnel = _BlockingTunnel()
     serve_task = asyncio.create_task(host._serve_frames(tunnel))  # type: ignore[arg-type]
@@ -3665,7 +3668,7 @@ async def test_hello_advertises_the_workspace_socket_only_while_it_runs(
     hello = decode_host_frame(tunnel.sent[0])
     assert isinstance(hello, HostHelloFrame)
     if serving:
-        assert hello.workspace_socket == "/tmp/omnigent-workspace-x/workspace.sock"
+        assert hello.workspace_socket == "/tmp/zof-neutral-workspace-x/workspace.sock"
         assert hello.workspace_token_key == "key-abc"
     else:
         assert hello.workspace_socket is None
@@ -3675,8 +3678,10 @@ async def test_hello_advertises_the_workspace_socket_only_while_it_runs(
 async def test_workspace_socket_without_its_extra_leaves_the_host_running(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Without `omnigent[workspace-api]` the host binds no workspace socket."""
-    monkeypatch.setattr("omnigent.host.workspace_binding.workspace_api_installed", lambda: False)
+    """Without `zof-neutral[workspace-api]` the host binds no workspace socket."""
+    monkeypatch.setattr(
+        "zof_neutral.host.workspace_binding.workspace_api_installed", lambda: False
+    )
 
     assert _make_host_process()._bind_workspace_socket() is None
 
@@ -3685,8 +3690,8 @@ async def test_workspace_socket_without_its_extra_leaves_the_host_running(
 async def test_installed_workspace_extra_binds_the_socket_without_a_host_flag(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An installed `omnigent[workspace-api]` binds the socket; no host flag gates it."""
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    """An installed `zof-neutral[workspace-api]` binds the socket; no host flag gates it."""
+    monkeypatch.delenv("ZOF_NEUTRAL_FEATURES", raising=False)
 
     binding = _make_host_process()._bind_workspace_socket()
 
@@ -3719,7 +3724,7 @@ async def test_bound_workspace_socket_is_served_for_this_host(
 
     monkeypatch.setitem(
         sys.modules,
-        "omnigent.host.workspace_service",
+        "zof_neutral.host.workspace_service",
         SimpleNamespace(start_workspace_socket=_start),
     )
 
@@ -3745,7 +3750,7 @@ async def test_workspace_socket_that_cannot_be_served_is_withdrawn(
 
     # None in sys.modules makes the import fail as if the service could not load.
     service = None if failure == "import" else SimpleNamespace(start_workspace_socket=_start)
-    monkeypatch.setitem(sys.modules, "omnigent.host.workspace_service", service)
+    monkeypatch.setitem(sys.modules, "zof_neutral.host.workspace_service", service)
 
     await host._serve_workspace_socket(binding)  # type: ignore[arg-type]
 
@@ -3820,7 +3825,7 @@ async def test_connection_auth_overlaps_capability_discovery(
     monkeypatch.setattr(host, "_initialize_capabilities", _discover)
     monkeypatch.setattr(host, "_build_connect_headers", _headers)
     monkeypatch.setattr(
-        "omnigent.host.connect.websockets.asyncio.client.connect",
+        "zof_neutral.host.connect.websockets.asyncio.client.connect",
         lambda *args, **kwargs: _RejectedConnection(),
     )
     host._start_capability_discovery()
@@ -3850,7 +3855,7 @@ async def test_cancelled_readiness_probe_keeps_orphan_reaper_paused(
             raise AssertionError("test did not release readiness probe")
         return {"claude-native": True}
 
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", _configured)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", _configured)
     probe_task = asyncio.create_task(host._probe_configured_harnesses(startup=True))
     assert await asyncio.to_thread(probe_started.wait, 1.0)
     assert host._owned_subprocess_ops == 1
@@ -3897,7 +3902,7 @@ async def test_cancelled_account_probe_request_does_not_block_disconnect(
             probe_cancelled.set()
         return {"kind": "unknown"}
 
-    monkeypatch.setattr("omnigent.host.connect.probe_harness_account", _probe)
+    monkeypatch.setattr("zof_neutral.host.connect.probe_harness_account", _probe)
 
     def _run_host_loop() -> None:
         async def _cancel_probe() -> None:
@@ -4038,7 +4043,7 @@ async def test_owner_lookup_and_capability_discovery_do_not_delay_registration(
     monkeypatch.setattr(host, "_build_connect_headers", lambda: {"Authorization": "Bearer test"})
     monkeypatch.setattr(host, "_ensure_owner_user_id", _owner)
     monkeypatch.setattr(
-        "omnigent.host.connect.websockets.asyncio.client.connect",
+        "zof_neutral.host.connect.websockets.asyncio.client.connect",
         lambda *args, **kwargs: _Connect(),
     )
     host._start_capability_discovery()
@@ -4064,7 +4069,7 @@ async def test_launch_waits_for_a_pending_owner_lookup(
     tmp_path: Path,
 ) -> None:
     """A launch racing the background owner lookup still attributes its runner."""
-    from omnigent.host.connect import USER_ID_ENV_VAR
+    from zof_neutral.host.connect import USER_ID_ENV_VAR
 
     host = _make_host_process()
     launch_waiting = asyncio.Event()
@@ -4090,7 +4095,7 @@ async def test_launch_waits_for_a_pending_owner_lookup(
         )
 
     try:
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             launch = asyncio.create_task(
                 host._handle_launch(
                     HostLaunchRunnerFrame(
@@ -4128,7 +4133,7 @@ async def test_rejected_websocket_upgrade_skips_owner_lookup(
     monkeypatch.setattr(host, "_ensure_owner_user_id", _owner)
     monkeypatch.setattr(host, "_build_connect_headers", dict)
     monkeypatch.setattr(
-        "omnigent.host.connect.websockets.asyncio.client.connect",
+        "zof_neutral.host.connect.websockets.asyncio.client.connect",
         lambda *args, **kwargs: _RejectedConnection(),
     )
 
@@ -4342,10 +4347,12 @@ async def test_capability_result_publishes_without_full_refresh(
         lambda *, explicit_refresh: asyncio.sleep(0, result=None),
     )
     monkeypatch.setattr(
-        "omnigent.host.connect._unavailable_harness_became_ready", lambda configured: False
+        "zof_neutral.host.connect._unavailable_harness_became_ready", lambda configured: False
     )
-    monkeypatch.setattr("omnigent.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0)
+    monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S", 0.01)
+    monkeypatch.setattr(
+        "zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0
+    )
     request: HostInstallHarnessFrame | HostStoreSecretFrame
     result: HostInstallHarnessResultFrame | HostStoreSecretResultFrame
     if operation == "install":
@@ -4453,7 +4460,7 @@ async def test_launch_preflight_remains_authoritative_while_capabilities_are_unk
 
     capability_task = asyncio.create_task(_blocked_discovery())
     host._capability_init_task = capability_task
-    monkeypatch.setattr("omnigent.host.connect.harness_is_configured", lambda harness: False)
+    monkeypatch.setattr("zof_neutral.host.connect.harness_is_configured", lambda harness: False)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
 
@@ -4521,7 +4528,7 @@ async def test_run_prewarms_zygote_during_capability_discovery(
     """Runner prewarming overlaps the dial, and a dial that hangs does not hold discovery back."""
     from tests.budgets import budget
 
-    monkeypatch.setattr("omnigent.host.connect._FIRST_DIAL_WARMUP_MAX_WAIT_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._FIRST_DIAL_WARMUP_MAX_WAIT_S", 0.01)
     host = _make_host_process()
     host._zygote = _FakeZygote(fail_at="none", running=True)  # type: ignore[assignment]
     host._zygote_disabled = False
@@ -4565,8 +4572,8 @@ async def test_run_dials_before_discovery_and_warm_up(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Discovery and catalog warm-up wait for the first dial, so they cannot slow registration."""
-    monkeypatch.setattr("omnigent.host.connect._FIRST_DIAL_WARMUP_MAX_WAIT_S", 30.0)
-    monkeypatch.setattr("omnigent.host.connect._import_model_probe_modules", lambda: None)
+    monkeypatch.setattr("zof_neutral.host.connect._FIRST_DIAL_WARMUP_MAX_WAIT_S", 30.0)
+    monkeypatch.setattr("zof_neutral.host.connect._import_model_probe_modules", lambda: None)
     host = _make_host_process()
     host._zygote_disabled = True
     monkeypatch.setattr(host, "_reap_orphans_once", lambda _child_pids=None: 0)
@@ -4610,9 +4617,9 @@ async def test_run_starts_discovery_when_the_first_dial_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An unreachable server does not hold discovery back: the next hello carries its result."""
-    monkeypatch.setattr("omnigent.host.connect._FIRST_DIAL_WARMUP_MAX_WAIT_S", 30.0)
-    monkeypatch.setattr("omnigent.host.connect._import_model_probe_modules", lambda: None)
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._FIRST_DIAL_WARMUP_MAX_WAIT_S", 30.0)
+    monkeypatch.setattr("zof_neutral.host.connect._import_model_probe_modules", lambda: None)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     host = _make_host_process()
     host._zygote_disabled = True
     monkeypatch.setattr(host, "_reap_orphans_once", lambda _child_pids=None: 0)
@@ -4642,7 +4649,7 @@ async def test_run_keeps_one_model_catalog_prewarm_across_reconnects(
     """Catalog prewarm belongs to the host lifetime, not a tunnel generation."""
     host = _make_host_process()
     host._zygote_disabled = True
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     monkeypatch.setattr(host, "_start_capability_discovery", lambda: None)
     monkeypatch.setattr(host, "_reap_orphans_once", lambda _child_pids=None: 0)
     prewarm_started = asyncio.Event()
@@ -4687,7 +4694,7 @@ async def test_run_does_not_retry_failed_model_catalog_prewarm_while_offline(
     """Connection failures do not repeatedly restart native catalog probes."""
     host = _make_host_process()
     host._zygote_disabled = True
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     monkeypatch.setattr(host, "_start_capability_discovery", lambda: None)
     monkeypatch.setattr(host, "_reap_orphans_once", lambda _child_pids=None: 0)
     prewarm_calls = 0
@@ -4929,7 +4936,7 @@ async def test_run_drains_shielded_model_catalog_probe_on_shutdown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A shared probe must finish async cleanup before the host's loop closes."""
-    from omnigent.models import model_catalog_store as store
+    from zof_neutral.models import model_catalog_store as store
 
     host = _make_host_process()
     probe_started = asyncio.Event()
@@ -4982,9 +4989,9 @@ async def test_capability_probe_failure_does_not_block_registration(
     def _denied() -> dict[str, bool]:
         raise PermissionError(13, "Permission denied", "/usr/local/bin/codex")
 
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", _denied)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", _denied)
     monkeypatch.setattr(
-        "omnigent.host.connect.gateway_inference_map",
+        "zof_neutral.host.connect.gateway_inference_map",
         lambda: {"codex": False},
     )
     host = _make_host_process()
@@ -5003,13 +5010,13 @@ async def test_capability_probe_failure_does_not_block_registration(
 
 
 async def test_hello_advertises_installed_version() -> None:
-    """The ``host.hello`` frame reports the omnigent version, not a placeholder.
+    """The ``host.hello`` frame reports the zof-neutral version, not a placeholder.
 
     A hard-coded placeholder would make every host look like the same
     stale build in the server's version popover. The hello must carry the
     shared resolved version this host is actually running.
     """
-    from omnigent.version import VERSION
+    from zof_neutral.version import VERSION
 
     host = _make_host_process()
     tunnel = _FakeTunnel()
@@ -5117,8 +5124,8 @@ async def test_handle_stop_closes_chrome_tabs_only_when_the_session_ends(
     That is the runner launched for a session last, else the one that last
     showed its tabs, as after /clear continued a session on it.
     """
-    from omnigent.host.chrome_browser_host import ChromeBrowserHost
-    from omnigent.runner.chrome_browser_state import (
+    from zof_neutral.host.chrome_browser_host import ChromeBrowserHost
+    from zof_neutral.runner.chrome_browser_state import (
         ChromeBrowserState,
         read_state,
         update_state,
@@ -5455,7 +5462,7 @@ def test_reaper_does_not_steal_host_owned_subprocess_exit_code(tmp_path: Path) -
 
     Regression for the Polly-flagged race: the host also spawns *direct*
     children that are not tracked runners — the ``git`` commands in
-    :mod:`omnigent.host.git_worktree`, run via ``subprocess.run`` under
+    :mod:`zof_neutral.host.git_worktree`, run via ``subprocess.run`` under
     ``asyncio.to_thread`` from the worktree handlers. If the 2s reaper sweep
     fires after such a git child has exited but before ``subprocess``'s own
     ``wait()`` collects it, a blind reaper would ``waitpid`` it — and CPython
@@ -5529,7 +5536,7 @@ async def test_handle_create_worktree_uses_server_budget_or_legacy_bound(
         captured.update(kwargs)
         return CreatedWorktree(worktree_path="/wt", branch="feature/login", workspace="/wt")
 
-    monkeypatch.setattr("omnigent.host.connect.create_worktree", _fake_create_worktree)
+    monkeypatch.setattr("zof_neutral.host.connect.create_worktree", _fake_create_worktree)
 
     result = await host._handle_create_worktree(
         HostCreateWorktreeFrame(
@@ -5564,7 +5571,7 @@ async def test_handle_create_worktree_replies_when_create_raises(
     def _fail_create_worktree(**kwargs: object) -> CreatedWorktree:
         raise raised
 
-    monkeypatch.setattr("omnigent.host.connect.create_worktree", _fail_create_worktree)
+    monkeypatch.setattr("zof_neutral.host.connect.create_worktree", _fail_create_worktree)
 
     result = await host._handle_create_worktree(
         HostCreateWorktreeFrame(request_id="r1", repo_path="/repo", branch_name="feature/login")
@@ -5604,7 +5611,7 @@ def test_install_child_subreaper_is_safe_to_call() -> None:
     """
     import sys
 
-    from omnigent.host.connect import _install_child_subreaper
+    from zof_neutral.host.connect import _install_child_subreaper
 
     result = _install_child_subreaper()
     assert isinstance(result, bool)
@@ -5617,7 +5624,7 @@ def test_host_spawned_runner_has_parent_pid_env(
 ) -> None:
     """
     Verify that runners spawned by the host have
-    OMNIGENT_RUNNER_PARENT_PID set to the host's PID.
+    ZOF_NEUTRAL_RUNNER_PARENT_PID set to the host's PID.
 
     The runner's parent-PID watchdog uses this to auto-exit when
     the host dies. If the env var is missing or wrong, runners
@@ -5653,14 +5660,14 @@ def test_host_spawned_runner_has_parent_pid_env(
             stderr=subprocess.DEVNULL,
         )
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_capture_env):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_capture_env):
         import asyncio
 
         result = asyncio.run(host._handle_launch(frame))
 
     assert result.status == "launched"
     # RUNNER_PARENT_PID should be the host's own PID.
-    parent_pid = spawned_env.get("OMNIGENT_RUNNER_PARENT_PID")
+    parent_pid = spawned_env.get("ZOF_NEUTRAL_RUNNER_PARENT_PID")
     assert parent_pid == str(os.getpid()), (
         f"Expected RUNNER_PARENT_PID={os.getpid()}, got {parent_pid}. "
         "Without this, the runner watchdog can't detect host death."
@@ -5881,24 +5888,24 @@ def test_build_runner_env_allowlists_host_env_and_strips_secrets(tmp_path: Path)
         "DATABRICKS_TOKEN": "dapi-secret",
         "AWS_SECRET_ACCESS_KEY": "aws-secret",
         "SOME_RANDOM_VAR": "x",
-        "OMNIGENT_CLAUDE_SDK_NO_SANDBOX": "1",
-        "OMNIGENT_CLAUDE_CODE_ENTRYPOINT": "gateway-client",
+        "ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX": "1",
+        "ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT": "gateway-client",
         "KUBECONFIG": "/home/alice/.kube/config",
         "SSH_AUTH_SOCK": "/private/tmp/com.apple.launchd.7Qk/Listeners",
         "BROWSER": "www-browser",
         "GIT_SSL_CAINFO": "/etc/openshell-tls/ca-bundle.pem",
         "GIT_SSL_CAPATH": "/etc/openshell-tls/certs",
         "CLAUDE_CODE_SKIP_BEDROCK_AUTH": "1",
-        "OMNIGENT_BACKGROUND_TITLE_CLAUDE_MODEL": "sonnet",
-        "OMNIGENT_DATABRICKS_EXTRA_HEADERS": '{"x-databricks-route-hint": "instance-abc"}',
-        "OMNIGENT_LOG_LEVEL": "DEBUG",
-        "OMNIGENT_LOG_TO_STDERR": "1",
-        "OMNIGENT_LOG_TTY_FD": "9",
-        "OMNIGENT_WRAPPER_COMMAND": "isaac omni",
-        "OMNIGENT_DEBUG_LOG_CLIENT_SECRET_COMMAND": "credential-helper --format raw",
-        "OMNIGENT_MCP_AUTH_STATUS_FILE": "/srv/omnigent/mcp-auth-status.json",
-        "OMNIGENT_CHROME_BROWSER_CDP_URL": "http://127.0.0.1:9222",
-        "OMNIGENT_CHROME_BROWSER_STATE_FILE": "/srv/omnigent/chrome-browser/state.json",
+        "ZOF_NEUTRAL_BACKGROUND_TITLE_CLAUDE_MODEL": "sonnet",
+        "ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS": '{"x-databricks-route-hint": "instance-abc"}',
+        "ZOF_NEUTRAL_LOG_LEVEL": "DEBUG",
+        "ZOF_NEUTRAL_LOG_TO_STDERR": "1",
+        "ZOF_NEUTRAL_LOG_TTY_FD": "9",
+        "ZOF_NEUTRAL_WRAPPER_COMMAND": "isaac omni",
+        "ZOF_NEUTRAL_DEBUG_LOG_CLIENT_SECRET_COMMAND": "credential-helper --format raw",
+        "ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE": "/srv/zof_neutral/mcp-auth-status.json",
+        "ZOF_NEUTRAL_CHROME_BROWSER_CDP_URL": "http://127.0.0.1:9222",
+        "ZOF_NEUTRAL_CHROME_BROWSER_STATE_FILE": "/srv/zof_neutral/chrome-browser/state.json",
     }
 
     env = _build_runner_env(
@@ -5929,7 +5936,7 @@ def test_build_runner_env_allowlists_host_env_and_strips_secrets(tmp_path: Path)
     # falls back to the ~/.databrickscfg default and can read a different token
     # store than the host/daemon, failing to mint a token (runner tunnel 401).
     assert env["DATABRICKS_AUTH_STORAGE"] == "plaintext"
-    assert env["OMNIGENT_DEBUG_LOG_CLIENT_SECRET_COMMAND"] == "credential-helper --format raw"
+    assert env["ZOF_NEUTRAL_DEBUG_LOG_CLIENT_SECRET_COMMAND"] == "credential-helper --format raw"
     # Harness credentials forward — they exist FOR the runner's
     # harnesses (laptop: exported keys; managed sandbox: the
     # deployment's injected provider secrets).
@@ -5939,18 +5946,21 @@ def test_build_runner_env_allowlists_host_env_and_strips_secrets(tmp_path: Path)
     # sandbox containers. Only the baked host image ever sets it.
     assert env["IS_SANDBOX"] == "1"
     # The claude-sdk sandbox bypass flag forwards — it is read inside the
-    # harness, so a bare ``OMNIGENT_CLAUDE_SDK_NO_SANDBOX=1 omnigent run …``
+    # harness, so a bare ``ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX=1 zof-neutral run …``
     # must reach the runner without also forcing
-    # ``OMNIGENT_RUNNER_ENV_PASSTHROUGH=OMNIGENT_CLAUDE_SDK_NO_SANDBOX``.
-    assert env["OMNIGENT_CLAUDE_SDK_NO_SANDBOX"] == "1"
+    # ``ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH=ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX``.
+    assert env["ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX"] == "1"
     # The claude-sdk harness sends this as the Claude CLI entrypoint.
-    assert env["OMNIGENT_CLAUDE_CODE_ENTRYPOINT"] == "gateway-client"
+    assert env["ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT"] == "gateway-client"
     # The executor must read the same MCP sign-in status file the host lists.
-    assert env["OMNIGENT_MCP_AUTH_STATUS_FILE"] == "/srv/omnigent/mcp-auth-status.json"
+    assert env["ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE"] == "/srv/zof_neutral/mcp-auth-status.json"
     # The runner's Chrome browser bridge attaches to this loopback DevTools address.
-    assert env["OMNIGENT_CHROME_BROWSER_CDP_URL"] == "http://127.0.0.1:9222"
+    assert env["ZOF_NEUTRAL_CHROME_BROWSER_CDP_URL"] == "http://127.0.0.1:9222"
     # ...and records which session owns which tab in the host's state file.
-    assert env["OMNIGENT_CHROME_BROWSER_STATE_FILE"] == "/srv/omnigent/chrome-browser/state.json"
+    assert (
+        env["ZOF_NEUTRAL_CHROME_BROWSER_STATE_FILE"]
+        == "/srv/zof_neutral/chrome-browser/state.json"
+    )
     # KUBECONFIG is a filesystem path (not a secret) — kubectl, helm, k9s
     # need it to resolve the user's cluster contexts and namespaces.
     assert env["KUBECONFIG"] == "/home/alice/.kube/config"
@@ -5968,20 +5978,21 @@ def test_build_runner_env_allowlists_host_env_and_strips_secrets(tmp_path: Path)
     # proxies — a non-secret boolean, same rationale as CLAUDE_CODE_USE_BEDROCK.
     assert env["CLAUDE_CODE_SKIP_BEDROCK_AUTH"] == "1"
     # The runner's background-title service reads this model override.
-    assert env["OMNIGENT_BACKGROUND_TITLE_CLAUDE_MODEL"] == "sonnet"
+    assert env["ZOF_NEUTRAL_BACKGROUND_TITLE_CLAUDE_MODEL"] == "sonnet"
     # Opaque request-routing headers forward host→runner so the runner's tunnel
     # and server callbacks reach the same server instance the host registered on
-    # (without the operator also listing it in OMNIGENT_RUNNER_ENV_PASSTHROUGH).
+    # (without the operator also listing it in ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH).
     assert (
-        env["OMNIGENT_DATABRICKS_EXTRA_HEADERS"] == '{"x-databricks-route-hint": "instance-abc"}'
+        env["ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS"]
+        == '{"x-databricks-route-hint": "instance-abc"}'
     )
     # Process logging controls forward so host-spawned runners honor --debug
     # and --log-to-stderr.
-    assert env["OMNIGENT_LOG_LEVEL"] == "DEBUG"
-    assert env["OMNIGENT_LOG_TO_STDERR"] == "1"
-    assert env["OMNIGENT_LOG_TTY_FD"] == "9"
+    assert env["ZOF_NEUTRAL_LOG_LEVEL"] == "DEBUG"
+    assert env["ZOF_NEUTRAL_LOG_TO_STDERR"] == "1"
+    assert env["ZOF_NEUTRAL_LOG_TTY_FD"] == "9"
     # Runner-side CLI hints name the wrapper the user runs.
-    assert env["OMNIGENT_WRAPPER_COMMAND"] == "isaac omni"
+    assert env["ZOF_NEUTRAL_WRAPPER_COMMAND"] == "isaac omni"
     # Non-harness secrets are stripped — the point of the allowlist.
     assert "DATABRICKS_TOKEN" not in env
     assert "AWS_SECRET_ACCESS_KEY" not in env
@@ -6020,7 +6031,7 @@ def test_build_runner_env_resolves_relative_auth_status_file_in_host_cwd(
     host_cwd.mkdir()
     monkeypatch.chdir(host_cwd)
     env = _build_runner_env(
-        {"OMNIGENT_MCP_AUTH_STATUS_FILE": "status.json"},
+        {"ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE": "status.json"},
         server_url="http://server",
         runner_id="runner_abc",
         binding_token="tok",
@@ -6028,7 +6039,7 @@ def test_build_runner_env_resolves_relative_auth_status_file_in_host_cwd(
         parent_pid=42,
     )
 
-    assert env["OMNIGENT_MCP_AUTH_STATUS_FILE"] == str(Path.cwd() / "status.json")
+    assert env["ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE"] == str(Path.cwd() / "status.json")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Symlink path is POSIX-only.")
@@ -6059,7 +6070,7 @@ def test_build_runner_env_forwards_harness_credentials_and_endpoints() -> None:
     or gateway setups break in confusing ways). Absent vars are simply
     not set rather than defaulted.
     """
-    from omnigent.host.connect import HARNESS_CREDENTIAL_ENV_VARS
+    from zof_neutral.host.connect import HARNESS_CREDENTIAL_ENV_VARS
 
     base = {
         "PATH": "/usr/bin",
@@ -6114,14 +6125,14 @@ def test_build_runner_env_forwards_harness_credentials_and_endpoints() -> None:
     assert "MY_UNRELATED_SECRET" not in env
 
 
-def test_build_runner_env_forwards_omnigent_prefixed_harness_credentials() -> None:
+def test_build_runner_env_forwards_zof_neutral_prefixed_harness_credentials() -> None:
     """Prefixed harness credential aliases forward without creating raw names."""
-    from omnigent.host.connect import HARNESS_CREDENTIAL_ENV_VARS
+    from zof_neutral.host.connect import HARNESS_CREDENTIAL_ENV_VARS
 
     base = {
         "PATH": "/usr/bin",
         "HOME": "/root",
-        "OMNIGENT_ANTHROPIC_API_KEY": "sk-prefixed",
+        "ZOF_NEUTRAL_ANTHROPIC_API_KEY": "sk-prefixed",
     }
 
     env = _build_runner_env(
@@ -6133,21 +6144,21 @@ def test_build_runner_env_forwards_omnigent_prefixed_harness_credentials() -> No
         parent_pid=42,
     )
 
-    assert "OMNIGENT_ANTHROPIC_API_KEY" in HARNESS_CREDENTIAL_ENV_VARS
-    assert env["OMNIGENT_ANTHROPIC_API_KEY"] == "sk-prefixed"
+    assert "ZOF_NEUTRAL_ANTHROPIC_API_KEY" in HARNESS_CREDENTIAL_ENV_VARS
+    assert env["ZOF_NEUTRAL_ANTHROPIC_API_KEY"] == "sk-prefixed"
     assert "ANTHROPIC_API_KEY" not in env
 
 
 def test_build_runner_env_passthrough_extends_forwarded_set() -> None:
     """
-    OMNIGENT_RUNNER_ENV_PASSTHROUGH names EXTRA vars to forward (for
+    ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH names EXTRA vars to forward (for
     `providers:`-config `env:` refs and custom gateway wiring) without
     opening the allowlist to anything unnamed.
     """
     base = {
         "PATH": "/usr/bin",
         "HOME": "/root",
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "MY_GATEWAY_TOKEN, MY_GATEWAY_URL",
+        "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH": "MY_GATEWAY_TOKEN, MY_GATEWAY_URL",
         "MY_GATEWAY_TOKEN": "tok-123",
         "MY_GATEWAY_URL": "https://llm.internal.example.com",
         "UNLISTED_SECRET": "nope",
@@ -6187,7 +6198,7 @@ def test_build_runner_env_session_env_bypasses_allowlist_and_overrides_daemon_va
     assert env["SSH_AUTH_SOCK"] == "/tmp/pane-agent.sock"
     assert env["ARCATERM_CAPABILITY"] == "capability-for-pane-1"
     assert env["RUNNER_SERVER_URL"] == "http://server"
-    assert env["OMNIGENT_RUNNER_SESSION_ENV_NAMES"] == "ARCATERM_CAPABILITY,SSH_AUTH_SOCK"
+    assert env["ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES"] == "ARCATERM_CAPABILITY,SSH_AUTH_SOCK"
 
 
 def test_dispatch_trace_context_reaches_runner_but_not_daemon(
@@ -6195,13 +6206,13 @@ def test_dispatch_trace_context_reaches_runner_but_not_daemon(
 ) -> None:
     """
     The dispatch-blessed caller trace context must reach runner (and thus
-    harness) subprocesses via the OMNIGENT_OTEL_ allowlist prefix, but a
+    harness) subprocesses via the ZOF_NEUTRAL_OTEL_ allowlist prefix, but a
     long-lived host daemon must NOT inherit it: the daemon outlives the
     dispatch and is reused, so a stale caller context stuck to it would
     funnel every later run into the first caller's dead trace.
     """
-    from omnigent.cli import _build_host_daemon_env
-    from omnigent.runtime.telemetry import (
+    from zof_neutral.cli import _build_host_daemon_env
+    from zof_neutral.runtime.telemetry import (
         DISPATCH_TRACEPARENT_ENV_VAR,
         DISPATCH_TRACESTATE_ENV_VAR,
     )
@@ -6241,23 +6252,23 @@ def test_build_runner_env_passthrough_survives_daemon_hop(
     server: str | None,
     credential_name: str,
 ) -> None:
-    """OMNIGENT_RUNNER_ENV_PASSTHROUGH forwards a named var through BOTH hops.
+    """ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH forwards a named var through BOTH hops.
 
     The env crosses two strips: CLI→daemon
     (``_build_host_daemon_env``) then daemon→runner (``_build_runner_env``). The
     control var must survive the first hop or the second never sees the names it
     lists. Only a named credential must reach the runner.
     """
-    from omnigent.cli import _build_host_daemon_env
+    from zof_neutral.cli import _build_host_daemon_env
 
     monkeypatch.setenv("PATH", "/usr/bin")
-    monkeypatch.setenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", credential_name)
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH", credential_name)
     monkeypatch.setenv(credential_name, "test-secret")
     monkeypatch.setenv("DATABRICKS_UNNAMED", "should-not-forward")
 
     daemon_env = _build_host_daemon_env(server_url=server)
     # The first hop must keep the control var (regression guard for the remote no-op).
-    assert daemon_env["OMNIGENT_RUNNER_ENV_PASSTHROUGH"] == credential_name
+    assert daemon_env["ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH"] == credential_name
 
     runner_env = _build_runner_env(
         daemon_env,
@@ -6277,10 +6288,10 @@ def test_build_runner_env_passthrough_survives_daemon_hop(
 def test_host_settings_survive_daemon_and_runner_hops(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, server_url: str | None
 ) -> None:
-    from omnigent.cli import _build_host_daemon_env
+    from zof_neutral.cli import _build_host_daemon_env
 
     selectors = {
-        "OMNIGENT_HOST_SANDBOX_BACKEND": "phoenix-kubernetes",
+        "ZOF_NEUTRAL_HOST_SANDBOX_BACKEND": "phoenix-kubernetes",
         "GLAB_CONFIG_DIR": str(tmp_path / "glab"),
         "GITLAB_HOST": "git.example.test:8443",
         "GLAB_HOST": "git.example.test:8443",
@@ -6292,8 +6303,8 @@ def test_host_settings_survive_daemon_and_runner_hops(
         monkeypatch.setenv(name, value)
     for name in ("GITLAB_TOKEN", "GLAB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         monkeypatch.setenv(name, "must-not-forward")
-    monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
-    monkeypatch.setattr("omnigent.onboarding.provider_config.load_config", dict)
+    monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH", raising=False)
+    monkeypatch.setattr("zof_neutral.onboarding.provider_config.load_config", dict)
     daemon_env = _build_host_daemon_env(server_url=server_url)
     runner_env = _build_runner_env(
         daemon_env,
@@ -6318,14 +6329,14 @@ async def test_harness_stderr_opt_in_survives_daemon_and_runner_hops(
     setting: str | None,
 ) -> None:
     """Forward an explicit capture setting without enabling capture by default."""
-    from omnigent.cli import _build_host_daemon_env
+    from zof_neutral.cli import _build_host_daemon_env
 
-    flag_name = "OMNIGENT_HARNESS_STDERR_ENABLED"
-    sibling_name = "OMNIGENT_HARNESS_STDERR_UNRELATED"
+    flag_name = "ZOF_NEUTRAL_HARNESS_STDERR_ENABLED"
+    sibling_name = "ZOF_NEUTRAL_HARNESS_STDERR_UNRELATED"
     monkeypatch.delenv(flag_name, raising=False)
-    monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH", raising=False)
     monkeypatch.setenv(sibling_name, "must-not-forward")
-    monkeypatch.setattr("omnigent.onboarding.provider_config.load_config", dict)
+    monkeypatch.setattr("zof_neutral.onboarding.provider_config.load_config", dict)
     if setting is not None:
         monkeypatch.setenv(flag_name, setting)
 
@@ -6379,19 +6390,19 @@ def test_build_runner_env_propagates_data_dir_paths_not_db_uri() -> None:
     local chain agrees on where config + data live, but the DB URI (which may
     embed a password) does not.
 
-    Regression guard: ``OMNIGENT_CONFIG_HOME`` was absent from the
-    allowlist, so the daemon/runner used ``~/.omnigent`` while a CLI run
+    Regression guard: ``ZOF_NEUTRAL_CONFIG_HOME`` was absent from the
+    allowlist, so the daemon/runner used ``~/.zof-neutral`` while a CLI run
     under an isolated config home read the local-server pidfile elsewhere —
-    discovery then timed out (the e2e ``OMNIGENT_CONFIG_HOME`` isolation
+    discovery then timed out (the e2e ``ZOF_NEUTRAL_CONFIG_HOME`` isolation
     case). A failure of the first two asserts means that regression is back;
     a failure of the third means a DB secret can now leak into a (possibly
     hosted) runner.
     """
     base = {
         "PATH": "/usr/bin:/bin",
-        "OMNIGENT_CONFIG_HOME": "/tmp/iso-home",
-        "OMNIGENT_DATA_DIR": "/tmp/iso-data",
-        "OMNIGENT_DATABASE_URI": "postgresql://user:pw@host/db",
+        "ZOF_NEUTRAL_CONFIG_HOME": "/tmp/iso-home",
+        "ZOF_NEUTRAL_DATA_DIR": "/tmp/iso-data",
+        "ZOF_NEUTRAL_DATABASE_URI": "postgresql://user:pw@host/db",
     }
 
     env = _build_runner_env(
@@ -6405,15 +6416,15 @@ def test_build_runner_env_propagates_data_dir_paths_not_db_uri() -> None:
 
     # Path vars propagate — they're how the runner finds the same config/data
     # dir the CLI + daemon + local server use.
-    assert env["OMNIGENT_CONFIG_HOME"] == "/tmp/iso-home"
-    assert env["OMNIGENT_DATA_DIR"] == "/tmp/iso-data"
+    assert env["ZOF_NEUTRAL_CONFIG_HOME"] == "/tmp/iso-home"
+    assert env["ZOF_NEUTRAL_DATA_DIR"] == "/tmp/iso-data"
     # The DB URI is NOT propagated — it may carry credentials and a runner
     # (hosted or local) has no business holding the server's DB connection.
-    assert "OMNIGENT_DATABASE_URI" not in env
+    assert "ZOF_NEUTRAL_DATABASE_URI" not in env
 
 
 def test_build_runner_env_propagates_disable_keyring() -> None:
-    """``OMNIGENT_DISABLE_KEYRING`` propagates so the runner resolves
+    """``ZOF_NEUTRAL_DISABLE_KEYRING`` propagates so the runner resolves
     ``keychain:`` secret refs against the SAME backend the CLI configured.
 
     Regression guard: with the flag set, ``configure harnesses`` stores pasted
@@ -6423,7 +6434,7 @@ def test_build_runner_env_propagates_disable_keyring() -> None:
     the CLI just saved — the headless / file-backend deploy case (and the exact
     failure hit while trying the first-run flow).
     """
-    base = {"PATH": "/usr/bin:/bin", "OMNIGENT_DISABLE_KEYRING": "1"}
+    base = {"PATH": "/usr/bin:/bin", "ZOF_NEUTRAL_DISABLE_KEYRING": "1"}
     env = _build_runner_env(
         base,
         server_url="http://server",
@@ -6432,7 +6443,7 @@ def test_build_runner_env_propagates_disable_keyring() -> None:
         workspace="/ws",
         parent_pid=42,
     )
-    assert env["OMNIGENT_DISABLE_KEYRING"] == "1"
+    assert env["ZOF_NEUTRAL_DISABLE_KEYRING"] == "1"
 
 
 # ── host.list_dir handler ───────────────────────────────
@@ -6711,7 +6722,7 @@ async def test_dispatch_clone_repository_keeps_orphan_reaper_paused(
             request_id=frame.request_id, status="ok", path=frame.path
         )
 
-    monkeypatch.setattr("omnigent.host.connect.clone_repository", _clone)
+    monkeypatch.setattr("zof_neutral.host.connect.clone_repository", _clone)
     tunnel = _FakeTunnel()
     request = HostCloneRepositoryFrame(
         request_id="clone-1", url="https://git.example.com/team/app.git", path=destination
@@ -6849,7 +6860,7 @@ async def test_handle_refresh_harnesses_bypasses_cache_and_returns_fresh_maps(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A forced refresh invalidates CLI probe caches before the full re-probe."""
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     calls: list[str] = []
 
@@ -6973,8 +6984,10 @@ async def test_connected_host_never_probes_accounts_without_request(
     host._configured_harnesses = {"codex": True}
     probe = AsyncMock(side_effect=AssertionError("unexpected account probe"))
     monkeypatch.setattr(host, "_probe_harness_accounts", probe)
-    monkeypatch.setattr("omnigent.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0)
+    monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S", 0.01)
+    monkeypatch.setattr(
+        "zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0
+    )
     tunnel = _BlockingTunnel()
 
     serve_task = asyncio.create_task(host._serve_frames(tunnel))  # type: ignore[arg-type]
@@ -7017,7 +7030,7 @@ async def test_dispatch_codex_login_start_and_cancel(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The dispatch path retains one app-server and cancels it by login id."""
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     completed = asyncio.Event()
 
@@ -7066,7 +7079,7 @@ async def test_dispatch_codex_login_start_and_cancel(
 async def test_failed_codex_login_cancel_still_closes_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     watcher_cancelled = asyncio.Event()
     closed = asyncio.Event()
@@ -7116,7 +7129,7 @@ async def test_cancel_during_codex_login_start_returns_cancelled_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Cancelling startup settles both host requests without waiting for timeout."""
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     start_entered = asyncio.Event()
     start_cancelled = asyncio.Event()
@@ -7173,7 +7186,7 @@ async def test_failed_codex_login_start_closes_app_server(
     start_outcome: str,
 ) -> None:
     """A failed or timed-out start always terminates its spawned app-server."""
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     class _FailingLoginSession(connect.CodexLoginSession):
         def __init__(self) -> None:
@@ -7226,7 +7239,7 @@ async def test_disconnect_mid_login_start_closes_session_and_clears_busy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A tunnel drop cancels a login even before Codex returns device details."""
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     start_entered = asyncio.Event()
     closed = asyncio.Event()
@@ -7434,7 +7447,7 @@ def test_handle_install_harness_success_returns_refreshed_readiness(
     The server flips the UI badge off this map, so the handler must run the
     installer and then re-probe readiness, returning the fresh result.
     """
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     # Not yet installed, so the handler runs the installer.
     monkeypatch.setattr(connect, "harness_cli_installed", lambda key: False)
@@ -7469,7 +7482,7 @@ def test_handle_install_harness_already_installed_skips_installer(
     otherwise a user clicking Install on an installed harness waits pointlessly
     (and can hit the request timeout).
     """
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     monkeypatch.setattr(connect, "harness_cli_installed", lambda key: True)
     monkeypatch.setattr(
@@ -7496,7 +7509,7 @@ def test_handle_install_harness_upgrades_outdated_cli_in_place(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A present but unsupported CLI runs the installer and reports its new version."""
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     installed: list[str] = []
     monkeypatch.setattr(connect, "harness_cli_installed", lambda key: False)
@@ -7529,7 +7542,7 @@ def test_handle_install_harness_failure_surfaces_reason(
     A failed install returns ``failed`` with the installer's reason and no
     readiness map (the server keeps its prior view).
     """
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     monkeypatch.setattr(connect, "harness_cli_installed", lambda key: False)
     monkeypatch.setattr(
@@ -7557,7 +7570,7 @@ def test_handle_install_harness_rejects_non_allowlisted(
     Defence in depth: even if a stray frame reaches the daemon, a harness
     whose installer is a ``curl | bash`` (e.g. hermes) must never run.
     """
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     def _must_not_install(key: str) -> tuple[bool, str | None]:
         raise AssertionError("installer reached for a non-allowlisted harness")
@@ -7583,8 +7596,8 @@ def test_handle_store_secret_key_writes_and_returns_readiness(
     core, then recompute readiness so the server flips the badge (yellow →
     green) without a reconnect.
     """
-    import omnigent.host.connect as connect
-    from omnigent.onboarding.harness_auth import StoreCredentialResult
+    import zof_neutral.host.connect as connect
+    from zof_neutral.onboarding.harness_auth import StoreCredentialResult
 
     calls: list[dict[str, object]] = []
 
@@ -7625,8 +7638,8 @@ def test_handle_store_secret_pi_maps_to_anthropic_family(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Pi (which consumes both families) writes to its preferred anthropic family."""
-    import omnigent.host.connect as connect
-    from omnigent.onboarding.harness_auth import StoreCredentialResult
+    import zof_neutral.host.connect as connect
+    from zof_neutral.onboarding.harness_auth import StoreCredentialResult
 
     seen: dict[str, object] = {}
 
@@ -7649,8 +7662,8 @@ def test_handle_store_secret_adopt_calls_adopt_core(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An adopt request references an env var via the adopt core."""
-    import omnigent.host.connect as connect
-    from omnigent.onboarding.harness_auth import DetectedCredential, StoreCredentialResult
+    import zof_neutral.host.connect as connect
+    from zof_neutral.onboarding.harness_auth import DetectedCredential, StoreCredentialResult
 
     seen: dict[str, object] = {}
 
@@ -7689,8 +7702,8 @@ def test_handle_store_secret_pi_adopt_uses_detected_family_not_harness(
     (mis-routed, fails at run time). The daemon must use the env var's OWN
     detected family instead.
     """
-    import omnigent.host.connect as connect
-    from omnigent.onboarding.harness_auth import DetectedCredential, StoreCredentialResult
+    import zof_neutral.host.connect as connect
+    from zof_neutral.onboarding.harness_auth import DetectedCredential, StoreCredentialResult
 
     seen: dict[str, object] = {}
 
@@ -7728,8 +7741,8 @@ def test_handle_store_secret_adopt_refuses_undetected_env_var(
     an arbitrary set env var (a DB password, an unrelated secret) and have it
     persisted as a provider credential and sent to the vendor endpoint as auth.
     """
-    import omnigent.host.connect as connect
-    from omnigent.onboarding.harness_auth import DetectedCredential
+    import zof_neutral.host.connect as connect
+    from zof_neutral.onboarding.harness_auth import DetectedCredential
 
     def _must_not_write(**kwargs: object) -> object:
         raise AssertionError("adopt core reached for an undetected env var")
@@ -7759,7 +7772,7 @@ def test_handle_store_secret_adopt_refuses_undetected_env_var(
 
 def test_handle_store_secret_rejects_non_ui_harness(monkeypatch: pytest.MonkeyPatch) -> None:
     """A harness outside the UI-auth families is refused without a write."""
-    import omnigent.host.connect as connect
+    import zof_neutral.host.connect as connect
 
     def _must_not_write(**kwargs: object) -> object:
         raise AssertionError("credential core reached for a non-UI-auth harness")
@@ -7775,8 +7788,8 @@ def test_handle_store_secret_rejects_non_ui_harness(monkeypatch: pytest.MonkeyPa
 
 def test_handle_store_secret_surfaces_core_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     """A core write failure surfaces its non-secret reason as ``failed``."""
-    import omnigent.host.connect as connect
-    from omnigent.onboarding.harness_auth import StoreCredentialResult
+    import zof_neutral.host.connect as connect
+    from zof_neutral.onboarding.harness_auth import StoreCredentialResult
 
     monkeypatch.setattr(
         connect,
@@ -7796,8 +7809,8 @@ def test_handle_detect_credentials_returns_non_secret_descriptors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The detect handler returns the core's descriptors as plain dicts."""
-    import omnigent.host.connect as connect
-    from omnigent.onboarding.harness_auth import DetectedCredential
+    import zof_neutral.host.connect as connect
+    from zof_neutral.onboarding.harness_auth import DetectedCredential
 
     monkeypatch.setattr(
         connect,
@@ -7998,7 +8011,7 @@ def _patch_connect(monkeypatch: pytest.MonkeyPatch, spy: _ConnectSpy) -> None:
     """
     import websockets.asyncio.client as ws_client
 
-    import omnigent.runner._entry as entry_mod
+    import zof_neutral.runner._entry as entry_mod
 
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda *, server_url=None: None)
     monkeypatch.setattr(ws_client, "connect", spy)
@@ -8027,14 +8040,14 @@ def test_build_connect_headers_adds_org_header(monkeypatch: pytest.MonkeyPatch) 
     :param monkeypatch: The pytest monkeypatch fixture.
     :returns: None.
     """
-    import omnigent.runner._entry as entry_mod
+    import zof_neutral.runner._entry as entry_mod
 
     # No managed token + no real Databricks creds: isolate the bearer
     # branch so only the routing header is under test.
-    monkeypatch.delenv("OMNIGENT_HOST_TOKEN", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HOST_TOKEN", raising=False)
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda *, server_url=None: None)
     monkeypatch.setattr(
-        "omnigent.cli_auth.load_databricks_org_id", lambda _url: "2850744067564480"
+        "zof_neutral.cli_auth.load_databricks_org_id", lambda _url: "2850744067564480"
     )
 
     headers = _host("https://acme.databricks.com/api/2.0/omnigent")._build_connect_headers()
@@ -8046,7 +8059,7 @@ def test_build_connect_headers_retains_auth_factory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Host reconnects and runner launches share one warm auth factory."""
-    import omnigent.runner._entry as entry_mod
+    import zof_neutral.runner._entry as entry_mod
 
     factory_builds: list[str | None] = []
     token_calls: list[int] = []
@@ -8059,7 +8072,7 @@ def test_build_connect_headers_retains_auth_factory(
         factory_builds.append(server_url)
         return _factory
 
-    monkeypatch.delenv("OMNIGENT_HOST_TOKEN", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HOST_TOKEN", raising=False)
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", _make_factory)
 
     host = _host("https://app.example.databricksapps.com")
@@ -8080,7 +8093,7 @@ async def test_rejected_host_bearer_rediscovers_repaired_credentials(
     monkeypatch: pytest.MonkeyPatch, status: int | str, login_repaired: bool
 ) -> None:
     """Auth refusals discard the resolver; an outage keeps its warm cache."""
-    import omnigent.runner._entry as entry_mod
+    import zof_neutral.runner._entry as entry_mod
 
     credential = "rejected-token"
     resolved: list[str] = []
@@ -8100,7 +8113,7 @@ async def test_rejected_host_bearer_rediscovers_repaired_credentials(
     spy = _ConnectSpy([rejection, rejection])
     _patch_connect(monkeypatch, spy)
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", make_factory)
-    monkeypatch.delenv("OMNIGENT_HOST_TOKEN", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HOST_TOKEN", raising=False)
     host = _host()
     host._ever_connected = True
     with pytest.raises(type(rejection)):
@@ -8133,10 +8146,10 @@ def test_build_connect_headers_slice_key_only_on_workspace_host(
     :param monkeypatch: The pytest monkeypatch fixture.
     :returns: None.
     """
-    import omnigent.runner._entry as entry_mod
+    import zof_neutral.runner._entry as entry_mod
 
     # Isolate the slice-key branch from the bearer/managed-token paths.
-    monkeypatch.delenv("OMNIGENT_HOST_TOKEN", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_HOST_TOKEN", raising=False)
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda *, server_url=None: None)
 
     workspace = _host("https://acme.databricks.com/api/2.0/omnigent")._build_connect_headers()
@@ -8155,7 +8168,7 @@ def test_build_runner_env_carries_host_id() -> None:
     ``test_cli_auth.test_databricks_request_headers_slice_key``). With no
     host_id (a CLI-local runner), the env var is omitted.
     """
-    from omnigent.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
+    from zof_neutral.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
 
     def _env(*, server_url: str, host_id: str | None) -> dict[str, str]:
         return _build_runner_env(
@@ -8216,10 +8229,10 @@ async def test_run_retries_on_login_redirect(
     ``InvalidURI`` because the redirect scheme isn't ws/wss. This can
     happen transiently during server restarts, so the host must retry
     with backoff rather than dying. The warning still surfaces the single
-    ``omnigent login`` remediation so the operator can act if the cause
+    ``zof-neutral login`` remediation so the operator can act if the cause
     is persistent.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     spy = _ConnectSpy(
         [
             InvalidURI("https://w/oidc/authorize", "scheme isn't ws or wss"),
@@ -8229,16 +8242,16 @@ async def test_run_retries_on_login_redirect(
     _patch_connect(monkeypatch, spy)
     host = _host()
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         await host.run()
 
     # 2 = redirect attempt + cancel attempt → it genuinely reconnected.
     assert spy.call_count == 2
     # The warning surfaces the login-page cause and the credentials hint —
-    # the single remediation message recommending `omnigent login <url>`.
+    # the single remediation message recommending `zof-neutral login <url>`.
     assert any("login page" in r.message for r in caplog.records)
     assert any(
-        "omnigent login https://app.example.databricks.com" in r.message for r in caplog.records
+        "zof-neutral login https://app.example.databricks.com" in r.message for r in caplog.records
     )
 
 
@@ -8249,12 +8262,12 @@ async def test_login_redirect_prints_warning_to_terminal(
     """The first login redirect of a streak warns on stderr, not just the log.
 
     ``_logger.warning`` goes to the CLI log file, so before this fix a
-    not-logged-in ``omnigent host`` sat completely silent on the terminal
+    not-logged-in ``zof-neutral host`` sat completely silent on the terminal
     while retrying (the user's only signal was Ctrl-C and reading the log).
     The terminal warning must name the cause and the copy-pasteable
-    ``omnigent login <url>`` remedy.
+    ``zof-neutral login <url>`` remedy.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     spy = _ConnectSpy(
         [
             InvalidURI("https://w/oidc/authorize", "scheme isn't ws or wss"),
@@ -8271,7 +8284,7 @@ async def test_login_redirect_prints_warning_to_terminal(
     # regression is back (warning only in the log file).
     assert "login page" in err
     # The exact remedy command, URL included, so the user can copy-paste.
-    assert "omnigent login https://app.example.databricks.com" in err
+    assert "zof-neutral login https://app.example.databricks.com" in err
 
 
 async def test_fresh_host_fails_loud_after_persistent_login_redirects(
@@ -8285,7 +8298,7 @@ async def test_fresh_host_fails_loud_after_persistent_login_redirects(
     of retrying forever with the terminal silent (the silent-hang regression
     could resurface once the redirect was made retryable).
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     # A single queued redirect repeats forever — the streak only ends
     # because the host gives up.
     spy = _ConnectSpy([InvalidURI("https://w/oidc/authorize", "scheme isn't ws or wss")])
@@ -8298,7 +8311,7 @@ async def test_fresh_host_fails_loud_after_persistent_login_redirects(
     message = str(excinfo.value)
     # The fatal message identifies the auth cause and the exact remedy.
     assert "login page" in message
-    assert "omnigent login https://app.example.databricks.com" in message
+    assert "zof-neutral login https://app.example.databricks.com" in message
     # 3 = _LOGIN_REDIRECT_FATAL_ATTEMPTS: enough retries to absorb a
     # one-off proxy blip, then fail. 1 would mean the blip
     # tolerance regressed; more (or no raise at all) would mean the
@@ -8316,7 +8329,7 @@ async def test_login_redirect_streak_resets_on_other_transient_errors(
     otherwise a fresh host riding out a restart would die from redirects
     accumulated across unrelated errors instead of three in a row.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     redirect = InvalidURI("https://w/oidc/authorize", "scheme isn't ws or wss")
     # Two redirects, then a 503 (must reset the streak), then redirects
     # repeating forever until the host gives up.
@@ -8344,7 +8357,7 @@ async def test_connected_host_retries_login_redirects_indefinitely(
     killing it would drop its live runners. It must keep retrying past
     the fresh-host fatal threshold.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     redirect = InvalidURI("https://w/oidc/authorize", "scheme isn't ws or wss")
     # Accepted upgrade first (None), then MORE redirects than the
     # fresh-host fatal threshold of 3, then a cancel to end the test.
@@ -8372,10 +8385,10 @@ async def test_connected_host_retries_auth_rejection_indefinitely(
     authorization are valid. A later 401/403 is almost always a dropped
     VPN whose proxy answers the upgrade before it reaches the
     server — killing the host would drop its live runners and force a
-    manual ``omnigent host`` restart once the VPN reconnects. It must keep
+    manual ``zof-neutral host`` restart once the VPN reconnects. It must keep
     retrying past the fresh-host fatal threshold instead.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     rejection = _invalid_status(status)
     # Accepted upgrade first (None), then several rejections (more than the
     # fresh-host login-redirect fatal threshold of 3 to prove there is no
@@ -8401,12 +8414,12 @@ async def test_connected_host_auth_rejection_prints_notice_once(
     """The first auth rejection of an outage warns on stderr, exactly once.
 
     ``_logger.warning`` goes to the CLI log file, so a foreground
-    ``omnigent host`` would sit silent while it retried a dropped VPN. The
+    ``zof-neutral host`` would sit silent while it retried a dropped VPN. The
     terminal notice must name the cause and mention VPN/network, and must
     print only once per outage (not on every retry) so it doesn't spam
     stderr while connectivity is down.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     rejection = _invalid_status(status)
     spy = _ConnectSpy([None, rejection, rejection, rejection, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
@@ -8434,7 +8447,7 @@ async def test_fresh_host_retries_auth_rejection_before_failing_loud(
     tunnel upgrade. The host gets a few attempts, then still raises a
     clear credential failure instead of looping forever.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     spy = _ConnectSpy([_invalid_status(status)])
     _patch_connect(monkeypatch, spy)
     host = _host()
@@ -8457,7 +8470,7 @@ async def test_connected_host_rides_out_404_restart_window(
     runners — so it must ride the 404 window out and reconnect when the
     backend returns, rather than exiting 1 and tearing down its sessions.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     not_found = _invalid_status(404)
     # Accepted upgrade first (None), then a burst of 404s (the restart
     # window), then another accepted upgrade, then a cancel to end.
@@ -8496,8 +8509,8 @@ async def test_never_connected_host_fails_loud_on_404(
     message = str(excinfo.value)
     assert "HTTP 404" in message
     assert "host tunnel route" in message
-    # A 404 is not an auth failure, so no `omnigent login` remedy.
-    assert "omnigent login" not in message
+    # A 404 is not an auth failure, so no `zof-neutral login` remedy.
+    assert "zof-neutral login" not in message
     # Exactly one attempt — fails loud immediately, unlike the
     # already-connected ride-out path above.
     assert spy.call_count == 1
@@ -8510,12 +8523,12 @@ async def test_connected_host_404_rideout_prints_notice_once(
     """The first 404 of a restart window warns on stderr, exactly once.
 
     ``_logger.warning`` goes to the CLI log file, so a foreground
-    ``omnigent host`` would sit silent while riding out a proxy's 404
+    ``zof-neutral host`` would sit silent while riding out a proxy's 404
     window. The terminal notice must name the cause and print only once
     per window (not on every retry) so it doesn't spam stderr while the
     server restarts.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     not_found = _invalid_status(404)
     spy = _ConnectSpy([None, not_found, not_found, not_found, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
@@ -8543,7 +8556,7 @@ def test_connected_host_404_streak_escalates_without_going_fatal(
     operator learns the retry may not self-heal — while still returning
     ``None`` so live runner sessions are never torn down.
     """
-    from omnigent.host.connect import _AUTH_REJECT_ESCALATE_ATTEMPTS
+    from zof_neutral.host.connect import _AUTH_REJECT_ESCALATE_ATTEMPTS
 
     host = _make_host_process()
     host._ever_connected = True
@@ -8579,7 +8592,7 @@ async def test_404_streak_resets_on_other_error_between_windows(
     of a fresh window: the streak restarts at 1 and the one-time stderr
     notice prints again rather than being swallowed as a continuation.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     spy = _ConnectSpy(
         [
             None,
@@ -8610,7 +8623,7 @@ async def test_404_streak_resets_on_accepted_upgrade_between_windows(
     the second window re-prints the notice and escalation counts only the
     new outage's consecutive 404s.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     spy = _ConnectSpy(
         [
             None,
@@ -8661,10 +8674,10 @@ async def test_run_fails_loud_on_permanent_4xx(
 
 
 @pytest.mark.parametrize("status", [401, 403])
-async def test_auth_rejection_suggests_omnigent_login(
+async def test_auth_rejection_suggests_zof_neutral_login(
     monkeypatch: pytest.MonkeyPatch, status: int
 ) -> None:
-    """401/403 rejections point the user at ``omnigent login``.
+    """401/403 rejections point the user at ``zof-neutral login``.
 
     Both statuses are auth failures the user can resolve by logging in to
     an accounts/OIDC-mode server (a Databricks profile token may
@@ -8673,7 +8686,7 @@ async def test_auth_rejection_suggests_omnigent_login(
     server URL, so the user can copy-paste it.
     """
     server_url = "https://app.example.databricks.com"
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     spy = _ConnectSpy([_invalid_status(status)])
     _patch_connect(monkeypatch, spy)
     host = _host(server_url=server_url)
@@ -8683,13 +8696,13 @@ async def test_auth_rejection_suggests_omnigent_login(
 
     # The exact, copy-pasteable command — URL included — must be present,
     # not just the bare word "login".
-    assert f"omnigent login {server_url}" in str(excinfo.value)
+    assert f"zof-neutral login {server_url}" in str(excinfo.value)
 
 
 async def test_non_auth_permanent_4xx_omits_login_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A non-auth permanent 4xx (404) does NOT suggest ``omnigent login``.
+    """A non-auth permanent 4xx (404) does NOT suggest ``zof-neutral login``.
 
     The login remedy is specific to credential/authorization failures;
     surfacing it on a 404 ("wrong URL / route missing") would misdirect
@@ -8706,13 +8719,13 @@ async def test_non_auth_permanent_4xx_omits_login_hint(
     # Confirm we got the actual 404 fatal message (not some unrelated
     # error that happens to lack "login") before asserting the absence.
     assert "HTTP 404" in message
-    assert "omnigent login" not in message
+    assert "zof-neutral login" not in message
 
 
 async def test_409_rejection_names_the_self_service_reset_command(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 409 refusal points at `omnigent host reset-id`, not just an admin.
+    """A 409 refusal points at `zof-neutral host reset-id`, not just an admin.
 
     The 409 means the machine's host id is owned by another identity (e.g.
     an M2M service principal that won credential resolution earlier). The
@@ -8742,7 +8755,7 @@ async def test_run_reconnects_on_transient_upgrade_failure(
     ``CancelledError`` on the second attempt ends the loop so the test
     terminates; with backoff zeroed the retry is immediate.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     spy = _ConnectSpy([_invalid_status(status), asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
     host = _host()
@@ -8761,9 +8774,9 @@ async def test_reconnect_uses_shorter_handshake_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Only reconnects use the shorter open timeout; cold startup stays tolerant."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
     spy = _ConnectSpy([None, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
     host = _host()
@@ -8777,9 +8790,9 @@ async def test_handshake_timeout_grows_until_an_upgrade_is_accepted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A server slow to accept gets longer handshakes, up to a cap, on first connect too."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
     handshake_timeout = TimeoutError("timed out during handshake")
     spy = _ConnectSpy(
         [
@@ -8818,12 +8831,12 @@ async def test_host_records_accepted_connection_and_disconnect(
     sent_close: Close | None,
 ) -> None:
     """The host reports lifecycle metrics only after an accepted upgrade."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
     spy = _ConnectSpy([None, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
-    caplog.set_level(logging.INFO, logger="omnigent.host.connect")
+    caplog.set_level(logging.INFO, logger="zof_neutral.host.connect")
 
     async def close_tunnel(_ws: _DroppedTunnel) -> str:
         raise ConnectionClosedError(None, sent_close)
@@ -8832,11 +8845,11 @@ async def test_host_records_accepted_connection_and_disconnect(
     connected: list[tuple[str, bool]] = []
     disconnected: list[tuple[str, BaseException | None]] = []
     monkeypatch.setattr(
-        "omnigent.host.connect.record_websocket_connected",
+        "zof_neutral.host.connect.record_websocket_connected",
         lambda kind, *, reconnect: connected.append((kind, reconnect)),
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.record_websocket_disconnected",
+        "zof_neutral.host.connect.record_websocket_disconnected",
         lambda kind, error, **_kwargs: disconnected.append((kind, error)),
     )
 
@@ -8868,16 +8881,16 @@ async def test_host_diagnostics_correlate_real_socket_closes_and_reset_on_reconn
     from websockets.asyncio.server import serve
     from websockets.exceptions import ConnectionClosed
 
-    from omnigent.runner.transports.ws_tunnel.frames import (
+    from zof_neutral.runner.transports.ws_tunnel.frames import (
         PingFrame,
         PongFrame,
         decode_frame,
         encode_frame,
     )
 
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
-    caplog.set_level(logging.INFO, logger="omnigent.host.connect")
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
+    caplog.set_level(logging.INFO, logger="zof_neutral.host.connect")
     hellos: list[HostHelloFrame] = []
 
     async def peer(ws):
@@ -8976,13 +8989,13 @@ async def test_loopback_host_exits_after_sustained_connection_refused(
     path. Dual-stack refusals arrive as asyncio's combined ``OSError``
     (errno lost) and must count exactly the same.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._LOOPBACK_REFUSED_FATAL_ATTEMPTS", 3)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._LOOPBACK_REFUSED_FATAL_ATTEMPTS", 3)
     spy = _ConnectSpy([refused_exc])
     _patch_connect(monkeypatch, spy)
     host = _host(server_url)
 
-    with caplog.at_level(logging.ERROR, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.ERROR, logger="zof_neutral.host.connect"):
         with pytest.raises(HostConnectError) as excinfo:
             await host.run()
 
@@ -9007,8 +9020,8 @@ async def test_remote_host_retries_connection_refused_past_threshold(
     loopback fatal threshold. Only loopback refusals prove the server
     is gone for good.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._LOOPBACK_REFUSED_FATAL_ATTEMPTS", 3)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._LOOPBACK_REFUSED_FATAL_ATTEMPTS", 3)
     refused = _refused_exc()
     # More refusals than the threshold, then a cancel to end the test.
     spy = _ConnectSpy([refused, refused, refused, refused, asyncio.CancelledError()])
@@ -9036,7 +9049,7 @@ def _reconnect_waits(caplog: pytest.LogCaptureFixture) -> list[tuple[int, float]
     ("server_url", "window"),
     [
         ("http://127.0.0.1:5566", "_REFUSED_PROMPT_WINDOW_LOOPBACK_S"),
-        ("https://omnigent.example.com", "_REFUSED_PROMPT_WINDOW_REMOTE_S"),
+        ("https://zof-neutral.example.com", "_REFUSED_PROMPT_WINDOW_REMOTE_S"),
     ],
 )
 async def test_refused_connections_are_retried_promptly_while_a_server_restarts(
@@ -9050,13 +9063,13 @@ async def test_refused_connections_are_retried_promptly_while_a_server_restarts(
     The backoff ladder would leave the host up to its cap behind a server
     that is already back. Only the first refusal of the outage is a warning.
     """
-    monkeypatch.setattr("omnigent.host.connect._REFUSED_RETRY_S", 0.001)
-    monkeypatch.setattr(f"omnigent.host.connect.{window}", 60.0)
+    monkeypatch.setattr("zof_neutral.host.connect._REFUSED_RETRY_S", 0.001)
+    monkeypatch.setattr(f"zof_neutral.host.connect.{window}", 60.0)
     refused = _refused_exc()
     spy = _ConnectSpy([refused, refused, refused, refused, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
 
-    with caplog.at_level(logging.DEBUG, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.DEBUG, logger="zof_neutral.host.connect"):
         await _host(server_url).run()
 
     waits = _reconnect_waits(caplog)
@@ -9071,11 +9084,11 @@ async def test_refused_retries_cross_the_window_and_restart_after_a_connect(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Prompt retries last for the window, then back off, and an accepted connect rearms them."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_CAP_S", 0.02)
-    monkeypatch.setattr("omnigent.host.connect._REFUSED_RETRY_S", 0.001)
-    monkeypatch.setattr("omnigent.host.connect._REFUSED_PROMPT_WINDOW_LOOPBACK_S", 25.0)
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_CAP_S", 0.02)
+    monkeypatch.setattr("zof_neutral.host.connect._REFUSED_RETRY_S", 0.001)
+    monkeypatch.setattr("zof_neutral.host.connect._REFUSED_PROMPT_WINDOW_LOOPBACK_S", 25.0)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
     clock_offset_s = 0.0
 
     class _SteppedClock:
@@ -9087,7 +9100,7 @@ async def test_refused_retries_cross_the_window_and_restart_after_a_connect(
         def monotonic(self) -> float:
             return time.monotonic() + clock_offset_s
 
-    monkeypatch.setattr("omnigent.host.connect.time", _SteppedClock())
+    monkeypatch.setattr("zof_neutral.host.connect.time", _SteppedClock())
     refused = _refused_exc()
     spy = _ConnectSpy(
         [refused, refused, refused, refused, None, refused, asyncio.CancelledError()]
@@ -9111,7 +9124,7 @@ async def test_refused_retries_cross_the_window_and_restart_after_a_connect(
 
     monkeypatch.setattr(host, "_serve_frames", _serve_frames_recording_outage)
 
-    with caplog.at_level(logging.DEBUG, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.DEBUG, logger="zof_neutral.host.connect"):
         await host.run()
 
     assert refused_since_when_serving == [None]
@@ -9133,14 +9146,14 @@ async def test_other_connection_failures_keep_the_backoff_ladder(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Only a refusal proves nothing is listening; other failures still back off."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.01)
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_CAP_S", 0.02)
-    monkeypatch.setattr("omnigent.host.connect._REFUSED_RETRY_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.01)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_CAP_S", 0.02)
+    monkeypatch.setattr("zof_neutral.host.connect._REFUSED_RETRY_S", 0.0)
     reset = ConnectionResetError(errno.ECONNRESET, "Connection reset by peer")
     spy = _ConnectSpy([reset, reset, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
 
-    with caplog.at_level(logging.DEBUG, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.DEBUG, logger="zof_neutral.host.connect"):
         await _host("http://127.0.0.1:5566").run()
 
     waits = _reconnect_waits(caplog)
@@ -9157,11 +9170,11 @@ async def test_accepted_connect_resets_loopback_refused_streak(
     a real connection (server came back, then died again) must start
     counting from zero, not inherit pre-recovery refusals.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._LOOPBACK_REFUSED_FATAL_ATTEMPTS", 3)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._LOOPBACK_REFUSED_FATAL_ATTEMPTS", 3)
     # The accepted connect sends a real hello; skip its slow CLI probes —
     # only the streak accounting is under test here.
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
     refused = _refused_exc()
     # 2 refusals (one short of fatal), an accepted upgrade (its tunnel
     # drops on first recv), then refusals repeating until fatal.
@@ -9198,7 +9211,7 @@ def test_run_host_process_exits_nonzero_on_fatal(
     _patch_connect(monkeypatch, _ConnectSpy([_invalid_status(403)]))
 
     with (
-        patch("omnigent.host.connect.print", side_effect=console_error, create=True)
+        patch("zof_neutral.host.connect.print", side_effect=console_error, create=True)
         if console_error is not None
         else contextlib.nullcontext(),
         pytest.raises(SystemExit) as excinfo,
@@ -9234,7 +9247,7 @@ def test_run_host_process_logs_fatal_exit_event(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A fatal tunnel failure is logged, not only printed, so the sink sees it."""
-    caplog.set_level(logging.INFO, logger="omnigent.host.crash_reporting")
+    caplog.set_level(logging.INFO, logger="zof_neutral.host.crash_reporting")
     _patch_connect(monkeypatch, _ConnectSpy([_invalid_status(403)]))
 
     with pytest.raises(SystemExit):
@@ -9250,7 +9263,7 @@ def test_run_host_process_logs_fatal_exit_event(
 def test_run_host_process_logs_clean_exit_event(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="omnigent.host.crash_reporting")
+    caplog.set_level(logging.INFO, logger="zof_neutral.host.crash_reporting")
     _patch_connect(monkeypatch, _ConnectSpy([asyncio.CancelledError()]))
 
     run_host_process(
@@ -9265,12 +9278,12 @@ def test_run_host_process_logs_crash_during_setup(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A setup crash is reported even when the caller catches it before excepthook."""
-    caplog.set_level(logging.INFO, logger="omnigent.host.crash_reporting")
+    caplog.set_level(logging.INFO, logger="zof_neutral.host.crash_reporting")
 
     def _boom(*_args: object) -> None:
         raise RuntimeError("setup exploded")
 
-    monkeypatch.setattr("omnigent.git_credential_github.configure_host_git", _boom)
+    monkeypatch.setattr("zof_neutral.git_credential_github.configure_host_git", _boom)
 
     with pytest.raises(RuntimeError, match="setup exploded"):
         run_host_process(
@@ -9285,8 +9298,8 @@ async def test_run_host_process_invalid_host_id_exits_actionably(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A malformed configured identity is a user error, not a CLI crash."""
-    monkeypatch.setenv("OMNIGENT_HOST_ID", "not-a-uuid")
-    monkeypatch.setenv("OMNIGENT_HOST_NAME", "managed-test")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_ID", "not-a-uuid")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_NAME", "managed-test")
 
     with pytest.raises(SystemExit) as excinfo:
         run_host_process(
@@ -9297,20 +9310,20 @@ async def test_run_host_process_invalid_host_id_exits_actionably(
     assert excinfo.value.code == HOST_FATAL_EXIT_CODE
     err = capsys.readouterr().err
     assert "Could not start host" in err
-    assert "OMNIGENT_HOST_ID" in err
+    assert "ZOF_NEUTRAL_HOST_ID" in err
     assert "not-a-uuid" in err
 
 
 def test_run_host_process_mirrors_structured_logs_on_foreground_tty(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Foreground ``omnigent host`` mirrors logs like ``omnigent server``."""
-    monkeypatch.delenv("OMNIGENT_LOG_TO_STDERR", raising=False)
+    """Foreground ``zof-neutral host`` mirrors logs like ``zof-neutral server``."""
+    monkeypatch.delenv("ZOF_NEUTRAL_LOG_TO_STDERR", raising=False)
     monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
     _patch_connect(monkeypatch, _ConnectSpy([asyncio.CancelledError()]))
 
     with patch(
-        "omnigent.host.connect.configure_process_logging",
+        "zof_neutral.host.connect.configure_process_logging",
         return_value=tmp_path / "host.log",
     ) as configure_logging:
         run_host_process(
@@ -9329,10 +9342,10 @@ def test_run_host_process_prints_to_its_terminal_through_a_writer_thread(
     failing_step: str | None,
 ) -> None:
     """The host prints through terminal writers and restores its streams, even if a step fails."""
-    from omnigent import process_logging
-    from omnigent.host import connect as connect_mod
-    from omnigent.host import crash_reporting
-    from omnigent.process_logging import TerminalWriter
+    from zof_neutral import process_logging
+    from zof_neutral.host import connect as connect_mod
+    from zof_neutral.host import crash_reporting
+    from zof_neutral.process_logging import TerminalWriter
 
     monkeypatch.setattr(process_logging, "_shared_terminal_writers", {})
     monkeypatch.setattr(process_logging, "_live_terminal_writers", weakref.WeakSet())
@@ -9354,12 +9367,12 @@ def test_run_host_process_prints_to_its_terminal_through_a_writer_thread(
 
     monkeypatch.setattr(connect_mod, "_serve_host_until_exit", serve)
     configure_logging = patch(
-        "omnigent.host.connect.configure_process_logging", return_value=tmp_path / "host.log"
+        "zof_neutral.host.connect.configure_process_logging", return_value=tmp_path / "host.log"
     )
     expected_error: contextlib.AbstractContextManager[object] = contextlib.nullcontext()
     if failing_step == "startup":
         configure_logging = patch(
-            "omnigent.host.connect.configure_process_logging",
+            "zof_neutral.host.connect.configure_process_logging",
             side_effect=lambda *_a, **_k: fail("logging setup failed"),
         )
         expected_error = pytest.raises(RuntimeError, match="logging setup failed")
@@ -9394,13 +9407,13 @@ def test_run_host_process_keys_its_tunnel_from_the_launch_config(
     config = tmp_path / "config.yaml"
     config.write_text("host:\n  slice_key_enabled: true\n")
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / ".omnigent"))
-    monkeypatch.setenv("OMNIGENT_HOST_ID", host_id)
-    monkeypatch.setenv("OMNIGENT_HOST_NAME", "managed-01234567")
-    monkeypatch.delenv("OMNIGENT_RUNNER_SLICE_KEY", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / ".zof-neutral"))
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_ID", host_id)
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_NAME", "managed-01234567")
+    monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", raising=False)
     # Set first so teardown restores the variable the startup export writes.
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "")
-    monkeypatch.delenv("OMNIGENT_HOST_SLICE_KEY_ENABLED")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "")
+    monkeypatch.delenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED")
     spy = _ConnectSpy([asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
 
@@ -9413,9 +9426,9 @@ def test_run_host_process_keys_its_tunnel_from_the_launch_config(
 def test_run_host_process_announces_session_log_dir_on_start(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """``omnigent host`` names the session-log dir on start (was silent).
+    """``zof-neutral host`` names the session-log dir on start (was silent).
 
-    The reported regression: ``omnigent host`` ran completely silently, so a
+    The reported regression: ``zof-neutral host`` ran completely silently, so a
     quiet/stuck host gave no hint where to look. The startup banner now points
     at the per-session runner log dir up front; the exact ``runner-*.log`` is
     printed later when each runner launches. We stub the tunnel to a clean
@@ -9423,7 +9436,7 @@ def test_run_host_process_announces_session_log_dir_on_start(
     advertised dir resolves under tmp.
     """
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / ".omnigent"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / ".zof-neutral"))
     # A single CancelledError ends the connect loop cleanly (no fatal exit),
     # so run_host_process returns after printing the startup banner.
     _patch_connect(monkeypatch, _ConnectSpy([asyncio.CancelledError()]))
@@ -9434,15 +9447,15 @@ def test_run_host_process_announces_session_log_dir_on_start(
     )
 
     out = capsys.readouterr().out
-    assert "Session logs: ~/.omnigent/logs/runner/" in out
-    assert "This host's log: ~/.omnigent/logs/host/host-" in out
+    assert "Session logs: ~/.zof-neutral/logs/runner/" in out
+    assert "This host's log: ~/.zof-neutral/logs/host/host-" in out
 
 
 async def test_run_starts_and_shuts_down_host_maintenance(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Host lifecycle owns the janitor without joining runner startup."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     _patch_connect(monkeypatch, _ConnectSpy([asyncio.CancelledError()]))
     calls: list[str] = []
 
@@ -9489,7 +9502,7 @@ async def test_run_survives_host_maintenance_start_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Best-effort cleanup cannot prevent host registration."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     _patch_connect(monkeypatch, _ConnectSpy([asyncio.CancelledError()]))
 
     def _raise(**_kwargs: object) -> None:
@@ -9553,7 +9566,7 @@ async def test_launch_cancelled_midspawn_does_not_leak_untracked_runner(
         workspace=str(workspace),
     )
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_slow_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_slow_popen):
         task = asyncio.create_task(host._handle_launch(frame))
         # Cancel only once the spawn thread has actually created the process,
         # so we exercise the real leak window rather than a pre-spawn cancel.
@@ -9662,7 +9675,7 @@ async def test_handle_model_options_serves_codex_probe_rows_and_caches(
     set, and the second request is served from the fingerprint cache —
     the harness is booted once.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
 
     monkeypatch.setattr(
         codex_native_app_server,
@@ -9684,7 +9697,7 @@ async def test_handle_model_options_serves_codex_probe_rows_and_caches(
 
     monkeypatch.setattr(codex_native_app_server, "probe_codex_model_options", _fake_probe)
     monkeypatch.setattr(
-        "omnigent.host.connect._model_configuration_source_for_harness", lambda harness: None
+        "zof_neutral.host.connect._model_configuration_source_for_harness", lambda harness: None
     )
     host = _make_host_process()
 
@@ -9714,7 +9727,7 @@ async def test_handle_model_options_serves_claude_sdk_endpoint_listing(
 ) -> None:
     """SDK-mode Claude is a pass-through client, so the endpoint listing is
     the harness truth — served in the exact wire spelling the SDK sends."""
-    from omnigent.models.model_catalog import ModelEntry, ModelListing
+    from zof_neutral.models.model_catalog import ModelEntry, ModelListing
 
     def _fake_listing(spec: object, harness: str) -> ModelListing:
         assert harness == "claude-sdk"
@@ -9728,7 +9741,7 @@ async def test_handle_model_options_serves_claude_sdk_endpoint_listing(
             note="test catalog",
         )
 
-    monkeypatch.setattr("omnigent.models.model_catalog.list_models_for_worker", _fake_listing)
+    monkeypatch.setattr("zof_neutral.models.model_catalog.list_models_for_worker", _fake_listing)
     host = _make_host_process()
 
     result = await host._handle_model_options(
@@ -9756,8 +9769,8 @@ async def test_handle_model_options_claude_sdk_rides_the_probe_when_endpoints_li
     stand-ins are gone), and the SDK drives the claude CLI — so the CLI's
     probed listing is the truth for this lane too.
     """
-    from omnigent.host.connect import ModelOptionsResult
-    from omnigent.models.model_catalog import ModelListing
+    from zof_neutral.host.connect import ModelOptionsResult
+    from zof_neutral.models.model_catalog import ModelListing
 
     def _fake_listing(spec: object, harness: str) -> ModelListing:
         assert harness == "claude-sdk"
@@ -9768,7 +9781,7 @@ async def test_handle_model_options_claude_sdk_rides_the_probe_when_endpoints_li
             note="the claude CLI login exposes no model-listing API before launch",
         )
 
-    monkeypatch.setattr("omnigent.models.model_catalog.list_models_for_worker", _fake_listing)
+    monkeypatch.setattr("zof_neutral.models.model_catalog.list_models_for_worker", _fake_listing)
     host = _make_host_process()
 
     async def _fake_probed() -> ModelOptionsResult:
@@ -9802,9 +9815,9 @@ async def test_handle_model_options_claude_sdk_serves_the_replayed_store_rows(
     wire ids stay routable. A stale catalog still serves at once and refreshes in
     the background on the CLI-login launch, never a re-resolved native config.
     """
-    from omnigent.harnesses.claude_native import main as claude_native
-    from omnigent.models import model_catalog_store
-    from omnigent.models.model_catalog import ModelEntry, ModelListing
+    from zof_neutral.harnesses.claude_native import main as claude_native
+    from zof_neutral.models import model_catalog_store
+    from zof_neutral.models.model_catalog import ModelEntry, ModelListing
 
     monkeypatch.setattr(model_catalog_store, "_data_dir", lambda: tmp_path)
     rows = [
@@ -9833,9 +9846,9 @@ async def test_handle_model_options_claude_sdk_serves_the_replayed_store_rows(
         )
 
     monkeypatch.setattr(claude_native, "claude_model_catalog", _probe)
-    monkeypatch.setattr("omnigent.models.model_catalog.list_models_for_worker", _fake_listing)
+    monkeypatch.setattr("zof_neutral.models.model_catalog.list_models_for_worker", _fake_listing)
     monkeypatch.setattr(
-        "omnigent.host.connect._model_configuration_source_for_harness", lambda harness: None
+        "zof_neutral.host.connect._model_configuration_source_for_harness", lambda harness: None
     )
     host = _make_host_process()
 
@@ -9876,8 +9889,8 @@ async def test_model_options_frame_replies_off_the_receive_loop(
     ``_handle_raw_message`` returns while the probe is still blocked; the
     reply frame arrives from the dispatched task once the probe finishes.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.host.frames import encode_host_frame
+    from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
+    from zof_neutral.host.frames import encode_host_frame
 
     monkeypatch.setattr(
         codex_native_app_server,
@@ -9896,7 +9909,7 @@ async def test_model_options_frame_replies_off_the_receive_loop(
 
     monkeypatch.setattr(codex_native_app_server, "probe_codex_model_options", _slow_probe)
     monkeypatch.setattr(
-        "omnigent.host.connect._model_configuration_source_for_harness", lambda harness: None
+        "zof_neutral.host.connect._model_configuration_source_for_harness", lambda harness: None
     )
     host = _make_host_process()
     ws = _RecordingWS()
@@ -9929,14 +9942,14 @@ async def test_dns_errno_failure_is_not_a_recycle(
     recycle and reconnected at the 0.5s prompt cadence indefinitely — 2
     attempts/second, 122k attempts overnight in the field report.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_CAP_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_CAP_S", 0.0)
     dns_failure = OSError(11001, "getaddrinfo failed")
     spy = _ConnectSpy([dns_failure, dns_failure, dns_failure, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
     host = _host()
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         await host.run()
 
     assert spy.call_count == 4
@@ -9956,12 +9969,12 @@ async def test_endpoint_port_is_not_a_recycle(
     port: int,
 ) -> None:
     """Standalone numbers in transport errors are not protocol status codes."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     failure = OSError(f"Connect call failed ('203.0.113.1', {port})")
     spy = _ConnectSpy([failure, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         await _host().run()
 
     reconnects = [
@@ -9982,16 +9995,16 @@ async def test_sustained_recycle_failures_fall_back_to_backoff(
     establishing (proxy 502 while the server is down), the daemon must back
     off instead of hammering the endpoint twice a second forever.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_CAP_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._RECYCLE_PROMPT_MAX_STREAK", 3)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_CAP_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECYCLE_PROMPT_MAX_STREAK", 3)
     # Raised AT CONNECT TIME (never accepted): an ingress-classified outage.
     rejected = _invalid_status(502)
     spy = _ConnectSpy([rejected] * 6 + [asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
     host = _host()
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         await host.run()
 
     assert spy.call_count == 7
@@ -10013,21 +10026,21 @@ async def test_silent_connect_streak_escalates_and_slows_reconnects(
     console_error: type[Exception] | None,
 ) -> None:
     """Repeated accepted-but-silent connections escalate to slow backoff."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_CAP_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._SILENT_CONNECT_ESCALATE_ATTEMPTS", 3)
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_CAP_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._SILENT_CONNECT_ESCALATE_ATTEMPTS", 3)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
     spy = _ConnectSpy([None, None, None, None, None, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
     host = _host()
     if console_error is not None:
         monkeypatch.setattr(
-            "omnigent.host.connect.print", Mock(side_effect=console_error), raising=False
+            "zof_neutral.host.connect.print", Mock(side_effect=console_error), raising=False
         )
 
     with (
-        caplog.at_level(logging.WARNING, logger="omnigent.host.connect"),
+        caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"),
         patch.object(
             _DroppedTunnel,
             "recv",
@@ -10065,16 +10078,16 @@ async def test_inbound_frame_resets_silent_connect_streak(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Any inbound frame resets consecutive silent-connection accounting."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_CAP_S", 0.0)
-    monkeypatch.setattr("omnigent.host.connect._SILENT_CONNECT_ESCALATE_ATTEMPTS", 3)
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", dict)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_CAP_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._SILENT_CONNECT_ESCALATE_ATTEMPTS", 3)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", dict)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", dict)
     spy = _ConnectSpy([None, None, 1, None, None, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
     host = _host()
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         await host.run()
 
     assert host._silent_connect_streak == 2
@@ -10121,7 +10134,7 @@ async def test_capabilities_are_initialized_once_across_reconnects(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Reconnect handshakes reuse startup metadata instead of rerunning probes."""
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
     calls = {"readiness": 0, "gateway": 0}
 
     def _readiness() -> dict[str, bool]:
@@ -10132,8 +10145,8 @@ async def test_capabilities_are_initialized_once_across_reconnects(
         calls["gateway"] += 1
         return {"codex": True}
 
-    monkeypatch.setattr("omnigent.host.connect.configured_harness_map", _readiness)
-    monkeypatch.setattr("omnigent.host.connect.gateway_inference_map", _gateway)
+    monkeypatch.setattr("zof_neutral.host.connect.configured_harness_map", _readiness)
+    monkeypatch.setattr("zof_neutral.host.connect.gateway_inference_map", _gateway)
     spy = _ConnectSpy([None, None, asyncio.CancelledError()])
     _patch_connect(monkeypatch, spy)
     host = _host()
@@ -10234,8 +10247,8 @@ def _spawn_with_fake_zygote(
             popen_kwargs.append(kwargs)
         return _FakeSpawnedProc()
 
-    monkeypatch.setattr("omnigent.host.connect.open_process_log_file", _fake_open_log)
-    monkeypatch.setattr("omnigent.host.connect.subprocess.Popen", _fake_popen)
+    monkeypatch.setattr("zof_neutral.host.connect.open_process_log_file", _fake_open_log)
+    monkeypatch.setattr("zof_neutral.host.connect.subprocess.Popen", _fake_popen)
     host._spawn_runner_proc({}, "slug", tmp_path)
     return host, popen_argvs
 
@@ -10368,7 +10381,7 @@ async def _drain_frame_tasks(host: HostProcess) -> None:
 def _captured_host_debug_rows() -> Iterator[list[dict[str, object]]]:
     """Capture serialized host debug rows through the real async handler."""
     rows: list[dict[str, object]] = []
-    logger = logging.getLogger("omnigent.host.connect")
+    logger = logging.getLogger("zof_neutral.host.connect")
     previous_level = logger.level
     sink = debug_logging.DebugLogHandler("host", lambda batch: rows.extend(batch))
     sink.setLevel(logging.ERROR)
@@ -10560,7 +10573,7 @@ async def test_runner_status_waits_for_pending_launch(
         status_started.set()
         return await real_status(frame)
 
-    monkeypatch.setattr("omnigent.host.connect.harness_is_configured", _preflight)
+    monkeypatch.setattr("zof_neutral.host.connect.harness_is_configured", _preflight)
     monkeypatch.setattr(host, "_current_auth_token", lambda **_kwargs: None)
     monkeypatch.setattr(host, "_spawn_runner_proc", _spawn)
     monkeypatch.setattr(host, "_watch_runner", AsyncMock())
@@ -10734,7 +10747,7 @@ async def test_launch_handler_failure_is_attributed_to_the_host(
 
     monkeypatch.setattr(host, "_handle_launch", _raise)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         with pytest.raises(RuntimeError):
             await host._dispatch_host_frame(ws, frame)  # type: ignore[arg-type]
 
@@ -10786,7 +10799,7 @@ async def test_launch_handler_fault_after_spawn_leaves_the_launch_unanswered(
     monkeypatch.setattr(host, "_watch_runner_connect", _raise_after_spawn)
 
     try:
-        with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+        with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
             with pytest.raises(RuntimeError, match="fault after the runner was spawned"):
                 await host._dispatch_host_frame(ws, frame)  # type: ignore[arg-type]
 
@@ -10979,7 +10992,7 @@ async def test_filesystem_frame_keeps_host_control_responsive(
     tmp_path: Path,
 ) -> None:
     """A stalled filesystem request must not hold heartbeats or runner probes."""
-    from omnigent.runner.transports.ws_tunnel.frames import (
+    from zof_neutral.runner.transports.ws_tunnel.frames import (
         PingFrame,
         PongFrame,
         decode_frame,
@@ -11134,7 +11147,7 @@ async def test_frame_handler_failure_is_contained(
         if operation == "stat"
         else HostCreateDirFrame(request_id="req_boom", path=str(tmp_path / "project"))
     )
-    with caplog.at_level(logging.ERROR, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.ERROR, logger="zof_neutral.host.connect"):
         host._start_frame_task(
             ws,  # type: ignore[arg-type] — duck-typed ws
             encode_host_frame(frame),
@@ -11157,10 +11170,10 @@ def test_direct_spawn_keeps_the_workspace_off_sys_path(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """The runner is spawned with ``-P`` so its workspace cannot shadow omnigent.
+    """The runner is spawned with ``-P`` so its workspace cannot shadow zof-neutral.
 
     The runner's cwd is the session workspace, and ``python -m`` would otherwise
-    prepend it to ``sys.path``, so a session opened *in an omnigent checkout*
+    prepend it to ``sys.path``, so a session opened *in a zof-neutral checkout*
     imports that checkout instead of the installed package, and a long-lived
     daemon plus a mid-flight ``git pull`` then skews the two.
     """
@@ -11168,7 +11181,7 @@ def test_direct_spawn_keeps_the_workspace_off_sys_path(
 
     _host, popen_argvs = _spawn_with_fake_zygote(monkeypatch, tmp_path, zygote)
 
-    assert popen_argvs[0][1:] == ["-P", "-m", "omnigent.runner._entry"]
+    assert popen_argvs[0][1:] == ["-P", "-m", "zof_neutral.runner._entry"]
 
 
 async def test_on_resume_from_suspend_aborts_live_tunnel() -> None:
@@ -11239,7 +11252,7 @@ async def test_run_reconnects_promptly_after_suspend(
     :param caplog: Log capture fixture.
     :returns: None.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("zof_neutral.host.connect._RECONNECT_BASE_S", 0.0)
 
     class _BlockingTunnel:
         """Accepted tunnel whose ``recv()`` blocks until the transport aborts."""
@@ -11322,13 +11335,13 @@ async def test_run_reconnects_promptly_after_suspend(
 
     import websockets.asyncio.client as ws_client
 
-    import omnigent.runner._entry as entry_mod
+    import zof_neutral.runner._entry as entry_mod
 
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda *, server_url=None: None)
     monkeypatch.setattr(ws_client, "connect", _connect)
-    monkeypatch.setattr("omnigent.host.connect.watch_for_resume", _fake_watch)
+    monkeypatch.setattr("zof_neutral.host.connect.watch_for_resume", _fake_watch)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.connect"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.host.connect"):
         await host.run()
 
     # Two connects: the initial live tunnel + the prompt reconnect after wake.
@@ -11343,10 +11356,10 @@ def test_post_connect_auth_rejection_escalates_without_going_fatal(
 ) -> None:
     """A 401/403 AFTER the host has connected retries forever (never fatal),
     but a sustained streak escalates the operator message from a transient-
-    network hint to a re-auth prompt that names ``omnigent login`` — so a
+    network hint to a re-auth prompt that names ``zof-neutral login`` — so a
     permanently-rejected credential surfaces instead of looping silently.
     """
-    from omnigent.host.connect import _AUTH_REJECT_ESCALATE_ATTEMPTS
+    from zof_neutral.host.connect import _AUTH_REJECT_ESCALATE_ATTEMPTS
 
     host = _make_host_process()
     host._ever_connected = True
@@ -11355,19 +11368,19 @@ def test_post_connect_auth_rejection_escalates_without_going_fatal(
     assert host._classify_http_status(403) is None
     first = capsys.readouterr().err
     assert "network dropped" in first
-    assert "omnigent login" not in first
+    assert "zof-neutral login" not in first
 
     # Streak climbs toward — but not to — the escalation threshold: stays quiet
     # so a brief VPN outage never raises a false re-auth alarm.
     for _ in range(2, _AUTH_REJECT_ESCALATE_ATTEMPTS):
         assert host._classify_http_status(403) is None
-    assert "omnigent login" not in capsys.readouterr().err
+    assert "zof-neutral login" not in capsys.readouterr().err
 
     # Crossing the threshold escalates — names the real remedy — and is STILL
     # retryable (no fatal error, so a recoverable daemon is never killed).
     assert host._classify_http_status(403) is None
     escalated = capsys.readouterr().err
-    assert "omnigent login http://localhost:8000" in escalated
+    assert "zof-neutral login http://localhost:8000" in escalated
     assert "no longer a transient network blip" in escalated
     assert host._auth_retry_streak == _AUTH_REJECT_ESCALATE_ATTEMPTS
 
@@ -11391,15 +11404,15 @@ async def test_launch_harness_probe_runs_off_the_event_loop(
         probe_thread_ids.append(threading.get_ident())
         return False
 
-    monkeypatch.setattr("omnigent.host.connect.harness_is_configured", _record_thread)
+    monkeypatch.setattr("zof_neutral.host.connect.harness_is_configured", _record_thread)
 
     hint_thread_ids: list[int] = []
 
     def hint(harness):
         hint_thread_ids.append(threading.get_ident())
-        return "run omni setup"
+        return "run zof-neutral setup"
 
-    monkeypatch.setattr("omnigent.host.connect.harness_setup_hint", hint)
+    monkeypatch.setattr("zof_neutral.host.connect.harness_setup_hint", hint)
 
     result = await host._handle_launch(
         HostLaunchRunnerFrame(
@@ -11426,7 +11439,7 @@ async def test_fatal_upgrade_error_surfaces_server_refusal_body() -> None:
     host = _make_host_process()
     server_reason = (
         "Invalid host id 'superagent-databricks-host': host ids must be UUIDs. "
-        "Set OMNIGENT_HOST_ID to a UUID (or unset it to have one generated) and reconnect."
+        "Set ZOF_NEUTRAL_HOST_ID to a UUID (or unset it to have one generated) and reconnect."
     )
     err = host._fatal_upgrade_error(_invalid_status(400, server_reason.encode()))
     assert err is not None  # 400 is a permanent refusal, not retried
@@ -11477,7 +11490,7 @@ async def test_handle_launch_supersedes_previous_runner_for_same_session(
         )
 
     with (
-        patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen),
+        patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen),
         session_env_handoff(
             "conv_super", {"ARCATERM_CAPABILITY": "capability-for-pane-1"}
         ) as handoff_id,
@@ -11521,7 +11534,8 @@ async def test_handle_launch_supersedes_previous_runner_for_same_session(
     first_env, replacement_env = spawned_envs
     assert first_env["ARCATERM_CAPABILITY"] == "capability-for-pane-1"
     assert (
-        not {"ARCATERM_CAPABILITY", "OMNIGENT_RUNNER_SESSION_ENV_NAMES"} & replacement_env.keys()
+        not {"ARCATERM_CAPABILITY", "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES"}
+        & replacement_env.keys()
     )
     _cleanup_host(host)
 
@@ -11545,7 +11559,7 @@ async def test_handle_launch_leaves_other_sessions_runners_alone(
             stderr=subprocess.DEVNULL,
         )
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_fake_popen):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_fake_popen):
         first = await host._handle_launch(
             HostLaunchRunnerFrame(
                 request_id="req_a",
@@ -11597,7 +11611,7 @@ async def test_handle_launch_keeps_a_runner_the_server_did_not_name(
     workspace = tmp_path / "project"
     workspace.mkdir()
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_sleeping_popen()):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_sleeping_popen()):
         moved = await host._handle_launch(
             HostLaunchRunnerFrame(
                 request_id="req_a",
@@ -11634,7 +11648,7 @@ async def test_handle_launch_stops_only_the_named_superseded_runner(
     workspace = tmp_path / "project"
     workspace.mkdir()
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_sleeping_popen()):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_sleeping_popen()):
         # Launched for the pre-/clear session, now bound to its successor.
         moved = await host._handle_launch(
             HostLaunchRunnerFrame(
@@ -11704,7 +11718,7 @@ async def test_handle_launch_spawn_failure_preserves_previous_runner(
             stderr=subprocess.DEVNULL,
         )
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_popen_second_fails):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_popen_second_fails):
         first = await host._handle_launch(
             HostLaunchRunnerFrame(
                 request_id="req_a",
@@ -11764,7 +11778,7 @@ async def test_supersede_stop_does_not_block_the_launch(
             stderr=subprocess.DEVNULL,
         )
 
-    with patch("omnigent.host.connect.subprocess.Popen", side_effect=_popen_first_stubborn):
+    with patch("zof_neutral.host.connect.subprocess.Popen", side_effect=_popen_first_stubborn):
         first = await host._handle_launch(
             HostLaunchRunnerFrame(
                 request_id="req_a",
@@ -11805,7 +11819,7 @@ async def test_handle_import_local_all_streams_a_frame_per_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``source="all"`` streams one session frame each (tagged), then a done frame."""
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostImportLocalDoneFrame,
         HostImportLocalSessionFrame,
         decode_host_frame,
@@ -11833,9 +11847,9 @@ async def test_handle_import_local_all_streams_a_frame_per_session(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _fake_across
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _fake_across
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     sent: list[str] = []
 
@@ -11865,7 +11879,7 @@ async def test_handle_import_local_exact_id_does_not_list_sessions(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An exact harness/id request loads that transcript without enumeration."""
-    from omnigent.host.frames import HostImportLocalDoneFrame, HostImportLocalSessionFrame
+    from zof_neutral.host.frames import HostImportLocalDoneFrame, HostImportLocalSessionFrame
 
     host = _make_host_process()
 
@@ -11889,12 +11903,12 @@ async def test_handle_import_local_exact_id_does_not_list_sessions(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _unexpected_list
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _unexpected_list
     )
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_local_session_ids", _unexpected_list
+        "zof_neutral.session_import.local.list_recent_local_session_ids", _unexpected_list
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     sent: list[str] = []
 
@@ -11923,7 +11937,7 @@ async def test_handle_import_local_reports_unreadable_sessions_as_failed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A session that fails to load sends no frame but is counted on the done frame."""
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostImportLocalDoneFrame,
         HostImportLocalSessionFrame,
         decode_host_frame,
@@ -11952,9 +11966,9 @@ async def test_handle_import_local_reports_unreadable_sessions_as_failed(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _fake_across
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _fake_across
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     sent: list[str] = []
 
@@ -11995,7 +12009,7 @@ async def test_handle_import_local_unexpected_error_skips_only_that_session(
     exception type (here ``RuntimeError``) escapes it; the handler still has to
     skip just that session and keep uploading the rest, ending status="ok".
     """
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostImportLocalDoneFrame,
         HostImportLocalSessionFrame,
         decode_host_frame,
@@ -12026,9 +12040,9 @@ async def test_handle_import_local_unexpected_error_skips_only_that_session(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _fake_across
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _fake_across
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     sent: list[str] = []
 
@@ -12069,7 +12083,7 @@ async def test_handle_import_local_send_failure_skips_only_that_session(
     the tunnel being dead; that session must be counted and skipped, not abort
     the batch.
     """
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostImportLocalDoneFrame,
         HostImportLocalSessionFrame,
         decode_host_frame,
@@ -12096,9 +12110,9 @@ async def test_handle_import_local_send_failure_skips_only_that_session(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _fake_across
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _fake_across
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     sent: list[str] = []
 
@@ -12153,9 +12167,9 @@ async def test_handle_import_local_send_connection_closed_aborts_batch(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _fake_across
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _fake_across
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     class _FakeWs:
         async def send(self, text: str) -> None:
@@ -12179,7 +12193,7 @@ async def test_handle_import_local_slices_oversized_session_into_chunks(
     host connection, killing the oversized session's import and the rest of
     the batch with it.
     """
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostImportLocalDoneFrame,
         HostImportLocalSessionChunkFrame,
         HostImportLocalSessionFrame,
@@ -12188,7 +12202,7 @@ async def test_handle_import_local_slices_oversized_session_into_chunks(
     )
 
     host = _make_host_process()
-    monkeypatch.setattr("omnigent.host.frames.IMPORT_SESSION_CHUNK_CHARS", 256)
+    monkeypatch.setattr("zof_neutral.host.frames.IMPORT_SESSION_CHUNK_CHARS", 256)
 
     def _fake_across(*, limit: int) -> list[tuple[str, str]]:
         return [("claude", "small"), ("claude", "giant")]
@@ -12210,9 +12224,9 @@ async def test_handle_import_local_slices_oversized_session_into_chunks(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _fake_across
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _fake_across
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     sent: list[str] = []
 
@@ -12255,15 +12269,15 @@ async def test_handle_import_local_legacy_server_skips_only_unsafe_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Without negotiated chunks, an over-limit session cannot drop the batch."""
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostImportLocalDoneFrame,
         HostImportLocalSessionFrame,
         decode_host_frame,
     )
 
     host = _make_host_process()
-    monkeypatch.setattr("omnigent.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
-    monkeypatch.setattr("omnigent.host.frames.RUNNER_TUNNEL_MAX_MESSAGE_BYTES", 512)
+    monkeypatch.setattr("zof_neutral.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
+    monkeypatch.setattr("zof_neutral.host.frames.RUNNER_TUNNEL_MAX_MESSAGE_BYTES", 512)
 
     def _fake_across(*, limit: int) -> list[tuple[str, str]]:
         return [("claude", "small"), ("claude", "giant")]
@@ -12285,9 +12299,9 @@ async def test_handle_import_local_legacy_server_skips_only_unsafe_session(
         )
 
     monkeypatch.setattr(
-        "omnigent.session_import.local.list_recent_sessions_across_harnesses", _fake_across
+        "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", _fake_across
     )
-    monkeypatch.setattr("omnigent.session_import.local.load_local_session", _fake_load)
+    monkeypatch.setattr("zof_neutral.session_import.local.load_local_session", _fake_load)
 
     sent: list[str] = []
 
@@ -12320,7 +12334,7 @@ async def test_dispatch_fs_write_op_routes_github_set_preference(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The write dispatcher forwards to pr_resource.set_pr_preference."""
-    from omnigent.runner import pr_resource
+    from zof_neutral.runner import pr_resource
 
     seen: dict[str, object] = {}
 
@@ -12330,22 +12344,22 @@ async def test_dispatch_fs_write_op_routes_github_set_preference(
 
     monkeypatch.setattr(pr_resource, "set_pr_preference", fake_set)
     out = HostProcess._dispatch_fs_write_op(
-        "/ws/omnigent",
+        "/ws/zof-neutral",
         "github_set_preference",
         {"account": "octocat", "remote": "origin"},
     )
     assert out == {"object": "session.github.info", "ok": True}
-    assert seen == {"root": "/ws/omnigent", "account": "octocat", "remote": "origin"}
+    assert seen == {"root": "/ws/zof-neutral", "account": "octocat", "remote": "origin"}
 
 
 def test_host_serves_a_pr_the_server_vouches_for(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Reads and writes serve a PR this host never recorded once the server vouches for it."""
-    from omnigent.host.frames import HostFsResultFrame, HostFsWriteFrame
-    from omnigent.runner import github_resource
+    from zof_neutral.host.frames import HostFsResultFrame, HostFsWriteFrame
+    from zof_neutral.runner import github_resource
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)
     monkeypatch.setattr(github_resource, "_gh", lambda *_a, **_kw: (0, "{}", ""))
     url = "https://github.com/example/one/pull/42"
@@ -12388,7 +12402,7 @@ async def test_host_repository_branches_dispatch(
     def unexpected_registry(*_args: object) -> None:
         pytest.fail("Branch lookup must not initialize change tracking")
 
-    monkeypatch.setattr("omnigent.workspace_fs.create_filesystem_registry", unexpected_registry)
+    monkeypatch.setattr("zof_neutral.workspace_fs.create_filesystem_registry", unexpected_registry)
     host = _make_host_process()
     url = "https://github.com/org/repo"
     try:
@@ -12442,11 +12456,11 @@ async def test_github_pr_update_reports_lock_contention_on_host(
 ) -> None:
     from filelock import FileLock
 
-    from omnigent.host.frames import HostFsWriteFrame
-    from omnigent.runner import github_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.host.frames import HostFsWriteFrame
+    from zof_neutral.runner import github_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_pr_json", lambda *_a, **_kw: {"number": 42})
     monkeypatch.setattr(github_resource, "_reference_info", lambda *_a: {"pr": {"number": 42}})
     url = "https://github.com/example/one/pull/42"
@@ -12480,11 +12494,11 @@ async def test_github_pr_update_reports_lock_contention_on_host(
 def test_github_pr_update_on_host_answers_with_only_the_links_when_asked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, action: str
 ) -> None:
-    from omnigent.host.frames import HostFsWriteFrame
-    from omnigent.runner import github_resource, pr_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.host.frames import HostFsWriteFrame
+    from zof_neutral.runner import github_resource, pr_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     checked: list[str] = []
 
     def access_check(_root: str, reference: PullRequestRef, fields: str) -> dict[str, object]:
@@ -12516,11 +12530,11 @@ def test_github_label_ops_are_served_on_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The host lists and edits a tracked PR's labels when the runner is offline."""
-    from omnigent.host.frames import HostFsRequestFrame, HostFsWriteFrame
-    from omnigent.runner import github_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.host.frames import HostFsRequestFrame, HostFsWriteFrame
+    from zof_neutral.runner import github_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)
     calls: list[list[str]] = []
     bug = {"name": "bug", "color": "d73a4a", "description": None}
@@ -12568,11 +12582,11 @@ def test_github_commit_ops_are_served_on_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The host lists a tracked PR's commits and reads one commit when the runner is offline."""
-    from omnigent.host.frames import HostFsRequestFrame
-    from omnigent.runner import github_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.host.frames import HostFsRequestFrame
+    from zof_neutral.runner import github_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)
     head, commit = "a" * 40, "c" * 40
     url = "https://github.com/example/one/pull/42"
@@ -12639,10 +12653,10 @@ def _host_with_tracked_pr(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gh: Callable[..., tuple[int, str, str]]
 ) -> tuple[HostProcess, str]:
     """A host whose session tracks one PR, with every ``gh`` call going to ``gh``."""
-    from omnigent.runner import github_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.runner import github_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_gh", gh)
     url = "https://github.com/example/one/pull/42"
     SessionPrRegistry("session").record(
@@ -12655,9 +12669,9 @@ def test_github_merge_on_host_runs_as_the_confirmed_account(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A tunneled merge-as runs with the confirmed account's own token."""
-    from omnigent.host.frames import HostFsWriteFrame
+    from zof_neutral.host.frames import HostFsWriteFrame
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.delenv("IS_SANDBOX", raising=False)
     calls: list[tuple[list[str], object]] = []
 
@@ -12697,8 +12711,8 @@ def test_github_merge_ops_are_served_on_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The host reads merge options and merges a tracked PR when the runner is offline."""
-    from omnigent.host.frames import HostFsRequestFrame, HostFsWriteFrame
-    from omnigent.runner import github_resource
+    from zof_neutral.host.frames import HostFsRequestFrame, HostFsWriteFrame
+    from zof_neutral.runner import github_resource
 
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)
     calls: list[list[str]] = []
@@ -12768,11 +12782,11 @@ def test_github_reviewer_ops_are_served_on_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The host lists review candidates and requests reviews when the runner is offline."""
-    from omnigent.host.frames import HostFsRequestFrame, HostFsWriteFrame
-    from omnigent.runner import github_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.host.frames import HostFsRequestFrame, HostFsWriteFrame
+    from zof_neutral.runner import github_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)
     calls: list[list[str]] = []
     users = {"nodes": [{"login": "octocat", "name": ""}], "pageInfo": {"hasNextPage": False}}
@@ -12838,11 +12852,11 @@ async def test_github_details_update_is_served_on_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
     """The host writes PR text when the runner is offline, as the session's tracked PR."""
-    from omnigent.host.frames import HostFsWriteFrame
-    from omnigent.runner import github_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.host.frames import HostFsWriteFrame
+    from zof_neutral.runner import github_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)
     comment = kind != "details"
     sent: list[dict[str, str]] = []
@@ -12943,11 +12957,11 @@ def test_github_attachment_upload_is_served_on_host(
     """The host decodes the tunnelled file and uploads it when the runner is offline."""
     import base64
 
-    from omnigent.host.frames import HostFsResultFrame, HostFsWriteFrame
-    from omnigent.runner import github_resource
-    from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+    from zof_neutral.host.frames import HostFsResultFrame, HostFsWriteFrame
+    from zof_neutral.runner import github_resource
+    from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)
     png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
     uploaded: list[bytes] = []
@@ -13022,7 +13036,7 @@ def test_fs_search_reuses_the_changed_files_snapshot_across_requests(
     )
     (ws / "zzz").mkdir()
     (ws / "zzz" / "scratch.txt").write_text("untracked")
-    monkeypatch.setattr("omnigent.workspace_fs._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.workspace_fs._SEARCH_SCAN_BUDGET", 10)
     host = _make_host_process()
     try:
         changes = host._handle_fs_request(
@@ -13060,7 +13074,7 @@ def test_fs_reader_picks_up_a_repo_created_after_first_request(
         (many / f"f{i:02d}.txt").write_text("x")
     (ws / "zzz").mkdir()
     (ws / "zzz" / "target.jsonnet").write_text("y")
-    monkeypatch.setattr("omnigent.workspace_fs._SEARCH_SCAN_BUDGET", 10)
+    monkeypatch.setattr("zof_neutral.workspace_fs._SEARCH_SCAN_BUDGET", 10)
     host = _make_host_process()
     try:
         first = host._handle_fs_request(
@@ -13111,7 +13125,9 @@ def test_fs_reader_picks_up_a_repo_created_after_first_request(
 
 
 async def test_host_answers_plugins_over_the_tunnel(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("omnigent.host.plugins.discover_plugins", lambda: [{"name": "hooks-only"}])
+    monkeypatch.setattr(
+        "zof_neutral.host.plugins.discover_plugins", lambda: [{"name": "hooks-only"}]
+    )
     host = _make_host_process()
     ws = _RecordingWS()
     host._start_frame_task(ws, encode_host_frame(HostPluginsFrame("p")))
@@ -13125,7 +13141,7 @@ async def test_host_reports_plugins_failure(monkeypatch: pytest.MonkeyPatch) -> 
     def fail():
         raise RuntimeError("synthetic-secret")
 
-    monkeypatch.setattr("omnigent.host.plugins.discover_plugins", fail)
+    monkeypatch.setattr("zof_neutral.host.plugins.discover_plugins", fail)
     result = _make_host_process()._handle_plugins(HostPluginsFrame("p"))
     assert result.status == "failed"
     assert "synthetic-secret" not in encode_host_frame(result)
@@ -13143,7 +13159,7 @@ async def test_host_answers_skill_content_over_the_tunnel(monkeypatch):
         assert (harness, name, source_id) == ("claude-native", "toolkit:lint", "a" * 64)
         return skill
 
-    monkeypatch.setattr("omnigent.host.skill_content.read_skill_content", read)
+    monkeypatch.setattr("zof_neutral.host.skill_content.read_skill_content", read)
     host = _make_host_process()
     ws = _RecordingWS()
     host._start_frame_task(
@@ -13160,7 +13176,7 @@ async def test_host_skill_content_failure_is_private(monkeypatch, caplog):
     def fail(*args, **kwargs):
         raise RuntimeError("synthetic-private-body")
 
-    monkeypatch.setattr("omnigent.host.skill_content.read_skill_content", fail)
+    monkeypatch.setattr("zof_neutral.host.skill_content.read_skill_content", fail)
     result = _make_host_process()._handle_skill_content(
         HostSkillContentFrame("s", "claude-native", "review")
     )
@@ -13177,7 +13193,7 @@ async def test_host_answers_mcp_tools_over_the_tunnel(monkeypatch):
             "truncated": False,
         }
 
-    monkeypatch.setattr("omnigent.host.mcp_tools.HostMcpTools.probe", probe)
+    monkeypatch.setattr("zof_neutral.host.mcp_tools.HostMcpTools.probe", probe)
     host = _make_host_process()
     ws = _RecordingWS()
     host._start_frame_task(
@@ -13194,7 +13210,7 @@ async def test_host_mcp_tools_failure_is_private(monkeypatch, caplog, error, sta
     async def fail(*args):
         raise error("synthetic-private-config")
 
-    monkeypatch.setattr("omnigent.host.mcp_tools.HostMcpTools.probe", fail)
+    monkeypatch.setattr("zof_neutral.host.mcp_tools.HostMcpTools.probe", fail)
     result = await _make_host_process()._handle_mcp_tools(
         HostMcpToolsFrame("m", "claude", "unknown")
     )
@@ -13220,8 +13236,10 @@ def test_run_host_process_classifies_how_the_host_ended(
     serve: Callable[[], bool],
     expected: str,
 ) -> None:
-    caplog.set_level(logging.INFO, logger="omnigent.host.crash_reporting")
-    monkeypatch.setattr("omnigent.host.connect._serve_host_until_exit", lambda *_a, **_k: serve())
+    caplog.set_level(logging.INFO, logger="zof_neutral.host.crash_reporting")
+    monkeypatch.setattr(
+        "zof_neutral.host.connect._serve_host_until_exit", lambda *_a, **_k: serve()
+    )
 
     with contextlib.suppress(SystemExit, KeyboardInterrupt):
         run_host_process(
@@ -13238,8 +13256,8 @@ def test_run_host_process_classifies_how_the_host_ended(
 async def test_runner_status_only_exposes_pending_sign_in_for_its_live_launch(
     tmp_path, monkeypatch, state
 ) -> None:
-    from omnigent.host.connect import _RunnerHandle
-    from omnigent.runner.identity import mark_sign_in_pending
+    from zof_neutral.host.connect import _RunnerHandle
+    from zof_neutral.runner.identity import mark_sign_in_pending
 
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
     host = _make_host_process()
@@ -13262,7 +13280,7 @@ async def test_runner_status_only_exposes_pending_sign_in_for_its_live_launch(
                 handle.stop_requested = True
             return True
 
-        monkeypatch.setattr("omnigent.host.connect.runner_sign_in_is_pending", replaced)
+        monkeypatch.setattr("zof_neutral.host.connect.runner_sign_in_is_pending", replaced)
     result = await host._handle_runner_status(HostRunnerStatusFrame("status", "runner-owned"))
     assert (result.status == "sign_in_pending") is (state == "pending")
     proc.terminate.assert_not_called()
@@ -13273,10 +13291,10 @@ async def test_host_publishes_stored_workspace_at_startup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A host's rows carry the recorded workspace id before it ever connects."""
-    from omnigent.cli_auth import store_databricks_org_id
+    from zof_neutral.cli_auth import store_databricks_org_id
 
     server_url = "https://example.databricks.com/api/2.0/omnigent"
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     store_databricks_org_id(server_url, "4242424242424242")
 
     host = _host(server_url)
@@ -13292,20 +13310,20 @@ async def test_host_publishes_stored_workspace_at_startup(
 async def test_host_saves_mcp_preference_over_tunnel(
     tmp_path, monkeypatch, harness, plugin, enabled
 ):
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostSetMcpServerEnabledFrame,
         HostSetMcpServerEnabledResultFrame,
     )
-    from omnigent.host.mcp_inventory import ConfiguredMcpServer
-    from omnigent.mcp_disabled_servers import ServerKey, is_disabled
+    from zof_neutral.host.mcp_inventory import ConfiguredMcpServer
+    from zof_neutral.mcp_disabled_servers import ServerKey, is_disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     summary = {"name": "docs", "harness": harness, "transport": "stdio", "scope": "user"}
     source_id = "a" * 64 if plugin else None
     if plugin:
         summary.update(plugin=plugin, source_id=source_id)
     monkeypatch.setattr(
-        "omnigent.host.mcp_inventory.configured_mcp_servers",
+        "zof_neutral.host.mcp_inventory.configured_mcp_servers",
         lambda: [ConfiguredMcpServer(summary, {})],
     )
     host, ws = _make_host_process(), _RecordingWS()
@@ -13322,7 +13340,7 @@ async def test_host_saves_mcp_preference_over_tunnel(
 @pytest.mark.parametrize(
     "server,plugin,source_id,managed",
     [
-        ("omnigent", None, None, False),
+        ("zof-neutral", None, None, False),
         ("missing", None, None, False),
         ("docs", None, None, True),
         ("docs", None, "0" * 64, False),
@@ -13331,16 +13349,16 @@ async def test_host_saves_mcp_preference_over_tunnel(
 async def test_host_rejects_reserved_managed_or_stale_mcp(
     tmp_path, monkeypatch, server, plugin, source_id, managed
 ):
-    from omnigent.host.frames import HostSetMcpServerEnabledFrame
-    from omnigent.host.mcp_inventory import ConfiguredMcpServer
-    from omnigent.mcp_disabled_servers import FILENAME
+    from zof_neutral.host.frames import HostSetMcpServerEnabledFrame
+    from zof_neutral.host.mcp_inventory import ConfiguredMcpServer
+    from zof_neutral.mcp_disabled_servers import FILENAME
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     summary = {"name": "docs", "harness": "claude", "transport": "stdio", "scope": "user"}
     if managed:
         summary["managed"] = "true"
     monkeypatch.setattr(
-        "omnigent.host.mcp_inventory.configured_mcp_servers",
+        "zof_neutral.host.mcp_inventory.configured_mcp_servers",
         lambda: [ConfiguredMcpServer(summary, {})],
     )
     result = _make_host_process()._handle_set_mcp_server_enabled(
@@ -13354,19 +13372,19 @@ async def test_host_rejects_reserved_managed_or_stale_mcp(
 
 @pytest.mark.parametrize("stored", ["{broken", '{"version": 2, "disabled": []}'])
 async def test_host_reports_mcp_storage_failure_without_overwriting(tmp_path, monkeypatch, stored):
-    from omnigent.host.frames import (
+    from zof_neutral.host.frames import (
         HostSetMcpServerEnabledFrame,
         HostSetMcpServerEnabledResultFrame,
     )
-    from omnigent.host.mcp_inventory import ConfiguredMcpServer
-    from omnigent.mcp_disabled_servers import FILENAME
+    from zof_neutral.host.mcp_inventory import ConfiguredMcpServer
+    from zof_neutral.mcp_disabled_servers import FILENAME
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     path = tmp_path / FILENAME
     path.write_text(stored)
     summary = {"name": "docs", "harness": "claude", "transport": "stdio", "scope": "user"}
     monkeypatch.setattr(
-        "omnigent.host.mcp_inventory.configured_mcp_servers",
+        "zof_neutral.host.mcp_inventory.configured_mcp_servers",
         lambda: [ConfiguredMcpServer(summary, {})],
     )
     host, ws = _make_host_process(), _RecordingWS()
@@ -13384,7 +13402,7 @@ async def test_host_reports_mcp_storage_failure_without_overwriting(tmp_path, mo
 
 @pytest.mark.parametrize("activation", [None, [], ["claude"], ["codex"], ["claude", "codex"]])
 async def test_mcp_activation_launch_frame_to_runner_environment(activation):
-    from omnigent.runner.identity import (
+    from zof_neutral.runner.identity import (
         RUNNER_MCP_DISABLED_SERVERS_ACTIVE_HARNESSES_ENV_VAR,
         runner_mcp_disabled_servers_active_harnesses,
     )
@@ -13417,7 +13435,7 @@ async def test_mcp_activation_launch_frame_to_runner_environment(activation):
 async def test_host_recovery_loop_uses_opt_in_and_current_inventory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.host.frames import HostRecoverSessionsFrame
+    from zof_neutral.host.frames import HostRecoverSessionsFrame
 
     host = _make_host_process()
     sent = []
@@ -13430,7 +13448,7 @@ async def test_host_recovery_loop_uses_opt_in_and_current_inventory(
 
     monkeypatch.setattr(host, "_send_text", send)
     monkeypatch.setattr(host, "_alive_runner_ids", lambda: list(inventory))
-    monkeypatch.setattr("omnigent.session_recovery.RECOVERY_RETRY_S", 0)
+    monkeypatch.setattr("zof_neutral.session_recovery.RECOVERY_RETRY_S", 0)
     host._recover_interrupted_sessions = False
     await host._session_recovery_loop(None)
     assert sent == []

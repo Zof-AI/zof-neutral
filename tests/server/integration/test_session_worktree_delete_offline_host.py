@@ -27,11 +27,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.server.auth import RESERVED_USER_LOCAL
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
+from zof_neutral.stores.host_store import HostStore
 
 pytestmark = pytest.mark.asyncio
 

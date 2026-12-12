@@ -1,6 +1,6 @@
 # Agent file-opening API
 
-Agents can request that Omnigent open a file in the workspace viewer. This uses
+Agents can request that Zof Neutral open a file in the workspace viewer. This uses
 an existing session; it does not launch an app, switch to another session, read
 file contents back to the agent, or modify the file.
 
@@ -21,8 +21,8 @@ path is limited to 4096 characters. The tool cannot target another session.
 ## HTTP endpoint
 
 ```sh
-curl -X POST "$OMNIGENT_SERVER/v1/sessions/$SESSION_ID/ui/open-file" \
-  -H "Authorization: Bearer $OMNIGENT_TOKEN" \
+curl -X POST "$ZOF_NEUTRAL_SERVER/v1/sessions/$SESSION_ID/ui/open-file" \
+  -H "Authorization: Bearer $ZOF_NEUTRAL_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"path":"docs/guide.md"}'
 ```
@@ -57,7 +57,7 @@ return 422; access and missing-session errors follow the normal session API.
 
 ## Try it
 
-1. Start this checkout with `omnidev` and open its displayed UI URL.
+1. Start this checkout with `zof-neutral-dev` and open its displayed UI URL.
 2. Open a session whose workspace contains `README.md`.
 3. Ask the agent: **Use `ui_open_file` to open `README.md` in the UI.** The
    workspace viewer should open without clicking a file link. Alternatively,

@@ -1,4 +1,4 @@
-"""Unit tests for :class:`omnigent_client._sessions_chat.SessionsChat`.
+"""Unit tests for :class:`zof_neutral_client._sessions_chat.SessionsChat`.
 
 These exercise the chat helper end-to-end through a fake
 :class:`SessionsNamespace`. We use a real stub class (not MagicMock)
@@ -32,16 +32,16 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
-from omnigent_client._query import QueryResult, QueryStream
-from omnigent_client._sessions import Session, SessionsNamespace
-from omnigent_client._sessions_chat import (
+from zof_neutral_client._query import QueryResult, QueryStream
+from zof_neutral_client._sessions import Session, SessionsNamespace
+from zof_neutral_client._sessions_chat import (
     SessionsChat,
     SessionToolCallInfo,
 )
-from omnigent_client._tool_handler import StreamHooks
-from omnigent_client._types import File
+from zof_neutral_client._tool_handler import StreamHooks
+from zof_neutral_client._types import File
 
-from omnigent.server.schemas import (
+from zof_neutral.server.schemas import (
     CompletedEvent,
     CreatedEvent,
     ElicitationRequestEvent,
@@ -707,12 +707,12 @@ async def test_send_raises_on_failed_status_with_error_message() -> None:
     LLM stream starts, so no ``response.failed`` / ``FailedEvent`` is ever
     emitted — the only terminal signal is ``session.status: failed``
     carrying the error. ``send()`` must treat that as terminal and raise
-    :class:`OmnigentError` with the carried message, instead of
+    :class:`ZofNeutralError` with the carried message, instead of
     blocking until the stream closes and returning empty text.
     """
-    from omnigent_client._errors import OmnigentError
+    from zof_neutral_client._errors import ZofNeutralError
 
-    from omnigent.server.schemas import ErrorDetail
+    from zof_neutral.server.schemas import ErrorDetail
 
     session = _make_session()
     failed = SessionStatusEvent(
@@ -736,7 +736,7 @@ async def test_send_raises_on_failed_status_with_error_message() -> None:
         session=session,
     )
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         async for _ in chat.send("hi"):
             pass
 
@@ -757,7 +757,7 @@ async def test_send_raises_generic_on_failed_status_without_error() -> None:
     hangs) with a non-empty fallback message rather than crashing on the
     missing field.
     """
-    from omnigent_client._errors import OmnigentError
+    from zof_neutral_client._errors import ZofNeutralError
 
     session = _make_session()
     failed = SessionStatusEvent(
@@ -778,7 +778,7 @@ async def test_send_raises_generic_on_failed_status_without_error() -> None:
         session=session,
     )
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         async for _ in chat.send("hi"):
             pass
 
@@ -956,7 +956,7 @@ async def test_query_uses_final_message_item_when_deltas_absent() -> None:
     """
     Some harnesses produce no ``response.output_text.delta`` events
     but do include assistant text in ``response.output_item.done``.
-    ``query()`` must surface that text so headless ``omnigent run
+    ``query()`` must surface that text so headless ``zof-neutral run
     -p`` prints the answer instead of returning an empty string.
     """
     session = _make_session()

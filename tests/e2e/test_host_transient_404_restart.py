@@ -1,6 +1,6 @@
 """E2E regression test for a host daemon riding out a server restart.
 
-Reproduces the reported failure: ``omnigent host`` connects to a server
+Reproduces the reported failure: ``zof-neutral host`` connects to a server
 that sits behind a reverse proxy (Traefik-style). When the server
 container restarts, the proxy briefly answers HTTP 404 for the tunnel
 route. The host daemon's reconnect lands inside that window, and the
@@ -32,9 +32,9 @@ from urllib.parse import urlparse
 import httpx
 import pytest
 
-from omnigent.host import HOST_FATAL_EXIT_CODE
 from tests._helpers.host import isolated_host
 from tests.e2e.conftest import POLL_INTERVAL_S
+from zof_neutral.host import HOST_FATAL_EXIT_CODE
 
 # How long the proxy serves 404 while the "server container restarts".
 # Comfortably longer than the daemon's reconnect backoff base (0.5s) so a

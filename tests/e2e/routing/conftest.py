@@ -5,14 +5,14 @@ The stack each CUJ runs against:
 * :func:`mock_router` — the deterministic ``routes:select`` service
   (``_mock_router``). No AI-Gateway ``task_v1`` dependency, so the routing
   verdicts are fixed and the assertions can name exact arms and rationales.
-* :func:`routing_server` — a real ``omnigent server`` subprocess on a free
+* :func:`routing_server` — a real ``zof-neutral server`` subprocess on a free
   port with a temp sqlite DB, whose ``routing:`` block points at the mock.
   Modeled on ``tests/e2e/conftest.py``'s ``live_server``: health poll before
   yielding, log tail on timeout, SIGTERM teardown.
-* :func:`routing_host` — a real ``omnigent host`` daemon registered against
+* :func:`routing_host` — a real ``zof-neutral host`` daemon registered against
   that server, under the developer's real ``$HOME`` (the ``claude`` / ``codex``
-  logins cannot be relocated) but an isolated ``OMNIGENT_CONFIG_HOME`` /
-  ``OMNIGENT_DATA_DIR``. It never reads or writes ``~/.omnigent``.
+  logins cannot be relocated) but an isolated ``ZOF_NEUTRAL_CONFIG_HOME`` /
+  ``ZOF_NEUTRAL_DATA_DIR``. It never reads or writes ``~/.zof-neutral``.
 
 The panes launched by these tests do real inference on the gateway, so no CUJ
 asserts on answer content — only on routing artifacts. That is deliberate: a
@@ -36,24 +36,24 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import find_free_port
 from tests.e2e.routing._helpers import POLL_INTERVAL_S, wait_for
 from tests.e2e.routing._mock_router import MockRouter, serve_mock_router
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 #: Opt-in gate. This suite launches real ``claude`` / ``codex`` TUIs against a
 #: real gateway, so it never runs in CI by accident.
-_RUN_GATE_ENV = "OMNIGENT_E2E_SMART_ROUTING"
+_RUN_GATE_ENV = "ZOF_NEUTRAL_E2E_SMART_ROUTING"
 
 #: Second gate for the repeat-run reliability variants (CUJ 4's 5x nightly
 #: form), which multiply an already slow suite.
-RELIABILITY_GATE_ENV = "OMNIGENT_E2E_RELIABILITY"
+RELIABILITY_GATE_ENV = "ZOF_NEUTRAL_E2E_RELIABILITY"
 
 #: Where the provider config for the host comes from. The routing worktree's
 #: isolated dev config is the default; override to point at another workspace.
-_PROVIDER_CONFIG_ENV = "OMNIGENT_E2E_ROUTING_PROVIDER_CONFIG"
+_PROVIDER_CONFIG_ENV = "ZOF_NEUTRAL_E2E_ROUTING_PROVIDER_CONFIG"
 
 #: Seconds to wait for the server's health endpoint.
 _SERVER_HEALTH_TIMEOUT_S = 60.0
@@ -115,7 +115,9 @@ def _provider_block() -> dict[str, Any]:
     :raises pytest.skip.Exception: When no provider config can be found.
     """
     override = os.environ.get(_PROVIDER_CONFIG_ENV)
-    candidates = [Path(override)] if override else [_REPO_ROOT / ".omnigent-local" / "config.yaml"]
+    candidates = (
+        [Path(override)] if override else [_REPO_ROOT / ".zof-neutral-local" / "config.yaml"]
+    )
     for path in candidates:
         if not path.is_file():
             continue
@@ -135,7 +137,7 @@ def routing_server(
     mock_router: MockRouter,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Iterator[str]:
-    """Start an ``omnigent server`` whose router is the mock; yield its base URL.
+    """Start a ``zof-neutral server`` whose router is the mock; yield its base URL.
 
     A ``live_server`` variant: free port, temp sqlite, health poll before
     yielding, server log tailed into the failure message, SIGTERM teardown. The
@@ -169,13 +171,13 @@ def routing_server(
         )
     )
 
-    env = {**os.environ, "PYTHONPATH": str(_REPO_ROOT), "OMNIGENT_LOG_TO_STDERR": "1"}
+    env = {**os.environ, "PYTHONPATH": str(_REPO_ROOT), "ZOF_NEUTRAL_LOG_TO_STDERR": "1"}
     log_handle = open(log_path, "w")  # noqa: SIM115 — lives for the subprocess's lifetime
     proc = subprocess.Popen(
         [
             sys.executable,
             "-m",
-            "omnigent.cli",
+            "zof_neutral.cli",
             "server",
             "--port",
             str(port),
@@ -254,7 +256,7 @@ def routing_client(routing_server: str) -> Iterator[httpx.Client]:
     with httpx.Client(
         base_url=routing_server,
         timeout=120,
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN},
     ) as client:
         yield client
 
@@ -265,12 +267,12 @@ def routing_host(
     routing_client: httpx.Client,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Iterator[str]:
-    """Spawn an ``omnigent host`` against the routing server; yield its host id.
+    """Spawn a ``zof-neutral host`` against the routing server; yield its host id.
 
     The daemon inherits the real ``$HOME`` — the ``claude`` and ``codex``
-    logins live there and cannot be relocated — but its omnigent config home
+    logins live there and cannot be relocated — but its zof-neutral config home
     and data dir are temporary, seeded with only the gateway ``providers:``
-    block. ``~/.omnigent/config.yaml`` is never read or written.
+    block. ``~/.zof-neutral/config.yaml`` is never read or written.
 
     :param routing_server: Server URL the daemon registers with.
     :param routing_client: Used to poll ``GET /v1/hosts``.
@@ -288,17 +290,17 @@ def routing_host(
 
     env = {
         **os.environ,
-        "OMNIGENT_CONFIG_HOME": str(config_home),
-        "OMNIGENT_DATA_DIR": str(root / "data"),
+        "ZOF_NEUTRAL_CONFIG_HOME": str(config_home),
+        "ZOF_NEUTRAL_DATA_DIR": str(root / "data"),
         "PYTHONPATH": str(_REPO_ROOT),
-        "OMNIGENT_LOG_TO_STDERR": "1",
+        "ZOF_NEUTRAL_LOG_TO_STDERR": "1",
     }
     # Claude Code refuses to start a nested session; the agent process running
     # this suite may export the marker.
     env.pop("CLAUDECODE", None)
     log_handle = open(log_path, "w")  # noqa: SIM115 — lives for the subprocess's lifetime
     proc = subprocess.Popen(
-        [sys.executable, "-m", "omnigent.host._daemon_entry", "--server", routing_server],
+        [sys.executable, "-m", "zof_neutral.host._daemon_entry", "--server", routing_server],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=log_handle,
@@ -324,12 +326,12 @@ def routing_host(
         proc.wait(timeout=5)
         log_handle.close()
         tail = log_path.read_text(errors="replace")[-3000:] if log_path.exists() else ""
-        pytest.skip(f"could not bring up an omnigent host: {exc}\nhost log tail:\n{tail}")
+        pytest.skip(f"could not bring up a zof-neutral host: {exc}\nhost log tail:\n{tail}")
 
     try:
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(
-                "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT",
+                "zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT",
                 root / "data" / "codex-native",
             )
             yield host_id
@@ -403,7 +405,7 @@ def type_into_tui() -> Callable[[str, str, str], None]:
 
     def _type_into(socket_path: str, target: str, text: str) -> None:
         subprocess.run(
-            ["tmux", "-S", socket_path, "load-buffer", "-b", "omni-routing-e2e", "-"],
+            ["tmux", "-S", socket_path, "load-buffer", "-b", "zof-neutral-routing-e2e", "-"],
             input=text.encode("utf-8"),
             check=True,
             timeout=15,
@@ -416,7 +418,7 @@ def type_into_tui() -> Callable[[str, str, str], None]:
                 "paste-buffer",
                 "-p",
                 "-b",
-                "omni-routing-e2e",
+                "zof-neutral-routing-e2e",
                 "-t",
                 target,
             ],

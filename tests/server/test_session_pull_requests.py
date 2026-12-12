@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.server import session_pull_requests as server_prs
-from omnigent.server.routes._sessions import helpers
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.session_pull_request_store import (
+from zof_neutral.db.db_models import current_workspace_id, workspace_scope
+from zof_neutral.server import session_pull_requests as server_prs
+from zof_neutral.server.routes._sessions import helpers
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.session_pull_request_store import (
     SessionPullRequests,
     SessionPullRequestStore,
     SessionSummary,

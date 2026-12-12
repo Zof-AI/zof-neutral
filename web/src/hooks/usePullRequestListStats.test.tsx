@@ -27,7 +27,7 @@ const ENTRY = {
 };
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).zofNeutralDesktop;
 });
 
 const ALICE_ONE = "https://github.com/acme/app/pull/1";
@@ -69,13 +69,13 @@ function shell(
   features: Record<string, unknown>,
   githubQuery: (operation: string, account: { login: string }, params: unknown) => unknown,
 ) {
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).zofNeutralDesktop = {
     kind: "electron",
     getDesktopFeatures: async () => features,
     githubQuery: vi.fn(async (...args: Parameters<typeof githubQuery>) => githubQuery(...args)),
   };
-  return (window as unknown as { omnigentDesktop: { githubQuery: ReturnType<typeof vi.fn> } })
-    .omnigentDesktop.githubQuery;
+  return (window as unknown as { zofNeutralDesktop: { githubQuery: ReturnType<typeof vi.fn> } })
+    .zofNeutralDesktop.githubQuery;
 }
 
 const FAST_TRACK = {

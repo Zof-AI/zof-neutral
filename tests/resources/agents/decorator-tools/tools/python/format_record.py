@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnigent_client.tools import tool
 from pydantic import BaseModel
+from zof_neutral_client.tools import tool
 
 
 class PersonRecord(BaseModel):

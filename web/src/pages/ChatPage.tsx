@@ -152,7 +152,7 @@ import {
   usesNativeSideChatFork,
 } from "@/lib/sideChat";
 import { type ComposerSendOptions, shouldQueueSend } from "@/lib/messageQueue";
-import { useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
+import { useZofMentionInvite, useZofThirdEyeSend } from "@/hooks/useZofThirdEyeVariant";
 import { formatLoopInterval, looksLikeCommand, parseLoopCommand } from "@/lib/loopCommand";
 import {
   cancelSessionTimer,
@@ -168,6 +168,7 @@ import { skillInvocationPrefix } from "@/lib/harnessSetup";
 import { readSubmitWithModEnter } from "@/lib/composerSendShortcutPreferences";
 import {
   composerInlineMentions,
+  historyMentionTokens,
   findMentionTokens,
   mergeTaggedDrafts,
   presentMentions,
@@ -364,7 +365,7 @@ import {
   type PermissionChipKind,
 } from "@/lib/permissionModeCycle";
 import { getCliServerUrl } from "@/lib/host";
-import { useOmnigentAnalytics } from "@/lib/analyticsEmit";
+import { useZofNeutralAnalytics } from "@/lib/analyticsEmit";
 import { GoalDialog, CommandGoalDialog, GoalStatusPill, useGoalState } from "@/components/goal";
 import { SaveWorkflowDialog } from "@/components/composer/SaveWorkflowDialog";
 import { WorkflowDialog, type WorkflowRequest } from "@/components/composer/WorkflowDialog";
@@ -618,7 +619,7 @@ export function ChatPage() {
   const composerSessionHarness = useChatStore((s) => s.sessionHarness);
   const composerSessionModelSeeded = useChatStore((s) => s.sessionModelSeeded);
   const composerSeededHostId = useChatStore((s) => s.sessionHostId);
-  // Fallback for session-scoped agents (created by `omnigent run --server`):
+  // Fallback for session-scoped agents (created by `zof-neutral run --server`):
   // the sessions-derived list only carries id+name, so fetch the full
   // agent object for the active session. Drives the picker's
   // name/description; the same react-query cache also feeds the header
@@ -638,7 +639,7 @@ export function ChatPage() {
   // picker alone in those cases.
   //
   // On the landing page, if the bound agent isn't in the cached list
-  // (e.g. a new agent registered by a fresh `omnigent run` after load),
+  // (e.g. a new agent registered by a fresh `zof-neutral run` after load),
   // refetch on demand — useAgents is only enabled there.
   useEffect(() => {
     if (boundAgentId === null) return;
@@ -796,8 +797,8 @@ export function ChatPage() {
   // NOT sufficient to decide whether to OPEN the picker. Prefer the
   // snapshot's labels, falling back to the sidebar row.
   const forkSourceId =
-    activeSession?.labels?.["omnigent.fork.source_id"] ??
-    activeConv?.labels?.["omnigent.fork.source_id"] ??
+    activeSession?.labels?.["zof_neutral.fork.source_id"] ??
+    activeConv?.labels?.["zof_neutral.fork.source_id"] ??
     null;
   // Only an *unbound* fork (no workspace yet) routes the offline guard to
   // the directory picker — which binds + launches. A bound fork that is
@@ -813,7 +814,7 @@ export function ChatPage() {
   // machine) instead of the terminal reconnect dead-end — but only when that
   // resume would actually work. The picker calls launch_runner, which requires
   // the caller to OWN the session (a shared non-owner 404s), and — for imports —
-  // only harnesses that reconstruct context from the omnigent transcript carry
+  // only harnesses that reconstruct context from the zof-neutral transcript carry
   // onto a chosen host (kimi can't resume at all; kiro/qwen resume from a local
   // file that lives on the original machine). Everything else falls through to
   // the reconnect path rather than a picker that would fail or start blank.
@@ -1339,7 +1340,7 @@ export function ChatPage() {
   // composer's host badge, which offers reconnect whenever the host tunnel is
   // down — including states liveness still calls reachable (a runner that
   // outlived its host). A host-bound session always reconnects via
-  // `omnigent host`; only an unbound one relaunches locally. Ownership gates
+  // `zof-neutral host`; only an unbound one relaunches locally. Ownership gates
   // the host command — a non-owner can't reach that machine.
   const hostBound = !!(activeSession?.hostId ?? activeConv?.host_id);
   const reconnectState = hostBound ? "host_offline" : "local_stranded";
@@ -1350,7 +1351,7 @@ export function ChatPage() {
       <RoomTagsContext.Provider value={roomTags}>
         <ZofCheckScope
           sessionId={effectiveConvId}
-          repository={activeSession?.zofVerificationRepository}
+          enabled={activeSession?.zofVerificationEnabled}
           canStart={
             !permissionPending &&
             isEditorLevel(permissionLevel) &&
@@ -1366,7 +1367,7 @@ export function ChatPage() {
           remoteHostReconnect={remoteHostReconnect}
           conversationId={effectiveConvId}
           serverUrl={getCliServerUrl()}
-          wrapper={activeConv?.labels?.["omnigent.wrapper"]}
+          wrapper={activeConv?.labels?.["zof_neutral.wrapper"]}
           harness={activeSession?.harness}
           state={reconnectState}
           isOwner={reconnectIsOwner}
@@ -1392,7 +1393,7 @@ export function ChatPage() {
               gitBranch: activeSession?.gitBranch ?? null,
             }}
             serverUrl={getCliServerUrl()}
-            wrapper={activeConv?.labels?.["omnigent.wrapper"]}
+            wrapper={activeConv?.labels?.["zof_neutral.wrapper"]}
             harness={activeSession?.harness}
           />
         )}
@@ -1523,7 +1524,7 @@ interface MainAgentSurfaceProps {
    * ``subAgentComposerLabel``.
    */
   subAgentLabel: string | null;
-  /** The session's ``omnigent.wrapper`` label; see ``ComposerProps``. */
+  /** The session's ``zof_neutral.wrapper`` label; see ``ComposerProps``. */
   wrapperLabel: string | null;
 }
 
@@ -1816,7 +1817,7 @@ const MainAgentSurface = memo(function MainAgentSurfaceImpl({
   // (the server has no slash_command path for native sessions). Undefined
   // → the composer falls through to the plaintext send for these. Keyed
   // on the wrapper label, NOT `isTerminalFirst` — a terminal-first SDK
-  // session (embedded Omnigent REPL terminal) runs an in-process harness
+  // session (embedded Zof Neutral REPL terminal) runs an in-process harness
   // with the full server-side slash_command path.
   const isTerminalFirst = terminalFirst?.isTerminalFirst === true;
   // The workspace context can lag a warm switch; commands follow the displayed session.
@@ -2279,7 +2280,7 @@ interface ComposerProps {
   /**
    * Native-CLI wrapper session (claude-native / codex-native). Drops the
    * `/model` slash command unless the session also has a model picker
-   * (`showModels`); terminal-first SDK sessions (embedded Omnigent REPL
+   * (`showModels`); terminal-first SDK sessions (embedded Zof Neutral REPL
    * terminal) keep it.
    */
   isNativeWrapper?: boolean;
@@ -2318,7 +2319,7 @@ interface ComposerProps {
    */
   subAgentLabel?: string | null;
   /**
-   * The session's ``omnigent.wrapper`` label, or ``null`` when it carries
+   * The session's ``zof_neutral.wrapper`` label, or ``null`` when it carries
    * none. Only the identity label reads it — to name the vendor running a
    * native sub-agent child (see ``composerHarnessLabel``). Behavior gates
    * keep using ``modelPickerKind`` / ``isNativeWrapper``.
@@ -2728,7 +2729,7 @@ function ComposerImpl(
   // Single send-telemetry point (see submit()). Emitting here rather than via
   // the Button's componentId covers Enter-key sends too — a textarea Enter never
   // submits the form, so it would otherwise bypass the Button entirely.
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<ComposerTextTarget | null>(null);
   const tailTextareaRef = useRef<ComposerTextTarget | null>(null);
@@ -3544,7 +3545,12 @@ function ComposerImpl(
   // Sharing keeps this composer and the launcher from drifting. ``setText`` also flags the
   // draft dirty so attach/drill participate in draft persistence.
   const composerRoomMembers = useRoomMembers(conversationId);
-  const roomMentions = composerMentionTargets(composerRoomMembers, sessionHarness);
+  const zofInvite = useZofMentionInvite(conversationId ?? null);
+  const roomMentions = composerMentionTargets(
+    composerRoomMembers,
+    sessionHarness,
+    zofInvite.situation,
+  );
   const {
     mentionIndex,
     mentionOpen,
@@ -3575,6 +3581,7 @@ function ComposerImpl(
     mentionEntries,
     sessionEntries,
     roomMentions,
+    onZofInvite: zofInvite.openInvite,
     text: value,
     setText: (next) => {
       setValue(next);
@@ -3628,6 +3635,7 @@ function ComposerImpl(
       : ownerOnlyShellHarness(sessionHarness, permissionLevel),
     classifyValue: outgoingClassifyText,
     mentionTokens: draft.quotes.length === 0 ? mentionTokens : [],
+    historyMentionTokens: draft.quotes.length === 0 ? historyMentionTokens(mentionedSessions) : [],
     zofTags: roomTagsOf(composerRoomMembers, sessionHarness),
     textareaRef: tailTextareaRef,
     textareaNode: tailTextareaNode,
@@ -4509,7 +4517,7 @@ function ComposerImpl(
     const check = zofCommandTarget(
       draft.text,
       draft.quotes,
-      composerSession?.zofVerificationRepository,
+      composerSession?.zofVerificationEnabled,
       files.length > 0 || hasMentions || localReviewComments.length > 0,
     );
     if (check) {
@@ -4521,7 +4529,7 @@ function ComposerImpl(
         return;
       const sourceSession = composerSessionId;
       setCommandError(null);
-      void startZofCheck(queryClient, sourceSession, check.itemId, check.repository).then(
+      void startZofCheck(queryClient, sourceSession, check.itemId).then(
         () => {
           if (
             useChatStore.getState().conversationId !== sourceSession ||
@@ -5968,7 +5976,7 @@ export function useInitialPromptDispatch({
  * Whether a session is an *unbound* coding fork — one that still needs the
  * directory picker to bind a host + workspace before it can run.
  *
- * The ``omnigent.fork.source_id`` label is *provenance*: it stays on the
+ * The ``zofNeutral.fork.source_id`` label is *provenance*: it stays on the
  * clone forever, including after it is bound. So the label alone can't gate
  * the picker — a bound fork whose runner is merely offline would wrongly
  * open the picker, and the bind endpoint would 400 with "session already
@@ -5978,7 +5986,7 @@ export function useInitialPromptDispatch({
  * returns false, routing an offline bound fork to the CLI reconnect dialog
  * like any other session.
  *
- * @param forkSourceId - The `omnigent.fork.source_id` label value, or null.
+ * @param forkSourceId - The `zof_neutral.fork.source_id` label value, or null.
  * @param workspace - The session's bound workspace, or null/undefined when
  *   never bound.
  */
@@ -5990,7 +5998,7 @@ export function isUnboundCodingFork(params: {
 }
 
 // Import sources whose resume reconstructs conversation context from the
-// omnigent-stored transcript, so it carries onto any chosen host. Kimi has no
+// zof-neutral-stored transcript, so it carries onto any chosen host. Kimi has no
 // resume path (blank context regardless of host); kiro/qwen resume only from a
 // local recording file that exists on the original machine, so a different host
 // starts blank. The in-app resume picker is restricted to this portable set.
@@ -6006,7 +6014,7 @@ const HOST_PORTABLE_IMPORT_SOURCES = new Set(["claude", "codex", "pi", "opencode
  *
  * @param unbound - Session has no host and no runner.
  * @param isOwner - Caller holds owner level on the session.
- * @param importSource - `omnigent.import.source` label, or null for non-imports
+ * @param importSource - `zof_neutral.import.source` label, or null for non-imports
  *   (e.g. an unbound fork, which is host-portable and owned by its creator).
  */
 export function unboundSessionResumableInApp(params: {

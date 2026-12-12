@@ -1,6 +1,6 @@
 """CLI e2e: Smart Routing picks must be applied to a running pi-native session.
 
-Drives the *real* ``omnigent pi`` CLI under a pseudo-TTY (pexpect), against an
+Drives the *real* ``zof-neutral pi`` CLI under a pseudo-TTY (pexpect), against an
 auto-spawned local server + runner + real ``pi`` TUI. With Smart Routing on, a
 running pi-native session must actually switch to the model the router picks -
 for a composer (web) turn (the routed ``model_override`` must reach the pane as
@@ -39,12 +39,12 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.pi_native.bridge import bridge_dir_for_session_id
 from tests._helpers.live_server import isolated_process_env
 from tests._helpers.polling import poll_until
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests
-from tests.e2e.omnigent._pexpect_harness import strip_ansi
+from tests.e2e.zof_neutral._pexpect_harness import strip_ansi
+from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
 
 pexpect = pytest.importorskip("pexpect")
 
@@ -101,7 +101,7 @@ def mock_llm(isolated_mock_llm_server_url: str) -> str:
 @pytest.fixture
 def pi_home(tmp_path: Path, mock_llm: str) -> Path:
     """A fake ``HOME`` wiring the pi gateway and the routing judge to the mock."""
-    config_home = tmp_path / ".omnigent"
+    config_home = tmp_path / ".zof-neutral"
     config_home.mkdir(parents=True, exist_ok=True)
     (config_home / "config.yaml").write_text(
         "auto_open_conversation: false\n"
@@ -130,16 +130,16 @@ def _env(pi_home: Path) -> dict[str, str]:
     base_env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("OMNIGENT_", "RUNNER_", "PI_", "OPENAI_", "ANTHROPIC_"))
+        if not key.startswith(("ZOF_NEUTRAL_", "RUNNER_", "PI_", "OPENAI_", "ANTHROPIC_"))
         and key != "TMUX"
     }
     return isolated_process_env(
         pi_home,
         {
-            "OMNIGENT_CONFIG_HOME": str(pi_home / ".omnigent"),
-            "OMNIGENT_PI_PATH": os.environ.get("OMNIGENT_PI_PATH"),
-            "OMNIGENT_SKIP_ONBOARD": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
+            "ZOF_NEUTRAL_CONFIG_HOME": str(pi_home / ".zof-neutral"),
+            "ZOF_NEUTRAL_PI_PATH": os.environ.get("ZOF_NEUTRAL_PI_PATH"),
+            "ZOF_NEUTRAL_SKIP_ONBOARD": "1",
+            "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
             "PI_OFFLINE": "1",
             "PI_TELEMETRY": "0",
             "TERM": "xterm-256color",
@@ -150,10 +150,10 @@ def _env(pi_home: Path) -> dict[str, str]:
 
 
 def _launch_pi(env: dict[str, str]) -> tuple[Any, str, str]:
-    omnigent_bin = Path(sys.executable).parent / "omnigent"
-    assert omnigent_bin.exists(), f"omnigent CLI not found at {omnigent_bin}"
+    zof_neutral_bin = Path(sys.executable).parent / "zof-neutral"
+    assert zof_neutral_bin.exists(), f"zof-neutral CLI not found at {zof_neutral_bin}"
     child = pexpect.spawn(
-        str(omnigent_bin),
+        str(zof_neutral_bin),
         ["pi", "--server", ""],  # auto-spawn a local server + runner
         cwd=str(_REPO_ROOT),
         env=env,
@@ -163,13 +163,13 @@ def _launch_pi(env: dict[str, str]) -> tuple[Any, str, str]:
         timeout=_LAUNCH_TIMEOUT,
     )
     # Under the logs dir so the E2E job uploads the transcript with the other logs.
-    transcript = Path(env["HOME"]) / ".omnigent" / "logs" / "pi-terminal.log"
+    transcript = Path(env["HOME"]) / ".zof-neutral" / "logs" / "pi-terminal.log"
     transcript.parent.mkdir(parents=True, exist_ok=True)
     child.logfile_read = transcript.open("w")
     deadline = time.monotonic() + _LAUNCH_TIMEOUT
     try:
         child.expect(
-            r"(?:Web UI|Omnigent):[ \t]*(https?://[^\s\x1b]+/c/[0-9a-f]{32})",
+            r"(?:Web UI|Zof Neutral):[ \t]*(https?://[^\s\x1b]+/c/[0-9a-f]{32})",
             timeout=_LAUNCH_TIMEOUT,
         )
         startup_output = strip_ansi(child.before or "")
@@ -182,7 +182,7 @@ def _launch_pi(env: dict[str, str]) -> tuple[Any, str, str]:
         # Pi renders the model before managed-tool setup enables Enter.
         # Its session_start extension runs after that input gate opens.
         marker = (
-            Path(env["OMNIGENT_DATA_DIR"])
+            Path(env["ZOF_NEUTRAL_DATA_DIR"])
             / "pi-native"
             / bridge_dir_for_session_id(match.group(2)).name
             / "input_ready"
@@ -205,7 +205,7 @@ def _launch_pi(env: dict[str, str]) -> tuple[Any, str, str]:
         output = transcript.read_text()
         _teardown(child, env)
         raise AssertionError(
-            f"omnigent pi did not publish its session link/model and input-ready marker "
+            f"zof-neutral pi did not publish its session link/model and input-ready marker "
             f"within {_LAUNCH_TIMEOUT}s "
             f"('Web UI' in the raw output: {'Web UI' in output}); transcript: {transcript}\n"
             f"{strip_ansi(output)[:2000]}\n...\n{strip_ansi(output)[-1000:]}"
@@ -431,7 +431,7 @@ def _teardown(child: Any, env: dict[str, str]) -> None:
 
     A broad ``pkill`` is deliberately avoided: this test's own filename on the
     pytest command line contains ``pi_native``, so a broad pattern would kill
-    the runner. ``omni server stop`` reaps the runner-owned Pi/tmux via the daemon.
+    the runner. ``zof-neutral server stop`` reaps the runner-owned Pi/tmux via the daemon.
     """
     with contextlib.suppress(Exception):
         child.kill(signal.SIGTERM)
@@ -443,9 +443,9 @@ def _teardown(child: Any, env: dict[str, str]) -> None:
     if child.logfile_read is not None:
         with contextlib.suppress(Exception):
             child.logfile_read.close()
-    omni_bin = Path(sys.executable).parent / "omni"
-    if omni_bin.exists():
+    zof_neutral_bin = Path(sys.executable).parent / "zof-neutral"
+    if zof_neutral_bin.exists():
         with contextlib.suppress(Exception):
             subprocess.run(
-                [str(omni_bin), "server", "stop"], env=env, capture_output=True, timeout=60
+                [str(zof_neutral_bin), "server", "stop"], env=env, capture_output=True, timeout=60
             )

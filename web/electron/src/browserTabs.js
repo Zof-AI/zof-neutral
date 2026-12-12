@@ -84,7 +84,7 @@ function createBrowserTabs({ windows, isDestroyed, send, serverOf = (state) => s
   function broadcast(origin, conversationId, record) {
     for (const [win, state] of live()) {
       if (serverOf(state) === origin) {
-        send(win, "omnigent:browser-tabs-changed", { conversationId, record });
+        send(win, "zof-neutral:browser-tabs-changed", { conversationId, record });
       }
     }
   }
@@ -99,7 +99,7 @@ function createBrowserTabs({ windows, isDestroyed, send, serverOf = (state) => s
         if (key.startsWith(`${origin}\u0000`)) records.delete(key);
       }
       for (const [win, state] of live()) {
-        if (serverOf(state) === origin) send(win, "omnigent:browser-tabs-changed", { reset: true });
+        if (serverOf(state) === origin) send(win, "zof-neutral:browser-tabs-changed", { reset: true });
       }
       return { ok: true };
     }
@@ -396,7 +396,7 @@ function viewElsewhere(gate, viewId) {
  *
  * It does two things:
  *   - answers the renderer's `browserTabs` bridge on the
- *     `omnigent:browser-tabs` channel (`get`, `update`, `reset`; see
+ *     `zof-neutral:browser-tabs` channel (`get`, `update`, `reset`; see
  *     `handle`), but only for the connected server's own page, so a page
  *     the user browses to in a tab can't read or rewrite the records;
  *   - returns the hooks browserIpc.js uses to send each browser call to the
@@ -462,7 +462,7 @@ function registerBrowserTabsIpc({
       }
     },
   });
-  ipcMain.handle("omnigent:browser-tabs", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-tabs", (event, args) => {
     if (!isPinnedOriginSender(event)) {
       return { ok: false, error: "browser IPC is only available to the connected server's page" };
     }

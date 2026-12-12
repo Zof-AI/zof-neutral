@@ -17,7 +17,7 @@ Both halves are needed.
 1. On the server, enable the `chrome_browser` feature:
 
    ```bash
-   OMNIGENT_FEATURES=chrome_browser omnigent server
+   ZOF_NEUTRAL_FEATURES=chrome_browser zof-neutral server
    ```
 
 2. On the host, either let the host run Chrome (below) or bring your own.
@@ -27,7 +27,7 @@ workspace.
 
 ### Let the host run Chrome
 
-Set this in the host's `config.yaml` (`~/.omnigent/config.yaml`), which also
+Set this in the host's `config.yaml` (`~/.zof-neutral/config.yaml`), which also
 covers background hosts and hosts the desktop app starts:
 
 ```yaml
@@ -35,11 +35,11 @@ host:
   chrome_browser: host
 ```
 
-or pass `--chrome-browser` to a foreground `omnigent host`. It is off by
+or pass `--chrome-browser` to a foreground `zof-neutral host`. It is off by
 default. The host then:
 
 - starts headless Chrome on `about:blank` with its own profile in
-  `<data dir>/chrome-browser/profile` (`~/.omnigent/chrome-browser/profile` by
+  `<data dir>/chrome-browser/profile` (`~/.zof-neutral/chrome-browser/profile` by
   default), readable only by you, and never your everyday Chrome profile;
 - picks a free loopback port once, saves it in
   `<data dir>/chrome-browser/state.json` and reuses it on every launch, so
@@ -58,7 +58,7 @@ and Chrome starts once the port is free. To choose a new port, stop the host, re
 `state.json` and start it again.
 
 The host looks for `google-chrome`, `chromium` and the usual macOS install
-locations. Set `OMNIGENT_CHROME_BROWSER_BINARY` to use another Chrome or
+locations. Set `ZOF_NEUTRAL_CHROME_BROWSER_BINARY` to use another Chrome or
 Chromium binary.
 
 Each session works in its own tabs of that one Chrome:
@@ -83,13 +83,13 @@ session's tabs is a convention for them, not something the host enforces.
 ### Bring your own Chrome
 
 Start Chrome with a debugging port and a profile of its own, then give the
-runner that address before `omnigent host` starts. Setting this address turns
+runner that address before `zof-neutral host` starts. Setting this address turns
 host-owned Chrome off, and every session sees every tab:
 
 ```bash
-google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.omnigent-chrome-browser" &
-export OMNIGENT_CHROME_BROWSER_CDP_URL=http://127.0.0.1:9222
-omnigent host --server https://omnigent.example.com
+google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.zof-neutral-chrome-browser" &
+export ZOF_NEUTRAL_CHROME_BROWSER_CDP_URL=http://127.0.0.1:9222
+zof-neutral host --server https://zof-neutral.example.com
 ```
 
 Add `--headless=new` to run Chrome without a window. The address may be the
@@ -99,7 +99,7 @@ Add `--headless=new` to run Chrome without a window. The address may be the
 
 With the feature on, **Settings** > **General** > **Links** has **Default
 browser** in place of the "Open links in the in-app browser" switch. It is one
-choice, kept on this device, for where Omnigent opens a page for you:
+choice, kept on this device, for where Zof Neutral opens a page for you:
 
 - **System browser** opens chat links in your usual browser.
 - **In-app browser** (desktop app only) opens them in the session's Browser
@@ -132,7 +132,7 @@ Chrome profile in to your managed work account. With your own Chrome, start
 the same Chrome command without `--headless`, sign in to Chrome with the work
 account, accept the managed-profile prompt, then restart Chrome with the
 profile it moved the account into (`--profile-directory`). These manual steps
-have not been verified end to end with Omnigent yet.
+have not been verified end to end with Zof Neutral yet.
 
 Host-owned Chrome on a host with a screen can run that sign-in for you. It is
 opt-in twice over: the host must own its Chrome (above), and the deployment
@@ -172,8 +172,8 @@ One setup runs per host, and at most 3 start in 10 minutes, because each one
 restarts the Chrome every session uses. While it runs, the Chrome browser tab
 of every other session on the host says "Browser setup is running (started
 from <session>)." and comes back on its own page when it ends. A host whose
-Omnigent predates setup says it is too old to set the browser up; update
-Omnigent on the host.
+Zof Neutral predates setup says it is too old to set the browser up; update
+Zof Neutral on the host.
 
 ### What a signed-in browser shares
 
@@ -201,7 +201,7 @@ back after turning the profile setup setting off.
 With the host stopped, the same reset runs from the command line:
 
 ```bash
-omnigent host --reset-chrome-browser
+zof-neutral host --reset-chrome-browser
 ```
 
 It refuses while a host on this machine, or its Chrome, is running. The tab
@@ -242,14 +242,14 @@ simple and avoid ones that backtrack heavily, such as nested repeats like
 (`chrome://managed-user-profile-notice`) is recognized too; without one, the tab
 never covers a page.
 
-Set it in `OMNIGENT_CHROME_BROWSER_PROFILE_SETUP` on the server, which sends
+Set it in `ZOF_NEUTRAL_CHROME_BROWSER_PROFILE_SETUP` on the server, which sends
 it to every host that supports it while the `chrome_browser` feature is on
 (code that builds the server app can pass `chrome_browser_profile_setup` to
 `create_app` instead). A host without a server setting reads the same variable
 itself:
 
 ```bash
-export OMNIGENT_CHROME_BROWSER_PROFILE_SETUP='{"setup_start_url": "https://sso.example.com/start"}'
+export ZOF_NEUTRAL_CHROME_BROWSER_PROFILE_SETUP='{"setup_start_url": "https://sso.example.com/start"}'
 ```
 
 When both are set, the server's value wins. The server reads its variable when

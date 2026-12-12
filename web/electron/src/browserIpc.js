@@ -259,9 +259,9 @@ function attachNavListeners({ conversationId, webContents, send }) {
 // the agent via the normal chat path (no backend route — pure client affordance).
 // The injected script (can't require electron) reports back over `console.log`
 // markers, which the console listener below forwards to the owning renderer:
-//   __omni_<nonce>_element_select__<json>         element clicked, popup shown
-//   __omni_<nonce>_element_prompt_submit__<json>  user pressed Send / Enter
-//   __omni_<nonce>_element_dismiss__              user pressed × / Escape
+//   __zof_neutral_<nonce>_element_select__<json>         element clicked, popup shown
+//   __zof_neutral_<nonce>_element_prompt_submit__<json>  user pressed Send / Enter
+//   __zof_neutral_<nonce>_element_dismiss__              user pressed × / Escape
 //
 // SECURITY (console.log is a main-world back-channel a hostile top page could
 // forge, so two layers):
@@ -285,9 +285,9 @@ function attachNavListeners({ conversationId, webContents, send }) {
  * @returns {(event: unknown, level: unknown, message: unknown) => void}
  */
 function makeDesignModeConsoleHandler(conversationId, entry, send, nonce, gestureState) {
-  const SELECT = `__omni_${nonce}_element_select__`;
-  const SUBMIT = `__omni_${nonce}_element_prompt_submit__`;
-  const DISMISS = `__omni_${nonce}_element_dismiss__`;
+  const SELECT = `__zof_neutral_${nonce}_element_select__`;
+  const SUBMIT = `__zof_neutral_${nonce}_element_prompt_submit__`;
+  const DISMISS = `__zof_neutral_${nonce}_element_dismiss__`;
   return (_event, _level, message) => {
     // The webContents may be destroyed mid-callback during teardown; bail
     // rather than fire against a dead object.
@@ -376,7 +376,7 @@ function makeDesignModeInputHandler(gestureState, isAgentInput = () => false) {
 }
 
 /**
- * Register every `omnigent:browser-*` IPC handler. Idempotent per process is
+ * Register every `zof-neutral:browser-*` IPC handler. Idempotent per process is
  * NOT guaranteed — call exactly once from main.js's registerIpc.
  *
  * @param {object} deps
@@ -638,11 +638,11 @@ function registerBrowserIpc({
       error: hint ? `${r.error} ${hint}` : r.error,
     };
   };
-  ipcMain.handle("omnigent:browser-open-or-navigate", whileOpeningView(openOrNavigate));
+  ipcMain.handle("zof-neutral:browser-open-or-navigate", whileOpeningView(openOrNavigate));
 
   // Attach the named conversation's view to the host window (detaching the
   // previous active one), or detach everything when conversationId is null.
-  ipcMain.handle("omnigent:browser-set-active", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-set-active", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const conversationId = args?.conversationId ?? null;
@@ -656,7 +656,7 @@ function registerBrowserIpc({
 
   // The attached page if it has keyboard focus, so the renderer can tell a click
   // into that page apart from the window losing focus to another app.
-  ipcMain.handle("omnigent:browser-focused-view", (event) => {
+  ipcMain.handle("zof-neutral:browser-focused-view", (event) => {
     const g = gateRegistry(event);
     if (g.error) return null;
     const viewId = g.registry.activeConversationId();
@@ -671,7 +671,7 @@ function registerBrowserIpc({
   // Hide/show the active view in place while a DOM overlay is open. The native
   // view always paints above the renderer, so z-index can't put a dialog/menu/
   // tooltip over it — the renderer ref-counts open overlays and toggles this.
-  ipcMain.handle("omnigent:browser-set-suppressed", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-set-suppressed", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const r = g.registry.setSuppressed(!!args?.suppressed);
@@ -680,7 +680,7 @@ function registerBrowserIpc({
 
   // Intercept embedded-page Ctrl+Tab only while a compatible renderer is
   // subscribed; older server UIs must retain ownership of the shortcut.
-  ipcMain.handle("omnigent:browser-set-recent-session-switch-supported", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-set-recent-session-switch-supported", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.setRecentSessionSwitchSupported(!!args?.supported);
@@ -688,7 +688,7 @@ function registerBrowserIpc({
 
   // The app chords a focused page hands to this renderer. Like Ctrl+Tab, none
   // are taken from the page until a renderer that handles them asks.
-  ipcMain.handle("omnigent:browser-set-forwarded-chords", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-set-forwarded-chords", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.setForwardedChords(args?.chords);
@@ -696,21 +696,21 @@ function registerBrowserIpc({
 
   // Turn Cmd/Ctrl-clicked page links into new tabs only while a compatible
   // renderer handles `browser-open-tab`; older server UIs keep in-place loads.
-  ipcMain.handle("omnigent:browser-set-open-tab-supported", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-set-open-tab-supported", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.setOpenTabSupported(!!args?.supported);
   });
 
   // A supported renderer can still decline the gesture when no sessions exist.
-  ipcMain.handle("omnigent:browser-cancel-recent-session-switch", (event) => {
+  ipcMain.handle("zof-neutral:browser-cancel-recent-session-switch", (event) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.cancelRecentSessionSwitch();
   });
 
   // Reposition the active conversation's view to freshly-measured bounds.
-  ipcMain.handle("omnigent:browser-resize", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-resize", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const { conversationId, bounds } = args ?? {};
@@ -724,7 +724,7 @@ function registerBrowserIpc({
   });
 
   // Capture the conversation's view as a base64 PNG.
-  ipcMain.handle("omnigent:browser-screenshot", async (event, args) => {
+  ipcMain.handle("zof-neutral:browser-screenshot", async (event, args) => {
     const g = await withAgentView(event, args);
     if (g.error) return { ok: false, error: g.error };
     const { entry } = g;
@@ -777,16 +777,16 @@ function registerBrowserIpc({
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
   }
-  ipcMain.handle("omnigent:browser-perform-action", (event, args) =>
+  ipcMain.handle("zof-neutral:browser-perform-action", (event, args) =>
     performBrowserAction(event, args),
   );
-  ipcMain.handle("omnigent:browser-execute", (event, args) =>
+  ipcMain.handle("zof-neutral:browser-execute", (event, args) =>
     performBrowserAction(event, args, true),
   );
 
   // Whether a view currently exists for a conversation. Lets a (re)mounting
   // pane re-attach an already-created view without waiting for a create event.
-  ipcMain.handle("omnigent:browser-has-view", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-has-view", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { exists: false };
     const { conversationId } = args ?? {};
@@ -813,7 +813,7 @@ function registerBrowserIpc({
   });
 
   // Destroy the conversation's view (explicit close — unmount only detaches).
-  ipcMain.handle("omnigent:browser-close", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-close", (event, args) => {
     const g = viewGate(event, args?.conversationId, "close");
     if (g.error) return { ok: false, error: g.error };
     const refused = refuseCloseForEvent(event, args); // an agent's late or superseded close
@@ -827,7 +827,7 @@ function registerBrowserIpc({
   // Back / forward / reload. Each returns fresh nav-state so the caller updates
   // button-disabled immediately without waiting for the did-navigate event.
 
-  ipcMain.handle("omnigent:browser-go-back", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-go-back", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -836,7 +836,7 @@ function registerBrowserIpc({
     return { ok: true, ...readNavState(entry.view.webContents) };
   });
 
-  ipcMain.handle("omnigent:browser-go-forward", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-go-forward", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -845,7 +845,7 @@ function registerBrowserIpc({
     return { ok: true, ...readNavState(entry.view.webContents) };
   });
 
-  ipcMain.handle("omnigent:browser-reload", (event, args) => {
+  ipcMain.handle("zof-neutral:browser-reload", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -862,7 +862,7 @@ function registerBrowserIpc({
   // ── Toolbar: DevTools toggle ─────────────────────────────────────────────
   // Toggle DevTools docked 'bottom' — it shares the view's bounds, so the
   // syncBounds loop already covers it and Chromium splits page + devtools.
-  ipcMain.handle("omnigent:open-browser-devtools", (event, args) => {
+  ipcMain.handle("zof-neutral:open-browser-devtools", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -887,7 +887,7 @@ function registerBrowserIpc({
   // popup. Listeners are stored per-entry (and detached by the registry's
   // close()) so a late background-conversation marker can't leak into another UI.
 
-  ipcMain.handle("omnigent:browser-enable-design-mode", async (event, args) => {
+  ipcMain.handle("zof-neutral:browser-enable-design-mode", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const { conversationId } = args ?? {};
@@ -926,7 +926,7 @@ function registerBrowserIpc({
     }
   });
 
-  ipcMain.handle("omnigent:browser-disable-design-mode", async (event, args) => {
+  ipcMain.handle("zof-neutral:browser-disable-design-mode", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const { conversationId } = args ?? {};
@@ -935,7 +935,7 @@ function registerBrowserIpc({
     detachDesignModeListeners(entry);
     try {
       await entry.view.webContents.executeJavaScript(
-        "window.__omniDisableDesignMode && window.__omniDisableDesignMode()",
+        "window.__zofNeutralDisableDesignMode && window.__zofNeutralDisableDesignMode()",
       );
     } catch {
       /* destroyed */
@@ -963,7 +963,7 @@ function registerBrowserIpc({
     return { host: parsed.hostname };
   };
 
-  ipcMain.handle("omnigent:browser-chrome-cookie-preview", async (event, args) => {
+  ipcMain.handle("zof-neutral:browser-chrome-cookie-preview", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     if (platform !== "darwin") {
@@ -987,7 +987,7 @@ function registerBrowserIpc({
     }
   });
 
-  ipcMain.handle("omnigent:browser-chrome-cookie-import", async (event, args) => {
+  ipcMain.handle("zof-neutral:browser-chrome-cookie-import", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     if (platform !== "darwin") {
@@ -1108,7 +1108,7 @@ function registerBrowserIpc({
   // Forward a submit's result envelope into the page for green/red feedback.
   // `id` matches the page's submitId so a late callback can't paint over a fresh
   // popup. Fields are defensively coerced before crossing back into the page.
-  ipcMain.handle("omnigent:browser-signal-design-result", async (event, payload) => {
+  ipcMain.handle("zof-neutral:browser-signal-design-result", async (event, payload) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     if (!payload || typeof payload !== "object") return { ok: false, error: "bad payload" };
@@ -1121,7 +1121,7 @@ function registerBrowserIpc({
     };
     try {
       await entry.view.webContents.executeJavaScript(
-        `window.__omniOnDesignResult && window.__omniOnDesignResult(${JSON.stringify(safe)})`,
+        `window.__zofNeutralOnDesignResult && window.__zofNeutralOnDesignResult(${JSON.stringify(safe)})`,
       );
       return { ok: true };
     } catch (e) {

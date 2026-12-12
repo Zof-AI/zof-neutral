@@ -135,7 +135,7 @@ async def _drive_mobile_enter_newline(base_url: str, session_id: str) -> None:
         # Playwright's device registry, not a valid context argument.
         iphone = pw.devices["iPhone 13"]
         ctx_kwargs = {k: v for k, v in iphone.items() if k != "default_browser_type"}
-        recordings_dir = Path(__file__).resolve().parents[3] / "recordings" / "omni-3766"
+        recordings_dir = Path(__file__).resolve().parents[3] / "recordings" / "zof-neutral-3766"
         recordings_dir.mkdir(parents=True, exist_ok=True)
         browser = await pw.chromium.launch(headless=True)
         ctx = await browser.new_context(
@@ -204,7 +204,7 @@ async def _drive_mobile_enter_newline(base_url: str, session_id: str) -> None:
             # button can become enabled.
             await page.add_init_script(
                 f"""window.localStorage.setItem(
-                    "omnigent:recent-workspaces",
+                    "zof-neutral:recent-workspaces",
                     JSON.stringify({{ {_HOST_ID}: ["/work/repo"] }})
                 );"""
             )

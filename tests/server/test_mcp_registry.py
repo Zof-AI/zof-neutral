@@ -16,18 +16,18 @@ import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
 
-from omnigent.server.auth import AuthProvider
-from omnigent.server.mcp_registry import (
+from tests.budgets import budget
+from tests.server.test_credential_store import _FakeCipher
+from zof_neutral.server.auth import AuthProvider
+from zof_neutral.server.mcp_registry import (
     McpRegistry,
     McpRegistryConfig,
     McpService,
     McpUpstreamError,
 )
-from omnigent.server.routes.connections_base import ConnectionError
-from omnigent.server.routes.mcp_registry import create_mcp_registry_router
-from omnigent.stores.credential_store.sqlalchemy_store import CredentialStore
-from tests.budgets import budget
-from tests.server.test_credential_store import _FakeCipher
+from zof_neutral.server.routes.connections_base import ConnectionError
+from zof_neutral.server.routes.mcp_registry import create_mcp_registry_router
+from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
 
 
 def service(**kwargs) -> McpService:
@@ -58,7 +58,7 @@ class TestIdentity(AuthProvider):
 
 @pytest.fixture
 def oauth_app(db_uri, monkeypatch):
-    monkeypatch.setenv("OMNIGENT_MCP_OAUTH_STATE_SECRET", "test-signing-key-32-characters-long")
+    monkeypatch.setenv("ZOF_NEUTRAL_MCP_OAUTH_STATE_SECRET", "test-signing-key-32-characters-long")
     entry = service(
         auth="oauth",
         oauth={
@@ -220,14 +220,14 @@ def test_invalid_public_callback_url_is_rejected(url):
 
 
 def test_env_catalog_uses_the_credential_cipher(db_uri, tmp_path, monkeypatch):
-    from omnigent.server import mcp_registry
+    from zof_neutral.server import mcp_registry
 
-    monkeypatch.delenv("OMNIGENT_MCP_REGISTRY", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_MCP_REGISTRY", raising=False)
     assert mcp_registry.build_mcp_registry_from_env(db_uri) is None
 
     catalog = tmp_path / "mcp-registry.yaml"
     catalog.write_text(json.dumps({"services": [service().model_dump()]}))
-    monkeypatch.setenv("OMNIGENT_MCP_REGISTRY", str(catalog))
+    monkeypatch.setenv("ZOF_NEUTRAL_MCP_REGISTRY", str(catalog))
     monkeypatch.setattr(mcp_registry, "build_secret_cipher", lambda: None)
     with pytest.raises(ValueError, match="cipher"):
         mcp_registry.build_mcp_registry_from_env(db_uri)
@@ -240,8 +240,8 @@ def test_env_catalog_uses_the_credential_cipher(db_uri, tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_existing_provider_resolver_is_reused(registry):
-    from omnigent.connections.github import GithubConnectionStore
-    from omnigent.server.github_app import GitHubTokenSet
+    from zof_neutral.connections.github import GithubConnectionStore
+    from zof_neutral.server.github_app import GitHubTokenSet
 
     store = GithubConnectionStore(registry.store.storage_location, _FakeCipher())
     store.upsert(
@@ -328,7 +328,7 @@ async def test_upstream_http_failures_are_classified_without_secrets(
         raise error
         yield  # pragma: no cover
 
-    monkeypatch.setattr("omnigent.server.mcp_registry.streamable_http_client", denied_transport)
+    monkeypatch.setattr("zof_neutral.server.mcp_registry.streamable_http_client", denied_transport)
     monkeypatch.setattr(registry, "token", AsyncMock(return_value="private-token-secret"))
     with pytest.raises(McpUpstreamError, match=f"HTTP {status}") as failure:
         await registry.execute("tracker", "alice", SimpleNamespace(), tool="read_ticket")
@@ -357,7 +357,7 @@ async def test_non_http_failures_are_safe(registry, monkeypatch, caplog, error, 
         raise ExceptionGroup("private-group-secret", [error])
         yield  # pragma: no cover
 
-    monkeypatch.setattr("omnigent.server.mcp_registry.streamable_http_client", failed_transport)
+    monkeypatch.setattr("zof_neutral.server.mcp_registry.streamable_http_client", failed_transport)
     monkeypatch.setattr(registry, "token", AsyncMock(return_value="private-token-secret"))
     with pytest.raises(McpUpstreamError) as failure:
         await registry.execute("tracker", "alice", SimpleNamespace(), tool="read_ticket")
@@ -394,7 +394,7 @@ async def test_connection_test_preserves_safe_upstream_diagnosis(registry, monke
 async def test_kms_rejects_oversized_serialized_bearer_before_encrypt(db_uri, token):
     from unittest.mock import Mock
 
-    from omnigent.stores.credential_store.secret_cipher import KmsSecretCipher
+    from zof_neutral.stores.credential_store.secret_cipher import KmsSecretCipher
 
     kms = Mock()
     store = CredentialStore(db_uri, KmsSecretCipher("test-key", client=kms))
@@ -443,8 +443,8 @@ async def test_bearer_rejects_oversized_ciphertext_after_expansion(registry, mon
 async def test_oauth_size_error_is_a_connection_error(db_uri, monkeypatch, backend):
     from unittest.mock import Mock
 
-    from omnigent.server.mcp_registry import McpOAuthHooks
-    from omnigent.stores.credential_store.secret_cipher import KmsSecretCipher
+    from zof_neutral.server.mcp_registry import McpOAuthHooks
+    from zof_neutral.stores.credential_store.secret_cipher import KmsSecretCipher
 
     kms = Mock()
     kms.encrypt.return_value = {"CiphertextBlob": b"test-cipher"}
@@ -467,7 +467,7 @@ async def test_oauth_size_error_is_a_connection_error(db_uri, monkeypatch, backe
             "client_id": "demo",
         },
     )
-    monkeypatch.setenv("OMNIGENT_MCP_OAUTH_STATE_SECRET", "test-signing-key-32-characters-long")
+    monkeypatch.setenv("ZOF_NEUTRAL_MCP_OAUTH_STATE_SECRET", "test-signing-key-32-characters-long")
     registry = McpRegistry(
         McpRegistryConfig(public_url="http://localhost", services=[entry]), store
     )
@@ -561,7 +561,10 @@ async def test_backend_value_errors_do_not_expose_details(oauth_app, monkeypatch
 def test_kms_size_boundary_counts_utf8_bytes():
     from unittest.mock import Mock
 
-    from omnigent.stores.credential_store.secret_cipher import KmsSecretCipher, SecretTooLargeError
+    from zof_neutral.stores.credential_store.secret_cipher import (
+        KmsSecretCipher,
+        SecretTooLargeError,
+    )
 
     kms = Mock()
     kms.encrypt.return_value = {"CiphertextBlob": b"cipher"}
@@ -813,7 +816,7 @@ async def test_refresh_locks_release_after_waiters_finish_or_cancel(registry, mo
 
 
 async def test_tls_context_reuses_the_bundle_and_rereads_an_operator_ca(monkeypatch):
-    from omnigent.server import mcp_registry
+    from zof_neutral.server import mcp_registry
 
     built: list[object] = []
 

@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.runner import github_resource
-from omnigent.runner.session_prs import PullRequestRef
+from zof_neutral.runner import github_resource
+from zof_neutral.runner.session_prs import PullRequestRef
 
 
 def _review(login: str | None, state: str) -> dict[str, object]:

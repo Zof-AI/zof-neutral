@@ -1,17 +1,8 @@
 "use strict";
 
 /**
- * In-app Omnigent CLI installation (macOS).
- *
- * Runs the repo's bundled `install_oss.sh --non-interactive`, which resolves to
- * `uv tool install --force --python 3.12 omnigent` and drops the `omnigent` /
- * `omni` binaries in ~/.local/bin. Streams the installer's live output so the
- * setup page can show it in a terminal pane, mirroring the local-server and
- * Arca-connect flows.
- *
- * `install_oss.sh --non-interactive` *declines* its own uv-bootstrap prompt and
- * fails if uv is missing, so we ensure uv first (the same one-liner the script
- * would have offered), then run the script — which now finds uv and proceeds.
+ * In-app CLI install. Zof Neutral installs from source, so `installCli` only shows
+ * the steps; `resolveInstallScript` is still used by the SSH connect flow.
  *
  * The login-shell PATH is already merged into process.env.PATH at startup (see
  * main.js), so spawned children see ~/.local/bin, Homebrew, etc. This module is
@@ -162,7 +153,7 @@ async function ensureUv(deps = {}) {
   const env = deps.env ?? process.env;
   const hasUv = deps.hasUv || ((e) => commandExists("uv", e));
   if (hasUv(env)) return { ok: true, env };
-  onOutput("Installing uv (required by the Omnigent installer)…\n");
+  onOutput("Installing uv (required by the Zof Neutral installer)…\n");
   const run = await runStreaming("sh", ["-c", UV_INSTALLER], {
     spawn: deps.spawn,
     onOutput,
@@ -177,7 +168,7 @@ async function ensureUv(deps = {}) {
     return {
       ok: false,
       error:
-        "Couldn't install uv, which the Omnigent installer requires. " +
+        "Couldn't install uv, which the Zof Neutral installer requires. " +
         "Install it from https://docs.astral.sh/uv/getting-started/installation/ and try again.",
     };
   }
@@ -186,7 +177,7 @@ async function ensureUv(deps = {}) {
 
 /**
  * A copy of `env` with uv's well-known install dirs prepended to PATH, so a
- * just-installed uv (and the omnigent binaries it later drops) resolve for the
+ * just-installed uv (and the zof-neutral binaries it later drops) resolve for the
  * rest of this run even if the app's launch PATH omitted them.
  *
  * @param {NodeJS.ProcessEnv} env
@@ -220,62 +211,34 @@ function commandExists(name, env = process.env) {
   }
 }
 
+/** README quick-start source install; upstream's installer would install Zof Neutral, not Zof Neutral. */
+const INSTALL_DOCS_URL = "https://github.com/Zof-AI/zof-neutral#quick-start";
+
+const SOURCE_INSTALL_COMMAND =
+  "git clone https://github.com/Zof-AI/zof-neutral.git && cd zof-neutral && uv sync --extra all --group dev";
+
 /**
- * Install the Omnigent CLI. Ensures uv, then runs the bundled installer,
- * streaming output. Never rejects — resolves `{ ok, error? }`. macOS only; a
- * non-darwin platform resolves an actionable error.
+ * Show how to install the Zof Neutral CLI. It installs from source, so nothing is
+ * run here; resolves a non-ok result whose message carries the steps.
  *
- * @param {{
- *   platform?: NodeJS.Platform,
- *   spawn?: typeof spawn,
- *   onOutput?: (text: string) => void,
- *   resolveInstallScript?: () => string | null,
- *   ensureUv?: (d: object) => Promise<{ ok: boolean, error?: string }>,
- *   timeoutMs?: number,
- * }} [deps]
- * @returns {Promise<{ ok: boolean, error?: string }>}
+ * @param {{ onOutput?: (text: string) => void }} [deps]
+ * @returns {Promise<{ ok: boolean, error: string, errorMessage: string, errorAction: string }>}
  */
 async function installCli(deps = {}) {
-  const platform = deps.platform ?? process.platform;
   const onOutput = deps.onOutput || (() => {});
-  if (platform !== "darwin") {
-    return {
-      ok: false,
-      error: "In-app install is macOS-only for now. Install the CLI from https://omnigent.ai/.",
-    };
-  }
-  const script = (deps.resolveInstallScript || resolveInstallScript)();
-  // Only ever run our own bundled script: require an absolute path whose
-  // basename is exactly INSTALL_SCRIPT_NAME, then rebuild the argument from that
-  // constant so no free-form path string reaches the spawn.
-  if (!script || !path.isAbsolute(script) || path.basename(script) !== INSTALL_SCRIPT_NAME) {
-    return { ok: false, error: "The bundled installer script was not found." };
-  }
-  const scriptArg = path.join(path.dirname(script), INSTALL_SCRIPT_NAME);
-  const uv = await (deps.ensureUv || ensureUv)({ spawn: deps.spawn, onOutput });
-  if (!uv.ok) return uv;
-
-  onOutput("Installing the Omnigent CLI…\n");
-  const run = await runStreaming("sh", [scriptArg, "--non-interactive"], {
-    spawn: deps.spawn,
-    onOutput,
-    // Run under the (possibly PATH-augmented) env ensureUv resolved, so a
-    // freshly-installed uv is found by the installer.
-    env: uv.env,
-    timeoutMs: deps.timeoutMs,
-    killGraceMs: deps.killGraceMs,
-  });
-  if (run.timedOut) {
-    return { ok: false, error: "The installer timed out. Check your connection and try again." };
-  }
-  if (run.code !== 0) {
-    return { ok: false, error: `The installer exited with code ${run.code ?? "unknown"}.` };
-  }
-  return { ok: true };
+  const errorMessage = "Zof Neutral installs from source, so the app doesn't run an installer.";
+  const errorAction =
+    `In a terminal, run: ${SOURCE_INSTALL_COMMAND}. ` +
+    "Then set the CLI path to zof-neutral/.venv/bin/zof-neutral.";
+  onOutput(`${errorMessage}\n${errorAction}\n`);
+  return { ok: false, error: `${errorMessage} ${errorAction}`, errorMessage, errorAction };
 }
 
 module.exports = {
   INSTALL_TIMEOUT_MS,
+  SOURCE_INSTALL_COMMAND,
+  INSTALL_DOCS_URL,
+  runStreaming,
   UV_INSTALLER,
   resolveInstallScript,
   ensureUv,

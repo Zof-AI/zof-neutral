@@ -14,26 +14,26 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from omnigent.factory import project_settings
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.ticket_store import SqlAlchemyProjectTicketStore
-from omnigent.factory.work_rules import default_work_rules
-from omnigent.runner.identity import (
-    ORCHESTRATION_SOURCE_HEADER,
-    RUNNER_TUNNEL_TOKEN_HEADER,
-    token_bound_runner_id,
-)
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.feature_flags import FeatureFlags
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_access import _app, _RecordingShares
 from tests.server.test_factory_lifecycle import FACTORY_TABLES, _PilotOnlyFlags
 from tests.server.test_project_access_provider import ALICE, BOB, _seed_session
+from zof_neutral.factory import project_settings
+from zof_neutral.factory import runtime as runtime_module
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.ticket_store import SqlAlchemyProjectTicketStore
+from zof_neutral.factory.work_rules import default_work_rules
+from zof_neutral.runner.identity import (
+    ORCHESTRATION_SOURCE_HEADER,
+    RUNNER_TUNNEL_TOKEN_HEADER,
+    token_bound_runner_id,
+)
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.server.feature_flags import FeatureFlags
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 AS_ALICE = {"X-Forwarded-Email": ALICE}
 AS_BOB = {"X-Forwarded-Email": BOB}
@@ -106,7 +106,8 @@ def _factory_routes(app: FastAPI) -> list[tuple[str, str]]:
     return sorted(
         (method, route.path)
         for route in app.routes
-        if isinstance(route, APIRoute) and route.endpoint.__module__.startswith("omnigent.factory")
+        if isinstance(route, APIRoute)
+        and route.endpoint.__module__.startswith("zof_neutral.factory")
         for method in route.methods
     )
 
@@ -178,7 +179,7 @@ async def test_a_project_that_has_not_turned_factory_on_reads_only_its_own_row(
 
 
 def _actor() -> Any:
-    from omnigent.factory.ticket_store import EventActor
+    from zof_neutral.factory.ticket_store import EventActor
 
     return EventActor(user_id=ALICE)
 
@@ -213,7 +214,7 @@ async def test_shared_projects_past_the_first_page_are_reachable(
     # Legacy clients resolve a label-only folder by name from the owned data field.
     name = listing["shared_projects"][0]["name"]
     session_id = _seed_session(db_uri, BOB)
-    SqlAlchemyConversationStore(db_uri).set_labels(session_id, {"omni_project": name})
+    SqlAlchemyConversationStore(db_uri).set_labels(session_id, {"zof_neutral_project": name})
     assert not any(entry["name"] == name for entry in listing["data"])
     promoted = await client.post("/v1/projects", json={"name": name}, headers=AS_BOB)
     assert promoted.status_code == 200, promoted.text
@@ -417,7 +418,7 @@ async def test_ticket_number_lookup_is_project_scoped_and_permission_safe(
 async def test_agent_write_guard_bounds_grant_pages_and_fails_closed(
     server: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, ending: str
 ) -> None:
-    from omnigent.stores.project_store.access import MAX_LEVELS_BATCH, Grant, Page
+    from zof_neutral.stores.project_store.access import MAX_LEVELS_BATCH, Grant, Page
 
     client, provider, app = await server("factory")
     project_id = await _project(client, db_uri)
@@ -743,7 +744,7 @@ async def test_an_editor_edits_stages_and_their_tickets_move_with_them(
     for unverified in (spoofed, _token_only(BOB)):
         assert (await client.put(url, json=edit, headers=unverified)).status_code == 403
 
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         PROJECT_IDENTITY_LABEL_KEY,
         SIDE_CHAT_SOURCE_LABEL_KEY,
     )
@@ -805,7 +806,7 @@ async def test_an_editor_edits_stages_and_their_tickets_move_with_them(
 
 @pytest.mark.asyncio
 async def test_share_routes_apply_live_sharing_policy(server: Any, db_uri: str) -> None:
-    from omnigent.server.auth import SharingMode
+    from zof_neutral.server.auth import SharingMode
 
     client, provider, app = await server("factory")
     project_id = await _project(client, db_uri)
@@ -872,8 +873,8 @@ async def test_work_rules_settings_keep_authority_and_profile_history(
     ] == rules
 
     # Corrupt stored policy must stay readable and repairable without relaxing any gate.
-    from omnigent.db.db_models import SqlProject
-    from omnigent.stores.project_store.sqlalchemy_store import encode_config
+    from zof_neutral.db.db_models import SqlProject
+    from zof_neutral.stores.project_store.sqlalchemy_store import encode_config
 
     projects = SqlAlchemyProjectStore(db_uri)
     project = projects.get(project_id, user_id=ALICE)

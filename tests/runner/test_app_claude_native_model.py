@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner.app import ResolvedSpec, _claude_native_model_from_spec
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.runner.app import ResolvedSpec, _claude_native_model_from_spec
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 def _spec(model: str | None) -> AgentSpec:

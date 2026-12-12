@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 
 import pytest
 
-from omnigent.server.scheduled.scheduler import (
+from zof_neutral.server.scheduled.scheduler import (
     MISFIRE_GRACE_TIME_S,
     ScheduledTaskScheduler,
 )
@@ -365,7 +365,7 @@ async def test_rearm_work_limit_clears_next_run(
     scheduler, clock, seam, fired = _make([_task("a")])
     await scheduler.start()
     clock.advance(seam.live()[0].delay)
-    monkeypatch.setattr("omnigent.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
+    monkeypatch.setattr("zof_neutral.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
     await seam.fire_latest()
     assert fired.calls == [(0, "a")]
     assert scheduler.next_run_at("a") is None
@@ -513,22 +513,24 @@ async def test_host_reconnect_and_missed_run_history(
     import uuid
     from types import SimpleNamespace
 
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.app import _ensure_default_native_agents
-    from omnigent.server.feature_flags import resolve_feature_flags
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.scheduled import fire as fire_module
-    from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-    from omnigent.server.scheduled.schedule import manual_trigger_key
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests._helpers.polling import poll_until_async
     from tests.server.test_host_registry import FakeWebSocket, _make_hello
+    from zof_neutral.db.utils import builtin_agent_id
+    from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.server.app import _ensure_default_native_agents
+    from zof_neutral.server.feature_flags import resolve_feature_flags
+    from zof_neutral.server.host_registry import HostRegistry
+    from zof_neutral.server.scheduled import fire as fire_module
+    from zof_neutral.server.scheduled.dispatch_scheduler import StartupLease
+    from zof_neutral.server.scheduled.schedule import manual_trigger_key
+    from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.stores.host_store import HostStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     store = SqlAlchemyScheduledTaskStore(db_uri)
     hosts = HostStore(db_uri)
@@ -555,7 +557,7 @@ async def test_host_reconnect_and_missed_run_history(
     )
     clock = FakeClock(task.created_at)
     monkeypatch.setattr(
-        "omnigent.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
+        "zof_neutral.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
         lambda: task.created_at,
     )
     task = store.update(task.id, name="hourly queue check")
@@ -577,7 +579,7 @@ async def test_host_reconnect_and_missed_run_history(
         agent_cache=cache,
         app_state=SimpleNamespace(
             feature_flags=resolve_feature_flags(
-                {"OMNIGENT_FEATURES": "" if scenario == "gate_off" else "serving_capacity"}
+                {"ZOF_NEUTRAL_FEATURES": "" if scenario == "gate_off" else "serving_capacity"}
             )
         ),
     )
@@ -607,7 +609,7 @@ async def test_host_reconnect_and_missed_run_history(
         from datetime import UTC, datetime
         from zoneinfo import ZoneInfo
 
-        from omnigent.server.scheduled.rrule import get_next_fire_time
+        from zof_neutral.server.scheduled.rrule import get_next_fire_time
 
         clock.advance(7200)
         occurrence = get_next_fire_time(
@@ -620,7 +622,7 @@ async def test_host_reconnect_and_missed_run_history(
 
         report_missed = fire_module.build_on_missed(deps)
         monkeypatch.setattr(
-            "omnigent.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
+            "zof_neutral.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
             lambda: int(clock.now()),
         )
 
@@ -865,7 +867,7 @@ async def test_host_reconnect_and_missed_run_history(
         if scenario == "accounting_during_wait":
             # A separate manual run's accounting must not invalidate a waiting occurrence.
             monkeypatch.setattr(
-                "omnigent.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
+                "zof_neutral.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
                 lambda: int(clock.now()),
             )
             manual = store.request_manual_run(

@@ -17,7 +17,6 @@ import httpx
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from omnigent.entities import NewConversationItem, ResourceEventData
 from tests._helpers.polling import poll_until
 from tests._helpers.session import bind_session_runner, send_user_text
 from tests.e2e_ui.conftest import (
@@ -25,8 +24,9 @@ from tests.e2e_ui.conftest import (
     seed_committed_items,
     seed_committed_turn,
 )
+from zof_neutral.entities import NewConversationItem, ResourceEventData
 
-_SETTING_KEY = "omnigent:open-subagents-in-panel"
+_SETTING_KEY = "zof-neutral:open-subagents-in-panel"
 _CHILD_NAME = "auth-audit"
 _PARENT_PROMPT = "Audit the login flow and tell me what you find."
 _PARENT_REPLY = "I delegated the audit to a researcher sub-agent."
@@ -81,7 +81,7 @@ def _release_gate(mock_url: str) -> bool:
 
 def _hold_for_recording(page: Page, milliseconds: int) -> None:
     """Let a recorded run show each state; assertions never rely on it."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("ZOF_NEUTRAL_E2E_RECORD_DIR"):
         page.wait_for_timeout(milliseconds)
 
 

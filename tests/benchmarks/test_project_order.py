@@ -7,9 +7,9 @@ from typing import cast
 import httpx
 import pytest
 
-from dev.benchmarks.omnigent.environment import BenchEnvironment
-from dev.benchmarks.omnigent.journeys import ALL_JOURNEYS, run_latency
-from dev.benchmarks.omnigent.project_order import PROJECT_COUNT, OrderContext, _list
+from dev.benchmarks.zof_neutral.environment import BenchEnvironment
+from dev.benchmarks.zof_neutral.journeys import ALL_JOURNEYS, run_latency
+from dev.benchmarks.zof_neutral.project_order import PROJECT_COUNT, OrderContext, _list
 
 
 @pytest.mark.asyncio
@@ -90,7 +90,7 @@ async def test_list_benchmarks_reject_wrong_count_or_order(path: str, ids: list[
 
 @pytest.mark.asyncio
 async def test_validation_is_excluded_from_latency(monkeypatch: pytest.MonkeyPatch) -> None:
-    from dev.benchmarks.omnigent import journeys
+    from dev.benchmarks.zof_neutral import journeys
 
     elapsed = 0.0
 

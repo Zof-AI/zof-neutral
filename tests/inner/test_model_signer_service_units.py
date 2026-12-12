@@ -20,9 +20,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner import model_signer_service as svc
-from omnigent.inner.model_auth import PROVIDER_AUTH_REQUIRED, ProviderAuthRequired
-from omnigent.inner.model_egress import FrozenModelRoute
+from zof_neutral.inner import model_signer_service as svc
+from zof_neutral.inner.model_auth import PROVIDER_AUTH_REQUIRED, ProviderAuthRequired
+from zof_neutral.inner.model_egress import FrozenModelRoute
 
 _ROUTE = FrozenModelRoute(method="POST", host="api.example.test", path="/v1/responses")
 

@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.builtins._shell import SHELL_TOOLS
-from omnigent.policies.builtins.gitlab import gitlab_policy
-from omnigent.policies.function import resolve_function_policy
-from omnigent.policies.registry import get_registry, load_registry, validate_factory_params
-from omnigent.policies.schema import PolicyResponse
-from omnigent.policies.types import EvaluationContext
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 from tests.policies.builtins.helpers import tool_call_event
+from zof_neutral.policies.builtins._shell import SHELL_TOOLS
+from zof_neutral.policies.builtins.gitlab import gitlab_policy
+from zof_neutral.policies.function import resolve_function_policy
+from zof_neutral.policies.registry import get_registry, load_registry, validate_factory_params
+from zof_neutral.policies.schema import PolicyResponse
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 
-_HANDLER = "omnigent.policies.builtins.gitlab.gitlab_policy"
+_HANDLER = "zof_neutral.policies.builtins.gitlab.gitlab_policy"
 _PROJECT = "team/sub/app"
 _URL = f"https://gitlab.com/{_PROJECT}"
 _COMMAND_PREFIXES = ("", "/usr/bin/", "./bin/", "command /usr/bin/", "env ")

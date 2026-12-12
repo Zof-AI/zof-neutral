@@ -1,4 +1,4 @@
-export const EXTENSION_STORAGE_DATABASE = "omnigent-extensions";
+export const EXTENSION_STORAGE_DATABASE = "zof-neutral-extensions";
 export const EXTENSION_STORAGE_STORE = "values";
 export const EXTENSION_STORAGE_MAX_BYTES = 256 * 1024;
 export const EXTENSION_STORAGE_MAX_VALUE_BYTES = 32 * 1024;

@@ -30,7 +30,7 @@ const { createTokenStore } = require("../src/token_store");
 
 let home;
 beforeEach(() => {
-  home = fs.mkdtempSync(path.join(os.tmpdir(), "omni-token-store-"));
+  home = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-token-store-"));
   mock.method(os, "homedir", () => home);
   mock.method(console, "warn", () => {});
   safeStorage.available = true;
@@ -40,7 +40,7 @@ afterEach(() => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
-const file = () => path.join(home, ".omnigent", "test_tokens.json");
+const file = () => path.join(home, ".zof-neutral", "test_tokens.json");
 const store = () => createTokenStore({ fileName: "test_tokens.json", label: "test tokens" });
 
 describe("createTokenStore", () => {

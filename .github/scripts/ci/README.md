@@ -7,11 +7,11 @@ do not determine test coverage.
 
 | Modified files | Tests retained in these workflows |
 | --- | --- |
-| `dev/omnidev/Cargo.lock` | Locked `omnidev` build and Rust tests |
+| `dev/zof_neutral_dev/Cargo.lock` | Locked `zof-neutral-dev` build and Rust tests |
 | `tests/codex_parity/sidecar/Cargo.lock` | Locked sidecar build, Codex parity, two UI shards containing every sidecar fixture consumer |
 | `pnpm-lock.yaml`, `web/package.json` | Full server E2E (including lockfile pin guards), browser-contract and UI E2E suites; web tests and other existing workflows still run |
 | `.pre-commit-config.yaml` | Existing full pre-commit checks; no runtime tests |
-| Any other file, added/deleted/renamed file, or unknown checkout | Full existing suites plus `omnidev` |
+| Any other file, added/deleted/renamed file, or unknown checkout | Full existing suites plus `zof-neutral-dev` |
 
 Bundles run the union of their consumers. Python dependencies, harness CLI
 pins, workflow changes, and workspace configuration changes retain full CI.

@@ -27,7 +27,7 @@ function show(snapshot) {
     list.appendChild(entry);
   });
 }
-window.omnigent.connect().then(function (client) {
+window.zofNeutral.connect().then(function (client) {
   client.data.collection('notes').watch(show, { intervalMs: 15000 });
 }, function (error) {
   document.getElementById('status').textContent = 'error: ' + String(error && error.message);

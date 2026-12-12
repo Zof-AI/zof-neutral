@@ -1,14 +1,14 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: omnigent
+  name: zof-neutral
 spec:
   template:
     spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: omnigent
+        - name: zof-neutral
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

@@ -29,7 +29,7 @@ function safely(check) {
 
 // Forget the last snapshot's refs and id, as a new document would.
 const DROP_SNAPSHOT_JS =
-  "(() => { delete window.__omni_refs__; delete window.__omni_snapshot_id__; })()";
+  "(() => { delete window.__zof_neutral_refs__; delete window.__zof_neutral_snapshot_id__; })()";
 
 /**
  * @param {object} deps

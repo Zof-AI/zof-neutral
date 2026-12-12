@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useZofHarnessListed } from "@/lib/agentLabels";
 import { isBootFallbackInfo } from "@/lib/bootCapabilities";
@@ -17,7 +17,11 @@ import {
   zofThirdEyeSend,
 } from "@/lib/zofThirdEye";
 import { useChatStore } from "@/store/chatStore";
-import { addThirdEyeInvite, registerThirdEyeForward } from "@/store/zofThirdEyeStore";
+import {
+  addThirdEyeInvite,
+  registerThirdEyeForward,
+  showThirdEyeMenuInvite,
+} from "@/store/zofThirdEyeStore";
 
 const STATUS_KEY = ["zof-third-eye", "workspace-status"];
 
@@ -73,9 +77,35 @@ export function useThirdEyeAdmin(): boolean | null {
   return role === null ? null : role === "admin";
 }
 
+function roomOf(sessionId: string | null): string | null {
+  return sessionId && !isTempConvId(sessionId) ? sessionId : null;
+}
+
+// Placed after the transcript's current last block, so it keeps its time.
+function inviteAnchor(room: string): string | null {
+  const chat = useChatStore.getState();
+  return chat.conversationId === room ? thirdEyeAnchor(chat.blocks) : null;
+}
+
+/** Why Zof can't answer for the composer's "@" menu, and how to show its invite card. */
+export function useZofMentionInvite(sessionId: string | null): {
+  situation: ThirdEyeSituation | null;
+  openInvite: (situation: ThirdEyeSituation) => void;
+} {
+  const room = roomOf(sessionId);
+  const situation = useZofThirdEyeSituation(room);
+  const openInvite = useCallback(
+    (found: ThirdEyeSituation) => {
+      if (room) showThirdEyeMenuInvite(room, found, inviteAnchor(room));
+    },
+    [room],
+  );
+  return { situation, openInvite };
+}
+
 /** The room's send, answering an @Zof message Zof can't take with a local invite card. */
 export function useZofThirdEyeSend(forward: ComposerSend, sessionId: string | null): ComposerSend {
-  const room = sessionId && !isTempConvId(sessionId) ? sessionId : null;
+  const room = roomOf(sessionId);
   const situation = useZofThirdEyeSituation(room);
   useEffect(() => (room ? registerThirdEyeForward(room, forward) : undefined), [room, forward]);
   return useMemo(
@@ -84,10 +114,7 @@ export function useZofThirdEyeSend(forward: ComposerSend, sessionId: string | nu
         forward,
         () => (room ? situation : null),
         (text, found) => {
-          if (!room) return;
-          const chat = useChatStore.getState();
-          const anchor = chat.conversationId === room ? thirdEyeAnchor(chat.blocks) : null;
-          addThirdEyeInvite(room, text, found, anchor);
+          if (room) addThirdEyeInvite(room, text, found, inviteAnchor(room));
         },
       ),
     [forward, room, situation],

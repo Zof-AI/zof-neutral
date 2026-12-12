@@ -731,7 +731,7 @@ describe("createGlobalShortcuts", () => {
     assert.equal(asked, false);
   });
 
-  it("proposes no replacement the other Omnigent shortcut holds", () => {
+  it("proposes no replacement the other Zof Neutral shortcut holds", () => {
     const s = shortcuts(
       {
         global_shortcut: { enabled: true, accelerator: "Alt+K" },

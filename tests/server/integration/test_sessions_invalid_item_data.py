@@ -15,10 +15,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.routes.sessions import _build_new_item
-from omnigent.server.schemas import SessionEventInput
 from tests.server.helpers import create_test_agent
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.server.routes.sessions import _build_new_item
+from zof_neutral.server.schemas import SessionEventInput
 
 pytestmark = pytest.mark.asyncio
 
@@ -41,13 +41,13 @@ def test_build_new_item_rejects_invalid_data(item_type: str, data: dict[str, Any
     """Incomplete item ``data`` raises a client error naming the item type.
 
     ``parse_item_data`` raises pydantic's ``ValidationError``, which is not
-    an ``OmnigentError`` and so had no registered handler on the session
+    a ``ZofNeutralError`` and so had no registered handler on the session
     routes — it escaped as an unhandled 500 with a full traceback in the
     server error log.
     """
     body = SessionEventInput(type=item_type, data=data)
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         _build_new_item(body, "resp_1")
 
     assert excinfo.value.code == ErrorCode.INVALID_INPUT

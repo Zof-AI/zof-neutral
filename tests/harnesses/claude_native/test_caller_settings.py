@@ -14,14 +14,14 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.harnesses.claude_native import caller_settings as settings
-from omnigent.harnesses.claude_native import settings_validation as validation
-from omnigent.host.harness_startup import env_wrapper_launch
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.terminals import program_status
 from tests._helpers.live_server import terminate_process
 from tests._helpers.polling import poll_until_async
+from zof_neutral.harnesses.claude_native import caller_settings as settings
+from zof_neutral.harnesses.claude_native import settings_validation as validation
+from zof_neutral.host.harness_startup import env_wrapper_launch
+from zof_neutral.inner.sandbox import SandboxPolicy
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.terminals import program_status
 
 
 def _instance(tmp_path: Path, args: list[str], *, name: str = "terminal") -> TerminalInstance:
@@ -42,8 +42,8 @@ def _instance(tmp_path: Path, args: list[str], *, name: str = "terminal") -> Ter
 
 @pytest.fixture
 def validator(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> AsyncMock:
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
     validate = AsyncMock()
     monkeypatch.setattr(validation, "validate_caller_settings", validate)
     return validate

@@ -1,10 +1,10 @@
 """
 Expired-Databricks-credential launch journey.
 
-A user logs in once to a Databricks-fronted omnigent server (``omnigent
+A user logs in once to a Databricks-fronted zof-neutral server (``zof-neutral
 login <url>`` stores a pointer record naming the fronting workspace), then
 lets the underlying Databricks OAuth refresh token lapse. Launching
-``omnigent run <agent> --server <url>`` should detect the expired
+``zof-neutral run <agent> --server <url>`` should detect the expired
 credential during the pre-flight (``_ensure_databricks_server_auth``) and
 offer the reauth flow (the browser ``databricks auth login`` on a TTY, or
 the exact login command headlessly) — instead the launch dies much later,
@@ -21,7 +21,7 @@ answers (verified against a real deployment):
   ``WWW-Authenticate: Bearer realm="DatabricksRealm"``.
 
 The expired credential is staged the way a real lapse looks to the auth
-chain: the ``omnigent login`` pointer record exists, and the workspace
+chain: the ``zof-neutral login`` pointer record exists, and the workspace
 credential store still resolves a (now-invalid) bearer — a stale ``token``
 in ``~/.databrickscfg`` for the workspace host. The CLI's credential chain
 happily mints that stale bearer, the ``/v1/me`` pre-flight probe answers
@@ -31,7 +31,7 @@ the Databricks edge), and the run proceeds to die at session-create.
 Regression contract (what the fix must make true): a launch holding only
 an expired/invalid Databricks credential against a Databricks-fronted
 server must NOT surface the raw edge 403 — it must instead surface the
-reauth path (mention ``omnigent login`` / ``databricks auth login``), as
+reauth path (mention ``zof-neutral login`` / ``databricks auth login``), as
 the pre-flight already does when the credential chain resolves nothing.
 
 Usage::
@@ -72,11 +72,11 @@ _ENV_TO_CLEAR = (
     "DATABRICKS_CONFIG_FILE",
     "ANTHROPIC_API_KEY",
     "OPENAI_API_KEY",
-    "OMNIGENT_DATA_DIR",
-    "OMNIGENT_CONFIG_HOME",
-    "OMNIGENT_REMOTE_AUTH_TOKEN",
-    "OMNIGENT_DATABASE_URI",
-    "OMNIGENT_RUNNER_TUNNEL_TOKEN",
+    "ZOF_NEUTRAL_DATA_DIR",
+    "ZOF_NEUTRAL_CONFIG_HOME",
+    "ZOF_NEUTRAL_REMOTE_AUTH_TOKEN",
+    "ZOF_NEUTRAL_DATABASE_URI",
+    "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN",
     # Proxy vars would route the loopback stub through a proxy that can't
     # reach it (the CLI's clients pass trust_env for non-loopback URLs).
     "HTTP_PROXY",
@@ -87,7 +87,7 @@ _ENV_TO_CLEAR = (
 
 
 class _DatabricksEdgeHandler(BaseHTTPRequestHandler):
-    """Plays a Databricks workspace API mount fronting omnigent.
+    """Plays a Databricks workspace API mount fronting zof-neutral.
 
     Behavior mirrors a live workspace ``/api/2.0/omnigent`` mount probed
     with and without credentials (the edge rejects before routing, so
@@ -179,7 +179,7 @@ def databricks_edge() -> Iterator[str]:
 def expired_credential_home(tmp_path: Path, databricks_edge: str) -> Path:
     """Stage the post-expiry state a real user's machine is left in.
 
-    ``omnigent login <url>`` stored a Databricks pointer record naming the
+    ``zof-neutral login <url>`` stored a Databricks pointer record naming the
     fronting workspace; the workspace credential store still resolves a
     bearer, but the workspace now rejects it (expired). The stale bearer
     comes from a ``~/.databrickscfg`` profile pinned to the workspace host
@@ -188,7 +188,7 @@ def expired_credential_home(tmp_path: Path, databricks_edge: str) -> Path:
     :returns: The isolated ``$HOME`` directory.
     """
     home = tmp_path / "home"
-    data_dir = home / ".omnigent"
+    data_dir = home / ".zof-neutral"
     data_dir.mkdir(parents=True)
     (home / ".databrickscfg").write_text(
         f"[stale]\nhost = {databricks_edge}\ntoken = stale-access-token\n"
@@ -227,13 +227,13 @@ def _launch_env(home: Path) -> dict[str, str]:
     """Subprocess env: isolated HOME/state, no ambient creds, no proxies.
 
     :param home: The staged isolated home directory.
-    :returns: Environment for the ``omnigent run`` subprocess.
+    :returns: Environment for the ``zof-neutral run`` subprocess.
     """
     env = os.environ.copy()
     for key in _ENV_TO_CLEAR:
         env.pop(key, None)
     env["HOME"] = str(home)
-    env["OMNIGENT_DATA_DIR"] = str(home / ".omnigent")
+    env["ZOF_NEUTRAL_DATA_DIR"] = str(home / ".zof-neutral")
     env["DATABRICKS_CONFIG_FILE"] = str(home / ".databrickscfg")
     env["NO_PROXY"] = "127.0.0.1,localhost"
     env["no_proxy"] = "127.0.0.1,localhost"
@@ -258,7 +258,7 @@ def test_expired_databricks_credential_offers_reauth_not_edge_403(
     """An expired Databricks credential must surface reauth, not the raw 403.
 
     Journey: login once (staged pointer record) -> refresh token lapses
-    (staged stale bearer the edge rejects) -> ``omnigent run <agent>
+    (staged stale bearer the edge rejects) -> ``zof-neutral run <agent>
     --server <url> -p hi``.
 
     Before the fix the launch reaches ``POST /v1/sessions`` with the stale
@@ -273,7 +273,7 @@ def test_expired_databricks_credential_offers_reauth_not_edge_403(
         [
             sys.executable,
             "-m",
-            "omnigent.cli",
+            "zof_neutral.cli",
             "run",
             str(agent_yaml),
             "--server",
@@ -302,11 +302,11 @@ def test_expired_databricks_credential_offers_reauth_not_edge_403(
     # THE BUG: the raw edge 403 reaches the user with no reauth remedy.
     # After the fix, the expired credential is caught (at the pre-flight or
     # at session-create) and the user is pointed at the login flow.
-    mentions_reauth = "omnigent login" in output or "databricks auth login" in output
+    mentions_reauth = "zof-neutral login" in output or "databricks auth login" in output
     surfaced_edge_403 = "Invalid access token" in output
     assert mentions_reauth and not surfaced_edge_403, (
         "Expired Databricks credential was not routed to reauth: expected the "
-        "launch to surface the login flow (`omnigent login <url>` / "
+        "launch to surface the login flow (`zof-neutral login <url>` / "
         "`databricks auth login`) instead of the edge's raw 403 "
         f"'Invalid access token' failure.\n--- CLI output ---\n{output}"
     )

@@ -8,7 +8,7 @@
 //
 // A palette is applied as a `data-theme` attribute on <html>, so it composes
 // with the mode class: `:root:not(.dark)[data-theme="github"]` is GitHub-light
-// and `.dark[data-theme="github"]` is GitHub-dark. The default "omni" palette
+// and `.dark[data-theme="github"]` is GitHub-dark. The default "zof-neutral" palette
 // carries no data attribute, so selecting it restores the brand look. Everything
 // is expressed through the existing CSS custom properties (--background,
 // --primary, --sidebar, …), so a palette re-skins the whole app without any
@@ -24,11 +24,11 @@
 // `allowImportingTsExtensions`, and Vite resolves it the same either way.
 import { getThemeRoots } from "./host.ts";
 
-export const STORAGE_KEY = "omnigent:ui-theme-palette";
+export const STORAGE_KEY = "zof-neutral:ui-theme-palette";
 
 /** Selectable color palettes. The first entry is the default (brand) look. */
 export const themePalettes = [
-  "omni",
+  "zof-neutral",
   "dracula",
   "github",
   "catppuccin",
@@ -44,7 +44,7 @@ export const themeSelections = [...themePalettes, "custom"] as const;
 export type ThemeSelection = (typeof themeSelections)[number];
 
 /** Default palette: the default brand tokens already defined in `:root` / `.dark`. */
-export const DEFAULT_PALETTE: ThemePalette = "omni";
+export const DEFAULT_PALETTE: ThemePalette = "zof-neutral";
 
 /** A few representative colors used to render a palette's preview swatch. */
 export interface PaletteSwatch {
@@ -219,7 +219,7 @@ export interface PaletteMeta {
 // Swatch colors are a hand-picked summary used for mini-previews.
 export const PALETTES: readonly PaletteMeta[] = [
   {
-    id: "omni",
+    id: "zof-neutral",
     label: "Zof Mono",
     blurb: "Near-black ink and neutral surfaces.",
     light: {
@@ -726,7 +726,7 @@ export function writeThemePalette(palette: ThemeSelection): void {
 /**
  * Apply the palette to the DOM by setting `data-theme` on the theme roots.
  * The generated `[data-theme]` blocks re-point the color tokens; the default
- * "omni" palette removes the attribute. This composes with the `.dark` mode
+ * "zof-neutral" palette removes the attribute. This composes with the `.dark` mode
  * class untouched.
  *
  * Embedded, `getThemeRoots()` returns both the scope root (matched by the light

@@ -10,19 +10,19 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import Project
-from omnigent.errors import OmnigentError
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.sharing_policy import SharingPolicyProvider
-from omnigent.server import session_sharing
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, SharingMode
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider, Page
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.test_factory_access import AS_BOB, _app, _client, _level, _seed
 from tests.server.test_project_access_provider import AGENT_ID, ALICE, BOB
+from zof_neutral.entities import Project
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.sharing_policy import SharingPolicyProvider
+from zof_neutral.server import session_sharing
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, SharingMode
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.access import DefaultProjectAccessProvider, Page
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 CAROL = "carol@example.com"
 SHAREABLE = "/home/alice/board"
@@ -80,7 +80,7 @@ def _policy(
 def _granted(policy: SharingPolicyProvider, project: Project, level: int) -> bool:
     try:
         policy.grant(project, CAROL, level, actor=ALICE)
-    except OmnigentError:
+    except ZofNeutralError:
         return False
     return True
 

@@ -15,11 +15,11 @@ unreachable server still fails out promptly. If any delivery budget drops
 below ``DEFAULT_ASK_TIMEOUT`` again, these fail loudly.
 """
 
-import omnigent.runner.pending_approvals as pending_approvals
-import omnigent.runner.tool_dispatch as tool_dispatch
-import omnigent.runtime.harnesses._scaffold as scaffold
-from omnigent.runner import policy_proxy
-from omnigent.spec.types import DEFAULT_ASK_TIMEOUT
+import zof_neutral.runner.pending_approvals as pending_approvals
+import zof_neutral.runner.tool_dispatch as tool_dispatch
+import zof_neutral.runtime.harnesses._scaffold as scaffold
+from zof_neutral.runner import policy_proxy
+from zof_neutral.spec.types import DEFAULT_ASK_TIMEOUT
 
 # The deciding policy's default ASK budget — one day. Every delivery client
 # that can park behind the gate is pinned to this so none caps the wait first.

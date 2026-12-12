@@ -11,8 +11,8 @@ import tomllib
 from pathlib import Path
 
 DEPENDENCY_SCOPES = {
-    "dev/omnidev/Cargo.lock": "omnidev",
-    "dev/omnidev/Cargo.toml": "omnidev",
+    "dev/zof_neutral_dev/Cargo.lock": "zof-neutral-dev",
+    "dev/zof_neutral_dev/Cargo.toml": "zof-neutral-dev",
     "tests/codex_parity/sidecar/Cargo.lock": "sidecar",
     "tests/codex_parity/sidecar/Cargo.toml": "sidecar",
     ".pre-commit-config.yaml": "hooks",
@@ -55,12 +55,12 @@ TOOLING_PREFIXES = (".github/", "scripts/", "dev/", "tests/scripts/")
 TOOLING_FILES = {"tests/conftest.py"}
 TOOLING_FILE_NAMES = {Path(path).name for path in DEPENDENCY_SCOPES}
 # Dialect lanes rerun tests/stores and tests/db. Match store implementations
-# (including ones outside omnigent/stores), migrations, models, those tests,
+# (including ones outside zof_neutral/stores), migrations, models, those tests,
 # and the CI that runs the lanes.
 DATABASE_PREFIXES = (
-    "omnigent/stores/",
-    "omnigent/db/",
-    "omnigent/connections/",
+    "zof_neutral/stores/",
+    "zof_neutral/db/",
+    "zof_neutral/connections/",
     "tests/stores/",
     "tests/db/",
     "deploy/cockroachdb/",
@@ -70,20 +70,20 @@ DATABASE_PREFIXES = (
 DATABASE_FILES = {
     # The PostgreSQL lane also runs this cross-process database smoke test.
     "tests/server/test_plane_processes.py",
-    "omnigent/server/accounts_store.py",
-    "omnigent/server/device_grant_store.py",
+    "zof_neutral/server/accounts_store.py",
+    "zof_neutral/server/device_grant_store.py",
     # tests/stores calls these writers directly.
-    "omnigent/factory/file_folders.py",
-    "omnigent/factory/file_lifecycle.py",
+    "zof_neutral/factory/file_folders.py",
+    "zof_neutral/factory/file_lifecycle.py",
     "tests/_helpers/factory_files.py",
-    "omnigent/server/host_session_recovery.py",
-    "omnigent/server/journal_markers.py",
-    "omnigent/server/routes/_sessions/helpers.py",
-    "omnigent/server/session_families.py",
-    "omnigent/server/session_live_state.py",
+    "zof_neutral/server/host_session_recovery.py",
+    "zof_neutral/server/journal_markers.py",
+    "zof_neutral/server/routes/_sessions/helpers.py",
+    "zof_neutral/server/session_families.py",
+    "zof_neutral/server/session_live_state.py",
     # UUID bytes are bound into binary columns; the anchor cap sizes MySQL VARBINARY.
-    "omnigent/util/uuid.py",
-    "omnigent/entities/comment.py",
+    "zof_neutral/util/uuid.py",
+    "zof_neutral/entities/comment.py",
     "tests/conftest.py",
     ".python-version",
     "uv.lock",
@@ -95,7 +95,7 @@ DATABASE_FILES = {
 }
 
 # The beta store's tests run only in the PostgreSQL and MySQL jobs.
-BETA_DATABASE_PREFIXES = ("omnigent/factory/beta/", "tests/factory/test_beta_")
+BETA_DATABASE_PREFIXES = ("zof_neutral/factory/beta/", "tests/factory/test_beta_")
 BETA_DATABASE_FILES = {
     "tests/factory/conftest.py",
     "tests/factory/_beta_helpers.py",
@@ -252,7 +252,7 @@ def select_scope(files: list[dict], *, read=None, reason: str = "") -> dict[str,
             or bool(scopes & {"python", "javascript", "docker", "actions"})
             or any(path.endswith("pyproject.toml") for path in paths)
         ).lower(),
-        "omnidev": str(full or bool(scopes & {"omnidev", "actions"})).lower(),
+        "zof-neutral-dev": str(full or bool(scopes & {"zof-neutral-dev", "actions"})).lower(),
         "sidecar": str(full or bool(scopes & {"sidecar", "actions"})).lower(),
         "ui": ui,
         "reason": reason

@@ -1,6 +1,6 @@
 """Tests for the session live-state persistence chokepoint.
 
-Covers ``omnigent.server.session_live_state``: writes are deduplicated,
+Covers ``zof_neutral.server.session_live_state``: writes are deduplicated,
 ordered, and best-effort, and the pending-elicitations index drives the
 persisted count through its hook. These writes are what let a replica
 that does NOT hold a session's runner tunnel serve the sidebar's live
@@ -25,15 +25,20 @@ from uuid import uuid4
 
 import pytest
 
-from omnigent.entities import FunctionCallData, MessageData, NewConversationItem, ResourceEventData
-from omnigent.runtime import pending_elicitations
-from omnigent.server import session_live_state
-from omnigent.stores.conversation_store import (
+from zof_neutral.entities import (
+    FunctionCallData,
+    MessageData,
+    NewConversationItem,
+    ResourceEventData,
+)
+from zof_neutral.runtime import pending_elicitations
+from zof_neutral.server import session_live_state
+from zof_neutral.stores.conversation_store import (
     SCHEDULED_TASK_ACTIVITY_LABEL_KEY,
     SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
     SCHEDULED_TASK_RUN_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 def _wait_until(predicate, *, timeout_s: float = 10.0) -> None:
@@ -259,7 +264,7 @@ def test_a_reason_queued_before_a_handoff_cannot_restore_a_cleared_prompt(
 
 def test_status_edges_set_and_clear_the_parked_reason() -> None:
     """A parked edge records its reason; the next edge without one clears it."""
-    from omnigent.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes import sessions as sessions_module
 
     session_id = "conv_parked"
     try:
@@ -292,7 +297,7 @@ def test_forget_live_status_drops_dedupe_state(recording_store: _RecordingStore)
     session_live_state.record_child_status("conv_2", "parent", "idle", handoffs=0)
     assert not session_live_state.has_active_child("parent")
 
-    from omnigent.db.db_models import workspace_scope
+    from zof_neutral.db.db_models import workspace_scope
 
     with workspace_scope(17):
         session_live_state.record_child_status("conv_1", "parent", "waiting", handoffs=0)
@@ -669,7 +674,7 @@ def test_write_runs_in_callers_workspace_scope(recording_store: _RecordingStore)
     workspace to the worker thread. This test binds a non-default
     workspace and asserts the write thread observes it.
     """
-    from omnigent.db.db_models import current_workspace_id, workspace_scope
+    from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 
     seen: list[int] = []
 
@@ -797,7 +802,7 @@ class _FakeScheduledTaskStore:
         self.lookup_workspaces: list[int] = []
 
     def get_running_run_by_conversation(self, conversation_id: str):  # type: ignore[no-untyped-def]
-        from omnigent.db.db_models import current_workspace_id
+        from zof_neutral.db.db_models import current_workspace_id
 
         self.lookup_calls.append(conversation_id)
         self.lookup_workspaces.append(current_workspace_id())
@@ -904,7 +909,7 @@ def test_an_idle_edge_ends_a_scheduled_run_only_after_its_agent_worked(
     def append_items(session_id: str, items: list[SimpleNamespace]) -> None:
         for item in items:
             monkeypatch.setattr(
-                "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+                "zof_neutral.stores.conversation_store.sqlalchemy_store.now_epoch",
                 lambda stamp=item.created_at: stamp,
             )
             if item.type == "message":
@@ -1021,7 +1026,7 @@ def test_scheduled_run_completion_runs_in_callers_workspace_scope() -> None:
     the fired run's workspace. Bind a non-default workspace, leave the scope
     before the worker runs, and assert the write thread still observed it.
     """
-    from omnigent.db.db_models import workspace_scope
+    from zof_neutral.db.db_models import workspace_scope
 
     sched = _FakeScheduledTaskStore({"conv_1": "run_1"})
     session_live_state.configure(_RecordingStore(), sched)  # type: ignore[arg-type]
@@ -1045,8 +1050,8 @@ async def test_liveness_pass_zeroes_pending_count_for_offline_runner() -> None:
     rows whose runner is offline — dead runner means dead prompts — while an
     online runner's count passes through untouched.
     """
-    from omnigent.server.routes.sessions import SessionLiveness, _apply_liveness_to_items
-    from omnigent.server.schemas import SessionListItem
+    from zof_neutral.server.routes.sessions import SessionLiveness, _apply_liveness_to_items
+    from zof_neutral.server.schemas import SessionListItem
 
     def _item(session_id: str) -> SessionListItem:
         return SessionListItem(

@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.databricks_executor import DatabricksAuthError
-from omnigent.runner import app as runner_app
-from omnigent.runner import create_runner_app
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.telemetry.request_headers import client_identity_headers
 from tests.runner.helpers import NullServerClient
+from zof_neutral.inner.databricks_executor import DatabricksAuthError
+from zof_neutral.runner import app as runner_app
+from zof_neutral.runner import create_runner_app
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.telemetry.request_headers import client_identity_headers
 
 
 class _AuthFailingServerClient(NullServerClient):
@@ -44,14 +44,14 @@ async def test_repop_swallows_databricks_auth_error(
     monkeypatch.setattr(runner_app, "register_resource_routes", spy_register)
     monkeypatch.setattr(runner_app, "build_session_history", spy_history)
     monkeypatch.setattr(
-        "omnigent.native.native_cost_popup.wait_for_tmux_client", lambda *a, **k: True
+        "zof_neutral.native.native_cost_popup.wait_for_tmux_client", lambda *a, **k: True
     )
     create_runner_app(server_client=_AuthFailingServerClient())  # type: ignore[arg-type]
 
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"}),
     )
     captured_history["_session_spec_cache"]["conv-1"] = spec
 
@@ -87,10 +87,10 @@ async def test_cost_popup_resolves_credentials_outside_event_loop(
 
     monkeypatch.setattr(runner_app, "build_native_controls", spy_build)
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", make_factory)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", make_factory)
     for adapter in ("claude_native", "codex_native", "opencode_native"):
         monkeypatch.setattr(
-            f"omnigent.harnesses.{adapter}.bridge._BRIDGE_ROOT", tmp_path / adapter
+            f"zof_neutral.harnesses.{adapter}.bridge._BRIDGE_ROOT", tmp_path / adapter
         )
     create_runner_app(server_client=NullServerClient())  # type: ignore[arg-type]
 

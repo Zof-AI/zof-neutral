@@ -5,24 +5,24 @@ from uuid import uuid4
 import pytest
 from fastapi import Request
 
-from omnigent.db.account_authority import account_authority_scope
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.runtime.pending_inputs import make_pending_id
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.server.routes._sessions.helpers import _persist_native_policy_notice
-from omnigent.server.zof_native_turn import (
+from zof_neutral.db.account_authority import account_authority_scope
+from zof_neutral.entities.conversation import MessageData, NewConversationItem
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.runtime.pending_inputs import make_pending_id
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.auth import LEVEL_EDIT
+from zof_neutral.server.routes._sessions.helpers import _persist_native_policy_notice
+from zof_neutral.server.zof_native_turn import (
     confirm_native_zof_turn,
     finish_native_zof_response,
     reserve_native_zof_turn,
     revoke_native_zof_turn,
 )
-from omnigent.server.zof_turn import require_zof_turn_actor
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.server.zof_turn import require_zof_turn_actor
+from zof_neutral.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 
 async def test_native_echo_binds_exact_actor_attempt_row_and_terminal(db_uri):
@@ -60,7 +60,7 @@ async def test_native_echo_binds_exact_actor_attempt_row_and_terminal(db_uri):
                 "type": "http",
                 "headers": [
                     (RUNNER_TUNNEL_TOKEN_HEADER.lower().encode(), token.encode()),
-                    (b"x-omnigent-zof-delivery-attempt", attempt.encode()),
+                    (b"x-zof-neutral-zof-delivery-attempt", attempt.encode()),
                 ],
             }
         )
@@ -73,7 +73,7 @@ async def test_native_echo_binds_exact_actor_attempt_row_and_terminal(db_uri):
         )
 
     async def refused(origin):
-        with pytest.raises(OmnigentError) as denied:
+        with pytest.raises(ZofNeutralError) as denied:
             await read(origin)
         assert denied.value.http_status == 403
 

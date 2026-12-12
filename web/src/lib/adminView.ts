@@ -1,4 +1,4 @@
-const ADMIN_VIEW_COOKIE = "omnigent_admin_view";
+const ADMIN_VIEW_COOKIE = "zof_neutral_admin_view";
 
 export function isAdminViewEnabled(): boolean {
   return (

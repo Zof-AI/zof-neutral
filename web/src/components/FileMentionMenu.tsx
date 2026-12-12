@@ -207,7 +207,9 @@ export function FileMentionMenu({
               ) : (
                 <MessagesSquareIcon className={ROW_ICON_CLASS} />
               )}
-              <span className="flex-1">{category === "subagents" ? "Subagents" : "Sessions"}</span>
+              <span className="flex-1">
+                {category === "subagents" ? "Subagents" : "Attach a session's history"}
+              </span>
               <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
             </button>
           )}
@@ -231,7 +233,11 @@ export function FileMentionMenu({
                     // preventDefault keeps the textarea focused while clicking.
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => onAttachSession?.(session)}
-                    title={`Tag ${session.isSubagent ? "subagent" : "session"} ${session.title}`}
+                    title={
+                      session.isSubagent
+                        ? `Tag subagent ${session.title}`
+                        : `Attach history of ${session.title}`
+                    }
                     className={cn(ROW_CLASS, i === activeIndex && ACTIVE_ROW_CLASS)}
                   >
                     {session.isSubagent ? (

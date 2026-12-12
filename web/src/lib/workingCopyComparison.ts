@@ -7,7 +7,7 @@
 
 import { Code, ConnectError } from "@connectrpc/connect";
 
-import type { NestedRepositoryHandling } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import type { NestedRepositoryHandling } from "@/gen/zof_neutral/api/workspace/v1alpha1/workspace_pb";
 import type { WorkspaceChangedFile } from "@/hooks/useWorkspaceChangedFiles";
 import { type RevisionField, type RevisionSpec, sameRevisions } from "@/lib/customComparison";
 import { workspacePathInRepository } from "@/lib/repositoryFolder";
@@ -659,7 +659,7 @@ export function comparisonProblemMessage(problem: ComparisonProblem): string {
     case "not_served":
       return BRANCH_POINT_NOT_SERVED;
     case FOLDER_NOT_SERVED:
-      return "Update Omnigent on this session's machine to see Diffs for this folder.";
+      return "Update Zof Neutral on this session's machine to see Diffs for this folder.";
     case FOLDER_REFUSED:
       return "Diffs can't show this folder. Choose a folder inside the workspace.";
     default:

@@ -131,10 +131,39 @@ describe("composerMentionTargets", () => {
     ]);
   });
 
-  it("leaves Zof out where the server wouldn't route it to Zof", () => {
+  it("offers Zof first as not connected where the server has no Zof, opening the invite", () => {
     const members = parse({ people: [leila], agents: [claude], zof: false });
-    expect(rows(composerMentionTargets(members, "claude-native"))).toEqual(["agent:Claude Code"]);
+    const targets = composerMentionTargets(members, "claude-native", "server");
+    expect(rows(targets)).toEqual(["zof:Zof", "agent:Claude Code"]);
+    expect(targets[0]).toMatchObject({ hint: "Not connected", invite: "server" });
+    // Offered anywhere: picking it inserts nothing, so it never misroutes.
+    expect(targets[0]!.routesAt).toBeUndefined();
+  });
+
+  it("offers Zof as not connected in a solo session when the server says so", () => {
+    const targets = composerMentionTargets(null, "codex-native", "connection");
+    expect(rows(targets)).toEqual(["zof:Zof", "agent:Codex"]);
+    expect(targets[0]).toMatchObject({ hint: "Not connected", invite: "connection" });
+  });
+
+  it("treats a room that says zof: false as not connected even when server info is silent", () => {
+    const members = parse({ people: [leila], agents: [claude], zof: false });
+    const targets = composerMentionTargets(members, "claude-native", null);
+    expect(rows(targets)).toEqual(["zof:Zof", "agent:Claude Code"]);
+    expect(targets[0]).toMatchObject({ hint: "Not connected", invite: "server" });
+    expect(targets[0]!.routesAt).toBeUndefined();
+  });
+
+  it("fails open only when neither the room nor the server has answered", () => {
+    const targets = composerMentionTargets(null, "claude-native", null);
+    expect(targets[0]).toMatchObject({ name: "Zof", hint: "Check this change" });
+    expect(targets[0]!.invite).toBeUndefined();
+  });
+
+  it("never offers Zof in a Zof session or without a native coding agent", () => {
     expect(rows(composerMentionTargets(null, "zof"))).toEqual([]);
+    expect(rows(composerMentionTargets(null, "zof", "server"))).toEqual([]);
+    expect(rows(composerMentionTargets(null, "claude-sdk", "server"))).toEqual([]);
     // Zof's direct path needs a native coding agent.
     expect(rows(composerMentionTargets(null, "claude-sdk"))).toEqual([]);
   });

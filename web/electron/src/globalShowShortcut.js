@@ -323,7 +323,7 @@ function createGlobalShowShortcut({
       saveSettings(settings);
       return true;
     } catch (err) {
-      console.warn("[omnigent] could not save the global shortcut:", err);
+      console.warn("[zof-neutral] could not save the global shortcut:", err);
       return false;
     }
   }

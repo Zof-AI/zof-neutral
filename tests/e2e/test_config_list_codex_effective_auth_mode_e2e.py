@@ -1,17 +1,17 @@
-"""E2E regression: ``omnigent config list`` must not present an API-key codex
+"""E2E regression: ``zof-neutral config list`` must not present an API-key codex
 login as a bare subscription.
 
 The reported journey: codex is authenticated in ``apikey`` mode (its
 ``~/.codex/auth.json`` carries only ``OPENAI_API_KEY`` — the state ``codex``
 itself reports as ``auth_mode: apikey``), the key has no remaining credit and
-every codex turn dies with a quota error; the user runs ``omnigent config
+every codex turn dies with a quota error; the user runs ``zof-neutral config
 list`` to diagnose and it prints ``Codex … subscription … ✓ default``, which
 sends the diagnosis in the wrong direction (a subscription looks healthy when
 the real problem is the exhausted API key).
 
 This test drives the real user command: a fake ``$HOME`` seeded with an
 apikey-mode ``auth.json`` (exactly what the codex CLI writes for that mode),
-then ``python -m omnigent config list`` as a subprocess, asserting on the
+then ``python -m zof_neutral config list`` as a subprocess, asserting on the
 console text the user reads.
 
 Before the fix: the Codex credential row reads ``subscription codex via
@@ -34,13 +34,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Env keys that would add ambient credential detections (or omnigent config)
+# Env keys that would add ambient credential detections (or zof-neutral config)
 # from the CI machine into the listing under test.
-_AMBIENT_ENV_PREFIXES = ("OMNIGENT_", "OPENAI_", "ANTHROPIC_", "GEMINI_", "GOOGLE_")
+_AMBIENT_ENV_PREFIXES = ("ZOF_NEUTRAL_", "OPENAI_", "ANTHROPIC_", "GEMINI_", "GOOGLE_")
 _AMBIENT_ENV_KEYS = ("LLM_API_KEY", "CLAUDE_CODE_USE_VERTEX", "CLOUD_ML_REGION")
 
 # The checkout under test. Pinned onto the subprocess PYTHONPATH so the child
-# imports THIS tree's omnigent, not a site-packages install of another tree.
+# imports THIS tree's zof-neutral, not a site-packages install of another tree.
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -77,12 +77,12 @@ def test_config_list_does_not_call_an_apikey_codex_login_a_subscription(
     )
 
     proc = subprocess.run(
-        [sys.executable, "-m", "omnigent", "config", "list"],
+        [sys.executable, "-m", "zof_neutral", "config", "list"],
         capture_output=True,
         text=True,
         timeout=120.0,
         env=_clean_env(fake_home),
-        cwd=str(tmp_path),  # no project-level .omnigent config in scope
+        cwd=str(tmp_path),  # no project-level .zof-neutral config in scope
     )
     assert proc.returncode == 0, proc.stderr
 
@@ -102,7 +102,7 @@ def test_config_list_does_not_call_an_apikey_codex_login_a_subscription(
     presented_as_subscription = "subscription" in codex_section.lower()
     names_api_key_mode = re.search(r"api.?key", codex_section, flags=re.IGNORECASE)
     assert not (presented_as_subscription and not names_api_key_mode), (
-        "`omnigent config list` presents an apikey-mode codex login as a "
+        "`zof-neutral config list` presents an apikey-mode codex login as a "
         "subscription without reflecting the effective auth mode. "
         f"Codex section:\n{codex_section}"
     )

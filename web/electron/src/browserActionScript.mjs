@@ -11,8 +11,8 @@ export function jsNumber(n) {
 }
 
 /** In-page JS producing an a11y-style tree with stable `[ref=N]` ids. Refs live
- *  in `window.__omni_refs__` (resolved by click/type) under a per-snapshot
- *  `__omni_snapshot_id__`, so a stale ref is rejected with a precise error.
+ *  in `window.__zof_neutral_refs__` (resolved by click/type) under a per-snapshot
+ *  `__zof_neutral_snapshot_id__`, so a stale ref is rejected with a precise error.
  *  Picks interactive/landmark/heading/list elements (skips hidden/zero-area);
  *  accessible name = aria-label > alt > placeholder > title > text, ≤80 chars.
  *  Snapshot REPLACES the ref map — two agents on one page collide (known limit,
@@ -22,8 +22,8 @@ export function jsNumber(n) {
  *  recognize. Remove with that adapter in v0.21. */
 export const LEGACY_SNAPSHOT_JS = `(() => {
   const snapshotId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('snap-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
-  window.__omni_refs__ = new Map();
-  window.__omni_snapshot_id__ = snapshotId;
+  window.__zof_neutral_refs__ = new Map();
+  window.__zof_neutral_snapshot_id__ = snapshotId;
   let nextRef = 0;
   const lines = [];
 
@@ -105,7 +105,7 @@ export const LEGACY_SNAPSHOT_JS = `(() => {
     let childDepth = depth;
     if (picked) {
       const ref = ++nextRef;
-      window.__omni_refs__.set(ref, new WeakRef(el));
+      window.__zof_neutral_refs__.set(ref, new WeakRef(el));
       const name = getName(el);
       const indent = '  '.repeat(depth);
       let line = indent + '- ' + role;
@@ -131,8 +131,8 @@ export const LEGACY_SNAPSHOT_JS = `(() => {
 
 const SNAPSHOT_JS = `(() => {
   const snapshotId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('snap-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
-  window.__omni_refs__ = new Map();
-  window.__omni_snapshot_id__ = snapshotId;
+  window.__zof_neutral_refs__ = new Map();
+  window.__zof_neutral_snapshot_id__ = snapshotId;
   let nextRef = 0;
 
   const TAG_ROLE = {
@@ -355,7 +355,7 @@ const SNAPSHOT_JS = `(() => {
       continue;
     }
     const ref = ++nextRef;
-    window.__omni_refs__.set(ref, new WeakRef(entries[i].el));
+    window.__zof_neutral_refs__.set(ref, new WeakRef(entries[i].el));
     lines.push(entries[i].line + ' [ref=' + ref + ']');
   }
   if (left > 0) lines.push('… ' + left + ' more');
@@ -372,7 +372,7 @@ const SNAPSHOT_JS = `(() => {
  *  selector. Sets `el` in the in-page scope; throws on miss.
  *
  *  When `snapshot_id` is provided (recommended), the resolver validates it
- *  matches `window.__omni_snapshot_id__` BEFORE looking up the ref — gives the
+ *  matches `window.__zof_neutral_snapshot_id__` BEFORE looking up the ref — gives the
  *  agent a precise "snapshot superseded" error instead of a generic "ref is
  *  stale". */
 export function findElJs(args) {
@@ -381,15 +381,15 @@ export function findElJs(args) {
   const selector = typeof args.selector === "string" ? args.selector : "";
   if (ref !== undefined) {
     const idCheck = snapshotId
-      ? `if (window.__omni_snapshot_id__ !== ${jsString(snapshotId)}) ` +
-        `throw new Error('snapshot ' + ${jsString(snapshotId)} + ' was superseded by ' + (window.__omni_snapshot_id__ || '(none)') + ' — call browser_snapshot again'); `
+      ? `if (window.__zof_neutral_snapshot_id__ !== ${jsString(snapshotId)}) ` +
+        `throw new Error('snapshot ' + ${jsString(snapshotId)} + ' was superseded by ' + (window.__zof_neutral_snapshot_id__ || '(none)') + ' — call browser_snapshot again'); `
       : "";
     return (
       idCheck +
-      `const el = (window.__omni_refs__ && window.__omni_refs__.get(${jsNumber(ref)}))?.deref(); ` +
+      `const el = (window.__zof_neutral_refs__ && window.__zof_neutral_refs__.get(${jsNumber(ref)}))?.deref(); ` +
       // Distinguish no-snapshot / ref-missing / GC'd so the agent's retry is specific.
-      `if (!window.__omni_refs__) throw new Error('no snapshot in this page — call browser_snapshot first'); ` +
-      `if (!window.__omni_refs__.has(${jsNumber(ref)})) throw new Error('ref ' + ${jsNumber(ref)} + ' not in snapshot — call browser_snapshot again'); ` +
+      `if (!window.__zof_neutral_refs__) throw new Error('no snapshot in this page — call browser_snapshot first'); ` +
+      `if (!window.__zof_neutral_refs__.has(${jsNumber(ref)})) throw new Error('ref ' + ${jsNumber(ref)} + ' not in snapshot — call browser_snapshot again'); ` +
       `if (!el) throw new Error('ref ' + ${jsNumber(ref)} + ' was garbage-collected — call browser_snapshot again'); `
     );
   }
@@ -401,7 +401,7 @@ export function findElJs(args) {
 
 /**
  * The page script for a standard action. With `live`, type checks
- * `omnigentLive()` (main's deadline check, in scope) after each step page code
+ * `zofNeutralLive()` (main's deadline check, in scope) after each step page code
  * can run in; the default output stays byte-for-byte what older apps send.
  */
 export function buildBrowserActionScript(action, args = {}, { live = false } = {}) {
@@ -446,7 +446,7 @@ export function buildBrowserActionScript(action, args = {}, { live = false } = {
     );
   }
   const text = args.text;
-  const check = live ? "omnigentLive(); " : "";
+  const check = live ? "zofNeutralLive(); " : "";
   return (
     `(() => { ${findElJs(args)} ` +
     `el.focus(); ${check}` +

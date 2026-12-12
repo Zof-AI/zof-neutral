@@ -6,8 +6,8 @@ import pytest
 from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
 from tests.server import helpers
+from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
 
 pytestmark = pytest.mark.asyncio
 

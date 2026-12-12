@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { useChatStore } from "@/store/chatStore";
-import { getOmnigentHostConfig, setOmnigentHostConfig, type OmnigentHostConfig } from "@/lib/host";
+import { getZofNeutralHostConfig, setZofNeutralHostConfig, type ZofNeutralHostConfig } from "@/lib/host";
 
 type ChatStoreState = ReturnType<typeof useChatStore.getState>;
 
@@ -30,15 +30,15 @@ export function HostConfigSeed({
   config,
   children,
 }: {
-  config: OmnigentHostConfig;
+  config: ZofNeutralHostConfig;
   children: ReactNode;
 }) {
   const [previous] = useState(() => {
-    const current = getOmnigentHostConfig();
-    setOmnigentHostConfig(config);
+    const current = getZofNeutralHostConfig();
+    setZofNeutralHostConfig(config);
     return current;
   });
-  useEffect(() => () => setOmnigentHostConfig(previous), [previous]);
+  useEffect(() => () => setZofNeutralHostConfig(previous), [previous]);
   return children;
 }
 

@@ -120,7 +120,7 @@ describe("a space's link", () => {
     expect(spaceOpensFullScreen("board")).toBe(false);
   });
 
-  it("restores the space's remembered docked mode when opened from inside Omnigent", async () => {
+  it("restores the space's remembered docked mode when opened from inside Zof Neutral", async () => {
     rememberSpaceFullScreen("board", false);
     vi.mocked(getSpace).mockResolvedValue(BOARD);
     vi.mocked(openSpaceFullScreen).mockImplementation(async (_space, navigate) =>
@@ -140,7 +140,7 @@ describe("a space's link", () => {
     });
   });
 
-  it("leaves the sidebar as it was when opened from inside Omnigent", async () => {
+  it("leaves the sidebar as it was when opened from inside Zof Neutral", async () => {
     vi.mocked(getSpace).mockResolvedValue(BOARD);
     let navigate: ((url: string) => void) | undefined;
     vi.mocked(openSpaceFullScreen).mockImplementation(async (_space, go) => {
@@ -164,7 +164,7 @@ describe("a space's link", () => {
     // The session's page is a new entry, so it carries the decision on.
     act(() => navigate!("/c/conv_7"));
     expect(screen.getByLabelText("keep sidebar")).toHaveTextContent("true");
-    // A space opened from inside Omnigent shows no opening screen.
+    // A space opened from inside Zof Neutral shows no opening screen.
     expect(useSpaceRailRequest.getState().opening).toBeNull();
   });
 

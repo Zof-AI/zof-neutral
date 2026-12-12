@@ -7,7 +7,7 @@ import { useActiveConversationId } from "./useActiveConversationId";
 
 afterEach(cleanup);
 
-describe.each(["", "/embedded/omnigent"])("useActiveConversationId under %s", (basename) => {
+describe.each(["", "/embedded/zof-neutral"])("useActiveConversationId under %s", (basename) => {
   function wrapper(entry: string) {
     const routing = basenamedRouting(basename);
     return function Wrapper({ children }: { children: ReactNode }) {

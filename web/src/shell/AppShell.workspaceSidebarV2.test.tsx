@@ -472,7 +472,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { omnigentNative?: unknown }).omnigentNative;
+  delete (window as unknown as { zofNeutralNative?: unknown }).zofNeutralNative;
   vi.restoreAllMocks();
 });
 
@@ -935,7 +935,7 @@ describe("workspace_sidebar_v2", () => {
     "keeps the classic drawers in %s, even with the flag on",
     async (_, width, pointer, shell) => {
       if (shell) {
-        (window as unknown as { omnigentNative?: { kind: string } }).omnigentNative = {
+        (window as unknown as { zofNeutralNative?: { kind: string } }).zofNeutralNative = {
           kind: shell,
         };
       }
@@ -1230,7 +1230,7 @@ describe("workspace_sidebar_v2", () => {
       pages.set(viewId, url);
       return { ok: true };
     });
-    (window as unknown as { omnigentDesktop?: object }).omnigentDesktop = {
+    (window as unknown as { zofNeutralDesktop?: object }).zofNeutralDesktop = {
       kind: "electron",
       browserOpenOrNavigate,
       browserHasView: vi.fn(async (viewId: string) => ({
@@ -1254,7 +1254,7 @@ describe("workspace_sidebar_v2", () => {
       const [first, again] = browserViewsShown();
       expect(again).toBe(first);
     } finally {
-      delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+      delete (window as unknown as { zofNeutralDesktop?: unknown }).zofNeutralDesktop;
     }
   });
 });

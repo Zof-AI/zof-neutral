@@ -7,20 +7,20 @@ from typing import Any
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.runtime import pending_elicitations
-from omnigent.server._elicitation_registry import (
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runtime import pending_elicitations
+from zof_neutral.server._elicitation_registry import (
     _harness_elicitation_owners,
     _harness_elicitation_registry,
     _harness_parked_elicitations,
     _ParkedHarnessElicitation,
 )
-from omnigent.server.routes._codex_elicitation import _codex_command_approval_params
-from omnigent.server.routes._sessions.orchestration import (
+from zof_neutral.server.routes._codex_elicitation import _codex_command_approval_params
+from zof_neutral.server.routes._sessions.orchestration import (
     _harness_elicitation_request_fingerprint,
     _resolve_elicitation,
 )
-from omnigent.server.schemas import ElicitationRequestEvent, ElicitationResult
+from zof_neutral.server.schemas import ElicitationRequestEvent, ElicitationResult
 
 _METHOD = "item/commandExecution/requestApproval"
 
@@ -66,7 +66,7 @@ async def test_reused_elicitation_id_does_not_resolve_waiter_for_stale_remember(
         request_fingerprint=_harness_elicitation_request_fingerprint(current),
     )
     try:
-        with pytest.raises(OmnigentError, match="changed"):
+        with pytest.raises(ZofNeutralError, match="changed"):
             await _resolve_elicitation(
                 session_id,
                 {

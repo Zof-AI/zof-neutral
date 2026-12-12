@@ -1,7 +1,7 @@
 export {};
 
 declare global {
-  var omnigentUrl: {
+  var zofNeutralUrl: {
     normalizeUrl: (raw: string) => string;
     isPlainHttpRemote: (raw: string) => boolean;
   };

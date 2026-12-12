@@ -19,7 +19,7 @@ function harness({
   let stored = { ...settings };
   const confirmation = createQuitConfirmation({
     isMac,
-    appName: () => "Omnigent",
+    appName: () => "Zof Neutral",
     loadSettings: () => ({ ...stored }),
     saveSettings: (next) => {
       if (saveFails) throw new Error("EACCES: permission denied");
@@ -139,7 +139,7 @@ describe("quit menu items", () => {
     assert.equal(h.settings()[CONFIRM_BEFORE_QUIT_SETTING], true);
 
     assert.equal(quit.id, "quit");
-    assert.equal(quit.label, "Quit Omnigent");
+    assert.equal(quit.label, "Quit Zof Neutral");
     assert.equal(quit.accelerator, "CmdOrCtrl+Q");
     quit.click();
     assert.equal(h.calls.asked.length, 1);

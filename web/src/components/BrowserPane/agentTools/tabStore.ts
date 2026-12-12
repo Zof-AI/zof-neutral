@@ -51,7 +51,7 @@ export class BrowserTabsExpired extends Error {
 }
 
 function bridge(): TabsBridge | undefined {
-  return (window as { omnigentDesktop?: TabsBridge }).omnigentDesktop;
+  return (window as { zofNeutralDesktop?: TabsBridge }).zofNeutralDesktop;
 }
 
 // The newest record main has sent for each session.

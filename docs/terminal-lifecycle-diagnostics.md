@@ -37,7 +37,7 @@ Pane text is limited to Codex `terminal_exit_observed` records: registered
 terminals export `terminal_last_output`, a bounded excerpt of the final screen
 with terminal control sequences stripped and known credential patterns redacted.
 This existing excerpt is exported independently of
-`OMNIGENT_HARNESS_STDERR_ENABLED`.
+`ZOF_NEUTRAL_HARNESS_STDERR_ENABLED`.
 
 A terminal that exits before registration also emits `terminal_exit_observed`,
 with `before_observation=True`. Available exit metadata is always included;
@@ -58,7 +58,7 @@ quiet, then return to the base cadence on a pane change, a new turn, or an
 explicit wake. Idle and exit edges can therefore be reported up to one
 backed-off interval late.
 
-Set `OMNIGENT_TERMINAL_IDLE_POLL_BACKOFF=0` (or `false`/`no`/`off`) before
+Set `ZOF_NEUTRAL_TERMINAL_IDLE_POLL_BACKOFF=0` (or `false`/`no`/`off`) before
 launching the host to pin the pre-backoff polling rate; any other value or
 leaving it unset keeps backoff enabled. The host forwards it through the
 daemon to spawned runners, where the watcher reads it, so set it once on the
@@ -70,7 +70,7 @@ host.
 uv run --no-sync pytest -q tests/inner/test_terminal.py tests/runner/test_resource_registry.py
 ```
 
-Run `omnidev` and explicitly close a disposable terminal. Verify that
+Run `zof-neutral-dev` and explicitly close a disposable terminal. Verify that
 `terminal_close_requested` carries its session and terminal-instance identifiers
 in the debug-log table. For a naturally observed terminal disappearance, use the
 instance identifier to find the probe warning and lifecycle record. Compare

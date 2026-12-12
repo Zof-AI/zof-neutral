@@ -108,7 +108,7 @@ function createSshPreviewHosts({ destination, verify, record }) {
             try {
               record(serverUrl, hostId, asked);
             } catch (error) {
-              console.warn("[omnigent] couldn't save the SSH preview destination:", error);
+              console.warn("[zof-neutral] couldn't save the SSH preview destination:", error);
               failed.set(
                 key,
                 "The verified SSH destination could not be saved. Check desktop storage and restart Zof Neutral to retry.",

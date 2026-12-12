@@ -13,7 +13,6 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.server.scheduled.fire import UNATTENDED_RUN_NOTE
 from tests._helpers.async_thread import run_in_fresh_loop
 from tests.e2e_ui.conftest import configure_mock_llm
 from tests.e2e_ui.start_session.test_managed_first_message_routing import (
@@ -22,6 +21,7 @@ from tests.e2e_ui.start_session.test_managed_first_message_routing import (
     _poll,
     managed_replicas,  # noqa: F401 — shared real-process fixture
 )
+from zof_neutral.server.scheduled.fire import UNATTENDED_RUN_NOTE
 
 _PROMPT = "Summarize the overnight build results for this automation."
 _REPLY = "The automation's saved prompt reached the sandbox."
@@ -151,5 +151,5 @@ async def _drive_failed_launch(rig: ManagedReplicas) -> None:
                 for item in body["items"]
             ),
         )
-        assert snapshot["labels"]["omnigent.startup"] == "failed"
+        assert snapshot["labels"]["zof_neutral.startup"] == "failed"
         assert snapshot["pending_inputs"] == []

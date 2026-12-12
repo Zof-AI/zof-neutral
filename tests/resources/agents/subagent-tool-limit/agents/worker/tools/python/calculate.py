@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import operator
 
-from omnigent_client.tools import tool
+from zof_neutral_client.tools import tool
 
 _BINOPS = {
     ast.Add: operator.add,

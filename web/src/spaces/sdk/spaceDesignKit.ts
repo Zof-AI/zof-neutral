@@ -8,153 +8,153 @@ export type { SpaceTheme } from "./spaceProtocol";
 
 /**
  * The kit's stylesheet, which the host injects into every frame. Nothing in it applies to a page
- * that does not ask: tokens are custom properties and components are classes, and `.omni-page` is
+ * that does not ask: tokens are custom properties and components are classes, and `.zof-neutral-page` is
  * the one page-level rule. The `:root` block holds fallbacks used until the host sends live values.
  * Keep it free of backticks, `${`, and backslashes.
  */
 export const SPACE_DESIGN_KIT_CSS = `
 :root {
-  --omni-scheme: light;
-  --omni-bg: Canvas;
-  --omni-surface: Canvas;
-  --omni-surface-inset: color-mix(in srgb, CanvasText 6%, Canvas);
-  --omni-hover: color-mix(in srgb, CanvasText 8%, Canvas);
-  --omni-text: CanvasText;
-  --omni-text-muted: GrayText;
-  --omni-link: LinkText;
-  --omni-border: color-mix(in srgb, CanvasText 16%, Canvas);
-  --omni-input-border: GrayText;
-  --omni-action: CanvasText;
-  --omni-on-action: Canvas;
-  --omni-accent: Highlight;
-  --omni-ring: Highlight;
-  --omni-danger: CanvasText;
-  --omni-on-danger: Canvas;
-  --omni-success: CanvasText;
-  --omni-warning: CanvasText;
-  --omni-info: CanvasText;
-  --omni-radius: 0.5rem;
-  --omni-font: system-ui, sans-serif;
-  --omni-ui-font-size: 14px;
+  --zof-neutral-scheme: light;
+  --zof-neutral-bg: Canvas;
+  --zof-neutral-surface: Canvas;
+  --zof-neutral-surface-inset: color-mix(in srgb, CanvasText 6%, Canvas);
+  --zof-neutral-hover: color-mix(in srgb, CanvasText 8%, Canvas);
+  --zof-neutral-text: CanvasText;
+  --zof-neutral-text-muted: GrayText;
+  --zof-neutral-link: LinkText;
+  --zof-neutral-border: color-mix(in srgb, CanvasText 16%, Canvas);
+  --zof-neutral-input-border: GrayText;
+  --zof-neutral-action: CanvasText;
+  --zof-neutral-on-action: Canvas;
+  --zof-neutral-accent: Highlight;
+  --zof-neutral-ring: Highlight;
+  --zof-neutral-danger: CanvasText;
+  --zof-neutral-on-danger: Canvas;
+  --zof-neutral-success: CanvasText;
+  --zof-neutral-warning: CanvasText;
+  --zof-neutral-info: CanvasText;
+  --zof-neutral-radius: 0.5rem;
+  --zof-neutral-font: system-ui, sans-serif;
+  --zof-neutral-ui-font-size: 14px;
 }
 
-.omni-page {
+.zof-neutral-page {
   box-sizing: border-box;
   min-height: 100vh;
   margin: 0;
   padding: 1rem;
-  background: var(--omni-bg);
-  color: var(--omni-text);
-  color-scheme: var(--omni-scheme);
-  font-family: var(--omni-font);
-  font-size: var(--omni-ui-font-size);
+  background: var(--zof-neutral-bg);
+  color: var(--zof-neutral-text);
+  color-scheme: var(--zof-neutral-scheme);
+  font-family: var(--zof-neutral-font);
+  font-size: var(--zof-neutral-ui-font-size);
   line-height: 1.5;
 }
 
-.omni-page *,
-.omni-page *::before,
-.omni-page *::after {
+.zof-neutral-page *,
+.zof-neutral-page *::before,
+.zof-neutral-page *::after {
   box-sizing: border-box;
 }
 
-.omni-page [hidden] {
+.zof-neutral-page [hidden] {
   display: none !important;
 }
 
-.omni-stack {
+.zof-neutral-stack {
   display: flex;
   flex-direction: column;
   gap: 0.75em;
 }
 
-.omni-cluster {
+.zof-neutral-cluster {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
 }
 
-.omni-title {
+.zof-neutral-title {
   margin: 0;
   font-size: 1.25em;
   font-weight: 600;
   line-height: 1.3;
 }
 
-.omni-subtle {
+.zof-neutral-subtle {
   margin: 0;
   font-size: 0.875em;
-  color: var(--omni-text-muted);
+  color: var(--zof-neutral-text-muted);
 }
 
-.omni-link {
-  color: var(--omni-link);
+.zof-neutral-link {
+  color: var(--zof-neutral-link);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-.omni-card {
+.zof-neutral-card {
   padding: 1em 1.125em;
-  background: var(--omni-surface);
-  color: var(--omni-text);
-  border: 1px solid var(--omni-border);
-  border-radius: var(--omni-radius);
+  background: var(--zof-neutral-surface);
+  color: var(--zof-neutral-text);
+  border: 1px solid var(--zof-neutral-border);
+  border-radius: var(--zof-neutral-radius);
 }
 
-.omni-list {
+.zof-neutral-list {
   margin: 0;
   padding: 0;
   list-style: none;
   overflow: hidden;
-  background: var(--omni-surface);
-  color: var(--omni-text);
-  border: 1px solid var(--omni-border);
-  border-radius: var(--omni-radius);
+  background: var(--zof-neutral-surface);
+  color: var(--zof-neutral-text);
+  border: 1px solid var(--zof-neutral-border);
+  border-radius: var(--zof-neutral-radius);
 }
 
-.omni-row {
+.zof-neutral-row {
   display: flex;
   align-items: center;
   gap: 0.75em;
   min-height: 2.5em;
   padding: 0.5em 0.75em;
-  color: var(--omni-text);
+  color: var(--zof-neutral-text);
 }
 
-.omni-row + .omni-row {
-  border-top: 1px solid var(--omni-border);
+.zof-neutral-row + .zof-neutral-row {
+  border-top: 1px solid var(--zof-neutral-border);
 }
 
-.omni-row:not(.omni-working):hover {
-  background: var(--omni-hover);
+.zof-neutral-row:not(.zof-neutral-working):hover {
+  background: var(--zof-neutral-hover);
 }
 
-.omni-row__main {
+.zof-neutral-row__main {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.omni-row__end {
+.zof-neutral-row__end {
   display: flex;
   flex: none;
   align-items: center;
   gap: 0.5em;
 }
 
-.omni-list:empty {
+.zof-neutral-list:empty {
   display: none;
 }
 
-.omni-empty {
+.zof-neutral-empty {
   padding: 2em 1em;
   text-align: center;
-  color: var(--omni-text-muted);
-  border: 1px dashed var(--omni-border);
-  border-radius: var(--omni-radius);
+  color: var(--zof-neutral-text-muted);
+  border: 1px dashed var(--zof-neutral-border);
+  border-radius: var(--zof-neutral-radius);
 }
 
-.omni-badge {
+.zof-neutral-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
@@ -162,38 +162,38 @@ export const SPACE_DESIGN_KIT_CSS = `
   white-space: nowrap;
   font-size: 0.8125em;
   line-height: 1.6;
-  color: var(--omni-text);
-  background: var(--omni-surface-inset);
-  border: 1px solid var(--omni-border);
+  color: var(--zof-neutral-text);
+  background: var(--zof-neutral-surface-inset);
+  border: 1px solid var(--zof-neutral-border);
   border-radius: 999px;
 }
 
-.omni-badge::before {
+.zof-neutral-badge::before {
   content: "";
   flex: none;
   width: 0.5em;
   height: 0.5em;
   border-radius: 50%;
-  background: var(--omni-text-muted);
+  background: var(--zof-neutral-text-muted);
 }
 
-.omni-badge--success::before {
-  background: var(--omni-success);
+.zof-neutral-badge--success::before {
+  background: var(--zof-neutral-success);
 }
 
-.omni-badge--warning::before {
-  background: var(--omni-warning);
+.zof-neutral-badge--warning::before {
+  background: var(--zof-neutral-warning);
 }
 
-.omni-badge--danger::before {
-  background: var(--omni-danger);
+.zof-neutral-badge--danger::before {
+  background: var(--zof-neutral-danger);
 }
 
-.omni-badge--info::before {
-  background: var(--omni-info);
+.zof-neutral-badge--info::before {
+  background: var(--zof-neutral-info);
 }
 
-.omni-button {
+.zof-neutral-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -206,61 +206,61 @@ export const SPACE_DESIGN_KIT_CSS = `
   white-space: nowrap;
   user-select: none;
   cursor: pointer;
-  color: var(--omni-text);
-  background: var(--omni-surface);
+  color: var(--zof-neutral-text);
+  background: var(--zof-neutral-surface);
   border: 1px solid transparent;
-  border-radius: var(--omni-radius);
+  border-radius: var(--zof-neutral-radius);
 }
 
-.omni-button--primary {
-  color: var(--omni-on-action);
-  background: var(--omni-action);
-  border-color: var(--omni-action);
+.zof-neutral-button--primary {
+  color: var(--zof-neutral-on-action);
+  background: var(--zof-neutral-action);
+  border-color: var(--zof-neutral-action);
 }
 
-.omni-button--primary:hover:enabled {
-  background: color-mix(in srgb, var(--omni-action) 88%, var(--omni-text));
+.zof-neutral-button--primary:hover:enabled {
+  background: color-mix(in srgb, var(--zof-neutral-action) 88%, var(--zof-neutral-text));
 }
 
-.omni-button--secondary {
-  color: var(--omni-text);
-  background: var(--omni-surface);
-  border-color: var(--omni-input-border);
+.zof-neutral-button--secondary {
+  color: var(--zof-neutral-text);
+  background: var(--zof-neutral-surface);
+  border-color: var(--zof-neutral-input-border);
 }
 
-.omni-button--secondary:hover:enabled {
-  background: var(--omni-hover);
+.zof-neutral-button--secondary:hover:enabled {
+  background: var(--zof-neutral-hover);
 }
 
-.omni-button--danger {
-  color: var(--omni-on-danger);
-  background: var(--omni-danger);
-  border-color: var(--omni-danger);
+.zof-neutral-button--danger {
+  color: var(--zof-neutral-on-danger);
+  background: var(--zof-neutral-danger);
+  border-color: var(--zof-neutral-danger);
 }
 
-.omni-button--danger:hover:enabled {
-  background: color-mix(in srgb, var(--omni-danger) 88%, var(--omni-text));
+.zof-neutral-button--danger:hover:enabled {
+  background: color-mix(in srgb, var(--zof-neutral-danger) 88%, var(--zof-neutral-text));
 }
 
-.omni-button:focus-visible,
-.omni-input:focus-visible,
-.omni-textarea:focus-visible {
-  outline: 2px solid var(--omni-ring);
+.zof-neutral-button:focus-visible,
+.zof-neutral-input:focus-visible,
+.zof-neutral-textarea:focus-visible {
+  outline: 2px solid var(--zof-neutral-ring);
   outline-offset: 2px;
 }
 
-.omni-button:disabled,
-.omni-button[aria-disabled="true"] {
+.zof-neutral-button:disabled,
+.zof-neutral-button[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.omni-button[aria-busy="true"] {
+.zof-neutral-button[aria-busy="true"] {
   cursor: progress;
 }
 
-.omni-button[aria-busy="true"]::before,
-.omni-spinner {
+.zof-neutral-button[aria-busy="true"]::before,
+.zof-neutral-spinner {
   content: "";
   flex: none;
   display: inline-block;
@@ -271,117 +271,117 @@ export const SPACE_DESIGN_KIT_CSS = `
   border-radius: 50%;
 }
 
-.omni-working {
+.zof-neutral-working {
   display: flex;
   align-items: center;
   gap: 0.5em;
   min-height: 2.25em;
   font-size: 0.875em;
-  color: var(--omni-text-muted);
+  color: var(--zof-neutral-text-muted);
 }
 
-.omni-input,
-.omni-textarea {
+.zof-neutral-input,
+.zof-neutral-textarea {
   display: block;
   width: 100%;
   min-height: 2.25em;
   padding: 0.4em 0.6em;
   font: inherit;
-  color: var(--omni-text);
-  background: var(--omni-bg);
-  border: 1px solid var(--omni-input-border);
-  border-radius: var(--omni-radius);
+  color: var(--zof-neutral-text);
+  background: var(--zof-neutral-bg);
+  border: 1px solid var(--zof-neutral-input-border);
+  border-radius: var(--zof-neutral-radius);
 }
 
-.omni-textarea {
+.zof-neutral-textarea {
   min-height: 5em;
   resize: vertical;
 }
 
-.omni-input::placeholder,
-.omni-textarea::placeholder {
-  color: var(--omni-text-muted);
+.zof-neutral-input::placeholder,
+.zof-neutral-textarea::placeholder {
+  color: var(--zof-neutral-text-muted);
   opacity: 1;
 }
 
-.omni-input[aria-invalid="true"],
-.omni-textarea[aria-invalid="true"] {
-  border-color: var(--omni-danger);
+.zof-neutral-input[aria-invalid="true"],
+.zof-neutral-textarea[aria-invalid="true"] {
+  border-color: var(--zof-neutral-danger);
 }
 
-.omni-input:disabled,
-.omni-textarea:disabled {
+.zof-neutral-input:disabled,
+.zof-neutral-textarea:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.omni-error:empty {
+.zof-neutral-error:empty {
   display: none;
 }
 
-.omni-error {
+.zof-neutral-error {
   margin: 0;
   padding-left: 0.6em;
-  border-left: 3px solid var(--omni-danger);
-  color: var(--omni-danger);
+  border-left: 3px solid var(--zof-neutral-danger);
+  color: var(--zof-neutral-danger);
   font-size: 0.875em;
   overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .omni-spinner,
-  .omni-button[aria-busy="true"]::before {
-    animation: omni-spin 0.8s linear infinite;
+  .zof-neutral-spinner,
+  .zof-neutral-button[aria-busy="true"]::before {
+    animation: zof-neutral-spin 0.8s linear infinite;
   }
 
-  .omni-button,
-  .omni-row,
-  .omni-input,
-  .omni-textarea {
+  .zof-neutral-button,
+  .zof-neutral-row,
+  .zof-neutral-input,
+  .zof-neutral-textarea {
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 }
 
-@keyframes omni-spin {
+@keyframes zof-neutral-spin {
   to {
     transform: rotate(360deg);
   }
 }
 `;
 
-/** A token of the kit, named as a page reads it (`var(--omni-text)`). */
+/** A token of the kit, named as a page reads it (`var(--zof-neutral-text)`). */
 export type SpaceThemeTokenSourceName = keyof typeof SPACE_THEME_TOKEN_SOURCES;
 
 /** Each token's value comes from the app's CSS variable of this name. */
 export const SPACE_THEME_TOKEN_SOURCES = {
-  "--omni-bg": "--background",
-  "--omni-surface": "--card-solid",
-  "--omni-surface-inset": "--secondary",
-  "--omni-hover": "--accent",
-  "--omni-text": "--foreground",
-  "--omni-text-muted": "--muted-foreground",
-  "--omni-link": "--link",
-  "--omni-border": "--border",
+  "--zof-neutral-bg": "--background",
+  "--zof-neutral-surface": "--card-solid",
+  "--zof-neutral-surface-inset": "--secondary",
+  "--zof-neutral-hover": "--accent",
+  "--zof-neutral-text": "--foreground",
+  "--zof-neutral-text-muted": "--muted-foreground",
+  "--zof-neutral-link": "--link",
+  "--zof-neutral-border": "--border",
   // A control's edge needs 3:1 against the page, which the app's border tokens do not reach.
-  "--omni-input-border": "--muted-foreground",
-  "--omni-action": "--primary-cta",
-  "--omni-on-action": "--primary-cta-foreground",
-  "--omni-accent": "--primary",
-  "--omni-ring": "--ring",
-  "--omni-danger": "--destructive",
+  "--zof-neutral-input-border": "--muted-foreground",
+  "--zof-neutral-action": "--primary-cta",
+  "--zof-neutral-on-action": "--primary-cta-foreground",
+  "--zof-neutral-accent": "--primary",
+  "--zof-neutral-ring": "--ring",
+  "--zof-neutral-danger": "--destructive",
   // Text on a filled danger control: the page background contrasts with it in both schemes.
-  "--omni-on-danger": "--background",
-  "--omni-success": "--success",
-  "--omni-warning": "--warning",
-  "--omni-info": "--info",
-  "--omni-radius": "--radius",
+  "--zof-neutral-on-danger": "--background",
+  "--zof-neutral-success": "--success",
+  "--zof-neutral-warning": "--warning",
+  "--zof-neutral-info": "--info",
+  "--zof-neutral-radius": "--radius",
 } as const;
 
 /** Tokens the host derives from the document rather than one app variable. */
 export const SPACE_THEME_DERIVED_TOKEN_NAMES = [
-  "--omni-font",
-  "--omni-ui-font-size",
-  "--omni-scheme",
+  "--zof-neutral-font",
+  "--zof-neutral-ui-font-size",
+  "--zof-neutral-scheme",
 ] as const;
 
 /** Every token the host sends. The frame applies only these names. */
@@ -400,22 +400,22 @@ export const SPACE_KIT_CONTRAST_PAIRS: readonly {
   background: SpaceThemeTokenSourceName;
   minimum: 3 | 4.5;
 }[] = [
-  { text: "--omni-text", background: "--omni-bg", minimum: 4.5 },
-  { text: "--omni-text", background: "--omni-surface", minimum: 4.5 },
-  { text: "--omni-text", background: "--omni-surface-inset", minimum: 4.5 },
-  { text: "--omni-text", background: "--omni-hover", minimum: 4.5 },
-  { text: "--omni-text-muted", background: "--omni-bg", minimum: 4.5 },
-  { text: "--omni-text-muted", background: "--omni-surface", minimum: 4.5 },
-  { text: "--omni-link", background: "--omni-bg", minimum: 4.5 },
-  { text: "--omni-link", background: "--omni-surface", minimum: 4.5 },
-  { text: "--omni-danger", background: "--omni-bg", minimum: 4.5 },
-  { text: "--omni-danger", background: "--omni-surface", minimum: 4.5 },
-  { text: "--omni-on-action", background: "--omni-action", minimum: 4.5 },
-  { text: "--omni-on-danger", background: "--omni-danger", minimum: 4.5 },
-  { text: "--omni-input-border", background: "--omni-bg", minimum: 3 },
-  { text: "--omni-action", background: "--omni-bg", minimum: 3 },
-  { text: "--omni-ring", background: "--omni-bg", minimum: 3 },
-  { text: "--omni-ring", background: "--omni-surface", minimum: 3 },
+  { text: "--zof-neutral-text", background: "--zof-neutral-bg", minimum: 4.5 },
+  { text: "--zof-neutral-text", background: "--zof-neutral-surface", minimum: 4.5 },
+  { text: "--zof-neutral-text", background: "--zof-neutral-surface-inset", minimum: 4.5 },
+  { text: "--zof-neutral-text", background: "--zof-neutral-hover", minimum: 4.5 },
+  { text: "--zof-neutral-text-muted", background: "--zof-neutral-bg", minimum: 4.5 },
+  { text: "--zof-neutral-text-muted", background: "--zof-neutral-surface", minimum: 4.5 },
+  { text: "--zof-neutral-link", background: "--zof-neutral-bg", minimum: 4.5 },
+  { text: "--zof-neutral-link", background: "--zof-neutral-surface", minimum: 4.5 },
+  { text: "--zof-neutral-danger", background: "--zof-neutral-bg", minimum: 4.5 },
+  { text: "--zof-neutral-danger", background: "--zof-neutral-surface", minimum: 4.5 },
+  { text: "--zof-neutral-on-action", background: "--zof-neutral-action", minimum: 4.5 },
+  { text: "--zof-neutral-on-danger", background: "--zof-neutral-danger", minimum: 4.5 },
+  { text: "--zof-neutral-input-border", background: "--zof-neutral-bg", minimum: 3 },
+  { text: "--zof-neutral-action", background: "--zof-neutral-bg", minimum: 3 },
+  { text: "--zof-neutral-ring", background: "--zof-neutral-bg", minimum: 3 },
+  { text: "--zof-neutral-ring", background: "--zof-neutral-surface", minimum: 3 },
 ];
 
 /**
@@ -446,7 +446,7 @@ export function readSpaceTheme(source: SpaceThemeSource): SpaceTheme {
     const value = rootStyle.getPropertyValue(appVariable).trim();
     if (value !== "") tokens[token] = value;
   }
-  tokens["--omni-font"] = textStyle.fontFamily.trim();
-  tokens["--omni-ui-font-size"] = textStyle.fontSize.trim();
+  tokens["--zof-neutral-font"] = textStyle.fontFamily.trim();
+  tokens["--zof-neutral-ui-font-size"] = textStyle.fontSize.trim();
   return { colorScheme: source.dark ? "dark" : "light", tokens };
 }

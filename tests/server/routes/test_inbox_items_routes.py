@@ -15,27 +15,27 @@ import pytest_asyncio
 from fastapi import FastAPI
 from sqlalchemy import func, select
 
-from omnigent.db.db_models import INBOX_MAX_STORED_BYTES, SqlInboxItem
-from omnigent.db.envelope import seal
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runner.identity import (
+from zof_neutral.db.db_models import INBOX_MAX_STORED_BYTES, SqlInboxItem
+from zof_neutral.db.envelope import seal
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes.inbox_items import MAX_FEEDBACK_CHARS, MAX_ITEMS_PER_SESSION
-from omnigent.spec.types import ToolGroupsConfig
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.inbox_item_store import InboxItemTooLargeError
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_OWNER, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.routes.inbox_items import MAX_FEEDBACK_CHARS, MAX_ITEMS_PER_SESSION
+from zof_neutral.spec.types import ToolGroupsConfig
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.inbox_item_store import InboxItemTooLargeError
+from zof_neutral.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
 
 _INBOX_AGENT = "1" * 32
 _PLAIN_AGENT = "2" * 32
@@ -105,7 +105,7 @@ def _app(
             stores.conversations.storage_location
         ),
         feature_flags=resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "" if enabled else "-user_inbox"}
+            {"ZOF_NEUTRAL_FEATURES": "" if enabled else "-user_inbox"}
         ),
         **extra,
     )
@@ -620,7 +620,7 @@ async def test_mark_read_marks_every_unread_item_and_reports_the_total(
 async def test_mark_read_continues_from_the_cursor(
     client: httpx.AsyncClient, stores: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.server.routes.inbox_items.MARK_READ_BATCH_LIMIT", 1)
+    monkeypatch.setattr("zof_neutral.server.routes.inbox_items.MARK_READ_BATCH_LIMIT", 1)
     headers = _from(_session(stores))
     for n in range(2):
         await client.post("/v1/inbox/items", json=_body(topic=f"t{n}"), headers=headers)

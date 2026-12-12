@@ -32,24 +32,24 @@ from fastapi import FastAPI
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlHost, current_workspace_id
-from omnigent.db.utils import generate_agent_id, get_or_create_engine, now_epoch
-from omnigent.server.host_session_recovery import HostSessionRecoverer
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.server.routes._sessions import helpers, orchestration
-from omnigent.server.routes._sessions.helpers import (
+from zof_neutral.db.db_models import SqlHost, current_workspace_id
+from zof_neutral.db.utils import generate_agent_id, get_or_create_engine, now_epoch
+from zof_neutral.server.host_session_recovery import HostSessionRecoverer
+from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from zof_neutral.server.routes._sessions import helpers, orchestration
+from zof_neutral.server.routes._sessions.helpers import (
     _session_status_cache,
     reconcile_orphaned_running_status,
 )
-from omnigent.server.routes._sessions.orchestration import HOST_OFFLINE_HOLD_S
-from omnigent.server.schemas import ErrorDetail
-from omnigent.session_recovery import RECOVERY_LABEL_PREFIX, SessionRecovery
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import RUNNER_LIVENESS_TTL_S
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.server.routes._sessions.orchestration import HOST_OFFLINE_HOLD_S
+from zof_neutral.server.schemas import ErrorDetail
+from zof_neutral.session_recovery import RECOVERY_LABEL_PREFIX, SessionRecovery
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store import RUNNER_LIVENESS_TTL_S
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
+from zof_neutral.stores.host_store import HostStore
 
 
 def _seed_running_session(db_uri: str, *, runner_fresh: bool) -> str:
@@ -100,7 +100,7 @@ def test_reconcile_is_conditional_and_marks_scheduled_run_incomplete(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Only a stale running row settles, and a scheduled fire fails."""
-    from omnigent.server import session_live_state
+    from zof_neutral.server import session_live_state
 
     sid = _seed_running_session(db_uri, runner_fresh=False)
     store = SqlAlchemyConversationStore(db_uri)

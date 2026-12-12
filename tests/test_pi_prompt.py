@@ -2,7 +2,7 @@
 
 import pytest
 
-from omnigent.pi_prompt import pi_prompt_args
+from zof_neutral.pi_prompt import pi_prompt_args
 
 
 @pytest.mark.parametrize(

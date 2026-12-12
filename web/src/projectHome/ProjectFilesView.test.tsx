@@ -1703,7 +1703,7 @@ it("opens and edits saved links without content or comment requests", async () =
     ...file,
     type: "link",
     bytes: 0,
-    content_type: "application/x.omnigent-link",
+    content_type: "application/x.zof-neutral-link",
     link_url: "https://example.com/doc",
     description: "Existing description",
   };

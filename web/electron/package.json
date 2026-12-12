@@ -1,28 +1,28 @@
 {
-  "name": "zof-neutral-desktop",
+  "name": "zof-neutral-desktop-electron",
   "productName": "Zof Neutral",
   "version": "0.24.0",
-  "description": "Zof Neutral desktop app (Electron) \u2014 a thin native wrapper around the server-served web UI.",
+  "description": "Zof Neutral desktop shell (Electron edition) \u2014 a thin native wrapper around the server-served web UI.",
   "private": true,
   "main": "src/main.js",
-  "homepage": "https://github.com/Zof-AI/zof-neutral",
+  "homepage": "https://github.com/Zof-AI/zof-neutral#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/Zof-AI/zof-neutral.git"
   },
   "author": {
     "name": "Zof AI",
-    "email": "support@zof.ai"
+    "email": "support@zofai.com"
   },
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
     "test": "node --test",
-    "build": "electron-builder -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.directories.output=dist-dev -c.extraMetadata.omnigentBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
-    "build:mac": "electron-builder --mac -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.directories.output=dist-dev -c.extraMetadata.omnigentBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
-    "build:mac:release": "OMNIGENT_NOTARIZE_DMG=true electron-builder --mac -c.mac.notarize=true -c.dmg.sign=true",
-    "build:linux": "electron-builder --linux -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.directories.output=dist-dev -c.extraMetadata.omnigentBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
-    "build:win": "electron-builder --win -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.directories.output=dist-dev -c.extraMetadata.omnigentBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build": "electron-builder -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.mac.artifactName=\"Zof-Neutral-Dev-${version}-${arch}-mac.${ext}\" -c.dmg.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.nsis.artifactName=\"Zof-Neutral-Dev-Setup-${version}.${ext}\" -c.linux.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build:mac": "electron-builder --mac -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.mac.artifactName=\"Zof-Neutral-Dev-${version}-${arch}-mac.${ext}\" -c.dmg.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.nsis.artifactName=\"Zof-Neutral-Dev-Setup-${version}.${ext}\" -c.linux.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build:mac:release": "ZOF_NEUTRAL_NOTARIZE_DMG=true electron-builder --mac -c.mac.notarize=true -c.dmg.sign=true",
+    "build:linux": "electron-builder --linux -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.mac.artifactName=\"Zof-Neutral-Dev-${version}-${arch}-mac.${ext}\" -c.dmg.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.nsis.artifactName=\"Zof-Neutral-Dev-Setup-${version}.${ext}\" -c.linux.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build:win": "electron-builder --win -c.appId=ai.zof.neutral-dev -c.productName=\"Zof Neutral Dev\" -c.mac.artifactName=\"Zof-Neutral-Dev-${version}-${arch}-mac.${ext}\" -c.dmg.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.nsis.artifactName=\"Zof-Neutral-Dev-Setup-${version}.${ext}\" -c.linux.artifactName=\"Zof-Neutral-Dev-${version}-${arch}.${ext}\" -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
     "build:overlay": "pnpm --filter web run build:overlay && pnpm --filter web run build:server-selector-v2",
     "predev": "pnpm run build:overlay",
     "prestart": "pnpm run build:overlay",
@@ -49,7 +49,7 @@
       {
         "name": "Zof Neutral session link",
         "schemes": [
-          "omnigent"
+          "zof-neutral"
         ]
       }
     ],
@@ -86,23 +86,10 @@
       "icons/**/*",
       "overlay/**/*"
     ],
-    "extraResources": [
-      {
-        "from": "../platform-assets",
-        "to": "platform-assets",
-        "filter": [
-          "**/*"
-        ]
-      },
-      {
-        "from": "../../scripts/install_oss.sh",
-        "to": "install_oss.sh"
-      }
-    ],
     "mac": {
       "category": "public.app-category.developer-tools",
       "icon": "icons/icon.icns",
-      "artifactName": "${productName}-${version}-${arch}-mac.${ext}",
+      "artifactName": "Zof-Neutral-${version}-${arch}-mac.${ext}",
       "identity": null,
       "hardenedRuntime": true,
       "entitlements": "signing/entitlements.mac.plist",
@@ -137,7 +124,7 @@
       ]
     },
     "dmg": {
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "artifactName": "Zof-Neutral-${version}-${arch}.${ext}",
       "background": "dmg/background.tiff",
       "window": {
         "width": 640,
@@ -160,7 +147,7 @@
     "linux": {
       "icon": "icons/icon.svg",
       "category": "Development",
-      "maintainer": "Zof AI <support@zof.ai>",
+      "maintainer": "Zof AI <support@zofai.com>",
       "target": [
         "AppImage",
         "deb"
@@ -171,7 +158,11 @@
           "url": "https://updates.zof.ai/desktop/"
         }
       ],
-      "executableName": "zof-neutral"
+      "executableName": "zof-neutral",
+      "artifactName": "Zof-Neutral-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "Zof-Neutral-Setup-${version}.${ext}"
     },
     "win": {
       "icon": "icons/icon.ico",

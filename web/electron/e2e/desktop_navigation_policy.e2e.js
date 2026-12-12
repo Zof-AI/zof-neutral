@@ -88,10 +88,10 @@ it(
     timeout: 180_000,
   },
   async () => {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-navigation-"));
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-navigation-"));
     const recordDir =
-      process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
-      fs.mkdtempSync(path.join(os.tmpdir(), "omni-navigation-recordings-"));
+      process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR ||
+      fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-navigation-recordings-"));
     const evidence = {};
     const privateRequests = [];
     const fixture = http.createServer((req, res) => {
@@ -186,7 +186,7 @@ it(
       const navigate = (id, url, preview = false) =>
         electronApp.evaluate(
           async (_electron, args) => {
-            const registry = global.omnigentTestBrowserRegistries[0];
+            const registry = global.zofNeutralTestBrowserRegistries[0];
             const context = args.preview ? { trustedPreviewFixture: true } : {};
             const verdict = await registry.checkAgentNavigation(args.id, args.url, context);
             if (!verdict.ok) return verdict;
@@ -287,7 +287,7 @@ it(
       const embeddedUrl = `http://lvh.me:${fixture.address().port}/embedded`;
       evidence.embedded = await electronApp.evaluate(
         async (_electron, { url, previewUrl }) => {
-          const entry = global.omnigentTestBrowserRegistries[0].get("preview-fixture");
+          const entry = global.zofNeutralTestBrowserRegistries[0].get("preview-fixture");
           await entry.view.webContents.executeJavaScript(`
           for (const tag of ["iframe", "object"]) {
             const element = document.createElement(tag);
@@ -363,7 +363,7 @@ it(
       ];
       evidence.subresources = await electronApp.evaluate(
         async (_electron, { port, privateProbeIds: deniedProbeIds }) => {
-          const entry = global.omnigentTestBrowserRegistries[0].get("preview-fixture");
+          const entry = global.zofNeutralTestBrowserRegistries[0].get("preview-fixture");
           // Install a same-origin service worker while this preview has loopback access.
           await entry.view.webContents.executeJavaScript(`
           (async () => {
@@ -412,7 +412,7 @@ it(
           );
           const alive = !entry.view.webContents.isDestroyed();
           const registeredViewIds = [];
-          global.omnigentTestBrowserRegistries[0].forEach((view) => {
+          global.zofNeutralTestBrowserRegistries[0].forEach((view) => {
             registeredViewIds.push(view.view.webContents.id);
           });
           entry.agentContext = { trustedPreviewFixture: true };
@@ -453,7 +453,7 @@ it(
       assert.equal(evidence.subresources.alive, true);
 
       const cancellation = await electronApp.evaluate(async (_electron, url) => {
-        const registry = global.omnigentTestBrowserRegistries[0];
+        const registry = global.zofNeutralTestBrowserRegistries[0];
         registry.openOrNavigate("response-fixture", null);
         const entry = registry.get("response-fixture");
         entry.navigationPolicyEnforced = true;
@@ -539,10 +539,10 @@ it(
   "opens this machine's loopback preview via the address bar and agent relay, denying a remote session",
   { skip: deps.ok ? false : `missing deps: ${deps.missing.join(", ")}`, timeout: 120_000 },
   async () => {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-localhost-"));
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-localhost-"));
     const recordDir =
-      process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
-      fs.mkdtempSync(path.join(os.tmpdir(), "omni-localhost-recordings-"));
+      process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR ||
+      fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-localhost-recordings-"));
     let previewLoads = 0;
     const fixture = http.createServer((request, response) => {
       if (request.url === "/") previewLoads++;
@@ -589,7 +589,7 @@ it(
       await eventually(
         () =>
           electronApp.evaluate((_electron, url) => {
-            const registry = global.omnigentTestBrowserRegistries[0];
+            const registry = global.zofNeutralTestBrowserRegistries[0];
             const entry = registry.get(registry.activeConversationId());
             return (
               entry?.view.webContents.getURL() === url &&
@@ -602,7 +602,7 @@ it(
         requestAgentNavigation(backend.serverUrl, sessionId, previewUrl);
       assert.equal((await action(backend.sessionId)).ok, true);
       const content = await electronApp.evaluate(async (_electron, sessionId) => {
-        const entry = global.omnigentTestBrowserRegistries[0].get(sessionId);
+        const entry = global.zofNeutralTestBrowserRegistries[0].get(sessionId);
         await new Promise((resolve) => {
           if (!entry.view.webContents.isLoading()) resolve();
           else entry.view.webContents.once("did-finish-load", resolve);
@@ -612,7 +612,7 @@ it(
       assert.match(content, /Localhost preview works/);
       const allowed = await electronApp.evaluate(
         async (_electron, { sessionId, corsUrl: requestUrl, socketUrl: echoUrl }) => {
-          const entry = global.omnigentTestBrowserRegistries[0].get(sessionId);
+          const entry = global.zofNeutralTestBrowserRegistries[0].get(sessionId);
           return entry.view.webContents.executeJavaScript(`
           (async () => {
             const get = await fetch(${JSON.stringify(requestUrl)} + "?method=get", { mode: "cors" });
@@ -700,7 +700,7 @@ it(
       assert.equal(previewLoads, loadsBeforeMove, "a moved session sends no loopback request");
       assert.equal(
         await electronApp.evaluate((_electron, sessionId) => {
-          return global.omnigentTestBrowserRegistries[0].get(sessionId).view.webContents.getURL();
+          return global.zofNeutralTestBrowserRegistries[0].get(sessionId).view.webContents.getURL();
         }, backend.sessionId),
         "about:blank",
         "a moved session removes the previous local document",
@@ -739,10 +739,10 @@ it(
   "opens a *.localhost dev host from the address bar, a chat link and the agent, denying a remote session",
   { skip: deps.ok ? false : `missing deps: ${deps.missing.join(", ")}`, timeout: 180_000 },
   async () => {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-localhost-subdomain-"));
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-localhost-subdomain-"));
     const recordDir =
-      process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
-      fs.mkdtempSync(path.join(os.tmpdir(), "omni-localhost-subdomain-recordings-"));
+      process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR ||
+      fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-localhost-subdomain-recordings-"));
     const devRequests = [];
     // A dev server that routes on the Host header, like a *.localhost reverse proxy.
     const fixture = http.createServer((request, response) => {
@@ -789,7 +789,7 @@ it(
       console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${label}`);
     };
     // Pauses and slow typing only pace the recording.
-    const recording = Boolean(process.env.OMNIGENT_DESKTOP_RECORD_DIR);
+    const recording = Boolean(process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR);
     const typingDelay = recording ? 25 : 0;
     const wait = (ms) =>
       new Promise((resolve) => {
@@ -810,7 +810,7 @@ it(
       const viewAt = (url) =>
         electronApp.evaluate((_electron, wanted) => {
           const found = [];
-          global.omnigentTestBrowserRegistries[0].forEach((entry, id) => {
+          global.zofNeutralTestBrowserRegistries[0].forEach((entry, id) => {
             if (entry.view.webContents.getURL() === wanted) {
               found.push({ id, hostIsThisMachine: entry.agentContext?.hostIsThisMachine === true });
             }
@@ -819,7 +819,7 @@ it(
         }, url);
       const pageText = (viewId) =>
         electronApp.evaluate(async (_electron, id) => {
-          const entry = global.omnigentTestBrowserRegistries[0].get(id);
+          const entry = global.zofNeutralTestBrowserRegistries[0].get(id);
           await new Promise((resolve) => {
             if (!entry.view.webContents.isLoading()) resolve();
             else {
@@ -852,7 +852,7 @@ it(
       const socketEcho = (viewId, url) =>
         electronApp.evaluate(
           async (_electron, { id, wanted }) =>
-            global.omnigentTestBrowserRegistries[0].get(id).view.webContents.executeJavaScript(`
+            global.zofNeutralTestBrowserRegistries[0].get(id).view.webContents.executeJavaScript(`
               new Promise((resolve) => {
                 const socket = new WebSocket(${JSON.stringify(wanted)});
                 const timeout = setTimeout(() => resolve("timed out"), 10000);
@@ -935,7 +935,7 @@ it(
       const setViewProxy = (config) =>
         electronApp.evaluate(
           (_electron, { id, proxyConfig }) =>
-            global.omnigentTestBrowserRegistries[0]
+            global.zofNeutralTestBrowserRegistries[0]
               .get(id)
               .view.webContents.session.setProxy(proxyConfig),
           { id: agentView.id, proxyConfig: config },
@@ -971,7 +971,7 @@ it(
         () =>
           electronApp.evaluate(
             (_electron, { id, wanted }) => {
-              const { webContents } = global.omnigentTestBrowserRegistries[0].get(id).view;
+              const { webContents } = global.zofNeutralTestBrowserRegistries[0].get(id).view;
               return webContents.getURL() === wanted && !webContents.isLoading() ? true : null;
             },
             { id: agentView.id, wanted: devUrl("forced-proxy") },
@@ -1040,10 +1040,10 @@ it(
   "opens a Cmd/Ctrl+clicked page link in a new browser tab and keeps the clicked tab's page",
   { skip: deps.ok ? false : `missing deps: ${deps.missing.join(", ")}`, timeout: 120_000 },
   async () => {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-modifier-click-"));
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-modifier-click-"));
     const recordDir =
-      process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
-      fs.mkdtempSync(path.join(os.tmpdir(), "omni-modifier-click-recordings-"));
+      process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR ||
+      fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-modifier-click-recordings-"));
     const fixture = http.createServer((request, response) => {
       response.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" });
       response.end(
@@ -1064,7 +1064,7 @@ it(
       marks.push({ label, seconds: (Date.now() - started) / 1000 });
     };
     // Pauses only pace the recording.
-    const recording = Boolean(process.env.OMNIGENT_DESKTOP_RECORD_DIR);
+    const recording = Boolean(process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR);
     const hold = (ms) =>
       recording
         ? new Promise((resolve) => {
@@ -1082,7 +1082,7 @@ it(
       const sessionBrowserTabs = () =>
         electronApp.evaluate((_electron, sessionId) => {
           const tabs = [];
-          global.omnigentTestBrowserRegistries[0].forEach((entry, id) => {
+          global.zofNeutralTestBrowserRegistries[0].forEach((entry, id) => {
             if (id.startsWith(`browser-tab:${sessionId}:`)) {
               const { webContents } = entry.view;
               tabs.push({

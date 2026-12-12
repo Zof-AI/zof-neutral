@@ -10,8 +10,8 @@ from contextlib import suppress
 
 import httpx
 
-from omnigent.util.threaded_auth import ThreadedAuth
 from tests.budgets import budget
+from zof_neutral.util.threaded_auth import ThreadedAuth
 
 
 async def test_async_streaming_bodies_remain_available_to_auth() -> None:

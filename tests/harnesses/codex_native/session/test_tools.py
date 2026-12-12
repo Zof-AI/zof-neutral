@@ -11,13 +11,13 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _capture_handler,
     _forwarder_context,
     _recording_forwarder_client,
     _write_forwarder_bridge,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 
 
 def test_forwarder_posts_codex_turn_plan_update_only_to_tasks(tmp_path: Path) -> None:
@@ -103,7 +103,7 @@ def test_plan_todos_from_update_skips_malformed_and_empty() -> None:
 
 def test_forwarder_posts_completed_codex_plan_item() -> None:
     """
-    Completed Codex ``plan`` thread items are mirrored into Omnigent history.
+    Completed Codex ``plan`` thread items are mirrored into Zof Neutral history.
 
     This covers resume/replay and final transcript state, where the
     plan arrives as a completed thread item rather than a live
@@ -154,7 +154,7 @@ async def _replay_completed_item(
     Drive one Codex ``item/completed`` notification through the forwarder.
 
     :param item: Codex item payload, e.g. a ``commandExecution`` item.
-    :param handler: MockTransport handler capturing the Omnigent posts.
+    :param handler: MockTransport handler capturing the Zof Neutral posts.
     :returns: None.
     """
     async with httpx.AsyncClient(
@@ -181,7 +181,7 @@ def test_forwarder_posts_codex_command_execution_tool_call() -> None:
 
     Native Codex sessions run Codex's own shell tool, so the single
     ``item/completed`` (which carries both the command and its
-    aggregated output) must be mirrored as the Omnigent ``function_call`` /
+    aggregated output) must be mirrored as the Zof Neutral ``function_call`` /
     ``function_call_output`` pair the web UI renders. The item shape
     here matches a real app-server capture.
     """

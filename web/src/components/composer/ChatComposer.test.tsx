@@ -203,14 +203,14 @@ describe("ChatComposer", () => {
     );
     const { container, rerender } = render(composer("glass"));
     const card = container.querySelector("[data-composer-card]")!;
-    const surface = card.querySelector<HTMLElement>(":scope > [aria-hidden] > .omni-glass-surface");
+    const surface = card.querySelector<HTMLElement>(":scope > [aria-hidden] > .zof-neutral-glass-surface");
     expect(surface?.style.background).toBe(
-      "var(--omni-glass-background, color-mix(in srgb, var(--card-solid) 94%, transparent))",
+      "var(--zof-neutral-glass-background, color-mix(in srgb, var(--card-solid) 94%, transparent))",
     );
 
     rerender(composer("default"));
     expect(card).toHaveClass("composer-reference-surface");
-    expect(card.querySelector(".omni-glass-surface")).toBeNull();
+    expect(card.querySelector(".zof-neutral-glass-surface")).toBeNull();
   });
 
   it("preserves interrupt and pending-creation states", () => {

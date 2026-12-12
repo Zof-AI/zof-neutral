@@ -29,7 +29,7 @@ export interface ResolvedSetupStep {
   kind: string;
   title: string;
   detail: string;
-  /** ``"install"`` (one-click), ``"command"`` (run on host), ``"setup"`` (omni setup). */
+  /** ``"install"`` (one-click), ``"command"`` (run on host), ``"setup"`` (zofNeutral setup). */
   action: string;
   command: string | null;
   status: SetupStepStatus;
@@ -39,7 +39,7 @@ export interface ResolvedSetupStep {
 
 export type HarnessReadinessState = "available" | "unavailable" | "broken" | "setup-required";
 
-/** Oldest tmux native terminals accept (mirrors `MIN_TMUX_VERSION` in `omnigent/util/tmux_compat.py`). */
+/** Oldest tmux native terminals accept (mirrors `MIN_TMUX_VERSION` in `zof_neutral/util/tmux_compat.py`). */
 export const MIN_TMUX_VERSION = "3.3";
 
 export type HarnessReadinessReason =
@@ -203,7 +203,7 @@ export function harnessReadinessOnHost(
 
 /** The in-process SDK harness spellings the daemon reports readiness for
  *  (mirrors `_SDK_HARNESSES` + its alias spellings in
- *  `omnigent/onboarding/harness_readiness.py`). Their launch gate is never
+ *  `zof_neutral/onboarding/harness_readiness.py`). Their launch gate is never
  *  blocked host-side — agent-level credentials are invisible to the daemon —
  *  so their `needs-auth` readiness is an advisory warning, not a gate. */
 const SDK_HARNESSES = new Set([
@@ -391,7 +391,7 @@ export function harnessCredentialAdoptFamilies(harness: string | null | undefine
 /**
  * Whether the UI can write a credential for *harness* on *host* (the M3 auth
  * form vs. a copy-command signpost). True only when the feature is on, the host
- * is online, and the harness is one whose credential omnigent owns (Claude /
+ * is online, and the harness is one whose credential zof-neutral owns (Claude /
  * Codex / Pi). Mirrors the server's UI-auth allowlist so the form never posts a
  * credential the route would reject.
  */
@@ -468,7 +468,7 @@ export function resolveSetupSteps(
       title: `Install tmux ${MIN_TMUX_VERSION} or newer`,
       detail:
         "Native terminals run in tmux on the host. On Linux, use your package manager. " +
-        "If Omnigent still can't find tmux after you install it, quit and reopen the Omnigent app.",
+        "If Zof Neutral still can't find tmux after you install it, quit and reopen the Zof Neutral app.",
       action: "command",
       command: "brew install tmux",
       status: "todo",
@@ -480,7 +480,7 @@ export function resolveSetupSteps(
   // Showing an untrackable step pre-install and then having it vanish once the
   // binary lands (the harness reports "ready") is more confusing than never
   // showing it. But never drop the *only* step — a non-installable harness's
-  // sole "run omni setup" step must still render.
+  // sole "run zof-neutral setup" step must still render.
   const trackable = resolved.filter((s) => s.status !== "unknown");
   return trackable.length > 0 ? trackable : resolved;
 }

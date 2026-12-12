@@ -197,7 +197,7 @@ describe("githubReadBudgets across resources", () => {
 
 describe("githubReadBudgets and the shell's rollback flag", () => {
   afterEach(() => {
-    delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as unknown as { zofNeutralDesktop?: unknown }).zofNeutralDesktop;
     vi.resetModules();
   });
 
@@ -331,7 +331,7 @@ describe("githubReadBudgets and the shell's rollback flag", () => {
         return () => {};
       },
     );
-    (window as unknown as { omnigentDesktop: unknown }).omnigentDesktop = {
+    (window as unknown as { zofNeutralDesktop: unknown }).zofNeutralDesktop = {
       kind: "electron",
       featureFlags: { subscribe },
       getDesktopFeatures: async () => ({ featureFlags: { names: [GITHUB_READ_BUDGET_FLAG] } }),

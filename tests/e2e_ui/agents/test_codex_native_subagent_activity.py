@@ -10,8 +10,8 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.e2e_ui.conftest import open_right_rail
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 
 _PARENT_THREAD = "thread_parent"
 _CHILD_THREAD = "thread_child"

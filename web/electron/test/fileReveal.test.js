@@ -7,7 +7,7 @@ const path = require("node:path");
 const { registerFileReveal } = require("../src/fileReveal");
 
 function setup(t, platform = "linux", contentTypes = async () => null) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "omni-reveal-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-reveal-"));
   const file = path.join(directory, "a file.txt");
   fs.writeFileSync(file, "test");
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));

@@ -40,7 +40,7 @@ def test_acp_prompt_names_readable_input_item(tmp_path: Path) -> None:
         url = (root / "url").read_text() + "/v1/sessions/" + chat + "/items"
         with urllib.request.urlopen(url) as response:
             items = json.load(response)["data"]
-        item_id = msg["params"]["_meta"]["ai.omnigent/inputItemId"]
+        item_id = msg["params"]["_meta"]["ai.zof.neutral/inputItemId"]
         assert item_id is not None
         item = next(item for item in items if item["id"] == item_id)
         with (root / "prompts.jsonl").open("a") as log:
@@ -75,7 +75,7 @@ def test_acp_prompt_names_readable_input_item(tmp_path: Path) -> None:
                 {
                     "spec_version": 1,
                     "name": "input-id",
-                    "executor": {"type": "omnigent", "config": {"harness": "grok"}},
+                    "executor": {"type": "zof-neutral", "config": {"harness": "grok"}},
                 }
             ).encode(),
             "skills/catch-up/SKILL.md": (
@@ -85,8 +85,8 @@ def test_acp_prompt_names_readable_input_item(tmp_path: Path) -> None:
     )
     repo = Path(__file__).resolve().parents[2]
     env = {
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_AUTH_ENABLED": "0",
+        "ZOF_NEUTRAL_AUTH_PROVIDER": "header",
+        "ZOF_NEUTRAL_AUTH_ENABLED": "0",
         "OPENAI_API_KEY": "unused-test-key",
     }
     with server_runner(
@@ -97,7 +97,7 @@ def test_acp_prompt_names_readable_input_item(tmp_path: Path) -> None:
             cwd=repo,
             env={
                 **env,
-                "OMNIGENT_CONFIG_HOME": str(config),
+                "ZOF_NEUTRAL_CONFIG_HOME": str(config),
             },
         )
         with httpx.Client(base_url=stack.base_url, timeout=30, trust_env=False) as client:

@@ -13,8 +13,8 @@ import { isStackDiffIntent, type StackDiffIntent } from "./stackDiffMode";
 export const STACK_DIFF_INTENT_LIMIT = 200;
 
 export const stackDiffIntentMemory = createScopedReviewMemory({
-  storageKey: "omnigent.pullRequests.stackDiffIntent",
-  changeEvent: "omnigent:stack-diff-intent-change",
+  storageKey: "zof_neutral.pullRequests.stackDiffIntent",
+  changeEvent: "zof-neutral:stack-diff-intent-change",
   maxEntries: STACK_DIFF_INTENT_LIMIT,
 });
 

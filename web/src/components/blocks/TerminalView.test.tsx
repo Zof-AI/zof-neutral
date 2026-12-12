@@ -1093,7 +1093,7 @@ describe("terminal clipboard", () => {
   it.each(["allow", "block"] as const)(
     "offers only terminal-scoped %s when the server identity is unavailable",
     async (decision) => {
-      vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue(null);
+      vi.spyOn(host, "getZofNeutralServerIdentity").mockReturnValue(null);
       const view = render(<TerminalView sessionId="conv_abc" terminalId="terminal_bash_s1" />);
       await waitFor(() => expect(terminalSessionMock.instances).toHaveLength(1));
       const prompt = await requestClipboardConsent("first selection");
@@ -1119,7 +1119,7 @@ describe("terminal clipboard", () => {
   );
 
   it("does not retain a grant when the mounted view changes servers", async () => {
-    const identity = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-one");
+    const identity = vi.spyOn(host, "getZofNeutralServerIdentity").mockReturnValue("server-one");
     writeTerminalClipboardPreference("allow");
     const view = render(<TerminalView sessionId="conv_abc" terminalId="terminal_bash_s1" />);
     await waitFor(() => expect(terminalSessionMock.instances).toHaveLength(1));
@@ -2102,7 +2102,7 @@ describe("automatic reconnect", () => {
   });
 
   it("retries a rollout routing miss with the same OSS host key", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
     setSessionHost("conv_abc", "host_oss");
     await renderAndAttach();
     const firstUrl = terminalSessionMock.instances[0].url;
@@ -2236,7 +2236,7 @@ describe("automatic reconnect", () => {
   it.each([1006, 4400])(
     "re-dials a hidden terminal after exhausting retries for close %s",
     async (code) => {
-      vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+      vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
       setSessionHost("conv_abc", "host_oss");
       // A warm surface parked behind another session's view: the transport
       // flaps with nobody watching and the background reconnect loop burns
@@ -2345,8 +2345,8 @@ describe("items dropped on a terminal on this machine", () => {
   type Shell = Record<string, unknown>;
 
   function installShell(shell: Shell | null) {
-    if (shell === null) delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
-    else (window as { omnigentDesktop?: unknown }).omnigentDesktop = { kind: "electron", ...shell };
+    if (shell === null) delete (window as { zofNeutralDesktop?: unknown }).zofNeutralDesktop;
+    else (window as { zofNeutralDesktop?: unknown }).zofNeutralDesktop = { kind: "electron", ...shell };
   }
 
   /** A shell on host_local that answers `answer` (or a promise of one) for every drop. */

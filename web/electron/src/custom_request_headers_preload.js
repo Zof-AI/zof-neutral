@@ -5,12 +5,12 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld(
-  "omnigentCustomRequestHeaders",
+  "zofNeutralCustomRequestHeaders",
   Object.freeze({
     /** Resolves with the saved `[{ name, value }]` list. */
-    get: () => ipcRenderer.invoke("omnigent:custom-request-headers-get"),
+    get: () => ipcRenderer.invoke("zof-neutral:custom-request-headers-get"),
     /** Resolves with `{ ok: true, headers }` or `{ ok: false, error }`. */
-    save: (headers) => ipcRenderer.invoke("omnigent:custom-request-headers-save", headers),
-    close: () => ipcRenderer.send("omnigent:custom-request-headers-close"),
+    save: (headers) => ipcRenderer.invoke("zof-neutral:custom-request-headers-save", headers),
+    close: () => ipcRenderer.send("zof-neutral:custom-request-headers-close"),
   }),
 );

@@ -279,7 +279,7 @@ function RecordRow({
   const status = pickStatusField(record);
   const numericId = typeof record.id === "number" ? record.id : null;
   const shownKeys = new Set([title?.key, detail?.key, status?.key]);
-  // A text id ("OMNI-12243") stays with the other fields; only a number is the index.
+  // A text id ("ZOF_NEUTRAL-12243") stays with the other fields; only a number is the index.
   if (numericId !== null) shownKeys.add("id");
   const extras = Object.entries(record).filter(
     ([key, value]) =>

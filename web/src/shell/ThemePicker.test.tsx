@@ -69,7 +69,7 @@ function optionLabels(): string[] {
 
 beforeEach(() => {
   localStorage.clear();
-  useThemePaletteStore.setState({ selection: "omni" });
+  useThemePaletteStore.setState({ selection: "zof-neutral" });
   document.documentElement.removeAttribute("data-theme");
 });
 
@@ -124,8 +124,8 @@ describe("ThemePicker", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(dataTheme()).toBeNull();
-    expect(readThemePalette()).toBe("omni");
-    expect(useThemePaletteStore.getState().selection).toBe("omni");
+    expect(readThemePalette()).toBe("zof-neutral");
+    expect(useThemePaletteStore.getState().selection).toBe("zof-neutral");
   });
 
   it("keeps the previewed palette after a filter moves the highlight", async () => {

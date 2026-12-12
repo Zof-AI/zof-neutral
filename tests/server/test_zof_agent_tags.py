@@ -2,8 +2,8 @@
 
 import pytest
 
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.zof_speaker import addressed_absent_agent, direct_question
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.zof_speaker import addressed_absent_agent, direct_question
 
 
 def _event(text: str) -> SessionEventInput:
@@ -60,7 +60,7 @@ def test_zof_tag_anywhere_is_a_zof_request(text):
     "text",
     [
         "@codex ask @zof about retries",
-        "mail me at amin@zof.ai",
+        "mail me at ada@zof.ai",
         "see @zof.ai for docs",
         "@zofbot hello",
         "check this @zof",

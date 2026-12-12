@@ -11,16 +11,16 @@ from pathlib import Path
 import keyring.errors
 import pytest
 
-import omnigent.onboarding.secrets as secrets
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.onboarding.provider_config import resolve_secret
+import zof_neutral.onboarding.secrets as secrets
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.onboarding.provider_config import resolve_secret
 
 
 @pytest.fixture(autouse=True)
 def _file_backend(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Force the file backend at a tmp config home (off the real keychain)."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DISABLE_KEYRING", "1")
 
 
 def test_store_and_load_roundtrip() -> None:
@@ -60,14 +60,14 @@ def test_keyring_failure_without_fallback_reports_access_error(
     monkeypatch: pytest.MonkeyPatch,
     error_type: type[keyring.errors.KeyringError],
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_DISABLE_KEYRING")
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
 
     def get_password(service: str, username: str) -> str:
         raise error_type("private backend details")
 
     monkeypatch.setattr(keyring, "get_password", get_password)
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(ZofNeutralError) as raised:
         resolve_secret("keychain:openrouter")
 
     message = str(raised.value)
@@ -84,7 +84,7 @@ def test_keyring_failure_without_fallback_reports_access_error(
 
 def test_keyring_failure_uses_existing_file_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     secrets.store_secret("openrouter", "test-file-key")
-    monkeypatch.delenv("OMNIGENT_DISABLE_KEYRING")
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
 
     def get_password(service: str, username: str) -> str:
         raise keyring.errors.KeyringError("desktop session unavailable")
@@ -97,10 +97,10 @@ def test_keyring_failure_uses_existing_file_secret(monkeypatch: pytest.MonkeyPat
 def test_available_keyring_missing_secret_keeps_setup_guidance(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_DISABLE_KEYRING")
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
     monkeypatch.setattr(keyring, "get_password", lambda service, username: None)
 
-    with pytest.raises(OmnigentError, match="no stored secret named 'openrouter'"):
+    with pytest.raises(ZofNeutralError, match="no stored secret named 'openrouter'"):
         resolve_secret("keychain:openrouter")
 
 
@@ -112,7 +112,7 @@ def test_file_backend_does_not_access_keyring(monkeypatch: pytest.MonkeyPatch) -
     secrets.store_secret("openrouter", "test-file-key")
 
     assert resolve_secret("keychain:openrouter") == "test-file-key"
-    with pytest.raises(OmnigentError, match="no stored secret named 'absent'"):
+    with pytest.raises(ZofNeutralError, match="no stored secret named 'absent'"):
         resolve_secret("keychain:absent")
 
 
@@ -120,7 +120,7 @@ def test_file_backend_does_not_access_keyring(monkeypatch: pytest.MonkeyPatch) -
 def test_keyring_and_file_failure_does_not_expose_backend_details(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, file_failure: str
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_DISABLE_KEYRING")
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
 
     def get_password(service: str, username: str) -> str:
         raise keyring.errors.KeyringError("private backend details")
@@ -146,8 +146,45 @@ def test_keyring_and_file_failure_does_not_expose_backend_details(
 def test_working_keyring_does_not_read_corrupt_fallback(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_DISABLE_KEYRING")
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
     monkeypatch.setattr(keyring, "get_password", lambda service, username: "test-keyring-key")
     (tmp_path / "secrets.json").write_text("invalid JSON")
 
     assert resolve_secret("keychain:openrouter") == "test-keyring-key"
+
+
+def test_a_key_saved_before_the_rename_is_read_from_the_old_keychain_service(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from zof_neutral.spec.legacy_names import LEGACY_KEYRING_SERVICE
+
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
+    store = {(LEGACY_KEYRING_SERVICE, "anthropic"): "sk-ant-test-legacy"}
+    monkeypatch.setattr(keyring, "get_password", lambda service, name: store.get((service, name)))
+
+    assert secrets.load_secret("anthropic") == "sk-ant-test-legacy"
+    assert secrets.load_secret("openai") is None
+
+
+def test_deleting_a_secret_also_removes_the_pre_rename_keychain_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from zof_neutral.spec.legacy_names import LEGACY_KEYRING_SERVICE
+
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
+    store = {
+        (LEGACY_KEYRING_SERVICE, "anthropic"): "sk-ant-test-legacy",
+        ("zof-neutral", "anthropic"): "sk-ant-test-current",
+    }
+
+    def delete_password(service: str, name: str) -> None:
+        if store.pop((service, name), None) is None:
+            raise keyring.errors.PasswordDeleteError(name)
+
+    monkeypatch.setattr(keyring, "delete_password", delete_password)
+    monkeypatch.setattr(keyring, "get_password", lambda service, name: store.get((service, name)))
+
+    secrets.delete_secret("anthropic")
+
+    assert store == {}
+    assert secrets.load_secret("anthropic") is None

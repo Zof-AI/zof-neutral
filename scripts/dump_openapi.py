@@ -1,6 +1,6 @@
-"""Generate and post-process the omnigent OpenAPI 3.2 document.
+"""Generate and post-process the zof-neutral OpenAPI 3.2 document.
 
-The omnigent server runs on FastAPI 0.135.x, which emits OpenAPI
+The zof-neutral server runs on FastAPI 0.135.x, which emits OpenAPI
 3.1. OpenAPI 3.2 (released September 2025) introduced first-class
 support for sequential media types — specifically, the
 ``itemSchema`` keyword for describing each item in a streaming
@@ -10,13 +10,13 @@ correctly to consuming SDK / docs tooling.
 
 This script:
 
-1. Imports :func:`omnigent.server.app.create_app` and instantiates
+1. Imports :func:`zof_neutral.server.app.create_app` and instantiates
    it against in-memory store stubs (no DB needed).
 2. Calls ``app.openapi()`` to get the FastAPI-generated 3.1 dict.
 3. Bumps the top-level ``openapi`` field to ``"3.2.0"``.
 4. (The app itself registers the :data:`ServerStreamEvent`
    discriminated union under ``components.schemas`` so SSE responses
-   can ``$ref`` it; see :mod:`omnigent.server.openapi_stream_events`.)
+   can ``$ref`` it; see :mod:`zof_neutral.server.openapi_stream_events`.)
 5. Rewrites the ``text/event-stream`` content entries on the SSE
    routes to use the OAS 3.2 ``itemSchema`` keyword in place of
    FastAPI's 3.1 ``schema`` keyword.
@@ -94,29 +94,29 @@ _SSE_ROUTES: list[tuple[str, str]] = [
 # document-level metadata an integrator needs: no ``servers``, no auth
 # description, no ``info.description``, and only bare snake_case tags.
 # We inject that connective tissue here so the published reference
-# (rendered by Scalar on the omnigent website) is usable for building
+# (rendered by Scalar on the zof-neutral website) is usable for building
 # an integration. Keeping it in this script — rather than scattering it
 # across the route decorators — confines presentation concerns to the
 # spec-generation layer, and the drift test
 # (``tests/server/test_openapi_drift.py``) guards the result.
 
-# Self-hosted base URL. ``omnigent server`` binds 127.0.0.1:6767 by
+# Self-hosted base URL. ``zof-neutral server`` binds 127.0.0.1:6767 by
 # default (see ``_DEFAULT_LOCAL_PORT`` in
-# ``omnigent/host/local_server.py``).
+# ``zof_neutral/host/local_server.py``).
 _SERVERS: list[dict[str, str]] = [
     {
         "url": "http://127.0.0.1:6767",
-        "description": "Self-hosted Omnigent server (default local port).",
+        "description": "Self-hosted Zof Neutral server (default local port).",
     },
 ]
 
 # Markdown prose shown at the top of the rendered reference. Covers
 # what the API is, the self-hosted base URL, and the deployment-driven
 # auth model (there is no bearer/API-key scheme — see
-# ``omnigent/server/auth.py``).
+# ``zof_neutral/server/auth.py``).
 _INFO_DESCRIPTION: str = """\
-Omnigent is an open-source meta-harness for building and running AI \
-agents. This is the REST API exposed by the Omnigent server: use it to \
+Zof Neutral is an open-source meta-harness for building and running AI \
+agents. This is the REST API exposed by the Zof Neutral server: use it to \
 create and drive **sessions**, manage **agents**, **hosts**, and \
 **runners**, attach **contextual policies**, post **comments**, and work \
 with session **resources** — files, terminals, and sandboxed \
@@ -124,13 +124,13 @@ environments.
 
 ## Base URL
 
-Omnigent is self-hosted. The server binds `http://127.0.0.1:6767` by \
-default (`omnigent server`); point the base URL at your own deployment.
+Zof Neutral is self-hosted. The server binds `http://127.0.0.1:6767` by \
+default (`zof-neutral server`); point the base URL at your own deployment.
 
 ## Authentication
 
 There is no API-key or bearer-token scheme. Identity is supplied by the \
-deployment's configured auth provider (`OMNIGENT_AUTH_PROVIDER`):
+deployment's configured auth provider (`ZOF_NEUTRAL_AUTH_PROVIDER`):
 
 - **Trusted proxy header** (default) — an upstream proxy injects an \
 identity header (`X-Forwarded-Email`, configurable). Single-user local \
@@ -150,9 +150,9 @@ according to your deployment.
 schema documented below.
 """
 
-# Auth representations. Omnigent has no bearer/API-key scheme — identity
+# Auth representations. Zof Neutral has no bearer/API-key scheme — identity
 # arrives via a trusted-proxy header or a signed session cookie,
-# selected by ``OMNIGENT_AUTH_PROVIDER``. We model both as OpenAPI
+# selected by ``ZOF_NEUTRAL_AUTH_PROVIDER``. We model both as OpenAPI
 # ``apiKey`` schemes so SDK generators and the reference can surface
 # them. We deliberately do NOT assert a top-level ``security``
 # requirement: the active scheme is deployment-specific, and public
@@ -166,7 +166,7 @@ _SECURITY_SCHEMES: dict[str, dict[str, str]] = {
         "description": (
             "Trusted-proxy identity header (header-auth mode, the "
             "default). The header name is configurable via "
-            "``OMNIGENT_AUTH_HEADER``."
+            "``ZOF_NEUTRAL_AUTH_HEADER``."
         ),
     },
     "sessionCookieAuth": {
@@ -341,25 +341,25 @@ def _build_app_with_stub_stores() -> Any:
     """
     import tempfile
 
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.app import create_app
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.server.app import create_app
+    from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+    from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-    from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-    from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from zof_neutral.stores.host_store import HostStore
+    from zof_neutral.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+    from zof_neutral.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+    from zof_neutral.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from zof_neutral.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+    from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from zof_neutral.stores.space_store.local import LocalSpaceStore
 
     # On-disk SQLite (mkdtemp ensures uniqueness so concurrent
     # invocations don't collide).
@@ -829,7 +829,7 @@ def generate_spec() -> dict[str, Any]:
     spec["openapi"] = _OPENAPI_VERSION
 
     # ServerStreamEvent schemas are registered by the app itself
-    # (omnigent.server.openapi_stream_events), so the SSE $refs resolve.
+    # (zof_neutral.server.openapi_stream_events), so the SSE $refs resolve.
 
     # Rewrite SSE routes' content entries to use ``itemSchema``.
     paths = spec.get("paths", {})

@@ -17,15 +17,15 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native.bridge import (
-    mark_shell_command_pending,
-    read_bridge_state,
-)
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import send_user_text
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
+from zof_neutral.harnesses.codex_native.bridge import (
+    mark_shell_command_pending,
+    read_bridge_state,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _MODEL = "gpt-5.4-mini"
@@ -74,7 +74,7 @@ def _codex_native_session(
         for key, value in os.environ.items()
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
-    native_env = {"OMNIGENT_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
+    native_env = {"ZOF_NEUTRAL_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
     with (
         server_runner(
             tmp_path / "stack",
@@ -87,7 +87,7 @@ def _codex_native_session(
             base_url=stack.base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-zof-neutral-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner(cwd=_REPO_ROOT, env=native_env)
@@ -100,7 +100,7 @@ def _codex_native_session(
         )
         session_id = created["session_id"]
         bridge_id = hashlib.sha256(session_id.encode()).hexdigest()[:32]
-        bridge = stack.runner_home / ".omnigent" / "codex-native" / bridge_id
+        bridge = stack.runner_home / ".zof-neutral" / "codex-native" / bridge_id
         try:
             client.patch(
                 f"/v1/sessions/{session_id}", json={"runner_id": stack.runner_id}

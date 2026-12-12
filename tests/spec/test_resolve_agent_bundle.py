@@ -4,18 +4,18 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.cli import _bundle
-from omnigent.inner.bundle_skills import claude_native_skill_args
-from omnigent.runner.tool_dispatch import _execute_skill_tool
-from omnigent.runtime.prompt import build_instructions
-from omnigent.server.bundles import validate_agent_bundle
-from omnigent.spec import load, materialize_bundle
-from omnigent.tools.builtins.load_skill import LoadSkillTool, list_skill_resources
+from zof_neutral.cli import _bundle
+from zof_neutral.inner.bundle_skills import claude_native_skill_args
+from zof_neutral.runner.tool_dispatch import _execute_skill_tool
+from zof_neutral.runtime.prompt import build_instructions
+from zof_neutral.server.bundles import validate_agent_bundle
+from zof_neutral.spec import load, materialize_bundle
+from zof_neutral.tools.builtins.load_skill import LoadSkillTool, list_skill_resources
 
 _AGENT = Path(__file__).resolve().parents[2] / "dev" / "resolve-agent"
 
 
-@pytest.mark.parametrize("target_repo", ["omnigent", "omnigent-internal"])
+@pytest.mark.parametrize("target_repo", ["zof-neutral", "zof-neutral-internal"])
 def test_resolve_procedures_survive_transport_outside_target_checkout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target_repo: str
 ) -> None:

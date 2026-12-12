@@ -50,7 +50,7 @@ function installBridge(overrides: Record<string, unknown> = {}) {
     browserDisableDesignMode: vi.fn().mockResolvedValue({ ok: true }),
     ...overrides,
   };
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = bridge;
+  (window as unknown as { zofNeutralDesktop?: unknown }).zofNeutralDesktop = bridge;
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -65,7 +65,7 @@ afterEach(() => {
   toolsState.available = true;
   cleanup();
   vi.unstubAllGlobals();
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { zofNeutralDesktop?: unknown }).zofNeutralDesktop;
 });
 
 describe("BrowserPane's design tools", () => {

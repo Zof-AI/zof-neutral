@@ -8,14 +8,6 @@ from typing import Any
 
 import pytest
 
-from omnigent.factory import files
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.tools import FILE_VIEW_MAX_CHARS
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.routes.test_factory_identity_sessions import (
     HEADERS,
     _agent_in,
@@ -24,6 +16,14 @@ from tests.server.routes.test_factory_identity_sessions import (
 )
 from tests.server.routes.test_factory_routes import BOB, _share
 from tests.server.test_factory_tools import _as, _call, _rpc, _session_of, _with_tools
+from zof_neutral.factory import files
+from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.tools import FILE_VIEW_MAX_CHARS
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -362,8 +362,8 @@ async def test_agents_file_artifacts_in_folders_and_answer_file_comments(
     )
     assert failed and "needs comment_id" in missing, missing
 
-    from omnigent.factory.share_provider import SqlProjectShareProvider
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from zof_neutral.factory.share_provider import SqlProjectShareProvider
+    from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     _as(db_uri, agent, BOB)
     project = SqlAlchemyProjectStore(db_uri).get(project_id, user_id=HEADERS["X-Forwarded-Email"])

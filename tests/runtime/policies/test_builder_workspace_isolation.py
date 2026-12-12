@@ -3,14 +3,14 @@
 Conversation ids can collide across workspaces (imported sessions), so the
 session-owner cache — read on every tool-call engine build — must resolve each
 workspace's owner independently, or one tenant's budget/owner would be
-evaluated for another's session. See OMNI-7361.
+evaluated for another's session. See ZOF_NEUTRAL-7361.
 """
 
 from __future__ import annotations
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.runtime.policies import builder
-from omnigent.runtime.policies.builder import _resolve_session_owner_cached
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.runtime.policies import builder
+from zof_neutral.runtime.policies.builder import _resolve_session_owner_cached
 
 
 class _FakeOwnerStore:

@@ -18,15 +18,17 @@ from typing import Any
 
 import pytest
 
-from omnigent.host.workspace_git import snapshot_capture, snapshot_store
-from omnigent.host.workspace_git.runner import (
+from tests._helpers.polling import poll_until_async
+from tests.host.test_workspace_git_runner import _discover, _git, _repository
+from zof_neutral.host.workspace_git import snapshot_capture, snapshot_store
+from zof_neutral.host.workspace_git.runner import (
     Deadline,
     GitError,
     GitOutput,
     GitProblem,
     GitRepository,
 )
-from omnigent.host.workspace_git.snapshot_capture import (
+from zof_neutral.host.workspace_git.snapshot_capture import (
     SNAPSHOT_REF,
     HeadMoved,
     WorkingCopySnapshots,
@@ -34,16 +36,14 @@ from omnigent.host.workspace_git.snapshot_capture import (
     capture_paths,
     publish,
 )
-from omnigent.host.workspace_git.snapshot_store import SnapshotInstance, SnapshotStores
-from tests._helpers.polling import poll_until_async
-from tests.host.test_workspace_git_runner import _discover, _git, _repository
+from zof_neutral.host.workspace_git.snapshot_store import SnapshotInstance, SnapshotStores
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="stores use POSIX locks")
 
 
 @pytest.fixture
 def stores(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SnapshotStores:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(snapshot_store, "_temporary_roots", lambda: ())
     return SnapshotStores(SnapshotInstance.create())
 

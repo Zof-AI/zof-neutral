@@ -10,10 +10,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _forwarder_context,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 
 
 def test_forwarder_skips_item_retry_on_ambiguous_transport_failure(
@@ -208,7 +208,7 @@ def test_forwarder_retries_transient_external_item_rejection(
     tmp_path: Path,
 ) -> None:
     """
-    Transient Omnigent failures do not drop the mirrored Codex item.
+    Transient Zof Neutral failures do not drop the mirrored Codex item.
 
     This test fails if ``_post_external_item`` gives up after the first
     retryable HTTP status instead of retrying the same item post.
@@ -282,7 +282,7 @@ def test_forwarder_logs_rejected_external_item(
     tmp_path: Path,
 ) -> None:
     """
-    Omnigent 4xx responses are logged so mirror failures are diagnosable.
+    Zof Neutral 4xx responses are logged so mirror failures are diagnosable.
     """
 
     def handler(_request: httpx.Request) -> httpx.Response:

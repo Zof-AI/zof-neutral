@@ -62,7 +62,7 @@ describe("isFrameErrorReportFor", () => {
     ).toBe(false);
     expect(
       isFrameErrorReportFor(
-        { type: "omnigentSpace:hello", frameId: "frame-1", nonce: "n-1" },
+        { type: "zofNeutralSpace:hello", frameId: "frame-1", nonce: "n-1" },
         mount,
       ),
     ).toBe(false);
