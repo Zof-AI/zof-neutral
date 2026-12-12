@@ -35,7 +35,6 @@ export { checkLabel };
 
 interface Scope {
   sessionId: string;
-  repository: string;
   canStart: boolean;
   viewer: string;
 }
@@ -57,39 +56,39 @@ export function selectedZofItem(range: Range): string | undefined {
 
 export function ZofCheckScope({
   sessionId,
-  repository,
+  enabled,
   canStart,
   children,
 }: {
   sessionId: string | null;
-  repository?: string | null;
+  enabled?: boolean;
   canStart: boolean;
   children: ReactNode;
 }) {
   const viewer = useSyncExternalStore(subscribeIdentity, zofCheckViewer);
   const value = useMemo(
-    () => (sessionId && repository ? { sessionId, repository, canStart, viewer } : null),
-    [sessionId, repository, canStart, viewer],
+    () => (sessionId && enabled ? { sessionId, canStart, viewer } : null),
+    [sessionId, enabled, canStart, viewer],
   );
   return <ZofScope.Provider value={value}>{children}</ZofScope.Provider>;
 }
 
 export function ZofCheckAction({ itemId, text }: { itemId: string; text: string }) {
   const scope = useContext(ZofScope);
-  if (!scope || !postedCommit(text, scope.repository)) return null;
+  if (!scope || !postedCommit(text)) return null;
   return (
     <PostedCheck
-      key={JSON.stringify(zofCheckKey(scope.sessionId, itemId, scope.repository, scope.viewer))}
+      key={JSON.stringify(zofCheckKey(scope.sessionId, itemId, scope.viewer))}
       scope={scope}
       itemId={itemId}
     />
   );
 }
 
-function checkOptions(sessionId: string, itemId: string, repository: string, viewer: string) {
+function checkOptions(sessionId: string, itemId: string, viewer: string) {
   return queryOptions({
-    queryKey: zofCheckKey(sessionId, itemId, repository, viewer),
-    queryFn: ({ signal }) => getZofCheck(sessionId, itemId, repository, signal),
+    queryKey: zofCheckKey(sessionId, itemId, viewer),
+    queryFn: ({ signal }) => getZofCheck(sessionId, itemId, signal),
     // A reader may have missed a room event while disconnected. Only terminal receipts are immutable.
     staleTime: ({ state }) => (state.data && state.data.status !== "running" ? Infinity : 0),
     refetchOnMount: "always",
@@ -122,26 +121,21 @@ function legacyReceiptLink(text: string): string | undefined {
 export function useZofTranscriptBlocks(
   blocks: AnyBlock[],
   sessionId: string | null,
-  repository?: string | null,
+  enabled?: boolean,
 ) {
   const scope = useContext(ZofScope);
   const viewer = useSyncExternalStore(subscribeIdentity, zofCheckViewer);
-  const selectedRepo =
-    repository === undefined
-      ? scope?.sessionId === sessionId
-        ? scope?.repository
-        : null
-      : repository;
+  const checkable = enabled === undefined ? !!scope && scope.sessionId === sessionId : enabled;
   const sources = useMemo(() => {
-    if (!selectedRepo || !sessionId) return [];
+    if (!checkable || !sessionId) return [];
     return [
       ...new Set(
         blocks.flatMap((block) => (block.type === "zof_receipt" ? [block.sourceItemId] : [])),
       ),
     ];
-  }, [blocks, selectedRepo, sessionId]);
+  }, [blocks, checkable, sessionId]);
   const checks = useQueries({
-    queries: sources.map((source) => checkOptions(sessionId!, source, selectedRepo!, viewer)),
+    queries: sources.map((source) => checkOptions(sessionId!, source, viewer)),
     combine: (results) => results.map(currentReceipt),
   });
   return useMemo(() => {
@@ -228,7 +222,7 @@ export function ZofReceiptLink({ itemId, children }: { itemId: string; children:
 }
 
 function ReceiptDialog({ scope, itemId }: { scope: Scope; itemId: string }) {
-  const check = useQuery(checkOptions(scope.sessionId, itemId, scope.repository, scope.viewer));
+  const check = useQuery(checkOptions(scope.sessionId, itemId, scope.viewer));
   const receipt = currentReceipt(check);
   return (
     <DialogContent className="max-h-[85dvh] overflow-y-auto">
@@ -256,7 +250,7 @@ function ReceiptDialog({ scope, itemId }: { scope: Scope; itemId: string }) {
 }
 
 function PostedCheck({
-  scope: { sessionId, repository, viewer, canStart },
+  scope: { sessionId, viewer, canStart },
   itemId,
 }: {
   scope: Scope;
@@ -265,13 +259,13 @@ function PostedCheck({
   const client = useQueryClient();
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
-  const check = useQuery(checkOptions(sessionId, itemId, repository, viewer));
+  const check = useQuery(checkOptions(sessionId, itemId, viewer));
   const receipt = currentReceipt(check);
   const start = async () => {
     setStarting(true);
     setStartError(null);
     try {
-      await startZofCheck(client, sessionId, itemId, repository);
+      await startZofCheck(client, sessionId, itemId);
     } catch (error) {
       setStartError(error instanceof Error ? error.message : "Could not start the Zof check.");
     } finally {
