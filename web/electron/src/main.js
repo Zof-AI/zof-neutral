@@ -72,7 +72,11 @@ const {
   parseManifestAuth,
   sanitizeServerName,
 } = require("./url");
-const { parseZofNeutralDeepLink, chooseDeepLinkStrategy, acceptCliDeepLink } = require("./deepLink");
+const {
+  parseZofNeutralDeepLink,
+  chooseDeepLinkStrategy,
+  acceptCliDeepLink,
+} = require("./deepLink");
 const { startDesktopOpenServer } = require("./desktopOpenServer");
 const {
   parseServerLabels,
@@ -1179,7 +1183,9 @@ function usesBrowserAuth(url) {
       registerDefaults: systemPreferences.registerDefaults?.bind(systemPreferences),
       getUserDefault: systemPreferences.getUserDefault?.bind(systemPreferences),
     });
-    console.log(`[zof-neutral] databricks auth: selected workspace auth mode=${databricksAuthMode}`);
+    console.log(
+      `[zof-neutral] databricks auth: selected workspace auth mode=${databricksAuthMode}`,
+    );
   }
   return usesDatabricksBrowserAuth(url, databricksAuthMode);
 }
@@ -6231,7 +6237,10 @@ function registerIpc() {
     if (!isSetupPageSender(event)) return;
     if (scheme !== "light" && scheme !== "dark" && scheme !== "system") return;
     nativeTheme.themeSource = scheme;
-    event.sender.send("zof-neutral:setup-theme", nativeTheme.shouldUseDarkColors ? "dark" : "light");
+    event.sender.send(
+      "zof-neutral:setup-theme",
+      nativeTheme.shouldUseDarkColors ? "dark" : "light",
+    );
   });
 
   // Track OS appearance changes once, and push to every WebContents CURRENTLY
@@ -6357,7 +6366,9 @@ function registerIpc() {
       return current() ? answer : null;
     });
   };
-  ipcMain.handle("zof-neutral:get-trusted-remote-hosts", (event) => trustedRemoteHostsResult(event));
+  ipcMain.handle("zof-neutral:get-trusted-remote-hosts", (event) =>
+    trustedRemoteHostsResult(event),
+  );
   ipcMain.handle("zof-neutral:add-trusted-remote-host", async (event, serverUrl, hostId) => {
     const listed = trustedRemoteHostsResult(event);
     if (!listed.ok) return listed;
@@ -7382,8 +7393,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     diagnostics.initialize(app);
     // App User Model ID so Windows attributes notifications/taskbar correctly.
-    if (process.platform === "win32")
-      app.setAppUserModelId(appIdFor(isDevBuild));
+    if (process.platform === "win32") app.setAppUserModelId(appIdFor(isDevBuild));
     applyDockIcon();
     registerPermissions();
     registerLocalhostAccess();

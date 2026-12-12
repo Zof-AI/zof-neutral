@@ -184,11 +184,6 @@ function createSshConnectFlow({
       onOutput: (text) => send("ssh-connect:output", text),
       onStatus: (status) => send("ssh-connect:status", status),
       prompt: ({ kind, text, signal }) => ask(kind, text, signal),
-      askInstall: async () =>
-        (await ask(
-          "install",
-          `Zof Neutral isn't installed on ${destination}. Install it now? This runs the Zof Neutral installer there, which also installs uv and the Databricks CLI.`,
-        )) === "yes",
     };
 
     consoles.set(consoleId, {

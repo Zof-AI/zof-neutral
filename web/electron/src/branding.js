@@ -3,7 +3,7 @@
 // One place for the name the OS shows (menus, About, dialogs, notifications),
 // the bundle/app id, and the per-user settings folder. Release and dev builds
 // differ so a dev build never reads or writes the installed app's settings.
-// The CLI's own state under ~/.omnigent is not touched here.
+// The CLI's own state under ~/.zof-neutral is not touched here.
 
 "use strict";
 

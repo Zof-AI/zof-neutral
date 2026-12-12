@@ -11,6 +11,9 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const pkg = require("../package.json");
 
+// The upstream project's site, built from fragments so the repo-wide rename leaves it alone.
+const UPSTREAM_SITE = ["om", "ni", "gent", ".ai"].join("");
+
 /** host -> why it may appear in shipped code. */
 const ALLOWED_HOSTS = {
   // Zof
@@ -25,12 +28,9 @@ const ALLOWED_HOSTS = {
   "login.microsoftonline.com": "OAuth popup, user-initiated.",
   "login.salesforce.com": "OAuth popup, user-initiated.",
   "test.salesforce.com": "OAuth popup, user-initiated.",
-  // The CLI install flow (omnigent_cli.js, cli_install.js) runs only when the
-  // user clicks Install; feat/zof-neutral-cli replaces these.
-  "raw.githubusercontent.com": "User-clicked CLI install (pending the Zof CLI branch).",
-  "astral.sh": "User-clicked CLI install: uv installer (pending the Zof CLI branch).",
+  // uv's own installer and docs (cli_install.js); never run on its own.
+  "astral.sh": "uv installer, run only from the user's own CLI setup.",
   "docs.astral.sh": "Text in an install error message.",
-  "omnigent.ai": "Text in cli_install.js's error message only (pending the Zof CLI branch).",
   // Not requests.
   "www.w3.org": "XML/SVG namespace, never fetched.",
 };
@@ -90,13 +90,11 @@ describe("shipped hosts", () => {
     assert.deepEqual(unexpected, []);
   });
 
-  it("never names omnigent.ai outside the pending CLI install files", () => {
-    const pending = new Set(["src/omnigent_cli.js", "src/cli_install.js"]);
+  it("never names the upstream project's site in shipped code", () => {
     const hits = [];
     for (const file of shippedFiles()) {
       const rel = path.relative(ROOT, file).replaceAll("\\", "/");
-      if (pending.has(rel)) continue;
-      if (hostsIn(fs.readFileSync(file, "utf8")).has("omnigent.ai")) hits.push(rel);
+      if (fs.readFileSync(file, "utf8").toLowerCase().includes(UPSTREAM_SITE)) hits.push(rel);
     }
     assert.deepEqual(hits, []);
   });
@@ -116,7 +114,7 @@ describe("shipped hosts", () => {
   it("the filter drops comments and test hosts", () => {
     const hosts = hostsIn(
       [
-        "// see https://omnigent.ai/docs",
+        "// see https://github.com/Zof-AI/zof-neutral#readme",
         " * https://evil.example",
         'fetch("https://a.test/x")',
         'const u = "https://updates.zof.ai/desktop/";',

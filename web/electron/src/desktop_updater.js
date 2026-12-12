@@ -86,6 +86,8 @@ function isSecurityFailure(err) {
  */
 function describeUpdateError(err) {
   const statusCode = failedHttpStatus(err);
+  // The feed is served statically, so a 404 means no release is published yet.
+  if (statusCode === 404) return "No updates are published yet. Check again later.";
   if (statusCode !== null) {
     const reason = STATUS_CODES[statusCode];
     const status = reason ? `HTTP ${statusCode} (${reason})` : `HTTP ${statusCode}`;

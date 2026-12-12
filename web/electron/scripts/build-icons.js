@@ -32,7 +32,10 @@ function readMark(svgText) {
   if (!Number.isFinite(viewBox)) throw new Error("favicon.svg needs a square viewBox");
   const polygons = [];
   for (const m of svgText.matchAll(/<polygon\s+class="mark"\s+points="([^"]+)"/g)) {
-    const nums = m[1].trim().split(/[\s,]+/).map(Number);
+    const nums = m[1]
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
     const pts = [];
     for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
     polygons.push(pts);
@@ -43,11 +46,16 @@ function readMark(svgText) {
 
 /** Bounding box of the mark polygons. */
 function bounds(polygons) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
   for (const poly of polygons)
     for (const [x, y] of poly) {
-      x0 = Math.min(x0, x); y0 = Math.min(y0, y);
-      x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
     }
   return { x0, y0, x1, y1 };
 }

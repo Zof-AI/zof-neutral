@@ -2,14 +2,11 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
-const {
-  PRODUCT_NAME,
-  APP_ID,
-  appDisplayName,
-  appIdFor,
-  userDataDir,
-} = require("../src/branding");
+const { PRODUCT_NAME, APP_ID, appDisplayName, appIdFor, userDataDir } = require("../src/branding");
 const pkg = require("../package.json");
+
+// The upstream name, built from fragments so the repo-wide rename leaves it alone.
+const UPSTREAM_RE = new RegExp(["om", "ni", "gent"].join(""), "i");
 
 describe("branding", () => {
   it("names the product Zof Neutral", () => {
@@ -35,7 +32,7 @@ describe("branding", () => {
       const script = pkg.scripts[name];
       assert.match(script, /-c\.appId=ai\.zof\.neutral-dev\b/, name);
       assert.match(script, /-c\.productName="Zof Neutral Dev"/, name);
-      assert.doesNotMatch(script, /ai\.omnigent|Omnigent Dev/, name);
+      assert.doesNotMatch(script, UPSTREAM_RE, name);
     }
   });
 
@@ -45,10 +42,10 @@ describe("branding", () => {
     assert.equal(userDataDir(appData, true), path.join(appData, "Zof Neutral Dev"));
   });
 
-  it("never shares a settings folder with an Omnigent install", () => {
+  it("never shares a settings folder with an upstream install", () => {
     const appData = "/home/u/.config";
     for (const dev of [false, true]) {
-      assert.doesNotMatch(userDataDir(appData, dev), /omnigent/i);
+      assert.doesNotMatch(userDataDir(appData, dev), UPSTREAM_RE);
     }
   });
 
