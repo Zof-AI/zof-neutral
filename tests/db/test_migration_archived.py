@@ -22,6 +22,7 @@ import sqlalchemy as sa
 from alembic import command
 from sqlalchemy.engine import Engine
 
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE, metadata_table_in
 from zof_neutral.db.utils import (
     _build_alembic_config,
     clear_engine_cache,
@@ -71,10 +72,10 @@ def test_archived_column_present_and_not_nullable(db_engine: Engine) -> None:
         "entity field both assume a concrete true/false value."
     )
     meta_cols = [
-        c for c in insp.get_columns("zof_neutral_conversation_metadata") if c["name"] == "archived"
+        c for c in insp.get_columns(metadata_table_in(db_engine)) if c["name"] == "archived"
     ]
     assert not meta_cols, (
-        "archived must no longer exist on zof_neutral_conversation_metadata after the move."
+        f"archived must no longer exist on {PRE_RENAME_METADATA_TABLE} after the move."
     )
 
 
@@ -140,7 +141,7 @@ def test_archived_backfilled_from_metadata(tmp_path: Path) -> None:
             )
             conn.execute(
                 sa.text(
-                    "INSERT INTO zof_neutral_conversation_metadata (id, kind, archived) "
+                    f"INSERT INTO {PRE_RENAME_METADATA_TABLE} (id, kind, archived) "
                     "VALUES (:a, 1, 1), (:b, 1, 0)"
                 ),
                 {"a": id_a, "b": id_b},

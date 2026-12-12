@@ -9,6 +9,11 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
+from tests.db._pre_rename import (
+    PRE_RENAME_METADATA_TABLE,
+    metadata_table_in,
+    pre_rename_table,
+)
 from zof_neutral.db.db_models import SqlConversationMetadata, Uuid16
 
 
@@ -17,7 +22,7 @@ def test_family_id_migration_preserves_metadata_and_indexes_membership() -> None
         "zof_neutral.db.migrations.versions.f1c7a9e2b406_add_conversation_family_id"
     )
     table = sa.Table(
-        "zof_neutral_conversation_metadata",
+        PRE_RENAME_METADATA_TABLE,
         sa.MetaData(),
         sa.Column("workspace_id", sa.BigInteger(), primary_key=True),
         sa.Column("id", Uuid16(), primary_key=True),
@@ -43,16 +48,16 @@ def test_family_id_migration_preserves_metadata_and_indexes_membership() -> None
         indexes = sa.inspect(connection).get_indexes(table.name)
         assert indexes[0]["column_names"] == ["workspace_id", "family_id", "id"]
         assert connection.exec_driver_sql(
-            "SELECT COUNT(*) FROM zof_neutral_conversation_metadata WHERE family_id IS NULL"
+            f"SELECT COUNT(*) FROM {PRE_RENAME_METADATA_TABLE} WHERE family_id IS NULL"
         ).scalar_one() == len(original)
 
         family = bytes.fromhex("a" * 32)
         connection.exec_driver_sql(
-            "UPDATE zof_neutral_conversation_metadata SET family_id = ? WHERE id != ?",
+            f"UPDATE {PRE_RENAME_METADATA_TABLE} SET family_id = ? WHERE id != ?",
             (family, bytes.fromhex("3" * 32)),
         )
         query = (
-            "SELECT id FROM zof_neutral_conversation_metadata "
+            f"SELECT id FROM {PRE_RENAME_METADATA_TABLE} "
             "WHERE workspace_id = ? AND family_id = ? AND id > ? ORDER BY id LIMIT 1"
         )
         params = (0, family, bytes.fromhex("1" * 32))
@@ -67,7 +72,7 @@ def test_family_id_migration_preserves_metadata_and_indexes_membership() -> None
         connection.execute(table.insert(), {"workspace_id": 0, "id": "4" * 32})
         assert (
             connection.exec_driver_sql(
-                "SELECT family_id FROM zof_neutral_conversation_metadata "
+                f"SELECT family_id FROM {PRE_RENAME_METADATA_TABLE} "
                 "WHERE workspace_id = 0 AND id = ?",
                 (bytes.fromhex("4" * 32),),
             ).scalar_one()
@@ -95,11 +100,11 @@ def test_family_schema_bootstrap_and_upgrade_agree(db_uri: str) -> None:
     migration = import_module(
         "zof_neutral.db.migrations.versions.f1c7a9e2b406_add_conversation_family_id"
     )
-    table = "zof_neutral_conversation_metadata"
     index = "ix_conversation_metadata_family_id"
 
     def schema():
         inspector = sa.inspect(engine)
+        table = metadata_table_in(engine)
         column = next(c for c in inspector.get_columns(table) if c["name"] == "family_id")
         family_index = next(i for i in inspector.get_indexes(table) if i["name"] == index)
         return (
@@ -129,7 +134,11 @@ def test_family_schema_bootstrap_and_upgrade_agree(db_uri: str) -> None:
             if engine.dialect.name == "cockroachdb":
                 _prepare_crdb_schema_transaction(connection, _crdb_server_version(engine))
             context = MigrationContext.configure(connection)
-            with Operations.context(context), context.begin_transaction():
+            with (
+                Operations.context(context),
+                context.begin_transaction(),
+                pre_rename_table(connection),
+            ):
                 operation()
             connection.commit()
 
@@ -200,8 +209,9 @@ def test_family_schema_bootstrap_and_upgrade_agree(db_uri: str) -> None:
     finally:
         if (
             engine.dialect.name == "postgresql"
-            or "family_id" not in {c["name"] for c in sa.inspect(engine).get_columns(table)}
-            or not sa.inspect(engine).has_index(table, index)
+            or "family_id"
+            not in {c["name"] for c in sa.inspect(engine).get_columns(metadata_table_in(engine))}
+            or not sa.inspect(engine).has_index(metadata_table_in(engine), index)
         ):
             migrate(migration.upgrade)
         if engine.dialect.name == "postgresql":

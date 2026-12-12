@@ -6,6 +6,8 @@ import sqlalchemy as sa
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE
+
 
 def test_conversation_host_index_preserves_existing_rows() -> None:
     migration = import_module(
@@ -15,16 +17,16 @@ def test_conversation_host_index_preserves_existing_rows() -> None:
     with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
         connection.execute(
             sa.text(
-                "CREATE TABLE zof_neutral_conversation_metadata "
+                f"CREATE TABLE {PRE_RENAME_METADATA_TABLE} "
                 "(workspace_id INTEGER, id BLOB, host_id BLOB, PRIMARY KEY (workspace_id, id))"
             )
         )
         connection.execute(
-            sa.text("INSERT INTO zof_neutral_conversation_metadata VALUES (0, X'01', X'02')")
+            sa.text(f"INSERT INTO {PRE_RENAME_METADATA_TABLE} VALUES (0, X'01', X'02')")
         )
         migration.upgrade()
-        assert sa.inspect(connection).get_table_names() == ["zof_neutral_conversation_metadata"]
-        indexes = sa.inspect(connection).get_indexes("zof_neutral_conversation_metadata")
+        assert sa.inspect(connection).get_table_names() == [PRE_RENAME_METADATA_TABLE]
+        indexes = sa.inspect(connection).get_indexes(PRE_RENAME_METADATA_TABLE)
         assert indexes == [
             {
                 "name": "ix_conversation_metadata_host_id",
@@ -34,10 +36,10 @@ def test_conversation_host_index_preserves_existing_rows() -> None:
             }
         ]
         migration.downgrade()
-        assert sa.inspect(connection).get_indexes("zof_neutral_conversation_metadata") == []
+        assert sa.inspect(connection).get_indexes(PRE_RENAME_METADATA_TABLE) == []
         assert (
             connection.execute(
-                sa.text("SELECT count(*) FROM zof_neutral_conversation_metadata")
+                sa.text(f"SELECT count(*) FROM {PRE_RENAME_METADATA_TABLE}")
             ).scalar()
             == 1
         )

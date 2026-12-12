@@ -10,6 +10,7 @@ import sqlalchemy as sa
 from alembic import command
 from sqlalchemy.dialects import mysql
 
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE
 from zof_neutral.db.compression import CompressedText
 from zof_neutral.db.db_models import (
     ConversationBase,
@@ -21,7 +22,7 @@ from zof_neutral.db.utils import _build_alembic_config
 
 _PREVIOUS_REVISION = "ar1b2c3d4e5f"
 _REVISION = "hi1b2c3d4e5f"
-_TABLE = "zof_neutral_conversation_metadata"
+_TABLE = PRE_RENAME_METADATA_TABLE
 
 
 def _upgrade(uri: str, engine: sa.Engine, revision: str) -> None:
@@ -61,7 +62,7 @@ def test_mysql_snapshot_migration_uses_longtext() -> None:
     config.output_buffer = output
     command.upgrade(config, f"{_PREVIOUS_REVISION}:{_REVISION}", sql=True)
     assert (
-        "ALTER TABLE zof_neutral_conversation_metadata ADD COLUMN inference_snapshot LONGTEXT"
+        f"ALTER TABLE {PRE_RENAME_METADATA_TABLE} ADD COLUMN inference_snapshot LONGTEXT"
         in output.getvalue()
     )
 
@@ -101,7 +102,7 @@ def test_snapshot_migration_preserves_rows_and_round_trips_large_json(tmp_path: 
             )
             connection.execute(
                 sa.text(
-                    "INSERT INTO zof_neutral_conversation_metadata "
+                    f"INSERT INTO {PRE_RENAME_METADATA_TABLE} "
                     "(workspace_id, id, kind, runner_id, host_id, workspace) "
                     "VALUES (0, :id, 1, 'runner-1', :id, '/workspace')"
                 ),
@@ -121,14 +122,14 @@ def test_snapshot_migration_preserves_rows_and_round_trips_large_json(tmp_path: 
             assert connection.scalar(sa.text(f"SELECT inference_snapshot FROM {_TABLE}")) is None
             connection.execute(
                 sa.text(
-                    "UPDATE zof_neutral_conversation_metadata "
+                    f"UPDATE {PRE_RENAME_METADATA_TABLE} "
                     "SET inference_snapshot = :snapshot WHERE id = :id"
                 ),
                 {"id": old_id, "snapshot": snapshot_json},
             )
             connection.execute(
                 sa.text(
-                    "INSERT INTO zof_neutral_conversation_metadata (workspace_id, id, kind) "
+                    f"INSERT INTO {PRE_RENAME_METADATA_TABLE} (workspace_id, id, kind) "
                     "VALUES (0, :id, 1)"
                 ),
                 {"id": new_id},

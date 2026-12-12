@@ -7,6 +7,7 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic import command
 
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE
 from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
 
 
@@ -61,7 +62,7 @@ def test_metadata_split_round_trip_with_host_bound_row(tmp_path: Path) -> None:
             for r in conn.execute(
                 sa.text(
                     "SELECT id, kind, archived, host_id, workspace, git_branch, runner_id"
-                    " FROM zof_neutral_conversation_metadata ORDER BY id"
+                    f" FROM {PRE_RENAME_METADATA_TABLE} ORDER BY id"
                 )
             )
         }
@@ -71,7 +72,7 @@ def test_metadata_split_round_trip_with_host_bound_row(tmp_path: Path) -> None:
     # Downgrade past the split: must not trip the re-created check constraint
     # on the host-bound row, and must restore every value.
     _downgrade(uri, raw_engine, "z5a2b3c4d5e6")
-    assert "zof_neutral_conversation_metadata" not in sa.inspect(raw_engine).get_table_names()
+    assert PRE_RENAME_METADATA_TABLE not in sa.inspect(raw_engine).get_table_names()
     with raw_engine.begin() as conn:
         restored = conn.execute(
             sa.text(

@@ -12,6 +12,7 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
+from tests.db._pre_rename import PRE_RENAME_PREFIX
 from zof_neutral.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
 from zof_neutral.db.compression import encode
 from zof_neutral.db.utils import _build_alembic_config, get_or_create_engine
@@ -134,7 +135,7 @@ def test_preferences_blob_migration_sql(dialect_name: str) -> None:
         assert sql.index("DELETE FROM preferences") < sql.index(alter)
         assert sql.index("STRICT_ALL_TABLES") < sql.index(alter)
         assert sql.index(alter) < sql.index(
-            "SET SESSION sql_mode = @zof_neutral_preferences_sql_mode"
+            f"SET SESSION sql_mode = @{PRE_RENAME_PREFIX}_preferences_sql_mode"
         )
     elif dialect_name == "sqlite":
         assert "length(CAST(preferences.value AS BLOB))" in sql

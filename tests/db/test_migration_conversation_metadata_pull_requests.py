@@ -14,6 +14,7 @@ import pytest
 import sqlalchemy as sa
 from alembic import command
 
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE
 from zof_neutral.db.compression import CompressedText
 from zof_neutral.db.db_models import SqlConversationMetadata
 from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
@@ -21,7 +22,7 @@ from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
 _PREVIOUS = "c8e4f2a6b901"
 _REVISION = "d3f7a1c9e2b4"
 _MERGE_REVISION = "b2e4f6a8c013"
-_TABLE = "zof_neutral_conversation_metadata"
+_TABLE = PRE_RENAME_METADATA_TABLE
 _SESSION_ID = bytes.fromhex("0123456789abcdef0123456789abcdef")
 
 
