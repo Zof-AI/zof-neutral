@@ -94,9 +94,8 @@ describe("createSshConnectFlow", () => {
     world.sendFrom(id, "ssh-connect:answer", { id: 1, answer: "pw" });
     assert.equal(await password, "pw");
 
-    const install = connect.hooks.askInstall();
-    world.sendFrom(id, "ssh-connect:answer", { id: 2, answer: "yes" });
-    assert.equal(await install, true);
+    // Nothing is installed over SSH, so the console never offers to.
+    assert.equal(connect.hooks.askInstall, undefined);
 
     connect.finish({ ok: true, identity: { serverUrl: SERVER, hostId: "h" } });
     assert.deepEqual(await result, {

@@ -1,37 +1,22 @@
 # App icons
 
-- `../../platform-assets/AppIcon.icon` — source of truth for the Apple
-  platform icon: an Apple Icon Composer bundle (layered artwork + gradient
-  background), shared by Electron and iOS.
-- `Assets.car` + `icon.icns` — compiled from `AppIcon.icon` by `actool`
-  (checked in so builds don't require Xcode 26+). `Assets.car` gives the
-  native dynamic icon on macOS 26+ (liquid glass, light/dark/tinted);
-  `icon.icns` is the static fallback used by older macOS and as
-  electron-builder's `mac.icon`. The `build/afterPack.js` hook copies
-  `Assets.car` into the app bundle, and `CFBundleIconName=AppIcon`
-  (in `mac.extendInfo`) tells macOS to look for it. electron-builder
-  has no native `.icon` support yet — see
-  https://github.com/electron-userland/electron-builder/issues/9254.
-- `icon.ico` / `icon.png` — Windows installer icon, and the PNG used at
-  runtime for Electron windows/dialogs.
-- `icon.svg` — Linux launcher icon (`linux.icon` in `package.json`), a
-  copy of the square `docs/images/zof-neutral-logo.svg`. electron-builder
-  installs it as
-  `/usr/share/icons/hicolor/scalable/apps/<executableName>.svg` so
-  desktop environments that ignore a lone 1024×1024 PNG still resolve
-  `Icon=<executableName>` from the `.desktop` file.
-
-## Regenerating after editing AppIcon.icon
-
-Requires Xcode 26+ (Icon Composer `.icon` support in actool):
+Every file here is generated from the Zof mark in `web/public/favicon.svg`
+(its `class="mark"` polygons; the eyes belong to the mascot, not the icon) by
+`scripts/build-icons.js`, a pure-Node script with no image tools or downloads:
 
 ```bash
-cd web/electron/icons
-TMP=$(mktemp -d)
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun actool ../../platform-assets/AppIcon.icon \
-  --compile "$TMP" --platform macosx --minimum-deployment-target 11.0 \
-  --app-icon AppIcon --output-partial-info-plist "$TMP/partial.plist"
-cp "$TMP/Assets.car" Assets.car
-cp "$TMP/AppIcon.icns" icon.icns
-rm -rf "$TMP"
+cd web/electron
+node scripts/build-icons.js          # rewrite the icons
+node scripts/build-icons.js --check  # fail if any icon is stale
 ```
+
+- `icon.icns` — macOS (`mac.icon`), PNG entries from 32 to 1024 px, drawn on
+  Apple's icon grid (824 px plate in a 1024 px canvas).
+- `icon.ico` — Windows installer and executable (`win.icon`), 16 to 256 px.
+- `icon.png` — 1024 px, used at runtime for windows, dialogs and About.
+- `icon.svg` — Linux launcher icon (`linux.icon`).
+- `zof-mark.svg`, `zof-mark-dark.svg` — the bare mark for the setup page, for
+  light and dark mode.
+
+`test/build_icons.test.js` checks the file formats and that the checked-in
+icons match the source mark.

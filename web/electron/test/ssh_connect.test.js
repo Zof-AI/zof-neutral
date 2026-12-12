@@ -384,8 +384,6 @@ function connectContext(session, overrides = {}) {
       onStatus: (status) =>
         statuses.push(status.code ? `${status.step} ${status.code}` : status.step),
       onOutput: () => {},
-      askInstall: async () => true,
-      readInstallScript: () => "INSTALLER",
       isPortFree: async () => true,
       ...overrides,
     },
@@ -463,7 +461,10 @@ describe("runSshConnect", () => {
     const { ctx, statuses } = connectContext(session);
 
     assert.deepEqual(await runSshConnect(ctx), { ok: false, error: missingCliMessage("my-ec2") });
-    assert.match(missingCliMessage("my-ec2"), /git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
+    assert.match(
+      missingCliMessage("my-ec2"),
+      /git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/,
+    );
     assert.doesNotMatch(missingCliMessage("my-ec2"), /install_oss|uv tool install/);
     assert.deepEqual(
       session.calls.filter((call) => call.startsWith("exec")),
@@ -656,10 +657,8 @@ describe("startSshConnect", () => {
           prompts.push(request);
           return "pw";
         },
-        askInstall: async () => false,
       },
       openExternal: () => {},
-      readInstallScript: () => null,
       makeTempDir: () => dir,
       createAskpass: async (options) => {
         onPrompt = options.onPrompt;
@@ -698,7 +697,6 @@ describe("startSshConnect", () => {
     const connect = startSshConnect(SERVER, "my-ec2", {
       hooks: { onOutput: () => {}, onStatus: () => {}, prompt: async () => null },
       openExternal: () => {},
-      readInstallScript: () => null,
       makeTempDir: () => dir,
       createAskpass: async () => ({ env: {}, close: () => {} }),
       createSession: () => ({
@@ -744,7 +742,6 @@ describe("startSshConnect", () => {
     const connect = startSshConnect(SERVER, "my-ec2", {
       hooks: { onOutput: () => {}, onStatus: () => {}, prompt: async () => null },
       openExternal: (url) => opened.push(url),
-      readInstallScript: () => null,
       makeTempDir: () => dir,
       createAskpass: async () => ({ env: {}, close: () => {} }),
       createSession: () => session,

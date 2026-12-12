@@ -94,7 +94,6 @@ const STATUS_TEXT = {
   "waiting-for-browser": () =>
     "Finish signing in in your browser. This window updates when you're done.",
   "confirm-code": (status) => `Confirm this code in your browser: ${status.code}`,
-  installing: () => `Installing Zof Neutral on ${destination}. This can take a few minutes.`,
   "starting-host": () => `Starting the Zof Neutral host on ${destination}...`,
 };
 
@@ -119,7 +118,6 @@ const PROMPT_COPY = {
   confirm: { title: "Trust this machine?", ok: "Trust", input: null },
   secret: { title: "SSH asks for a secret", ok: "Continue", input: "password" },
   text: { title: "SSH asks a question", ok: "Continue", input: "text" },
-  install: { title: "Install Zof Neutral?", ok: "Install", input: null },
 };
 
 window.sshConnect.onPrompt(({ id, kind, text }) => {
@@ -149,7 +147,7 @@ function finishPrompt(payload) {
 promptEl.addEventListener("submit", (event) => {
   event.preventDefault();
   const kind = promptEl.dataset.kind;
-  finishPrompt({ answer: kind === "confirm" || kind === "install" ? "yes" : promptInput.value });
+  finishPrompt({ answer: kind === "confirm" ? "yes" : promptInput.value });
 });
 promptCancel.addEventListener("click", () => finishPrompt({ cancel: true }));
 window.sshConnect.onPromptClosed(({ id }) => {

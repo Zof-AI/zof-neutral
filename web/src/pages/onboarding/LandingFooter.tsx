@@ -1,36 +1,17 @@
-// Landing-screen footer: app/community links + a "Maintained by" note. Links
-// open in the user's real browser (window.open on the file:// page is routed
-// out by the shell's popup policy, same as the Cloud-docs button).
+// Landing-screen footer: a link to the Zof Neutral repo + a "Built by" note.
+// Links open in the user's real browser (window.open on the file:// page is
+// routed out by the shell's popup policy, same as the Cloud-docs button).
 
 import GithubMono from "@lobehub/icons/es/Github/components/Mono";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { AndroidGlyph, AppleGlyph, DiscordGlyph } from "@/pages/onboarding/brandGlyphs";
 
 const LINKS: { key: string; label: string; icon: ReactNode; href: string }[] = [
-  {
-    key: "ios",
-    label: "iOS App",
-    icon: <AppleGlyph />,
-    href: "https://apps.apple.com/us/app/zof_neutral/id6783102694",
-  },
-  {
-    key: "android",
-    label: "Android App",
-    icon: <AndroidGlyph />,
-    href: "https://github.com/Zof-AI/zof-neutral#readme",
-  },
   {
     key: "github",
     label: "GitHub",
     icon: <GithubMono size={16} />,
     href: "https://github.com/Zof-AI/zof-neutral",
-  },
-  {
-    key: "discord",
-    label: "Join Discord",
-    icon: <DiscordGlyph />,
-    href: "https://discord.gg/zof-neutral",
   },
 ];
 
@@ -53,7 +34,7 @@ export function LandingFooter() {
         •
       </span>
       <span className="whitespace-nowrap px-2 text-base text-muted-foreground">
-        Maintained by Databricks and the Zof Neutral community
+        Built by Zof AI
       </span>
     </div>
   );

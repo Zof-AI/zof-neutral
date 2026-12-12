@@ -2,7 +2,7 @@
 
 /**
  * In-app CLI install. Zof Neutral installs from source, so `installCli` only shows
- * the steps; `resolveInstallScript` is still used by the SSH connect flow.
+ * the steps, and nothing is installed over SSH either.
  *
  * The login-shell PATH is already merged into process.env.PATH at startup (see
  * main.js), so spawned children see ~/.local/bin, Homebrew, etc. This module is
@@ -11,44 +11,14 @@
  */
 
 const { spawn } = require("node:child_process");
-const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 /** Installing pulls uv + a Python toolchain + the package; give it minutes. */
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000;
 
-/** uv's official installer — the same command install_oss.sh would offer. */
+/** uv's official installer. */
 const UV_INSTALLER = "curl -LsSf https://astral.sh/uv/install.sh | sh";
-
-/** The only script name we ever run — never taken from external input. */
-const INSTALL_SCRIPT_NAME = "install_oss.sh";
-
-/**
- * Locate the bundled `install_oss.sh`. Packaged builds ship it under the app's
- * resources (electron-builder `extraResources`); an unpackaged dev run reads it
- * from the repo `scripts/` dir. Null when neither exists.
- *
- * @param {{ resourcesPath?: string, dirname?: string }} [deps]
- * @returns {string | null}
- */
-function resolveInstallScript(deps = {}) {
-  const resourcesPath = deps.resourcesPath ?? process.resourcesPath;
-  const dirname = deps.dirname ?? __dirname;
-  const candidates = [
-    resourcesPath ? path.join(resourcesPath, INSTALL_SCRIPT_NAME) : null,
-    // Dev: web/electron/src -> repo root scripts/install_oss.sh
-    path.join(dirname, "..", "..", "..", "scripts", INSTALL_SCRIPT_NAME),
-  ].filter(Boolean);
-  for (const candidate of candidates) {
-    try {
-      if (fs.statSync(candidate).isFile()) return candidate;
-    } catch {
-      // Not here; try the next candidate.
-    }
-  }
-  return null;
-}
 
 /**
  * Run a command to completion, streaming combined output line-ish chunks to
@@ -136,7 +106,7 @@ function runStreaming(command, args, deps = {}) {
 
 /**
  * Ensure `uv` is available, installing it via the official one-liner when
- * missing (install_oss.sh --non-interactive won't do this itself).
+ * missing.
  *
  * @param {{
  *   spawn?: typeof spawn,
@@ -162,7 +132,7 @@ async function ensureUv(deps = {}) {
   });
   // uv's installer drops the binary in ~/.local/bin (or ~/.cargo/bin) and wires
   // PATH only for future shells; add those dirs to the env we hand to the
-  // re-check and the installer, mirroring scripts/install_oss.sh's recovery.
+  // re-check and the installer.
   const augmented = withUvDirs(env, deps.home ?? os.homedir());
   if (run.code !== 0 || !hasUv(augmented)) {
     return {
@@ -211,7 +181,7 @@ function commandExists(name, env = process.env) {
   }
 }
 
-/** README quick-start source install; upstream's installer would install Zof Neutral, not Zof Neutral. */
+/** README quick-start source install, from the Zof Neutral repo. */
 const INSTALL_DOCS_URL = "https://github.com/Zof-AI/zof-neutral#quick-start";
 
 const SOURCE_INSTALL_COMMAND =
@@ -240,7 +210,6 @@ module.exports = {
   INSTALL_DOCS_URL,
   runStreaming,
   UV_INSTALLER,
-  resolveInstallScript,
   ensureUv,
   installCli,
 };

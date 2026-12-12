@@ -2,7 +2,7 @@
 
 const { execFileSync } = require("node:child_process");
 
-const DEV_DOMAIN = "ai.zof.neutral-dev";
+const { DEV_APP_ID: DEV_DOMAIN } = require("./branding");
 
 /** Electron's unpackaged macOS binary has its own bundle ID. Read our dev
  * domain explicitly so local defaults can be used without repackaging it. */
