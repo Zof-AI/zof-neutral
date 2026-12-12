@@ -366,11 +366,33 @@ type _Key = tuple[str, int, str]  # (Control Plane origin, workspace id, owner/n
 _allowed: dict[_Key, tuple[float, Allowed]] = {}
 # custom-lint: disable-next=workspace-scoped-cache -- the key holds the workspace id
 _backoff: dict[_Key, tuple[float, CouldntCheck]] = {}
+# Each key's stamp from the last refusal or couldn't-check answer. A slow 200 is cached only
+# if no such answer for its key arrived while it was in flight.
+# custom-lint: disable-next=workspace-scoped-cache -- the key holds the workspace id
+_overtaken: dict[_Key, int] = {}
+_stamp = 0
+# The stamp of a key missing from _overtaken: the clock when that map was last emptied.
+_overtaken_floor = 0
 
 
 def clear_cache() -> None:
     _allowed.clear()
     _backoff.clear()
+    _forget_stamps()
+
+
+def _forget_stamps() -> None:
+    global _overtaken_floor
+    _overtaken.clear()
+    _overtaken_floor = _stamp
+
+
+def _mark_overtaken(key: _Key) -> None:
+    global _stamp
+    if len(_overtaken) >= _CACHE_LIMIT:
+        _forget_stamps()
+    _stamp += 1
+    _overtaken[key] = _stamp
 
 
 def _remember[T](cache: dict[_Key, tuple[float, T]], key: _Key, until: float, value: T) -> None:
@@ -384,7 +406,8 @@ async def repository_binding(
 ) -> RepositoryAnswer:
     """Whether the current workspace may check *repo*.
 
-    An allowed answer is reused for 30 s unless *fresh*. Refusals are never reused. A
+    An allowed answer is reused for 30 s unless *fresh*, and only if no refusal or
+    couldn't-check answer for the same key arrived while it was asked. Refusals are never reused. A
     429 or 503 with ``Retry-After`` is reused until then, even when *fresh*: Neutral
     doesn't ask again before the Control Plane said to, and the action keeps waiting.
     """
@@ -400,11 +423,16 @@ async def repository_binding(
     allowed = _allowed.get(key)
     if allowed is not None and allowed[0] > now and not fresh:
         return allowed[1]
+    asked_at = _stamp
     answer = await lookup.lookup(workspace_id, repo)
+    if isinstance(answer, Allowed):
+        if _overtaken.get(key, _overtaken_floor) <= asked_at:
+            _backoff.pop(key, None)
+            _remember(_allowed, key, now + _CACHE_SECONDS, answer)
+        return answer
+    _mark_overtaken(key)
     _allowed.pop(key, None)
     _backoff.pop(key, None)
-    if isinstance(answer, Allowed):
-        _remember(_allowed, key, now + _CACHE_SECONDS, answer)
-    elif isinstance(answer, CouldntCheck) and answer.retry_after is not None:
+    if isinstance(answer, CouldntCheck) and answer.retry_after is not None:
         _remember(_backoff, key, now + answer.retry_after, answer)
     return answer

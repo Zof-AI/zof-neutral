@@ -1479,6 +1479,14 @@ class RoomService:
         while check.status == "running" and time.monotonic() < deadline:
             await asyncio.sleep(_CHECK_POLL_S)
             check = await self.start_posted_check(room, source, repo, commit, start=False)
+        # The repository may have been disconnected while the check ran: ask again, fresh,
+        # before saying anything about its result.
+        from zof_neutral.server import zof_repository_binding
+
+        answer = await zof_repository_binding.repository_binding(repo, fresh=True)
+        if not isinstance(answer, zof_repository_binding.Allowed):
+            await self.post_zof(room, f"Zof isn't sharing this check's result. {answer.message}")
+            return
         if check.status == "passed":
             await self.post_zof(room, f"Retest passed. {_ledger_sentence(check)}")
         elif check.status == "failed":

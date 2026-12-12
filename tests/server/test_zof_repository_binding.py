@@ -222,6 +222,68 @@ async def test_a_disconnect_replaces_a_cached_allowed_answer_on_a_fresh_read() -
         assert not answers
 
 
+@pytest.mark.parametrize(
+    "overtaking",
+    [
+        httpx.Response(404, json={"code": "repository_not_connected"}),
+        httpx.Response(404, json={"code": "workspace_not_bound"}),
+        httpx.Response(503, json={"code": "unavailable"}),
+    ],
+    ids=["not-connected", "not-bound", "couldnt-check"],
+)
+async def test_a_slow_allow_overtaken_by_a_newer_refusal_is_not_cached(
+    overtaking: httpx.Response,
+) -> None:
+    release_a = asyncio.Event()
+    a_asked = asyncio.Event()
+    calls = 0
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:  # A: allowed, but slow
+            a_asked.set()
+            await release_a.wait()
+            return httpx.Response(200, json=CONNECTED)
+        if calls == 2:  # B: a fresh refusal that answers first
+            return overtaking
+        return httpx.Response(404, json={"code": "repository_not_connected"})
+
+    lookup = _lookup(handle)
+    with workspace_scope(17):
+        a = asyncio.create_task(repository_binding(REPO, lookup))
+        await a_asked.wait()
+        b = await repository_binding(REPO, lookup, fresh=True)
+        assert not isinstance(b, Allowed)
+        release_a.set()
+        assert isinstance(await a, Allowed)  # A's own caller asked before the refusal
+        # C, not fresh: A's allow must not be reused, so the Control Plane is asked again.
+        assert await repository_binding(REPO, lookup) == NotConnected(REPO)
+        assert calls == 3
+
+
+async def test_a_slow_allow_with_no_newer_refusal_is_still_cached() -> None:
+    release = asyncio.Event()
+    calls = 0
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        await release.wait()
+        return httpx.Response(200, json=CONNECTED)
+
+    lookup = _lookup(handle)
+    with workspace_scope(17):
+        a = asyncio.create_task(repository_binding(REPO, lookup))
+        other = asyncio.create_task(repository_binding("acme/other", lookup))
+        await asyncio.sleep(0)
+        release.set()
+        assert isinstance(await a, Allowed)
+        await other  # another repository's answer never blocks this one's cache
+        assert isinstance(await repository_binding(REPO, lookup), Allowed)
+        assert calls == 2
+
+
 async def _slow(request: httpx.Request) -> httpx.Response:
     await asyncio.sleep(10)
     return httpx.Response(200, json=CONNECTED)
