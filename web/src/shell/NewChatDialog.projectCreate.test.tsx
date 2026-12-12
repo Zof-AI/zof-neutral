@@ -1,6 +1,8 @@
 import type * as WorkspacePickerModule from "./WorkspacePicker";
 import type * as SandboxModelOptionsModule from "@/hooks/useSandboxModelOptions";
 
+// The Tests section has its own tests; these cover the composer and its requests.
+vi.mock("@/components/zof/ZofTestsSection", () => ({ ZofTestsSection: () => null }));
 vi.mock("@/hooks/useSandboxModelOptions", async (importOriginal) => ({
   ...(await importOriginal<typeof SandboxModelOptionsModule>()),
   useSandboxModelOptions: vi.fn(() => ({
@@ -400,7 +402,9 @@ describe("NewChatLandingScreen project-aware create (first-class project_id)", (
     // The host is not part of the omission contract — still sent explicitly.
     expect(body.host_id).toBe("host_1");
     // Born filed via first-class project_id — no legacy zof_neutral_project label.
-    expect((body.labels as Record<string, string> | undefined)?.zof_neutral_project).toBeUndefined();
+    expect(
+      (body.labels as Record<string, string> | undefined)?.zof_neutral_project,
+    ).toBeUndefined();
   });
 
   it("sends an explicit agent_id alongside project_id when the user picks a different agent", async () => {
