@@ -62,6 +62,8 @@ describe("ZofTestsSection", () => {
     renderWithQueryClient(<ZofTestsSection placement="home" />);
     fireEvent.click(await screen.findByRole("button", { name: "Connect to Zof" }));
     expect(screen.getByText("Add a third eye before you ship")).toBeTruthy();
+    expect(screen.getByText(/Zof isn’t connected to this workspace yet\./)).toBeTruthy();
+    expect(screen.queryByText(/in this room/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.queryByText("Add a third eye before you ship")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Mobile app/ }));

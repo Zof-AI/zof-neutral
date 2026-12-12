@@ -57,7 +57,7 @@ function ZofExplainer({ onClose }: { onClose: () => void }) {
   const isAdmin = useThirdEyeAdmin();
   const consoleEnabled = info !== "loading" && (info.enabled_connections ?? []).includes("zof");
   const variant = thirdEyeVariant(consoleEnabled ? "connection" : "server", isAdmin);
-  return <ThirdEyeInviteCard variant={variant} onNotNow={onClose} />;
+  return <ThirdEyeInviteCard variant={variant} onNotNow={onClose} context="workspace" />;
 }
 
 /** "Tests · run by Zof": on the home screen under the composer, and as the /tests page. */

@@ -36,6 +36,18 @@ function arm(container: HTMLElement): Element {
 }
 
 describe("ThirdEyeInviteCard", () => {
+  it("says workspace instead of room outside a room, collapsed too", () => {
+    const { rerender } = render(
+      <ThirdEyeInviteCard variant="server" onNotNow={() => {}} context="workspace" />,
+    );
+    expect(screen.getByText(/Zof isn’t connected to this workspace yet\./)).toBeInTheDocument();
+    expect(screen.queryByText(/in this room/)).toBeNull();
+    rerender(
+      <ThirdEyeInviteCard variant="server" collapsed onNotNow={() => {}} context="workspace" />,
+    );
+    expect(screen.getByText("Zof isn’t connected to this workspace yet.")).toBeInTheDocument();
+  });
+
   it("introduces Zof with the Lens character, heading and body", () => {
     render(<ThirdEyeInviteCard variant="member" onNotNow={() => {}} />);
     expect(screen.getByRole("img", { name: "Zof" })).toBeInTheDocument();
