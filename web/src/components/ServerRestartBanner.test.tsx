@@ -228,12 +228,12 @@ it("shows sustained restart failures and refreshes cached data after recovery", 
     const error = await apiErrorFromResponse(await authenticatedFetch("/v1/example"));
     expect(error.message).toBe("502 Bad Gateway");
   });
-  expect(screen.getByRole("status")).toHaveTextContent("Zof Neutral is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Can't reach the server");
   response = "network";
   await act(async () => {
     await expect(authenticatedFetch("/v1/example")).rejects.toBe(networkError);
   });
-  expect(screen.getByRole("status")).toHaveTextContent("Zof Neutral is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Can't reach the server");
 
   await act(async () => {
     await client.refetchQueries();
@@ -242,7 +242,8 @@ it("shows sustained restart failures and refreshes cached data after recovery", 
   expect(screen.getByRole("status")).toBeVisible();
   response = "after";
   await act(() => vi.advanceTimersByTimeAsync(4_010));
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  // Recovery says so briefly instead of vanishing.
+  expect(screen.getByRole("status")).toHaveTextContent("Reconnected");
   expect(screen.getByText("After restart")).toBeVisible();
   client.clear();
 });
@@ -312,11 +313,11 @@ it("keeps loaded project data when a held shared read fails and retries", async 
   await act(() => vi.advanceTimersByTimeAsync(10));
   expect(screen.getByText("Project request 1")).toBeVisible();
   await act(async () => releaseShared(new Response("Shared unavailable", { status: 503 })));
-  expect(screen.queryByText(/Zof Neutral is restarting/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Can't reach the server/)).not.toBeInTheDocument();
 
   await act(() => vi.advanceTimersByTimeAsync(7_010));
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
-  expect(screen.getByRole("status")).toHaveTextContent("Zof Neutral is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Can't reach the server");
   failShared = false;
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -326,7 +327,8 @@ it("keeps loaded project data when a held shared read fails and retries", async 
   expect(within(screen.getByRole("complementary")).queryByRole("status")).not.toBeInTheDocument();
   const sharedReadsBeforeRecovery = sharedReads;
   await act(() => vi.advanceTimersByTimeAsync(2_010));
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  // Recovery says so briefly instead of vanishing.
+  expect(screen.getByRole("status")).toHaveTextContent("Reconnected");
   expect(projectReads).toBe(1);
   expect(sharedReads).toBe(sharedReadsBeforeRecovery);
   expect(screen.getByText("Project request 1")).toBeVisible();
@@ -393,7 +395,7 @@ it("times out an embedded health probe that ignores abort", async () => {
     dataAvailable = false;
     await client.refetchQueries();
   });
-  expect(screen.getByRole("status")).toHaveTextContent("Zof Neutral is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Can't reach the server");
   const readsBeforeRecovery = dataReads;
   dataAvailable = true;
 
@@ -446,7 +448,8 @@ it("times out an embedded health probe that ignores abort", async () => {
   expect(probeSignals).toHaveLength(4);
   await act(async () => finishCurrentProbe(new Response("Healthy")));
   await act(() => vi.advanceTimersByTimeAsync(10));
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  // Recovery says so briefly instead of vanishing.
+  expect(screen.getByRole("status")).toHaveTextContent("Reconnected");
   expect(dataReads).toBe(readsBeforeRecovery + 1);
   expect(screen.getByText("Current data")).toBeVisible();
   client.clear();

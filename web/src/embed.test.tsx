@@ -177,7 +177,7 @@ describe("embed color scheme", () => {
         ),
       );
     });
-    const notice = getByText("Zof Neutral is restarting. Your session will resume shortly.");
+    const notice = getByText("Can't reach the server. Reconnecting…");
     expect(notice.closest(".zof-neutral-app")).not.toBeNull();
     expect(getEmbedRoot()).toContainElement(notice);
   });
@@ -273,7 +273,10 @@ describe("mobile app embed target scope", () => {
   it.each(["ios", "android", "electron", "browser"])(
     "contains portaled controls without marking the host in %s",
     (kind) => {
-      vi.stubGlobal("zofNeutralNative", kind === "ios" || kind === "android" ? { kind } : undefined);
+      vi.stubGlobal(
+        "zofNeutralNative",
+        kind === "ios" || kind === "android" ? { kind } : undefined,
+      );
       vi.stubGlobal("zofNeutralDesktop", kind === "electron" ? { kind } : undefined);
       const { getByRole } = render(
         <MemoryRouter>
