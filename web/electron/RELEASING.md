@@ -20,7 +20,11 @@ pnpm run build:win   # or build:mac / build:linux
 ```
 
 On macOS, add `--cpu x64 --cpu arm64` to the install: the build stops unless
-the Keychain binding for both CPUs is present (`build/afterPack.js`).
+the Keychain binding for both CPUs is present (`build/afterPack.js`). A Mac
+build always makes both CPUs (Apple silicon and Intel), because `mac.target` in
+`package.json` lists `x64` and `arm64`; passing `--arm64` on its own does not
+limit it. Expect `Zof-Neutral-<version>-arm64.dmg` and
+`Zof-Neutral-<version>-x64.dmg` (and the matching `-mac.zip` files) in `dist/`.
 
 ## Build in CI
 
