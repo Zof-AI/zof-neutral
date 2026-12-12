@@ -21,8 +21,14 @@ OG = _O + _G  # lowercase old name
 CAP = OG.capitalize()
 UP = OG.upper()
 
-# Files copied byte for byte (Apache-2.0 section 4) and this script.
-SKIP_FILES = {"LICENSE", "NOTICE", "scripts/rename_to_zof_neutral.py"}
+# Files copied byte for byte (Apache-2.0 section 4), this script, and the bundle aliases.
+# Legacy load-time aliases for stored bundles hold the two old names on purpose.
+SKIP_FILES = {
+    "LICENSE",
+    "NOTICE",
+    "scripts/rename_to_zof_neutral.py",
+    "zof_neutral/spec/legacy_names.py",
+}
 
 # Applied migrations (immutable): they move with the package, and only their imports of
 # it change, so existing databases replay the exact DDL and data they already ran.

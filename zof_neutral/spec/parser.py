@@ -38,6 +38,7 @@ from zof_neutral.inner.datamodel import (
 from zof_neutral.inner.git_ssh_policy import parse_git_ssh_bindings as _parse_git_ssh
 from zof_neutral.inner.sandbox import containment_prefix
 from zof_neutral.session_level_cap import reject_level_cap_labels
+from zof_neutral.spec import legacy_names
 from zof_neutral.spec.types import (
     DEFAULT_ASK_TIMEOUT,
     MEMORY_TOOL_NAMES,
@@ -210,6 +211,12 @@ class AgentImageConfigMissingError(ZofNeutralError, FileNotFoundError):
 
 
 def parse(root: Path, *, expand_env: bool = True) -> AgentSpec:
+    """Parse the agent image at *root*; see :func:`_parse_bundle` for the details."""
+    with legacy_names.loading_bundle(root):
+        return _parse_bundle(root, expand_env=expand_env)
+
+
+def _parse_bundle(root: Path, *, expand_env: bool = True) -> AgentSpec:
     """
     Parse an agent image directory into an :class:`AgentSpec`.
 
@@ -902,7 +909,7 @@ def _parse_executor(
     """
     if raw is None:
         return ExecutorSpec()
-    etype = str(raw.get("type", "zof-neutral"))
+    etype = legacy_names.executor_type(str(raw.get("type", "zof-neutral")))
     # ``config`` is a free-form dict[str, Any] owned by each executor
     # type. Scalar values are coerced to strings so YAML booleans /
     # numbers round-trip as their string form (the zof-neutral
@@ -4252,7 +4259,7 @@ def _parse_function_ref(
                 f"policy {policy_name!r}: `function:` path must be non-empty",
                 code=ErrorCode.INVALID_INPUT,
             )
-        return FunctionRef(path=raw, arguments=None)
+        return FunctionRef(path=legacy_names.module_path(raw), arguments=None)
     if not isinstance(raw, dict):
         raise ZofNeutralError(
             f"policy {policy_name!r}: `function:` must be a dotted-path "
@@ -4273,7 +4280,7 @@ def _parse_function_ref(
             f"mapping (or omitted), got {type(args).__name__}",
             code=ErrorCode.INVALID_INPUT,
         )
-    return FunctionRef(path=path, arguments=args)
+    return FunctionRef(path=legacy_names.module_path(path), arguments=args)
 
 
 def _parse_policy_ask_timeout(

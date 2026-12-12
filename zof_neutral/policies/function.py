@@ -55,6 +55,13 @@ from zof_neutral.spec.types import (
 )
 
 
+def _current_module_path(path: str) -> str:
+    """Point a handler path from a pre-rename bundle at the renamed package."""
+    from zof_neutral.spec.legacy_names import module_path
+
+    return module_path(path)
+
+
 class _DynamicCallable(Protocol):
     def __call__(self, *args: object, **kwargs: object) -> object: ...
 
@@ -363,7 +370,7 @@ def _resolve_dotted_path(path: str) -> object:
             f"function path {path!r} must be a dotted module.attribute "
             f"reference (e.g. 'myorg.policies.rate_limit')",
         )
-    module_path, attr = path.rsplit(".", 1)
+    module_path, attr = _current_module_path(path).rsplit(".", 1)
     module = importlib.import_module(module_path)
     return cast(object, getattr(module, attr))
 

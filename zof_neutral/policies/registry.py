@@ -26,6 +26,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import cast
 
+
+def _current_module_path(path: str) -> str:
+    """Point a handler path from a pre-rename bundle at the renamed package."""
+    from zof_neutral.spec.legacy_names import module_path
+
+    return module_path(path)
+
+
 _logger = logging.getLogger(__name__)
 
 # A handler's check beyond its params schema: returns an error message, or None.
@@ -205,7 +213,7 @@ def get_entry(handler: str) -> PolicyRegistryEntry | None:
     :returns: The :class:`PolicyRegistryEntry`, or ``None`` if
         the handler is not registered.
     """
-    return _registry_by_handler.get(handler)
+    return _registry_by_handler.get(_current_module_path(handler))
 
 
 def is_registered_handler(handler: str) -> bool:
@@ -243,7 +251,7 @@ def is_registered_handler(handler: str) -> bool:
     """
     if not _registry_by_handler:
         load_registry()
-    return handler in _registry_by_handler
+    return _current_module_path(handler) in _registry_by_handler
 
 
 def function_policy_handler_allowed(
@@ -299,7 +307,7 @@ def get_params_schema(handler: str) -> dict[str, object] | None:
     :returns: The JSON Schema dict, or ``None`` if the handler
         is not in the registry or has no schema.
     """
-    entry = _registry_by_handler.get(handler)
+    entry = _registry_by_handler.get(_current_module_path(handler))
     if entry is None:
         return None
     return entry.params_schema
@@ -321,7 +329,7 @@ def validate_factory_params(
     :param factory_params: The params to validate.
     :returns: Error message, or ``None`` if valid.
     """
-    entry = _registry_by_handler.get(handler)
+    entry = _registry_by_handler.get(_current_module_path(handler))
     if entry is None:
         # Not in registry — custom policy, skip validation.
         return None
