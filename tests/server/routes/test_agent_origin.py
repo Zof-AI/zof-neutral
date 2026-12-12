@@ -16,24 +16,29 @@ import pytest
 from sqlalchemy import update
 from starlette.requests import HTTPConnection, Request
 
-from omnigent.db.db_models import SqlConversation, current_workspace_id
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runner.identity import (
+from zof_neutral.db.db_models import SqlConversation, current_workspace_id
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.server.routes import _agent_origin
-from omnigent.server.routes._agent_origin import (
+from zof_neutral.server.auth import (
+    LEVEL_OWNER,
+    LEVEL_READ,
+    RESERVED_USER_LOCAL,
+    UnifiedAuthProvider,
+)
+from zof_neutral.server.routes import _agent_origin
+from zof_neutral.server.routes._agent_origin import (
     AgentOrigin,
     require_agent_origin,
     resolve_agent_origin,
 )
-from omnigent.server.session_orchestration import require_owned_session
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.server.session_orchestration import require_owned_session
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 _ALICE = "alice@example.com"
 _BOB = "bob@example.com"
@@ -260,7 +265,7 @@ def test_require_agent_origin_refuses_what_does_not_verify(
     if expected is None or expected == SOURCE:
         assert call() == (ids["source"] if expected else None)
     else:
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             call()
         assert (refused.value.message, refused.value.code) == (
             f"Agent changes require {expected}",
@@ -280,14 +285,14 @@ async def test_forwarding_preserves_agent_origin(
     from fastapi import FastAPI
     from starlette.responses import JSONResponse
 
-    from omnigent.planes.listeners import install_forwarding
-    from omnigent.planes.supervisor import ChildTransport
-    from omnigent.server.accounts_config import AccountsConfig
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.app import BasePathMiddleware, _normalize_base_path
-    from omnigent.server.auth import AccountAuthenticationMiddleware
-    from omnigent.server.oidc import mint_session_token
-    from omnigent.server.routes._auth_helpers import require_user
+    from zof_neutral.planes.listeners import install_forwarding
+    from zof_neutral.planes.supervisor import ChildTransport
+    from zof_neutral.server.accounts_config import AccountsConfig
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.server.app import BasePathMiddleware, _normalize_base_path
+    from zof_neutral.server.auth import AccountAuthenticationMiddleware
+    from zof_neutral.server.oidc import mint_session_token
+    from zof_neutral.server.routes._auth_helpers import require_user
 
     # Real signed credentials and generation checks keep transport auth distinct from caller auth.
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -316,12 +321,12 @@ async def test_forwarding_preserves_agent_origin(
                 request, action="Read settings", owner=owner, **arguments
             )
             return {"session": result, "caller": owner}
-        except OmnigentError as exc:
+        except ZofNeutralError as exc:
             return JSONResponse({"detail": exc.message}, status_code=exc.http_status)
 
     routes = tuple(project.routes[-1:])
     normalized = _normalize_base_path(prefix)
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", prefix)
+    monkeypatch.setenv("ZOF_NEUTRAL_WEB_BASE_PATH", prefix)
     project.state.base_path = normalized
     public = FastAPI()
     public.state.base_path = normalized
@@ -362,8 +367,8 @@ async def test_forwarding_preserves_agent_origin(
         headers["Authorization"] = "Bearer " + credential
     headers.update(
         {
-            "X-Omnigent-Plane-Peer": '["127.0.0.1",1234]',
-            "X-Omnigent-Plane-Token": "public-spoof",
+            "X-Zof-Neutral-Plane-Peer": '["127.0.0.1",1234]',
+            "X-Zof-Neutral-Plane-Token": "public-spoof",
         }
     )
     path = normalized + "/v1/projects/%70roject/factory"
@@ -392,12 +397,14 @@ async def test_forwarding_preserves_agent_origin(
         if caller == "owner" and loopback and not prefix:
             # Real project wiring must reject the transport token before caller authorization.
             forged = dict(headers, Authorization="Bearer invalid-caller-credential")
-            forged["X-Omnigent-Plane-Token"] = "wrong"
+            forged["X-Zof-Neutral-Plane-Token"] = "wrong"
             response = await client.get(path, headers=forged)
             assert response.status_code == 401 and response.content == b""
         # A valid token without an original peer must not invent loopback privileges.
-        unknown = {key: value for key, value in headers.items() if key != "X-Omnigent-Plane-Peer"}
-        unknown["X-Omnigent-Plane-Token"] = "plane-test-token"
+        unknown = {
+            key: value for key, value in headers.items() if key != "X-Zof-Neutral-Plane-Peer"
+        }
+        unknown["X-Zof-Neutral-Plane-Token"] = "plane-test-token"
         expected_unknown = 401 if caller in {"missing", "invalid"} else 403
         assert (await client.get(path, headers=unknown)).status_code == expected_unknown
 
@@ -407,9 +414,9 @@ async def test_private_transport_rejects_forged_credentials_and_malformed_peers(
     import httpx
     from fastapi import FastAPI
 
-    from omnigent.planes.api import PLANE_TOKEN_HEADER
-    from omnigent.planes.forwarding import PLANE_PEER_HEADER, ProjectRoutesOnly
-    from omnigent.planes.handlers import SharedTokenAuth
+    from zof_neutral.planes.api import PLANE_TOKEN_HEADER
+    from zof_neutral.planes.forwarding import PLANE_PEER_HEADER, ProjectRoutesOnly
+    from zof_neutral.planes.handlers import SharedTokenAuth
 
     app = FastAPI()
 
@@ -587,7 +594,7 @@ def test_require_agent_origin_refuses_an_archived_named_source(
     connection, arguments, ids = arrange(Case("archived-named"), db_uri)
     arguments["conversation_store"].update_conversation(ids["source"], archived=True)
 
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(ZofNeutralError) as refused:
         require_agent_origin(connection, action="Inbox posts", required=required, **arguments)
     assert (refused.value.message, refused.value.code) == (
         "Inbox posts require an owned source session",
@@ -673,7 +680,7 @@ def test_token_origins_memoize_ancestor_reads(
                 .values(parent_conversation_id=_UNKNOWN if ancestry == "missing" else node.id)
             )
     if not verified:
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             require_owned_session(node.id, _ALICE, conversations, permissions)
         assert (refused.value.message, refused.value.code) == (
             "Session is not owned or available",

@@ -114,7 +114,7 @@ Use `just` for common tasks; run `just --list` for grouped recipes.
 
 - `just ensure` — install/check prerequisites, including the git hooks
 - `just run-ios` / `just run-android` — build/run mobile apps
-- `just dev` / `just dev-mobile` — start the omnigent dev pod
+- `just dev` / `just dev-mobile` — start the zof-neutral dev pod
 - `just dev ui` — run only this checkout's UI against an existing server
   (`--server <url>`, `--prod` for the production build, `--https` for HTTP/2)
 - `just electron-dev` / `just electron-build` — Electron desktop shell
@@ -123,14 +123,14 @@ Use `just` for common tasks; run `just --list` for grouped recipes.
 
 ### Local development database
 
-- Always use the shared `~/.omnigent/chat.db` when starting or reusing a local
-  Omnigent development backend, unless the user explicitly requests isolated data.
+- Always use the shared `~/.zof-neutral/chat.db` when starting or reusing a local
+  Zof Neutral development backend, unless the user explicitly requests isolated data.
 - Reuse a healthy backend using that database when available. Otherwise pass
-  `--database-uri "sqlite:///$HOME/.omnigent/chat.db"` explicitly to
-  `uv run --no-sync omnigent server`; do not let worktree-specific state or the
-  default `omnidev` pod select a separate database.
+  `--database-uri "sqlite:///$HOME/.zof-neutral/chat.db"` explicitly to
+  `uv run --no-sync zof-neutral server`; do not let worktree-specific state or the
+  default `zof-neutral-dev` pod select a separate database.
 - For `server --background`, set
-  `OMNIGENT_DATABASE_URI="sqlite:///$HOME/.omnigent/chat.db"` in the environment;
+  `ZOF_NEUTRAL_DATABASE_URI="sqlite:///$HOME/.zof-neutral/chat.db"` in the environment;
   the background launcher does not forward the `--database-uri` option.
 - Point the frontend and host at the same backend, and verify the backend's
   resolved database URI before reporting that the development servers are ready.
@@ -214,7 +214,7 @@ checkout or worktree that has the change:
   (`web/src/lib/uiFeatureOverrides.ts`), tell them to turn it on for their
   browser: ⌘K (Ctrl+K) → **Override UI feature flag…** → the flag → On. If that
   command is missing, search ⌘K for **Enable feature preview: new QuickPick
-  command palette** first. Other flags need `OMNIGENT_FEATURES` on the server
+  command palette** first. Other flags need `ZOF_NEUTRAL_FEATURES` on the server
   (see `designs/FEATURE_FLAGS.md`).
 
 Use `feature-map/README.md` and the relevant maps as references for user-facing
@@ -255,7 +255,7 @@ instructions:
 
 - Agent-spec and per-request instructions are user-authored. Framework-owned
   instructions are additive runtime behavior and are appended after them in
-  `omnigent/runtime/prompt.py`.
+  `zof_neutral/runtime/prompt.py`.
 - Keep the canonical instruction text and lifecycle gate in the owning framework
   module. Harness adapters should only transport the composed instructions; do
   not duplicate policy across adapters or add lifecycle metadata to `AgentSpec`.

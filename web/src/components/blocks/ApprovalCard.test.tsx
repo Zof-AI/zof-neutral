@@ -849,7 +849,7 @@ describe("ApprovalCard — Codex MCP persistence choices", () => {
     render(
       <ApprovalCard
         elicitationId="elic_codex_mcp"
-        message={'Allow the omnigent MCP server to run tool "sys_read_inbox"?'}
+        message={'Allow the zof-neutral MCP server to run tool "sys_read_inbox"?'}
         phase="codex_mcp_elicitation"
         policyName="codex_native_mcp_elicitation"
         contentPreview="{}"
@@ -915,7 +915,7 @@ describe("ApprovalCard — Antigravity permission prompt details", () => {
       name: "Always allow commands starting with pwd",
     });
     expect(alwaysAllow.getAttribute("title")).toBe(
-      "Ask Antigravity to save a rule allowing commands starting with “pwd” for this Omnigent session",
+      "Ask Antigravity to save a rule allowing commands starting with “pwd” for this Zof Neutral session",
     );
     fireEvent.click(alwaysAllow);
     expect(submitSpy).toHaveBeenCalledWith("elic_agy_perm", "accept", undefined, {

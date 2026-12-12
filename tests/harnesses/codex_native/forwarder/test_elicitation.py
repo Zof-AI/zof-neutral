@@ -8,7 +8,7 @@ from copy import deepcopy
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native import forwarder as fwd
 
 
 class _FlakyElicitationClient:

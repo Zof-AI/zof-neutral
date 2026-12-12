@@ -13,12 +13,12 @@ from unittest.mock import patch
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import bridge
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
 from tests.harnesses.codex_native.forwarder._support import (
     _RecordingClient,
 )
+from zof_neutral.harnesses.codex_native import bridge
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native.app_server import CodexAppServerResponseError
 
 # ---------------------------------------------------------------------------
 # _thread_started_is_ephemeral

@@ -4,9 +4,9 @@ description: >-
   Generates images and short videos through the TensorScale MCP server, and
   replies with a link to each result.
 
-# No model is pinned, so this runs on the default Claude provider (`omnigent setup`).
+# No model is pinned, so this runs on the default Claude provider (`zof-neutral setup`).
 executor:
-  type: omnigent
+  type: zof-neutral
   config:
     harness: claude-sdk
 

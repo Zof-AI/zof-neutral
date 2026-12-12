@@ -1,4 +1,4 @@
-"""Route tests for the runner's live MCP endpoints (``omnigent/runner/live_mcp_routes.py``)."""
+"""Route tests for the runner's live MCP endpoints (``zof_neutral/runner/live_mcp_routes.py``)."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner.live_mcp_routes import register_live_mcp_routes
-from omnigent.runtime.harnesses.process_manager import NoLiveHarnessError
+from zof_neutral.runner.live_mcp_routes import register_live_mcp_routes
+from zof_neutral.runtime.harnesses.process_manager import NoLiveHarnessError
 
 pytestmark = pytest.mark.asyncio
 

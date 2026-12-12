@@ -12,18 +12,22 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from omnigent.db.utils import clear_engine_cache
-from omnigent.errors import OmnigentError
-from omnigent.runner.tool_dispatch import _execute_agent_tool
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.bundles import copy_agent_bundle, redacted_agent_bundle, validate_agent_bundle
-from omnigent.server.routes.sessions import routes_agent
-from omnigent.server.routes.sessions.routes_agent import register_agent_routes
-from omnigent.server.routes.sessions.routes_core import register_core_routes
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.db.utils import clear_engine_cache
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runner.tool_dispatch import _execute_agent_tool
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from zof_neutral.server.bundles import (
+    copy_agent_bundle,
+    redacted_agent_bundle,
+    validate_agent_bundle,
+)
+from zof_neutral.server.routes.sessions import routes_agent
+from zof_neutral.server.routes.sessions.routes_agent import register_agent_routes
+from zof_neutral.server.routes.sessions.routes_core import register_core_routes
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 
 def _source_bundle(
@@ -31,7 +35,7 @@ def _source_bundle(
 ) -> bytes:
     if executor is None:
         executor = {
-            "type": "omnigent",
+            "type": "zof-neutral",
             "model": "databricks-claude-opus-4-6",
             "config": {"harness": "cursor", "profile": secret},
         }
@@ -83,8 +87,8 @@ def test_read_only_agent_bundle_is_redacted(
     app = FastAPI()
     app.state.policy_modules = ["example_org.policies.gate"]
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, error: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def handle_error(request: Request, error: ZofNeutralError) -> JSONResponse:
         return JSONResponse(status_code=error.http_status, content={"error": str(error)})
 
     app.include_router(router, prefix="/v1")
@@ -94,10 +98,10 @@ def test_read_only_agent_bundle_is_redacted(
         assert response.status_code == 200, response.text
         assert response.headers["cache-control"] == "no-store"
         # The runner takes handler authority from these headers.
-        assert json.loads(response.headers["x-omnigent-policy-modules"]) == [
+        assert json.loads(response.headers["x-zof-neutral-policy-modules"]) == [
             "example_org.policies.gate"
         ]
-        assert response.headers["x-omnigent-local-single-user"] == "0"
+        assert response.headers["x-zof-neutral-local-single-user"] == "0"
         if level == LEVEL_READ:
             assert response.headers["x-agent-bundle-redacted"] == "true"
             assert secret.encode() not in response.content
@@ -108,7 +112,7 @@ def test_read_only_agent_bundle_is_redacted(
                 assert json.load(config) == {
                     "spec_version": 1,
                     "name": agent.name,
-                    "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+                    "executor": {"type": "zof-neutral", "config": {"harness": "cursor"}},
                 }
             redacted_spec = validate_agent_bundle(response.content)
             assert redacted_spec.name == agent.name
@@ -160,7 +164,7 @@ def test_fork_copy_can_omit_every_source_file(tmp_path: Path) -> None:
         assert json.load(config) == {
             "spec_version": 1,
             "name": "bundle-authority-test",
-            "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+            "executor": {"type": "zof-neutral", "config": {"harness": "cursor"}},
         }
     assert validate_agent_bundle(copied).executor.harness_kind == "cursor"
 
@@ -174,12 +178,12 @@ def test_invalid_source_does_not_expose_config_in_redaction_error() -> None:
         member.size = len(config)
         archive.addfile(member, io.BytesIO(config))
 
-    with pytest.raises(OmnigentError, match="Agent bundle cannot be redacted") as exc:
+    with pytest.raises(ZofNeutralError, match="Agent bundle cannot be redacted") as exc:
         redacted_agent_bundle("agent", source.getvalue())
     assert secret not in str(exc.value)
 
 
-def test_redaction_retains_non_omnigent_executor_type() -> None:
+def test_redaction_retains_non_zof_neutral_executor_type() -> None:
     source = _source_bundle("sdk-agent", "private credential", executor={"type": "claude_sdk"})
 
     redacted = redacted_agent_bundle("sdk-agent", source)
@@ -222,8 +226,8 @@ def test_fork_agent_copy_is_redacted_only_for_read(tmp_path: Path, level: int) -
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, error: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def handle_error(request: Request, error: ZofNeutralError) -> JSONResponse:
         return JSONResponse(status_code=error.http_status, content={"error": str(error)})
 
     app.include_router(router, prefix="/v1")
@@ -251,7 +255,7 @@ def test_fork_agent_copy_is_redacted_only_for_read(tmp_path: Path, level: int) -
             assert json.load(config) == {
                 "spec_version": 1,
                 "name": agent.name,
-                "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+                "executor": {"type": "zof-neutral", "config": {"harness": "cursor"}},
             }
         assert validate_agent_bundle(bundle).executor.harness_kind == "cursor"
     finally:
@@ -266,9 +270,12 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
     since its parser would refuse the key and it has no space tools anyway."""
     import yaml
 
-    from omnigent.automations_availability import ACCEPTED_TOOL_GROUPS_HEADER
-    from omnigent.mcp_selection import MCP_SELECTION_HEADER
-    from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN, RUNNER_TUNNEL_TOKEN_HEADER
+    from zof_neutral.automations_availability import ACCEPTED_TOOL_GROUPS_HEADER
+    from zof_neutral.mcp_selection import MCP_SELECTION_HEADER
+    from zof_neutral.runner.identity import (
+        RUNNER_TUNNEL_TOKEN_HEADER,
+        ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
+    )
 
     monkeypatch.setattr(routes_agent, "local_single_user_enabled", lambda: False)
     uri = f"sqlite:///{tmp_path / 'agent-bundle.db'}"
@@ -282,7 +289,7 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
             "spec_version": 1,
             "name": agent.name,
             "instructions": "Help.",
-            "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+            "executor": {"type": "zof-neutral", "config": {"harness": "cursor"}},
             "tool_groups": {"spaces": False},
         }
     ).encode()
@@ -324,11 +331,11 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
             )
             # A host reading the session's skills parses the spec too: one from before the
             # group sends neither header, only its first-party Origin.
-            older_host = client.get(path, headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN})
+            older_host = client.get(path, headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN})
             current_host = client.get(
                 path,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+                    "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
                     ACCEPTED_TOOL_GROUPS_HEADER: "spaces",
                 },
             )
@@ -337,15 +344,15 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
             runner_tool = client.get(
                 path,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+                    "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
                     RUNNER_TUNNEL_TOKEN_HEADER: "synthetic-binding-token",
                 },
             )
             cli_export = client.get(
                 path,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                    "User-Agent": "omnigent-cli/0.0.0 python-httpx/0.0.0",
+                    "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
+                    "User-Agent": "zof-neutral-cli/0.0.0 python-httpx/0.0.0",
                 },
             )
         assert exported.status_code == 200, exported.text
@@ -365,7 +372,7 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
                 base_url="http://testserver",
                 headers={
                     "X-Forwarded-Email": "author@example.com",
-                    "User-Agent": "omnigent-runner/0.0.0 python-httpx/0.0.0",
+                    "User-Agent": "zof-neutral-runner/0.0.0 python-httpx/0.0.0",
                 },
             ) as server_client:
                 result = await _execute_agent_tool(

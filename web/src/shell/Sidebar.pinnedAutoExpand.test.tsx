@@ -56,7 +56,7 @@ function conv(id: string, project?: string): Conversation {
     title: id,
     created_at: 0,
     updated_at: 0,
-    labels: project ? { omni_project: project } : {},
+    labels: project ? { zof_neutral_project: project } : {},
     permission_level: null,
     agent_name: null,
   } as unknown as Conversation;

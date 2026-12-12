@@ -10,10 +10,10 @@ for key in AZ_SUBSCRIPTION_ID AZ_RESOURCE_GROUP AZ_LOCATION AZ_ACR_NAME AZ_CONTA
     [[ -n "${!key:-}" ]] || die "Missing $key"
 done
 [[ $AZ_APP_NAME =~ ^[a-z]([a-z0-9-]{0,30}[a-z0-9])?$ && $AZ_APP_NAME != *--* ]] || die "Invalid Container App name"
-cipher=${OMNIGENT_CREDENTIAL_CIPHER:-}
+cipher=${ZOF_NEUTRAL_CREDENTIAL_CIPHER:-}
 console_origin=${ZOF_CONSOLE_ORIGIN:-}
 if [[ -n $cipher || -n $console_origin ]]; then
-    [[ $cipher == vault || $cipher == kms || $cipher == azure ]] || die 'Set OMNIGENT_CREDENTIAL_CIPHER to vault, kms, or azure for workspace sign-in'
+    [[ $cipher == vault || $cipher == kms || $cipher == azure ]] || die 'Set ZOF_NEUTRAL_CREDENTIAL_CIPHER to vault, kms, or azure for workspace sign-in'
     python3 - <<'PY'
 import os
 from urllib.parse import urlsplit
@@ -85,7 +85,7 @@ db_public=$(lookup Disabled postgres flexible-server show "${group[@]}" --name "
 owner=$(lookup '' containerapp list "${group[@]}" --query "[?name=='$AZ_APP_NAME'].not_null(tags.pilotOwner, 'unmanaged') | [0]")
 [[ -z $owner || $owner == zof-neutral ]] || die 'An existing app with this name is outside the pilot'
 if [[ $owner == zof-neutral && -z $cipher ]]; then
-    existing=$(lookup 0 containerapp show "${group[@]}" --name "$AZ_APP_NAME" --query "length(properties.template.containers[?name=='$AZ_APP_NAME'].env[] | [?name=='ZOF_CONSOLE_ORIGIN' || name=='OMNIGENT_CREDENTIAL_CIPHER'])")
+    existing=$(lookup 0 containerapp show "${group[@]}" --name "$AZ_APP_NAME" --query "length(properties.template.containers[?name=='$AZ_APP_NAME'].env[] | [?name=='ZOF_CONSOLE_ORIGIN' || name=='ZOF_NEUTRAL_CREDENTIAL_CIPHER'])")
     [[ $existing == 0 ]] || die 'This pilot already has workspace sign-in settings; supply its Console origin and cipher to retain them'
 fi
 [[ -n $env_id && -n $identity && -n $registry && $vault == https://* && -n $db_host && -n $domain ]] || die 'Incomplete Azure resource metadata'
@@ -104,7 +104,7 @@ if [[ $dry == false ]]; then
     done
 fi
 digest=$(lookup "sha256:$(printf '%064d' 0)" acr build "${group[@]}" --registry "$AZ_ACR_NAME" --file "$tmp/source/deploy/docker/Dockerfile" \
-    --target azure-pilot --platform linux/amd64 --build-arg "OMNIGENT_EXTRAS=$cipher" --image "$AZ_APP_NAME:$sha" --no-logs \
+    --target azure-pilot --platform linux/amd64 --build-arg "ZOF_NEUTRAL_EXTRAS=$cipher" --image "$AZ_APP_NAME:$sha" --no-logs \
     --query "(outputImages || properties.outputImages)[?repository=='$AZ_APP_NAME' && tag=='$sha'].digest | [0]" "$tmp/source")
 [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]] || die 'ACR build returned no matching image digest'
 image="$registry/$AZ_APP_NAME@$digest"
@@ -121,31 +121,31 @@ secrets = {
     "ZOF_COPILOT_SERVICE_TOKEN": "zof-copilot-service-token",
     "ZOF_TENANT_ID": "zof-tenant-id",
     "DATABASE_URL": "database-url",
-    "OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD": "accounts-init-admin-password",
-    "OMNIGENT_ACCOUNTS_COOKIE_SECRET": "accounts-cookie-secret",
+    "ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD": "accounts-init-admin-password",
+    "ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET": "accounts-cookie-secret",
 }
 settings = {
-    "OMNIGENT_AUTH_ENABLED": "1", "OMNIGENT_AUTH_PROVIDER": "accounts",
-    "OMNIGENT_ACCOUNTS_BASE_URL": f"https://{name}.{domain}", "OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME": "admin",
-    "OMNIGENT_PUBLIC_SHARING": "0", "OMNIGENT_DEFAULT_PUBLIC_SESSIONS": "off",
-    "OMNIGENT_ADMIN_CREDENTIALS_PATH": "/data/admin-credentials",
-    "OMNIGENT_BUILTIN_AGENT_DIRS": "/app/deploy/azure/agents/zof:/app/deploy/azure/agents/claude-advisory",
-    "OMNIGENT_CONFIG": "/app/deploy/azure/config.yaml", "PILOT_DB_HOST": db_host,
+    "ZOF_NEUTRAL_AUTH_ENABLED": "1", "ZOF_NEUTRAL_AUTH_PROVIDER": "accounts",
+    "ZOF_NEUTRAL_ACCOUNTS_BASE_URL": f"https://{name}.{domain}", "ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_USERNAME": "admin",
+    "ZOF_NEUTRAL_PUBLIC_SHARING": "0", "ZOF_NEUTRAL_DEFAULT_PUBLIC_SESSIONS": "off",
+    "ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH": "/data/admin-credentials",
+    "ZOF_NEUTRAL_BUILTIN_AGENT_DIRS": "/app/deploy/azure/agents/zof:/app/deploy/azure/agents/claude-advisory",
+    "ZOF_NEUTRAL_CONFIG": "/app/deploy/azure/config.yaml", "PILOT_DB_HOST": db_host,
 }
-cipher = os.environ.get("OMNIGENT_CREDENTIAL_CIPHER")
+cipher = os.environ.get("ZOF_NEUTRAL_CREDENTIAL_CIPHER")
 identities = {identity: {}}
 identity_settings = [{"identity": identity, "lifecycle": "None"}]
 volumes = [{"name": "data", "storageType": "AzureFile", "storageName": os.environ["AZ_ENV_STORAGE_NAME"]}]
 mounts = [{"volumeName": "data", "mountPath": "/data"}]
 if cipher:
     settings.update(ZOF_CONSOLE_ORIGIN=os.environ["ZOF_CONSOLE_ORIGIN"],
-                    OMNIGENT_CREDENTIAL_CIPHER=cipher)
+                    ZOF_NEUTRAL_CREDENTIAL_CIPHER=cipher)
 if cipher == "vault":
     secrets.update(VAULT_ADDR="neutral-transit-address", VAULT_TOKEN="neutral-transit-token",
-                   OMNIGENT_CREDENTIAL_VAULT_KEY="neutral-transit-key")
-    settings["OMNIGENT_CREDENTIAL_VAULT_MOUNT"] = os.environ.get("OMNIGENT_CREDENTIAL_VAULT_MOUNT") or "transit"
+                   ZOF_NEUTRAL_CREDENTIAL_VAULT_KEY="neutral-transit-key")
+    settings["ZOF_NEUTRAL_CREDENTIAL_VAULT_MOUNT"] = os.environ.get("ZOF_NEUTRAL_CREDENTIAL_VAULT_MOUNT") or "transit"
 elif cipher == "kms":
-    secrets.update(OMNIGENT_CREDENTIAL_KMS_KEY_ID="neutral-kms-key", AWS_DEFAULT_REGION="neutral-kms-region")
+    secrets.update(ZOF_NEUTRAL_CREDENTIAL_KMS_KEY_ID="neutral-kms-key", AWS_DEFAULT_REGION="neutral-kms-region")
     settings["AWS_SHARED_CREDENTIALS_FILE"] = "/var/run/neutral-kms/credentials"
     mounts.append({"volumeName": "kms-credentials", "mountPath": "/var/run/neutral-kms"})
     volumes.append({"name": "kms-credentials", "storageType": "Secret",
@@ -153,8 +153,8 @@ elif cipher == "kms":
 elif cipher == "azure":
     identities[grant_identity] = {}
     identity_settings.append({"identity": grant_identity, "lifecycle": "Main"})
-    settings.update(OMNIGENT_CREDENTIAL_AZURE_KEY_ID=os.environ["AZ_GRANT_KEY_ID"],
-                    OMNIGENT_CREDENTIAL_AZURE_CLIENT_ID=grant_client_id)
+    settings.update(ZOF_NEUTRAL_CREDENTIAL_AZURE_KEY_ID=os.environ["AZ_GRANT_KEY_ID"],
+                    ZOF_NEUTRAL_CREDENTIAL_AZURE_CLIENT_ID=grant_client_id)
 secret_names = list(secrets.values())
 if cipher == "kms":
     secret_names.append("neutral-kms-profile")
@@ -169,7 +169,7 @@ try:
              and url.query.get("sslmode") == "verify-full")
 except Exception:
     valid = False
-if not valid or not os.getenv("OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD", "").strip() or not os.getenv("OMNIGENT_ACCOUNTS_COOKIE_SECRET"):
+if not valid or not os.getenv("ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD", "").strip() or not os.getenv("ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET"):
     raise SystemExit("Invalid private database or accounts bootstrap configuration")
 os.execvp("python", ["python", "/app/entrypoint.py"])
 """

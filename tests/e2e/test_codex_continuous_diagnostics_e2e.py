@@ -35,9 +35,9 @@ import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
-from omnigent.harnesses import diagnostics as shared_diagnostics
-from omnigent.harnesses.codex_native.app_server import CodexNativeAppServer
-from omnigent.process_logging import configure_process_logging
+from zof_neutral.harnesses import diagnostics as shared_diagnostics
+from zof_neutral.harnesses.codex_native.app_server import CodexNativeAppServer
+from zof_neutral.process_logging import configure_process_logging
 
 root = Path(sys.argv[1])
 fail_worker = sys.argv[2] == '1'
@@ -116,7 +116,7 @@ async def test_codex_diagnostics_reach_local_and_structured_logs_during_runtime(
         env={
             "PATH": os.defpath,
             "PYTHONPATH": str(Path(__file__).resolve().parents[2]),
-            "OMNIGENT_HARNESS_STDERR_ENABLED": "1" if enabled else "0",
+            "ZOF_NEUTRAL_HARNESS_STDERR_ENABLED": "1" if enabled else "0",
         },
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,

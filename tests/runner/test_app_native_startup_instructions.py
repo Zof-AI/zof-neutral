@@ -7,13 +7,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.runner.app import (
+from zof_neutral.runner.app import (
     ResolvedSpec,
     _native_startup_instructions_from_spec,
 )
-from omnigent.runner.native.orchestration import _opencode_session_instructions_from_spec
-from omnigent.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.runner.native.orchestration import _opencode_session_instructions_from_spec
+from zof_neutral.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 def _spec(instructions: str | None) -> AgentSpec:
@@ -81,7 +81,9 @@ def memory_guidance(monkeypatch: pytest.MonkeyPatch) -> list[tuple[object, ...]]
         calls.append((*args, workspace))
         return "MEMORY GUIDANCE"
 
-    monkeypatch.setattr("omnigent.runner.native.orchestration.memory_startup_guidance", _guidance)
+    monkeypatch.setattr(
+        "zof_neutral.runner.native.orchestration.memory_startup_guidance", _guidance
+    )
     return calls
 
 
@@ -89,13 +91,13 @@ def memory_guidance(monkeypatch: pytest.MonkeyPatch) -> list[tuple[object, ...]]
 async def test_startup_instructions_join_stable_text_notes_and_memory_in_order(
     memory_guidance: list[tuple[object, ...]],
 ) -> None:
-    from omnigent.runner.native.orchestration import _native_startup_instructions
+    from zof_neutral.runner.native.orchestration import _native_startup_instructions
 
     spec = _spec("Be a concise assistant.")
     client = object()
 
     text = await _native_startup_instructions(
-        spec, client, "sess", "ROUTING NOTE", None, workspace="/work/omnigent"
+        spec, client, "sess", "ROUTING NOTE", None, workspace="/work/zof-neutral"
     )
 
     assert text == (
@@ -103,14 +105,14 @@ async def test_startup_instructions_join_stable_text_notes_and_memory_in_order(
         "\n\nROUTING NOTE\n\nMEMORY GUIDANCE"
     )
     # The workspace reaches the guidance, which names the session's project from it.
-    assert memory_guidance == [(client, "sess", spec, "/work/omnigent")]
+    assert memory_guidance == [(client, "sess", spec, "/work/zof-neutral")]
 
 
 @pytest.mark.asyncio
 async def test_startup_instructions_end_with_the_session_instructions(
     memory_guidance: list[tuple[object, ...]], latest_instructions: dict[str, str]
 ) -> None:
-    from omnigent.runner.native.orchestration import _native_startup_instructions
+    from zof_neutral.runner.native.orchestration import _native_startup_instructions
 
     spec = _spec("Be a concise assistant.")
     without = await _native_startup_instructions(spec, None, "sess", "ROUTING NOTE")
@@ -149,8 +151,8 @@ async def test_antigravity_startup_rule_is_ready_before_terminal_launch(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The real launch composer delivers authored text, image help and memory."""
-    from omnigent.harnesses.antigravity_native import bridge
-    from omnigent.runner.native import orchestration
+    from zof_neutral.harnesses.antigravity_native import bridge
+    from zof_neutral.runner.native import orchestration
 
     fake_home = tmp_path / "home"
     fake_home.mkdir()
@@ -159,13 +161,13 @@ async def test_antigravity_startup_rule_is_ready_before_terminal_launch(
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: fake_home))
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://server.invalid")
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: None)
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.launch.build_agy_launch",
+        "zof_neutral.harnesses.antigravity_native.launch.build_agy_launch",
         lambda **_kwargs: (["agy"], {}),
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.gateway.wrap_agy_gateway_launch",
+        "zof_neutral.harnesses.antigravity_native.gateway.wrap_agy_gateway_launch",
         lambda argv, _env: argv,
     )
 
@@ -179,7 +181,7 @@ async def test_antigravity_startup_rule_is_ready_before_terminal_launch(
         bridge_dir = bridge.bridge_dir_for_bridge_id("startup-bridge")
         bridge.write_agent_instructions(bridge_dir, "Keep previous startup guidance.")
         previous_rule = (
-            bridge.agy_gemini_dir(bridge_dir) / "config/rules/omnigent_instructions.md"
+            bridge.agy_gemini_dir(bridge_dir) / "config/rules/zof_neutral_instructions.md"
         ).read_text(encoding="utf-8")
         error = (
             PermissionError("read-only rules")
@@ -218,7 +220,7 @@ async def test_antigravity_startup_rule_is_ready_before_terminal_launch(
                 bridge.agy_gemini_dir(bridge.bridge_dir_for_bridge_id("startup-bridge"))
                 / "config"
                 / "rules"
-                / "omnigent_instructions.md"
+                / "zof_neutral_instructions.md"
             )
             captured.append(rule.read_text(encoding="utf-8"))
             raise LaunchObserved
@@ -262,12 +264,12 @@ async def test_startup_instructions_without_a_spec_ask_the_server_nothing(
     resolution_failure: str | None, caplog: pytest.LogCaptureFixture
 ) -> None:
     """With no spec there are no memory tools, so the launch makes no memory request."""
-    from omnigent.runner._entry import AgentSpecFetchError
-    from omnigent.runner.native.orchestration import (
+    from zof_neutral.runner._entry import AgentSpecFetchError
+    from zof_neutral.runner.native.orchestration import (
         _antigravity_startup_agent_spec,
         _native_startup_instructions,
     )
-    from omnigent.runner.policy import AgentStartPolicyError
+    from zof_neutral.runner.policy import AgentStartPolicyError
 
     error = {
         "fetch": AgentSpecFetchError("bundle unavailable"),
@@ -307,12 +309,14 @@ async def test_startup_instructions_without_memory_are_unchanged(
     monkeypatch: pytest.MonkeyPatch, instructions: str | None
 ) -> None:
     """With memory unavailable the result is the pre-memory value, byte for byte."""
-    from omnigent.runner.native.orchestration import _native_startup_instructions
+    from zof_neutral.runner.native.orchestration import _native_startup_instructions
 
     async def _no_memory(*_args: object, workspace: object = None) -> None:
         return None
 
-    monkeypatch.setattr("omnigent.runner.native.orchestration.memory_startup_guidance", _no_memory)
+    monkeypatch.setattr(
+        "zof_neutral.runner.native.orchestration.memory_startup_guidance", _no_memory
+    )
     spec = _spec(instructions)
 
     assert await _native_startup_instructions(

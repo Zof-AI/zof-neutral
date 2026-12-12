@@ -1,9 +1,9 @@
-// Card shell for the v2 auth pages: the onboarding AnimatedOmnigentPanel with
+// Card shell for the v2 auth pages: the onboarding AnimatedZofNeutralPanel with
 // no drag strip. Desktop shows the animated card; mobile (<md) drops the chrome
 // and animation and lets the content flow.
 
 import type { CSSProperties, ReactNode } from "react";
-import { AnimatedOmnigentPanel } from "@/components/onboarding/AnimatedOmnigentPanel";
+import { AnimatedZofNeutralPanel } from "@/components/onboarding/AnimatedZofNeutralPanel";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useAppName, useLogoUrl } from "@/lib/branding";
@@ -29,8 +29,8 @@ export function AuthCardShell({
     // Base padding folded into the safe-area inset (an inline padding would
     // override a Tailwind py-* class).
     const padding = {
-      paddingTop: "calc(var(--omnigent-safe-top) + 3rem)",
-      paddingBottom: "calc(var(--omnigent-safe-bottom) + 3rem)",
+      paddingTop: "calc(var(--zof-neutral-safe-top) + 3rem)",
+      paddingBottom: "calc(var(--zof-neutral-safe-bottom) + 3rem)",
     } as CSSProperties;
     return (
       <div className="flex min-h-screen flex-col items-center bg-background px-4" style={padding}>
@@ -43,8 +43,8 @@ export function AuthCardShell({
   }
 
   const safeArea = {
-    paddingTop: "var(--omnigent-safe-top)",
-    paddingBottom: "var(--omnigent-safe-bottom)",
+    paddingTop: "var(--zof-neutral-safe-top)",
+    paddingBottom: "var(--zof-neutral-safe-bottom)",
   } as CSSProperties;
   // my-auto (not items-center) so a card taller than the viewport scrolls from
   // the top instead of being clipped.
@@ -53,14 +53,14 @@ export function AuthCardShell({
       className="flex min-h-screen justify-center overflow-y-auto bg-background p-6 [&>*]:my-auto"
       style={safeArea}
     >
-      <AnimatedOmnigentPanel
+      <AnimatedZofNeutralPanel
         branding={{ name: appName, logo }}
         panelHeight={Math.max(panelHeight, MIN_PANEL_HEIGHT)}
         autoHeight
         centeredLogo
       >
         <div className="flex flex-col px-2 pb-2 pt-3">{children}</div>
-      </AnimatedOmnigentPanel>
+      </AnimatedZofNeutralPanel>
     </div>
   );
 }

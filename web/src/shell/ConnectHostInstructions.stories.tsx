@@ -24,7 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const OssSingleCommand: Story = {
-  args: { serverUrl: "https://omni.example.com" },
+  args: { serverUrl: "https://zof-neutral.example.com" },
   decorators: [
     (Story) => (
       <CapabilitiesProvider info={FALLBACK_SERVER_INFO}>
@@ -35,7 +35,7 @@ export const OssSingleCommand: Story = {
 };
 
 export const DatabricksLakeboxTab: Story = {
-  args: { serverUrl: "https://omni.internal.example.com" },
+  args: { serverUrl: "https://zof-neutral.internal.example.com" },
   decorators: [
     (Story) => (
       <CapabilitiesProvider info={{ ...FALLBACK_SERVER_INFO, databricks_features: true }}>

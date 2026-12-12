@@ -41,10 +41,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.session import post_session_bundle
 from tests.e2e_ui.conftest import _build_hello_world_bundle
 from tests.e2e_ui.scheduled.test_scheduled_tasks_page import (
@@ -52,6 +48,10 @@ from tests.e2e_ui.scheduled.test_scheduled_tasks_page import (
     _open_automations_page,
     _row_by_name,
 )
+from zof_neutral.db.utils import builtin_agent_id
+from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
 
 @pytest.mark.parametrize("viewport_width", [1280, 390])

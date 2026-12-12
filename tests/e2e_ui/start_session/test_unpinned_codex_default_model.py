@@ -2,7 +2,7 @@
 
 With a provider that pins no model and a Codex catalog whose own default
 marker sits on ``gpt-6-astra`` while ``gpt-5.6-sol`` is also servable, a new
-native Codex session without a model pick must launch on Astra: Omnigent
+native Codex session without a model pick must launch on Astra: Zof Neutral
 keeps Codex's default rather than substituting an arm of its own.
 """
 
@@ -26,7 +26,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page
 
-from omnigent.runner.identity import token_bound_runner_id
 from tests.e2e_ui.conftest import (
     _REPO_ROOT,
     _codex_cli_supports_mocked_app_server,
@@ -37,6 +36,7 @@ from tests.e2e_ui.messages.test_native_codex_render_parity import (
     _open_terminal_view,
     _wait_terminal_connected,
 )
+from zof_neutral.runner.identity import token_bound_runner_id
 
 _CODEX_CATALOG_DEFAULT = "gpt-6-astra"
 # A servable non-default row: the launch must not prefer it over Codex's pick.
@@ -109,7 +109,7 @@ providers:
 
 def _codex_pane_text(tmp_dir: Path) -> str:
     """Capture the managed codex tmux pane's visible text, or ``""``."""
-    for socket in sorted(tmp_dir.glob("omnigent-terminal-*/tmux.sock")):
+    for socket in sorted(tmp_dir.glob("zof-neutral-terminal-*/tmux.sock")):
         try:
             sessions = subprocess.run(
                 ["tmux", "-S", str(socket), "list-sessions", "-F", "#{session_name}"],
@@ -140,13 +140,13 @@ def unpinned_codex_astra_session(
     """A runner-bound native Codex session with no model pin anywhere.
 
     Spawns a dedicated server + runner because the source ``CODEX_HOME`` /
-    ``OMNIGENT_CONFIG_HOME`` / ``HOME`` must be present before the runner
+    ``ZOF_NEUTRAL_CONFIG_HOME`` / ``HOME`` must be present before the runner
     starts, and a private ``HOME`` keeps the shared model-catalog store cold so
     the launch probes this test's catalog.
     """
     if request.config.getoption("--ui-base-url"):
         pytest.skip("unpinned native Codex e2e requires an isolated spawned server")
-    codex_path = os.environ.get("OMNIGENT_CODEX_PATH") or shutil.which("codex")
+    codex_path = os.environ.get("ZOF_NEUTRAL_CODEX_PATH") or shutil.which("codex")
     if codex_path is None:
         pytest.skip("codex CLI is required for native Codex e2e")
     if not _codex_cli_supports_mocked_app_server(codex_path):
@@ -184,32 +184,32 @@ def unpinned_codex_astra_session(
     shared_env.update(
         {
             "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-            "OMNIGENT_CONFIG_HOME": str(config_home),
-            "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(state_dir),
+            "ZOF_NEUTRAL_CONFIG_HOME": str(config_home),
+            "ZOF_NEUTRAL_CODEX_NATIVE_STATE_DIR": str(state_dir),
             "CODEX_HOME": str(source_codex_home),
             "HOME": str(home_dir),
-            "OMNIGENT_CODEX_PATH": str(codex_path),
+            "ZOF_NEUTRAL_CODEX_PATH": str(codex_path),
             # Scope managed-terminal private dirs (tmux sockets) to this
             # fixture so the test can capture the codex pane's text.
             "TMPDIR": str(tmp_dir),
         }
     )
-    server_env = {**shared_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token}
+    server_env = {**shared_env, "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": binding_token}
     runner_env = {
         **shared_env,
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "ZOF_NEUTRAL_RUNNER_ID": runner_id,
+        "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "ZOF_NEUTRAL_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
         # Pin the runner's process log next to the fixture logs so a launch
         # failure is diagnosable from the test's own artifacts.
-        "OMNIGENT_PROCESS_LOG_FILE": str(server_tmp / "runner-process.log"),
+        "ZOF_NEUTRAL_PROCESS_LOG_FILE": str(server_tmp / "runner-process.log"),
     }
 
     server_command = [
         sys.executable,
         "-c",
-        "from omnigent.cli import main; main()",
+        "from zof_neutral.cli import main; main()",
         "server",
         "--host",
         "127.0.0.1",
@@ -231,7 +231,7 @@ def unpinned_codex_astra_session(
             server_command, env=server_env, stdout=log_handle, stderr=subprocess.STDOUT
         )
         runner_proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "zof_neutral.runner._entry"],
             env=runner_env,
             stdout=runner_log_handle,
             stderr=subprocess.STDOUT,

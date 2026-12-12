@@ -702,7 +702,7 @@ ${SPACE_KIT_HELPERS}
         } } }, [el('i', { style: 'background:' + color(index) }), entry.name]);
       })));
     }
-    return el('div', { class: 'chart-box', 'data-omnigent-ref': 'series/' + chartId, 'data-omnigent-label': data.title || 'Chart' }, children);
+    return el('div', { class: 'chart-box', 'data-zof-neutral-ref': 'series/' + chartId, 'data-zof-neutral-label': data.title || 'Chart' }, children);
   }
 
   // The story's headline metric: its value, what it measures, and how it moved.
@@ -711,7 +711,7 @@ ${SPACE_KIT_HELPERS}
     if (!head) return null;
     var tone = head.good && head.good !== 'none' && head.direction && head.direction !== 'flat' ? (head.good === head.direction ? 'good' : 'bad') : '';
     var arrow = head.direction === 'up' ? '▲ ' : head.direction === 'down' ? '▼ ' : '';
-    return el('div', { class: 'headline-card', 'data-omnigent-ref': 'story/current#headline', 'data-omnigent-label': head.label }, [
+    return el('div', { class: 'headline-card', 'data-zof-neutral-ref': 'story/current#headline', 'data-zof-neutral-label': head.label }, [
       el('div', { class: 'big' }, [head.value, head.unit ? el('small', { text: head.unit }) : null]),
       el('div', {}, [
         el('div', { class: 'label', text: head.label }),
@@ -723,7 +723,7 @@ ${SPACE_KIT_HELPERS}
 
   // One section: its heading, words, chart and takeaway.
   function section(item) {
-    return el('section', { class: 'section', id: 'section-' + item.id, 'data-omnigent-ref': 'story/current#sections/' + item.id, 'data-omnigent-label': item.heading }, [
+    return el('section', { class: 'section', id: 'section-' + item.id, 'data-zof-neutral-ref': 'story/current#sections/' + item.id, 'data-zof-neutral-label': item.heading }, [
       el('h2', { text: item.heading }),
       item.body ? el('p', { class: 'body', text: plain(item.body) }) : null,
       item.chart ? chart(item.chart) : null,
@@ -924,14 +924,14 @@ ${SPACE_KIT_HELPERS}
   function ideaCard(idea, picked, disabled) {
     var chips = (idea.sources || []).slice(0, 3).map(function (source) { return el('span', { class: 'chip', title: source.detail ? source.name + ': ' + source.detail : source.name, text: source.name }); });
     if (idea.effort) chips.unshift(el('span', { class: 'chip', 'data-effort': idea.effort, text: idea.effort === 'quick' ? 'Quick' : idea.effort === 'deep' ? 'Deep dive' : 'A few minutes' }));
-    return el('article', { class: 'idea', 'data-picked': picked ? 'true' : null, 'data-omnigent-ref': 'ideas/current#' + idea.id, 'data-omnigent-label': idea.title }, [
+    return el('article', { class: 'idea', 'data-picked': picked ? 'true' : null, 'data-zof-neutral-ref': 'ideas/current#' + idea.id, 'data-zof-neutral-label': idea.title }, [
       el('h3', { text: idea.title }),
       el('p', { class: 'question', text: plain(idea.question) }),
       idea.why ? el('p', { class: 'why', text: plain(idea.why) }) : null,
       idea.chart_idea ? el('p', { class: 'why', text: 'Chart: ' + plain(idea.chart_idea) }) : null,
       chips.length ? el('div', { class: 'chips' }, chips) : null,
       citedLine(idea.sessions),
-      canAct ? el('button', { type: 'button', class: picked ? 'quiet build' : 'primary build', 'data-omnigent-requires': 'action', disabled: disabled, text: picked ? 'Build it again' : 'Build this story', on: { click: function () { buildIdea(idea); } } }) : null,
+      canAct ? el('button', { type: 'button', class: picked ? 'quiet build' : 'primary build', 'data-zof-neutral-requires': 'action', disabled: disabled, text: picked ? 'Build it again' : 'Build this story', on: { click: function () { buildIdea(idea); } } }) : null,
     ]);
   }
 
@@ -1027,7 +1027,7 @@ ${SPACE_KIT_HELPERS}
   function current(items) { return (items || []).filter(function (doc) { return doc.id === 'current'; })[0] || null; }
   function onSnapshot(name, snapshot) {
     if (snapshot.status === 'loading') return;
-    // A newer revision means the session published a look; Omnigent loads it in a moment.
+    // A newer revision means the session published a look; Zof Neutral loads it in a moment.
     if (snapshot.status === 'stale' && snapshot.error && snapshot.error.code === 'REVISION_CHANGED') notice('Loading the new look…');
     else if (snapshot.status === 'stale' && snapshot.error) notice('Could not load the story: ' + message(snapshot.error), 'error');
     var key = stamp(snapshot.items);
@@ -1089,7 +1089,7 @@ ${SPACE_KIT_HELPERS}
     setInterval(function () { schedule(true); }, 1000);
     setInterval(schedule, 60000);
 
-    window.omnigent.connect().then(function (connected) {
+    window.zofNeutral.connect().then(function (connected) {
       client = connected;
       document.body.setAttribute('data-theme', client.ui.colorScheme);
       preview = client.context.preview === true;
@@ -1107,7 +1107,7 @@ ${SPACE_KIT_HELPERS}
       schedule();
     }, function (error) {
       $('loading').hidden = true;
-      notice('The space could not connect to Omnigent: ' + message(error), 'error');
+      notice('The space could not connect to Zof Neutral: ' + message(error), 'error');
     });
   }
 
@@ -1156,8 +1156,8 @@ const KIT_BODY = `
           <option value="30">30 days</option>
         </select>
       </label>
-      <button type="button" id="find" class="quiet" data-omnigent-requires="action" hidden>Suggest others</button>
-      <button type="button" id="refresh" class="primary" data-omnigent-requires="action" hidden>Refresh data</button>
+      <button type="button" id="find" class="quiet" data-zof-neutral-requires="action" hidden>Suggest others</button>
+      <button type="button" id="refresh" class="primary" data-zof-neutral-requires="action" hidden>Refresh data</button>
     </div>
   </div>
   <p id="headline" class="headline" hidden></p>
@@ -1171,7 +1171,7 @@ const KIT_BODY = `
       <h2>Find the story in your data work</h2>
       <p>Your space session can read the sessions you worked in recently for data work and suggest stories worth telling, or you can describe the story you already have in mind.</p>
       <p>Either way, it gathers the data, writes the story with annotated charts, and designs this page for it, so your story looks like no one else’s.</p>
-      <button type="button" id="find-empty" class="primary" data-omnigent-requires="action">Find stories in my work</button>
+      <button type="button" id="find-empty" class="primary" data-zof-neutral-requires="action">Find stories in my work</button>
       <ol id="progress" class="progress" hidden>
         <li>Reading your recent sessions for data work</li>
         <li>Writing story ideas</li>
@@ -1180,7 +1180,7 @@ const KIT_BODY = `
       <div id="empty-custom" class="custom empty-custom" hidden>
         <label for="empty-custom-text">Already know your story? Describe it directly</label>
         <input type="text" id="empty-custom-text" maxlength="500" placeholder="For example: weekly active users by plan since September">
-        <button type="button" id="empty-custom-go" class="quiet" data-omnigent-requires="action">Build story</button>
+        <button type="button" id="empty-custom-go" class="quiet" data-zof-neutral-requires="action">Build story</button>
       </div>
     </div>
     ${STORY_ART}
@@ -1215,7 +1215,7 @@ const KIT_BODY = `
       <div id="custom" class="custom" hidden>
         <label for="custom-text">Something else</label>
         <input type="text" id="custom-text" maxlength="500" placeholder="For example: weekly active users by plan since September">
-        <button type="button" id="custom-go" class="quiet" data-omnigent-requires="action">Build it</button>
+        <button type="button" id="custom-go" class="quiet" data-zof-neutral-requires="action">Build it</button>
       </div>
     </details>
   </section>
@@ -1273,7 +1273,7 @@ key and animates moves; chart(chartId, { width, height, bare }) draws a series r
 annotated chart with a legend and each value on hover; headline(story) is the headline metric
 card; section(section) is a section with its words, chart and takeaway; format(number, unit);
 scale(d0, d1, r0, r1) is a linear scale; color(index) is a series color; tip(node, text) adds a
-hover and focus tooltip; openSession(id); ref(path) for data-omnigent-ref; ago(iso);
+hover and focus tooltip; openSession(id); ref(path) for data-zof-neutral-ref; ago(iso);
 wrap(text, maxChars, maxLines) splits text for SVG; plain(text) drops Markdown marks; calm is
 true when the viewer prefers reduced motion; canAct, canWrite.
 
@@ -1297,7 +1297,7 @@ export const DATA_STORY_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="omnigent-template" content="data-story">
+<meta name="zof-neutral-template" content="data-story">
 <title>Data story</title>
 <style id="story-kit-style">${KIT_STYLE}</style>
 </head>

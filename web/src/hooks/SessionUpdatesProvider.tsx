@@ -250,12 +250,12 @@ function applyItemsToCache(
               ? (item.labels ?? row.labels)
               : {
                   ...(item.labels ?? row.labels),
-                  ["omnigent.pinned"]: row.labels["omnigent.pinned"],
+                  ["zof_neutral.pinned"]: row.labels["zof_neutral.pinned"],
                 },
         };
       })
       .filter(
-        (row) => !row.archived && (row.family?.pinned || row.labels["omnigent.pinned"] != null),
+        (row) => !row.archived && (row.family?.pinned || row.labels["zof_neutral.pinned"] != null),
       );
     return changed ? { ...previous, conversations } : previous;
   });

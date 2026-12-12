@@ -26,9 +26,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import _handle_helper_request
-from omnigent.inner.sandbox import SandboxPolicy, _get_backend
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from zof_neutral.inner.os_env import _handle_helper_request
+from zof_neutral.inner.sandbox import SandboxPolicy, _get_backend
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "linux" or shutil.which("bwrap") is None,

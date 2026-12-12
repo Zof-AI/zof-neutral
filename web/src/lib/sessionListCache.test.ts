@@ -316,12 +316,12 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
 
   it("evicts a row relabeled OUT of the selected project and flags a refetch", () => {
     const before = data([
-      conv("a", { archived: true, labels: { omni_project: "Alpha" } }),
-      conv("b", { archived: true, labels: { omni_project: "Alpha" } }),
+      conv("a", { archived: true, labels: { zof_neutral_project: "Alpha" } }),
+      conv("b", { archived: true, labels: { zof_neutral_project: "Alpha" } }),
     ]);
     // A push-delta moves `a` from Alpha to Beta (full row, new labels).
     const items = new Map<string, SessionListWireItem>([
-      ["a", { id: "a", archived: true, labels: { omni_project: "Beta" } }],
+      ["a", { id: "a", archived: true, labels: { zof_neutral_project: "Beta" } }],
     ]);
 
     const { data: after, needsRefetch } = mergeItemsIntoPages(before, items, alpha);
@@ -337,7 +337,7 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
     // can place it. The unfiltered list itself still holds it correctly.
     const before = data([conv("a", { archived: true, labels: {} })]);
     const items = new Map<string, SessionListWireItem>([
-      ["a", { id: "a", archived: true, labels: { omni_project: "Alpha" } }],
+      ["a", { id: "a", archived: true, labels: { zof_neutral_project: "Alpha" } }],
     ]);
 
     const { data: after, needsRefetch, changes } = mergeItemsIntoPages(before, items, unfiltered);
@@ -345,26 +345,26 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
     expect(after!.pages[0].data.map((c) => c.id)).toEqual(["a"]);
     expect(needsRefetch).toBe(false);
     expect(changes.get("a")?.fields).toEqual(new Set(["project"]));
-    expect(changes.get("a")?.row.labels).toEqual({ omni_project: "Alpha" });
+    expect(changes.get("a")?.row.labels).toEqual({ zof_neutral_project: "Alpha" });
   });
 
   it("patches labels no list filters on without a refetch or a membership change", () => {
     // A failing session gains, then loses, a server-written error label on
     // every turn; no list's membership or order reads it.
-    const before = data([conv("a", { labels: { omni_project: "Alpha" } })]);
+    const before = data([conv("a", { labels: { zof_neutral_project: "Alpha" } })]);
     const items = new Map<string, SessionListWireItem>([
       [
         "a",
         {
           id: "a",
-          labels: { omni_project: "Alpha", "omnigent.last_task_error_code": "rate_limited" },
+          labels: { zof_neutral_project: "Alpha", "zof_neutral.last_task_error_code": "rate_limited" },
         },
       ],
     ]);
 
     const { data: after, needsRefetch, changes } = mergeItemsIntoPages(before, items, unfiltered);
 
-    expect(after!.pages[0].data[0].labels["omnigent.last_task_error_code"]).toBe("rate_limited");
+    expect(after!.pages[0].data[0].labels["zof_neutral.last_task_error_code"]).toBe("rate_limited");
     expect(needsRefetch).toBe(false);
     expect(changes.size).toBe(0);
   });
@@ -380,15 +380,15 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
     expect(fieldsFor({ title: "renamed" })).toEqual(new Set(["title"]));
     expect(fieldsFor({ project_id: "proj_1" })).toEqual(new Set(["project"]));
     // A pin label no cached list filters on names no membership field.
-    expect(fieldsFor({ labels: { "omnigent.pinned": "1" } })).toBeUndefined();
-    expect(fieldsFor({ labels: { "omnigent.archived_at": "1" } })).toEqual(new Set(["archived"]));
-    expect(fieldsFor({ labels: { "omnigent.side_chat": "1" } })).toEqual(new Set(["hidden"]));
+    expect(fieldsFor({ labels: { "zof_neutral.pinned": "1" } })).toBeUndefined();
+    expect(fieldsFor({ labels: { "zof_neutral.archived_at": "1" } })).toEqual(new Set(["archived"]));
+    expect(fieldsFor({ labels: { "zof_neutral.side_chat": "1" } })).toEqual(new Set(["hidden"]));
   });
 
   it("refetches a list a row turned into a side chat in, since the server drops it", () => {
     const before = data([conv("a", { labels: {} })]);
     const items = new Map<string, SessionListWireItem>([
-      ["a", { id: "a", labels: { "omnigent.side_chat": "1" } }],
+      ["a", { id: "a", labels: { "zof_neutral.side_chat": "1" } }],
     ]);
 
     expect(mergeItemsIntoPages(before, items, unfiltered).needsRefetch).toBe(true);
@@ -403,10 +403,10 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
 
   it("keeps a row whose project still matches when a non-label field changes", () => {
     const before = data([
-      conv("a", { archived: true, status: "idle", labels: { omni_project: "Alpha" } }),
+      conv("a", { archived: true, status: "idle", labels: { zof_neutral_project: "Alpha" } }),
     ]);
     const items = new Map<string, SessionListWireItem>([
-      ["a", { id: "a", archived: true, status: "running", labels: { omni_project: "Alpha" } }],
+      ["a", { id: "a", archived: true, status: "running", labels: { zof_neutral_project: "Alpha" } }],
     ]);
 
     const { data: after, needsRefetch } = mergeItemsIntoPages(before, items, alpha);
@@ -425,7 +425,7 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
     const allProjects = filtersFromConversationQueryKey(["conversations", "", true, ""]);
     const before = data([conv("a", { archived: true, labels: {} })]);
     const items = new Map<string, SessionListWireItem>([
-      ["a", { id: "a", archived: true, labels: { omni_project: "Alpha" } }],
+      ["a", { id: "a", archived: true, labels: { zof_neutral_project: "Alpha" } }],
     ]);
 
     const { data: after } = mergeItemsIntoPages(before, items, allProjects);
@@ -838,7 +838,7 @@ describe("insertCreatedRowIntoCaches", () => {
     qc.setQueryData(["conversations", "", true, "Alpha"], data([conv("old")]));
     qc.setQueryData(["conversations", "", false, null, "shared"], data([conv("theirs")]));
 
-    const row = conv("fork", { title: "Fork of old", labels: { omni_project: "Beta" } });
+    const row = conv("fork", { title: "Fork of old", labels: { zof_neutral_project: "Beta" } });
     insertCreatedRowIntoCaches(qc, row);
 
     expect(ids(qc, ["conversations", "", false])).toEqual(["fork", "old"]);

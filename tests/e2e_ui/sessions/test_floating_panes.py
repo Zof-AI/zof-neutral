@@ -4,7 +4,7 @@ The flag is turned on by answering ``/v1/info`` with it added to the server's ow
 alongside ``workspace_sidebar_v2``; the server side, where it follows ``workspace_sidebar_v2``
 until a deployment names it, is covered by ``tests/server/test_feature_flags.py``. Pixels are
 read as painted: rows run from inside the sidebar across its edge to the chat's card, and one
-surface has no step along them. Set ``OMNIGENT_E2E_CAPTURES`` to a directory to keep the
+surface has no step along them. Set ``ZOF_NEUTRAL_E2E_CAPTURES`` to a directory to keep the
 screenshots.
 """
 
@@ -149,7 +149,7 @@ def _geometry(page: Page) -> dict[str, Any]:
 
 def _capture(page: Page, name: str) -> Image.Image:
     shot = page.screenshot(animations="disabled")
-    if target := os.environ.get("OMNIGENT_E2E_CAPTURES"):
+    if target := os.environ.get("ZOF_NEUTRAL_E2E_CAPTURES"):
         Path(target, f"{name}.png").write_bytes(shot)
     return Image.open(io.BytesIO(shot)).convert("RGB")
 
@@ -414,7 +414,7 @@ def _grid_workspace_style(
     page.evaluate(
         """async (layout) => {
           const me = await (await fetch("/v1/me")).json();
-          const key = `omnigent:session-grids:${location.origin}:${me.user_id}`;
+          const key = `zof-neutral:session-grids:${location.origin}:${me.user_id}`;
           localStorage.setItem(key, JSON.stringify([{ id: "grid-a", layout }]));
         }""",
         {"axis": "columns", "children": list(sessions)},
@@ -533,7 +533,7 @@ def test_one_collapse_right_icon_in_the_corner_opens_and_closes_the_workspace_si
     expect(header_toggles).to_have_count(0)
     expect(collapse.locator("svg.lucide-panel-right-close")).to_have_count(1)
     expect(collapse.locator("svg.lucide-x")).to_have_count(0)
-    if target := os.environ.get("OMNIGENT_E2E_CAPTURES"):
+    if target := os.environ.get("ZOF_NEUTRAL_E2E_CAPTURES"):
         clip = {"x": _VIEWPORT["width"] - 420, "y": 0, "width": 420, "height": 90}
         for scheme in ("light", "dark"):
             page.emulate_media(color_scheme=scheme)
@@ -553,7 +553,7 @@ def test_one_collapse_right_icon_in_the_corner_opens_and_closes_the_workspace_si
     expect(collapse).not_to_be_visible()
     page.wait_for_timeout(600)  # custom-lint: disable=sleep-then-assert -- the slide's length
     closed_at = _center(expand)
-    if target := os.environ.get("OMNIGENT_E2E_CAPTURES"):
+    if target := os.environ.get("ZOF_NEUTRAL_E2E_CAPTURES"):
         clip = {"x": _VIEWPORT["width"] - 420, "y": 0, "width": 420, "height": 90}
         page.screenshot(
             path=str(Path(target, "sidebar-collapse-closed-light.png")),
@@ -624,11 +624,11 @@ def test_a_narrow_desktop_window_always_shows_one_way_to_collapse_the_sidebar(
 
 
 def _open_terminal_first(page: Page, base_url: str, session_id: str, **open_args: Any) -> None:
-    """Open the session as ``omnigent claude`` sessions are: terminal-first, with the agent's
+    """Open the session as ``zof-neutral claude`` sessions are: terminal-first, with the agent's
     terminal listed (no live PTY is needed to place the switch)."""
     httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.ui": "terminal"}},
+        json={"labels": {"zof_neutral.ui": "terminal"}},
         timeout=10.0,
     ).raise_for_status()
     terminals = {
@@ -825,7 +825,7 @@ def test_the_mac_top_row_is_the_title_bar_beside_the_window_buttons(
         # As the preload does: the page zoom, which keeps native controls in window pixels.
         page.add_init_script(
             "document.addEventListener('DOMContentLoaded', () => document.documentElement"
-            f".style.setProperty('--omnigent-electron-zoom', '{zoom}'));"
+            f".style.setProperty('--zof-neutral-electron-zoom', '{zoom}'));"
         )
     _open(page, base_url, session_id, scheme=scheme, floating=True)
     expect(page.locator("html")).to_have_attribute("data-electron-mac", "true")

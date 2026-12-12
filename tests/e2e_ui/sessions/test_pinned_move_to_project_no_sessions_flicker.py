@@ -169,7 +169,7 @@ def test_pinned_session_drag_to_label_only_project_never_passes_through_sessions
 ) -> None:
     """A pinned row dropped on a legacy label-only folder moves there directly.
 
-    The target folder exists only through another session's ``omni_project``
+    The target folder exists only through another session's ``zof_neutral_project``
     label (no first-class project row), so the move has no cached project id
     to overlay optimistically — the window where the bug shows.
 
@@ -186,7 +186,7 @@ def test_pinned_session_drag_to_label_only_project_never_passes_through_sessions
     project_name = f"Legacy-{uuid.uuid4().hex[:6]}"
     httpx.patch(
         f"{base_url}/v1/sessions/{session_b}",
-        json={"labels": {"omni_project": project_name}},
+        json={"labels": {"zof_neutral_project": project_name}},
         timeout=10.0,
     ).raise_for_status()
 
@@ -210,7 +210,7 @@ def test_pinned_session_drag_to_label_only_project_never_passes_through_sessions
                     httpx.delete(f"{base_url}/v1/projects/{proj['id']}", timeout=10.0)
         httpx.patch(
             f"{base_url}/v1/sessions/{session_b}",
-            json={"labels": {"omni_project": ""}},
+            json={"labels": {"zof_neutral_project": ""}},
             timeout=10.0,
         )
 

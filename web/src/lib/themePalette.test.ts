@@ -14,7 +14,7 @@ import {
   writeThemePalette,
 } from "./themePalette";
 
-const STORAGE_KEY = "omnigent:ui-theme-palette";
+const STORAGE_KEY = "zof-neutral:ui-theme-palette";
 
 function lab([r, g, b]: Rgb): [number, number, number] {
   const [lr, lg, lb] = [r, g, b].map(linearChannel);
@@ -42,7 +42,7 @@ afterEach(() => {
 describe("themePalette", () => {
   it("returns the default palette when nothing is stored", () => {
     expect(readThemePalette()).toBe(DEFAULT_PALETTE);
-    expect(DEFAULT_PALETTE).toBe("omni");
+    expect(DEFAULT_PALETTE).toBe("zof-neutral");
   });
 
   it("round-trips a valid palette", () => {
@@ -79,7 +79,7 @@ describe("themePalette", () => {
 
   it("guards known vs unknown palette ids", () => {
     expect(isThemePalette("github")).toBe(true);
-    expect(isThemePalette("omni")).toBe(true);
+    expect(isThemePalette("zof-neutral")).toBe(true);
     expect(isThemePalette("nord")).toBe(true);
     expect(isThemePalette("solarized")).toBe(true);
     expect(isThemePalette("nope")).toBe(false);
@@ -153,13 +153,13 @@ describe("themePalette", () => {
   });
 
   it("uses white as the base for Zof dark form controls", () => {
-    const omni = PALETTES.find((palette) => palette.id === "omni")!;
-    expect(omni.tokens.dark.input).toBe("rgb(255 255 255 / 15%)");
+    const zofNeutral = PALETTES.find((palette) => palette.id === "zof-neutral")!;
+    expect(zofNeutral.tokens.dark.input).toBe("rgb(255 255 255 / 15%)");
   });
 
   it("uses the Zof Mono palette for the default swatch and surfaces", () => {
-    const omni = PALETTES.find((palette) => palette.id === "omni")!;
-    expect(omni.tokens.light).toMatchObject({
+    const zofNeutral = PALETTES.find((palette) => palette.id === "zof-neutral")!;
+    expect(zofNeutral.tokens.light).toMatchObject({
       primary: "#0f0f0f",
       brandAccent: "#171717",
       foreground: "#0f0f0f",
@@ -167,7 +167,7 @@ describe("themePalette", () => {
       card: "#f7f7f7",
       muted: "#efefef",
     });
-    expect(omni.tokens.dark).toMatchObject({
+    expect(zofNeutral.tokens.dark).toMatchObject({
       primary: "#ffffff",
       brandAccent: "#fafafa",
       foreground: "#f7f7f7",
@@ -175,14 +175,14 @@ describe("themePalette", () => {
       card: "#1b1b1b",
       muted: "#222222",
     });
-    expect(omni.light.accent).toBe(omni.tokens.light.primary);
-    expect(omni.dark.accent).toBe(omni.tokens.dark.primary);
+    expect(zofNeutral.light.accent).toBe(zofNeutral.tokens.light.primary);
+    expect(zofNeutral.dark.accent).toBe(zofNeutral.tokens.dark.primary);
   });
 
   it("uses monochrome links with neutral support controls in Zof", () => {
-    const omni = PALETTES.find((palette) => palette.id === "omni")!;
+    const zofNeutral = PALETTES.find((palette) => palette.id === "zof-neutral")!;
     for (const mode of ["light", "dark"] as const) {
-      const tokens = omni.tokens[mode];
+      const tokens = zofNeutral.tokens[mode];
       expect(tokens.link).toBe(tokens.primary);
       const accent = parseColor(tokens.accent).rgb;
       expect(Math.max(...accent) - Math.min(...accent)).toBeLessThanOrEqual(8);

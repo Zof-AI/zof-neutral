@@ -762,7 +762,7 @@ def test_running_empty_side_chat_shows_working(
     page.goto(f"{base_url}/c/{session_id}")
     page.evaluate(
         """({ parentId, childId }) => localStorage.setItem(
-            "omnigent:session-workspace-state",
+            "zof-neutral:session-workspace-state",
             JSON.stringify([{ id: parentId, state: {
                 open: true, rightRailTab: "sidechat",
                 openSideChats: [childId], selectedSideChatId: childId,

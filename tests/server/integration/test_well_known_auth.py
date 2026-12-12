@@ -13,17 +13,17 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.accounts_config import AccountsConfig
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.app import create_app
-from omnigent.server.auth import AuthProvider, UnifiedAuthProvider
-from omnigent.server.oidc import OIDCConfig
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.accounts_config import AccountsConfig
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import AuthProvider, UnifiedAuthProvider
+from zof_neutral.server.oidc import OIDCConfig
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -70,7 +70,7 @@ def _app(
 @pytest.mark.parametrize(
     ("redirect_uri", "cookie"),
     [
-        ("https://omni.example/auth/callback", "__Host-ap_session"),
+        ("https://zof-neutral.example/auth/callback", "__Host-ap_session"),
         ("http://localhost:8000/auth/callback", "ap_session"),
     ],
 )
@@ -84,7 +84,7 @@ async def test_oidc_manifest_names_mode_and_cookie(
     )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        manifest = await client.get("/.well-known/omnigent.json", headers={"Cookie": ""})
+        manifest = await client.get("/.well-known/zof-neutral.json", headers={"Cookie": ""})
         exchange = await client.post("/auth/native-token", data={})
 
     assert manifest.status_code == 200
@@ -92,8 +92,8 @@ async def test_oidc_manifest_names_mode_and_cookie(
         "mode": "oidc",
         "session_cookie": cookie,
         "native_redirect_uris": [
-            "ai.omnigent.android:/oauth/callback",
-            "ai.omnigent.ios:/oauth/callback",
+            "ai.zof.neutral.android:/oauth/callback",
+            "ai.zof.neutral.ios:/oauth/callback",
         ],
     }
     # The promised endpoint is mounted (a bad request, not a 404).
@@ -110,7 +110,7 @@ async def test_non_oidc_manifest_lists_no_native_redirects(
         accounts_config = AccountsConfig(
             cookie_secret=bytes.fromhex("cc" * 32),
             session_ttl_hours=8,
-            base_url="https://omni.example",
+            base_url="https://zof-neutral.example",
             init_admin_password=None,
             invite_ttl_seconds=3600,
             magic_ttl_seconds=300,
@@ -125,7 +125,7 @@ async def test_non_oidc_manifest_lists_no_native_redirects(
         app = _app(db_uri, tmp_path, UnifiedAuthProvider(source="header", local_single_user=False))
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        manifest = await client.get("/.well-known/omnigent.json", headers={"Cookie": ""})
+        manifest = await client.get("/.well-known/zof-neutral.json", headers={"Cookie": ""})
 
     assert manifest.status_code == 200
     auth = manifest.json()["auth"]

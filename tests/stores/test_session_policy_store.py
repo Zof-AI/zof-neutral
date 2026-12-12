@@ -9,10 +9,10 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.policy_store.sqlalchemy_store import (
+from zof_neutral.stores.policy_store.sqlalchemy_store import (
     SqlAlchemyPolicyStore,
 )
 
@@ -377,7 +377,7 @@ def test_session_name_checks_ignore_other_workspaces(
     session_id: str,
 ) -> None:
     """The same session id and name in another workspace blocks neither a create nor a rename."""
-    from omnigent.db.db_models import current_workspace_id, workspace_scope
+    from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 
     with workspace_scope(current_workspace_id() + 1):
         for policy_id, name in (

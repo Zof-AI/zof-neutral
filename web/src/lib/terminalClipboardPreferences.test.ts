@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getOmnigentServerIdentity } from "./host";
+import { getZofNeutralServerIdentity } from "./host";
 import { applyImportedSettings, collectSettings, readSettingsFile } from "./settingsPortability";
 import {
   canRememberTerminalClipboardPreference,
@@ -9,10 +9,10 @@ import {
   type TerminalClipboardPreference,
 } from "./terminalClipboardPreferences";
 
-vi.mock("./host", () => ({ getOmnigentServerIdentity: vi.fn() }));
+vi.mock("./host", () => ({ getZofNeutralServerIdentity: vi.fn() }));
 
-const KEY = 'omnigent:terminal-clipboard:v1:"server-a"';
-const OTHER_KEY = 'omnigent:terminal-clipboard:v1:"server-b"';
+const KEY = 'zof-neutral:terminal-clipboard:v1:"server-a"';
+const OTHER_KEY = 'zof-neutral:terminal-clipboard:v1:"server-b"';
 const subscriptions: (() => void)[] = [];
 
 function subscribe(listener: (value: TerminalClipboardPreference) => void) {
@@ -27,7 +27,7 @@ function storageChange(key: string | null, storageArea = localStorage) {
 
 beforeEach(() => {
   localStorage.clear();
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-a");
 });
 
 afterEach(() => {
@@ -60,16 +60,16 @@ describe("terminal clipboard preference", () => {
 
   it("isolates decisions by server identity", () => {
     writeTerminalClipboardPreference("allow");
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-b");
     expect(readTerminalClipboardPreference()).toBe("ask");
     writeTerminalClipboardPreference("block");
     expect(localStorage.getItem(OTHER_KEY)).toBe("block");
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-a");
     expect(readTerminalClipboardPreference()).toBe("allow");
   });
 
   it("cannot persist trust without a known server identity", () => {
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue(null);
     expect(canRememberTerminalClipboardPreference()).toBe(false);
     expect(readTerminalClipboardPreference()).toBe("ask");
     expect(writeTerminalClipboardPreference("allow")).toBe(false);
@@ -121,7 +121,7 @@ describe("terminal clipboard preference", () => {
   it("ignores unrelated storage keys, other servers, and session storage", () => {
     const listener = vi.fn();
     subscribe(listener);
-    storageChange("omnigent:unrelated");
+    storageChange("zof-neutral:unrelated");
     storageChange(OTHER_KEY);
     storageChange(KEY, sessionStorage);
     expect(listener).not.toHaveBeenCalled();
@@ -192,6 +192,6 @@ describe("terminal clipboard preference", () => {
     expect(readTerminalClipboardPreference()).toBe("ask");
     await expect(
       readSettingsFile(new File([JSON.stringify(imported)], "settings.json")),
-    ).rejects.toThrow("valid Omnigent settings");
+    ).rejects.toThrow("valid Zof Neutral settings");
   });
 });

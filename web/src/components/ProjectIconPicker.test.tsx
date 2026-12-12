@@ -1,4 +1,4 @@
-// Integration test for the project emoji-icon flow (OMNI-3742). Drives the real
+// Integration test for the project emoji-icon flow (ZOF_NEUTRAL-3742). Drives the real
 // ProjectLandingIcon + useUpdateProjectConfig + projects API client end to end,
 // mocking only the network (@/lib/projectsApi) and the emoji-mart picker (its
 // ~600KB JSON dataset can't load under vitest). The focus is the data-loss

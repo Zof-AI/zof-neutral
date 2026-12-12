@@ -29,8 +29,8 @@ from typing import Any
 import httpx
 import yaml
 
-from omnigent.server.auth import LEVEL_READ
 from tests._helpers.session import bundle_files
+from zof_neutral.server.auth import LEVEL_READ
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -71,7 +71,7 @@ def _build_minimal_agent_bundle() -> bytes:
             "spec_version": 1,
             "name": _AGENT_NAME,
             "executor": {
-                "type": "omnigent",
+                "type": "zof-neutral",
                 "config": {"harness": "openai-agents"},
             },
             "llm": {

@@ -25,7 +25,7 @@ describe("ToolValueView", () => {
 
   it("frames the outermost fields as a table and keeps nested fields plain", () => {
     // WHY: the expanded view should read as a table without boxing every nested value.
-    const container = renderValue({ id: "OMNI-1", owner: { name: "Ada", team: "web" } });
+    const container = renderValue({ id: "ZOF_NEUTRAL-1", owner: { name: "Ada", team: "web" } });
     const [outer, nested] = Array.from(container.querySelectorAll("dl"));
     expect(outer).toHaveClass("rounded-md", "border");
     expect(nested).not.toHaveClass("border");
@@ -70,9 +70,9 @@ describe("ToolValueView", () => {
   it("keeps a record's text id and collapses its long extra values to one line", () => {
     const description = "first line\nsecond line";
     const container = renderValue([
-      { id: "OMNI-12243", title: "Tool cards", notes: description, status: "In Review" },
+      { id: "ZOF_NEUTRAL-12243", title: "Tool cards", notes: description, status: "In Review" },
     ]);
-    expect(container.textContent).toContain("ID OMNI-12243");
+    expect(container.textContent).toContain("ID ZOF_NEUTRAL-12243");
     expect(container.textContent).toContain("Notes first line second line");
     expect(container.querySelector("pre")).toBeNull();
   });
@@ -80,12 +80,12 @@ describe("ToolValueView", () => {
   it("renders a long description as markdown in the interface font", async () => {
     // Link syntax in a description renders as a link, not raw `[text](url)`.
     const description =
-      "Follow-up to [#11607](<https://github.com/omnigent-ai/omnigent/pull/11607>).\n\n1. Show counts";
-    const container = renderValue({ identifier: "OMNI-13632", description });
+      "Follow-up to [#11607](<https://github.com/Zof-AI/zof-neutral/pull/11607>).\n\n1. Show counts";
+    const container = renderValue({ identifier: "ZOF_NEUTRAL-13632", description });
     const prose = screen.getByTestId("tool-prose-value");
     const link = await screen.findByRole("link", { name: "#11607" });
     expect(prose.contains(link)).toBe(true);
-    expect(link).toHaveAttribute("href", "https://github.com/omnigent-ai/omnigent/pull/11607");
+    expect(link).toHaveAttribute("href", "https://github.com/Zof-AI/zof-neutral/pull/11607");
     expect(prose.textContent).not.toContain("](");
     expect(prose.querySelector(".font-mono, pre, code")).toBeNull();
     expect(container.querySelector("pre")).toBeNull();

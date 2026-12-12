@@ -27,7 +27,7 @@ describe("trusted remote hosts", () => {
     );
     assert.notEqual(trustedRemoteTarget("https://sandbox.example.com:8443/other"), entry.serverUrl);
     assert.equal(trustedRemoteTarget("ftp://sandbox.example.com/omnigent"), null);
-    assert.equal(trustedRemoteTarget("https://user:pass@sandbox.example.com/omnigent"), null);
+    assert.equal(trustedRemoteTarget("https://user:pass@sandbox.example.com/zof-neutral"), null);
     assert.equal(trustedRemoteTarget("not a url"), null);
   });
 

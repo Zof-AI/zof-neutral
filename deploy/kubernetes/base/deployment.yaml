@@ -1,30 +1,30 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: omnigent
+  name: zof-neutral
   labels:
-    app: omnigent
+    app: zof-neutral
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: omnigent
+      app: zof-neutral
   template:
     metadata:
       labels:
-        app: omnigent
+        app: zof-neutral
     spec:
       containers:
-        - name: omnigent
-          image: ghcr.io/omnigent-ai/omnigent-server:latest
+        - name: zof-neutral
+          image: ghcr.io/zof-ai/zof-neutral-server:latest
           ports:
             - containerPort: 8000
               name: http
           envFrom:
             - configMapRef:
-                name: omnigent-config
+                name: zof-neutral-config
             - secretRef:
-                name: omnigent-secrets
+                name: zof-neutral-secrets
           volumeMounts:
             - name: artifacts
               mountPath: /data/artifacts
@@ -52,4 +52,4 @@ spec:
       volumes:
         - name: artifacts
           persistentVolumeClaim:
-            claimName: omnigent-artifacts
+            claimName: zof-neutral-artifacts

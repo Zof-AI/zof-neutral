@@ -21,7 +21,6 @@ import pytest
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
 
-from omnigent.runner.identity import token_bound_runner_id
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import isolated_process_env, terminate_process
 from tests.e2e_ui.chat._databricks_gemini_gateway_mock import (
@@ -33,9 +32,10 @@ from tests.e2e_ui.conftest import (
     _HEALTH_TIMEOUT_S,
     _create_bundled_session,
 )
+from zof_neutral.runner.identity import token_bound_runner_id
 
 MODEL = "databricks-gemini-3-8-flash"
-PROFILE = "omni-gemini-codex-surface"
+PROFILE = "zof-neutral-gemini-codex-surface"
 FILES = {"notes/alpha.txt": "ALPHA-CONTENT-7f3a", "notes/bravo.txt": "BRAVO-CONTENT-9c1e"}
 PROMPT = (
     "Read notes/alpha.txt and notes/bravo.txt with your file tool and tell me what each one says."
@@ -96,17 +96,17 @@ def _spawn_runner(base_url: str, home: Path, log_path: Path) -> Iterator[str]:
     env = isolated_process_env(
         home,
         {
-            "OMNIGENT_CONFIG_HOME": str(home / ".omnigent"),
-            "OMNIGENT_RUNNER_ID": runner_id,
-            "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-            "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+            "ZOF_NEUTRAL_CONFIG_HOME": str(home / ".zof-neutral"),
+            "ZOF_NEUTRAL_RUNNER_ID": runner_id,
+            "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+            "ZOF_NEUTRAL_RUNNER_PARENT_PID": str(os.getpid()),
             "RUNNER_SERVER_URL": base_url,
         },
         base_env,
     )
     with open(log_path, "w") as log_handle:
         proc = subprocess.Popen(
-            [runner_executable(), "-m", "omnigent.runner._entry"],
+            [runner_executable(), "-m", "zof_neutral.runner._entry"],
             env=apply_runner_env(env),
             cwd=compat_runner_cwd(),
             stdout=log_handle,

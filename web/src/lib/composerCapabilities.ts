@@ -56,7 +56,7 @@ function effectiveWrapperLabel(
     | null
     | undefined,
 ): string | undefined {
-  const label = conv?.labels?.["omnigent.wrapper"];
+  const label = conv?.labels?.["zof_neutral.wrapper"];
   if (label != null) return label;
   if (conv?.parentSessionId != null) return undefined;
   return nativeCodingAgentForHarness(conv?.harness)?.wrapperLabel;
@@ -102,7 +102,7 @@ export function effortLevelsForConv(
 /**
  * Which native model picker should be visible for *conv*?
  *
- * Gated on the wrapper label, not `omnigent.ui === "terminal"`:
+ * Gated on the wrapper label, not `zof_neutral.ui === "terminal"`:
  * other terminal-first wrappers may not be Claude/Codex-native (see
  * `TerminalFirstContext.tsx`).
  */

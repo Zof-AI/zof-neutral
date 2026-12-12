@@ -170,7 +170,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("routes an OSS WebSocket by the same host key after reconnecting", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
     const { resolveModalHost, setSessionHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     setSessionHost("sess_oss", "host_oss");
@@ -192,7 +192,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("moves an open socket onto the modal host once it resolves", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
     const { resolveModalHost, setSessionHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     try {
@@ -224,7 +224,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("replaces a socket that is still connecting when the modal host resolves", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
     const { resolveModalHost, setSessionHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     try {
@@ -251,7 +251,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("routes by the per-client key when no modal host was picked", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
     const { resolveModalHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     resolveModalHost([]);

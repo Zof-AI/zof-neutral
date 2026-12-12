@@ -1,7 +1,7 @@
 """Upgrade must not crash when task_summary column pre-exists its Alembic migration.
 
 Revision ``za2b3c4d5e6f`` runs an unconditional ``ALTER TABLE
-omnigent_conversation_metadata ADD COLUMN task_summary``.  On a real database
+zof_neutral_conversation_metadata ADD COLUMN task_summary``.  On a real database
 that sits at ``d5e9f1a2b3c4`` (one step before that revision) but already carries
 a ``task_summary`` column — e.g. a database that was patched outside of Alembic
 during a hotfix — the automatic startup upgrade to head aborts
@@ -30,7 +30,8 @@ import sqlalchemy as sa
 from alembic import command
 from sqlalchemy.engine import Engine
 
-from omnigent.db.utils import (
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE, metadata_table_in
+from zof_neutral.db.utils import (
     _build_alembic_config,
     _create_engine,
     _get_current_db_revision,
@@ -42,7 +43,7 @@ from omnigent.db.utils import (
 # Revision one step before ``za2b3c4d5e6f`` (which adds ``task_summary``).
 _REVISION_BEFORE_TASK_SUMMARY = "d5e9f1a2b3c4"
 
-_METADATA_TABLE = "omnigent_conversation_metadata"
+_METADATA_TABLE = PRE_RENAME_METADATA_TABLE
 
 
 def _stamp_at_revision(uri: str, revision: str) -> Engine:
@@ -57,7 +58,7 @@ def _stamp_at_revision(uri: str, revision: str) -> Engine:
 
 
 def _task_summary_present(engine: Engine) -> bool:
-    cols = {c["name"] for c in sa.inspect(engine).get_columns(_METADATA_TABLE)}
+    cols = {c["name"] for c in sa.inspect(engine).get_columns(metadata_table_in(engine))}
     return "task_summary" in cols
 
 
@@ -113,7 +114,7 @@ def test_upgrade_with_preexisting_task_summary_column(tmp_path: Path) -> None:
 
     with engine.connect() as conn:
         surviving = conn.execute(
-            sa.text(f"SELECT task_summary FROM {_METADATA_TABLE} WHERE id = :id"),
+            sa.text(f"SELECT task_summary FROM {metadata_table_in(conn)} WHERE id = :id"),
             {"id": row_id},
         ).scalar_one()
     assert surviving == "Investigate auth token refresh", "existing data must survive"

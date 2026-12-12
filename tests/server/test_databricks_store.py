@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnigent.connections.databricks import DatabricksConnectionStore
-from omnigent.server.databricks_app import DatabricksTokenSet
+from zof_neutral.connections.databricks import DatabricksConnectionStore
+from zof_neutral.server.databricks_app import DatabricksTokenSet
 
 
 class SecretBox:  # test double for the KMS SecretCipher: key- and context-bound

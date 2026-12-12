@@ -70,7 +70,7 @@ describe("Arca onboarding setup", () => {
       onOutput: (text) => output.push(text),
     });
     child.stdout.emit("data", "Isaac login: https://example.com/oauth?state=SECRET");
-    child.stderr.emit("data", "Omnigent login: https://example.com/auth/login?ticket=SECRET");
+    child.stderr.emit("data", "Zof Neutral login: https://example.com/auth/login?ticket=SECRET");
     let result;
     void run.promise.then((value) => {
       result = value;
@@ -88,7 +88,7 @@ describe("Arca onboarding setup", () => {
     ["Your certificate has expired. Run `arca login`.", 1, "arca-auth"],
     ["Error connecting to arca.", 1, "unreachable"],
     ["bash: isaac: command not found", 127, "missing-remote-cli"],
-    ["OMNIGENT_AUTH_REQUIRED", 1, "omni-auth"],
+    ["ZOF_NEUTRAL_AUTH_REQUIRED", 1, "zof-neutral-auth"],
     ["https://example.com/auth/login?ticket=SECRET", 1, "unknown"],
     ["private SSH details", 255, "unreachable"],
   ]) {
@@ -109,7 +109,7 @@ describe("Arca onboarding setup", () => {
   it("separates the safe browser sign-in recovery from the legacy error", async () => {
     const child = fakeChild();
     const run = setup(child);
-    child.stderr.emit("data", "OMNIGENT_AUTH_REQUIRED");
+    child.stderr.emit("data", "ZOF_NEUTRAL_AUTH_REQUIRED");
     child.emit("exit", 1);
     child.emit("close", 1);
 

@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getZofNeutralHostGeneration, getZofNeutralServerIdentity } from "@/lib/host";
 import { useRebasePath } from "@/lib/routing";
 import { listAutomationFailures } from "@/lib/scheduledTasksApi";
 import { useViewerId } from "./useViewerId";
@@ -11,9 +11,9 @@ export function useAutomationInbox(identityReady: boolean) {
   const info = useServerInfo();
   const viewerId = useViewerId();
   const rebasePath = useRebasePath();
-  const server = getOmnigentServerIdentity();
+  const server = getZofNeutralServerIdentity();
   const scope = JSON.stringify([
-    server ?? `mount:${getOmnigentHostGeneration()}`,
+    server ?? `mount:${getZofNeutralHostGeneration()}`,
     withBasePath(rebasePath("/")),
     viewerId,
   ]);

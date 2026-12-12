@@ -1,9 +1,9 @@
-"""Unit tests for :mod:`omnigent.runtime.user_session_stream`.
+"""Unit tests for :mod:`zof_neutral.runtime.user_session_stream`.
 
 The per-user discovery fan-out is workspace-namespaced: the same user key can
 belong to several workspaces on one pod, so a ``session_added`` (or hosts /
 projects changed) event published in one tenant's workspace must not reach that
-user's stream in another's. Regression for OMNI-7361.
+user's stream in another's. Regression for ZOF_NEUTRAL-7361.
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ import asyncio
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.runtime import user_session_stream
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.runtime import user_session_stream
 
 
 @pytest.fixture(autouse=True)

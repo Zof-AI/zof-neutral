@@ -15,7 +15,7 @@ export function useFactorySessionRole({
   labels?: Record<string, string> | null;
 }) {
   const featureOn = useFactoryFeature();
-  const identityId = labels?.["omnigent.project_identity_id"];
+  const identityId = labels?.["zof_neutral.project_identity_id"];
   const enabled = featureOn && !!projectId && !!sessionId && !!identityId;
   const subscribeAccess = useCallback(
     (changed: () => void) => {

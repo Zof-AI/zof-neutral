@@ -44,9 +44,9 @@ def test_codex_mcp_session_approval_round_trip(
         "params": {
             "threadId": "thread_e2e",
             "turnId": "turn_e2e",
-            "serverName": "omnigent",
+            "serverName": "zof-neutral",
             "mode": "form",
-            "message": 'Allow the omnigent MCP server to run tool "sys_read_inbox"?',
+            "message": 'Allow the zof-neutral MCP server to run tool "sys_read_inbox"?',
             "requestedSchema": {"type": "object", "properties": {}},
             "_meta": {
                 "codex_approval_kind": "mcp_tool_call",

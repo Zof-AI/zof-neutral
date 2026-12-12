@@ -80,7 +80,7 @@ export interface SpacePromptReview {
   prompt: string;
   spaceId: string;
   spaceName: string;
-  /** Omnigent built it from the viewer's selections (Reply), rather than space code writing it. */
+  /** Zof Neutral built it from the viewer's selections (Reply), rather than space code writing it. */
   fromSelection?: boolean;
 }
 
@@ -136,7 +136,7 @@ export function rememberSpaceFullScreen(spaceId: string, fullScreen: boolean): v
   });
 }
 
-/** Whether opening `spaceId` from inside Omnigent enters full screen (defaults to true). */
+/** Whether opening `spaceId` from inside Zof Neutral enters full screen (defaults to true). */
 export function spaceOpensFullScreen(spaceId: string): boolean {
   const modes = useSpaceRailRequest.getState().fullScreenBySpace;
   return Object.hasOwn(modes, spaceId) ? modes[spaceId] : true;

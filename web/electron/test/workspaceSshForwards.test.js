@@ -8,10 +8,10 @@ const { createSshTargetChecks } = require("../src/sshTargets");
 const { createWorkspaceSshForwards } = require("../src/workspaceSshForwards");
 const { workspaceSocketRequest } = require("../src/workspaceSocket");
 
-const METHOD = "/omnigent.api.workspace.v1alpha1.WorkspaceService/ReadFile";
-const PROBE = "/omnigent.api.workspace.v1alpha1.WorkspaceService/ListDirectory";
-const REMOTE = "/tmp/omnigent-workspace-ab12_x/workspace.sock";
-const GONE = "/tmp/omnigent-workspace-gone/workspace.sock";
+const METHOD = "/zof_neutral.api.workspace.v1alpha1.WorkspaceService/ReadFile";
+const PROBE = "/zof_neutral.api.workspace.v1alpha1.WorkspaceService/ListDirectory";
+const REMOTE = "/tmp/zof-neutral-workspace-ab12_x/workspace.sock";
+const GONE = "/tmp/zof-neutral-workspace-gone/workspace.sock";
 const unix = process.platform !== "win32";
 
 /** The host's answer: echo the socket path and the authorization header. */
@@ -152,7 +152,7 @@ describe("workspace calls over SSH", { skip: !unix && "needs Unix sockets" }, ()
   });
 
   it("forwards a restarted host's new socket", async () => {
-    const restarted = "/tmp/omnigent-workspace-cd34/workspace.sock";
+    const restarted = "/tmp/zof-neutral-workspace-cd34/workspace.sock";
     await call(routes);
     const response = await call(routes, { socketPath: restarted });
 
@@ -164,12 +164,12 @@ describe("workspace calls over SSH", { skip: !unix && "needs Unix sockets" }, ()
     const refused = {
       "an unrecorded host": { hostId: "host-2" },
       "no host": { hostId: undefined },
-      "another socket name": { socketPath: "/tmp/omnigent-workspace-ab/other.sock" },
+      "another socket name": { socketPath: "/tmp/zof-neutral-workspace-ab/other.sock" },
       "another directory": { socketPath: "/var/run/docker.sock" },
-      "a relative path": { socketPath: "omnigent-workspace-ab/workspace.sock" },
-      "an unnormalized path": { socketPath: "/tmp/../omnigent-workspace-ab/workspace.sock" },
+      "a relative path": { socketPath: "zof-neutral-workspace-ab/workspace.sock" },
+      "an unnormalized path": { socketPath: "/tmp/../zof-neutral-workspace-ab/workspace.sock" },
       "a path ssh -L would misread": {
-        socketPath: "/tmp/a:b/omnigent-workspace-ab/workspace.sock",
+        socketPath: "/tmp/a:b/zof-neutral-workspace-ab/workspace.sock",
       },
     };
     await Promise.all(
@@ -202,7 +202,7 @@ describe("workspace calls over SSH", { skip: !unix && "needs Unix sockets" }, ()
   });
 
   it("keeps the shared connection when one request fails on its own", async () => {
-    const oversized = "/tmp/omnigent-workspace-big/workspace.sock";
+    const oversized = "/tmp/zof-neutral-workspace-big/workspace.sock";
     ssh = fakeSsh({
       respond: (remotePath, req, res) => {
         if (remotePath === oversized) res.end(Buffer.alloc(16 * 1024 * 1024 + 1));

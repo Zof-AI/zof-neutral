@@ -12,22 +12,22 @@ from typing import Any
 
 import httpx
 
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.bridge import (
-    CodexNativeBridgeState,
-    read_bridge_state,
-    write_bridge_state,
-)
 from tests._helpers.polling import poll_until_async
 from tests.harnesses.codex_native.forwarder._support import (
     _posted_cumulative_tokens,
     _usage_event,
 )
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native.bridge import (
+    CodexNativeBridgeState,
+    read_bridge_state,
+    write_bridge_state,
+)
 
 _SESSION_ID = "conv_parent"
 _PARENT_THREAD = "thread_parent"
 _PARENT_TURN = "turn_parent"
-# Round trip from a managed sandbox to the Omnigent server is ~120 ms in prod;
+# Round trip from a managed sandbox to the Zof Neutral server is ~120 ms in prod;
 # scaled down so the test stays fast while inflow still exceeds serial capacity.
 _POST_LATENCY_SECONDS = 0.01
 _CHILD_COUNT = 20
@@ -141,7 +141,7 @@ def _start_forwarder(
 ) -> asyncio.Task[None]:
     return asyncio.create_task(
         fwd.supervise_forwarder(
-            base_url="http://omnigent.test",
+            base_url="http://zof-neutral.test",
             headers={},
             session_id=_SESSION_ID,
             bridge_dir=bridge_dir,

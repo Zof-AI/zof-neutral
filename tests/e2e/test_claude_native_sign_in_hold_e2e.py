@@ -116,7 +116,7 @@ def test_message_waits_for_launcher_sign_in_then_is_sent(
     first = f"first-{uuid.uuid4().hex[:8]}"
     second = f"second-{uuid.uuid4().hex[:8]}"
     with (
-        tempfile.TemporaryDirectory(prefix="omni-sign-in-") as native_tmp,
+        tempfile.TemporaryDirectory(prefix="zof-neutral-sign-in-") as native_tmp,
         contextlib.ExitStack() as resources,
     ):
         monkeypatch.setenv("TMPDIR", native_tmp)
@@ -194,7 +194,7 @@ def test_message_waits_for_launcher_sign_in_then_is_sent(
         assert snapshot.get("status") != "failed", snapshot
         runner_logs = "".join(
             log.read_text()
-            for log in (tmp_path / "home" / ".omnigent" / "logs" / "runner").glob("*.log")
+            for log in (tmp_path / "home" / ".zof-neutral" / "logs" / "runner").glob("*.log")
         )
         assert "Holding a message for" in runner_logs
         assert "turn surfaced to UI as failed" not in runner_logs

@@ -13,22 +13,22 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.conversation import CompactionData
-from omnigent.harnesses.claude_native import forwarder
-from omnigent.harnesses.claude_native.bridge import (
+from zof_neutral.entities.conversation import CompactionData
+from zof_neutral.harnesses.claude_native import forwarder
+from zof_neutral.harnesses.claude_native.bridge import (
     _HOOKS_FILE,
     ClaudeTranscriptItem,
     read_transcript_items_since,
     record_hook_event,
 )
-from omnigent.harnesses.claude_native.forwarder import (
+from zof_neutral.harnesses.claude_native.forwarder import (
     _CompactionSnapshotError,
     _forward_available_status_events,
     _handle_compact_summary_item,
     _persist_native_compaction_item,
     _PostRetryTracker,
 )
-from omnigent.harnesses.claude_native.main import (
+from zof_neutral.harnesses.claude_native.main import (
     _claude_transcript_records_from_session_items,
 )
 
@@ -271,7 +271,8 @@ def test_retained_turn_and_tool_pair_survive_save_and_resume(
         later_items.append(
             {
                 "id": uuid.uuid5(
-                    uuid.NAMESPACE_URL, "omnigent-external-item:conversation-test:next:0:message"
+                    uuid.NAMESPACE_URL,
+                    "zof-neutral-external-item:conversation-test:next:0:message",
                 ).hex,
                 "type": "message",
                 "role": "user",
@@ -467,7 +468,7 @@ async def _poll_completion_hooks(
     hook_state: forwarder.HookForwardState,
     tracker: _PostRetryTracker,
 ) -> forwarder.HookForwardState:
-    """Run one hook-forwarder poll against a recording Omnigent stub."""
+    """Run one hook-forwarder poll against a recording Zof Neutral stub."""
 
     def handle(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
@@ -499,8 +500,8 @@ async def _poll_completion_hooks(
 async def test_completion_hook_binds_to_the_boundary_of_its_own_compaction(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, token: str
 ) -> None:
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
     entries = _transcript()
     next(entry for entry in entries if entry["uuid"] == "boundary")["timestamp"] = (
         "2026-05-27T22:53:13.245Z"
@@ -579,8 +580,8 @@ async def test_completion_hook_binds_to_the_boundary_of_its_own_compaction(
 async def test_completion_hook_dates_the_boundary_from_when_precompact_fired(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
     fired_at = datetime.now(UTC) - timedelta(minutes=5)
     entries = _transcript()
     next(entry for entry in entries if entry["uuid"] == "boundary")["timestamp"] = (
@@ -654,8 +655,8 @@ async def test_permanently_missing_uuid_persists_sdk_fallback_and_unblocks_hooks
     completion_path: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
     entries = [entry for entry in _transcript() if entry["uuid"] != "request"]
     bridge, transcript = _write_transcript(tmp_path, monkeypatch, entries)
     monkeypatch.setattr(forwarder, "_COMPACTION_SNAPSHOT_MAX_FAILURES", 3)
@@ -807,7 +808,7 @@ def test_snapshot_overlap_deduplicates_tool_items_but_preserves_repeated_prompt(
         {
             "id": uuid.uuid5(
                 uuid.NAMESPACE_URL,
-                f"omnigent-external-item:conversation-test:{item.source_id}",
+                f"zof-neutral-external-item:conversation-test:{item.source_id}",
             ).hex,
             "type": item.item_type,
             **item.data,
@@ -998,7 +999,7 @@ def test_snapshot_log_reports_restored_counts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     bridge, _ = _write_transcript(tmp_path, monkeypatch, _transcript())
-    with caplog.at_level(logging.INFO, logger="omnigent.harnesses.claude_native.forwarder"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.harnesses.claude_native.forwarder"):
         _persist(bridge, [])
     (record,) = [r for r in caplog.records if "compaction snapshot" in r.getMessage()]
     message = record.getMessage()
@@ -1272,7 +1273,7 @@ def _legacy_assistant_entry(content: list[dict[str, Any]], *source_ids: str) -> 
 def _later_assistant_item(source_id: str, text: str) -> dict[str, Any]:
     return {
         "id": uuid.uuid5(
-            uuid.NAMESPACE_URL, f"omnigent-external-item:conversation-test:{source_id}"
+            uuid.NAMESPACE_URL, f"zof-neutral-external-item:conversation-test:{source_id}"
         ).hex,
         "type": "message",
         "role": "assistant",

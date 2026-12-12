@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getZofNeutralServerIdentity } from "@/lib/host";
 import {
   authenticatedFetch,
   fetchSignedInUserId,
@@ -37,7 +37,7 @@ const label = "View private workspace answer";
 export function PrivateWorkspaceAnswer({ roomId, reference }: WorkspaceAnswerReference) {
   const currentRoom = useScopedConversationId();
   const identity = useSyncExternalStore(subscribeIdentity, getIdentityStatus);
-  const server = getOmnigentServerIdentity();
+  const server = getZofNeutralServerIdentity();
   if (!server || currentRoom !== roomId || identity.kind !== "signedIn" || !identity.userId)
     return null;
   const path = `/v1/sessions/${encodeURIComponent(roomId)}/zof/workspace-answers/${reference}`;

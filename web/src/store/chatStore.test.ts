@@ -32,9 +32,9 @@ import type {
   TerminalCommandEvent,
 } from "@/lib/events";
 import {
-  setOmnigentHostConfig,
-  type OmnigentAnalyticsEvent,
-  type OmnigentInteractionKind,
+  setZofNeutralHostConfig,
+  type ZofNeutralAnalyticsEvent,
+  type ZofNeutralInteractionKind,
 } from "@/lib/host";
 import { getCurrentUserId, subscribeIdentity } from "@/lib/identity";
 import { itemsToBlocks } from "@/lib/itemsToBlocks";
@@ -1098,7 +1098,7 @@ describe("chatStore — handleSessionEvent (session.* events)", () => {
             status: "idle",
             created_at: 0,
             items: [],
-            labels: { "omnigent.wrapper": "claude-code-native-ui" },
+            labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           });
         }
         return defaultFetchHandler(input, init);
@@ -1310,7 +1310,7 @@ describe("chatStore — handleSessionEvent (session.* events)", () => {
           status: "failed",
           created_at: 0,
           items: [],
-          labels: { "omnigent.startup": startup },
+          labels: { "zof_neutral.startup": startup },
           sandbox_status: { stage: "provisioning" },
           pending_elicitations: [],
           pending_inputs: [],
@@ -1363,7 +1363,7 @@ describe("chatStore — handleSessionEvent (session.* events)", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.startup": startup },
+          labels: { "zof_neutral.startup": startup },
           pending_elicitations: [],
           pending_inputs: queued,
           failed_inputs: failed,
@@ -1739,7 +1739,7 @@ describe("chatStore — handleSessionEvent (session.* events)", () => {
       await useChatStore.getState().switchTo(null);
       seedSession("conv_abc", history);
       sessionMcpStartup.set("conv_abc", starting);
-      sessionLabels.set("conv_abc", { "omnigent.wrapper": "codex-native-ui" });
+      sessionLabels.set("conv_abc", { "zof_neutral.wrapper": "codex-native-ui" });
       await useChatStore.getState().switchTo("conv_abc");
     }
 
@@ -2162,7 +2162,7 @@ describe("chatStore — handleSessionEvent (session.* events)", () => {
           created_at: 0,
           items: [],
           harness: "claude",
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           llm_model: null,
         }),
       );
@@ -2199,7 +2199,7 @@ describe("chatStore — handleSessionEvent (session.* events)", () => {
             status: "idle",
             created_at: 0,
             items: [],
-            labels: { "omnigent.wrapper": "codex-native-ui" },
+            labels: { "zof_neutral.wrapper": "codex-native-ui" },
             llm_model: "gpt-5.5",
             harness: "codex",
             model_options: [
@@ -5465,7 +5465,7 @@ describe("chatStore — session configuration scope", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { ...sessionLabels.get(id), "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { ...sessionLabels.get(id), "zof_neutral.wrapper": "claude-code-native-ui" },
           model_options: CLAUDE_MODEL_OPTIONS,
         }),
       );
@@ -5534,7 +5534,7 @@ describe("chatStore — session configuration scope", () => {
   it("binds an empty native session without PATCHing or retaining prior configuration", async () => {
     seedSession("conv_cn", []);
     withSnapshot("conv_cn", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       model_options: CLAUDE_MODEL_OPTIONS,
     });
 
@@ -5555,7 +5555,7 @@ describe("chatStore — session configuration scope", () => {
 
   it("keeps in-session model changes out of create-composer preferences", async () => {
     window.localStorage.setItem(
-      "omnigent:last-mode-by-harness",
+      "zof-neutral:last-mode-by-harness",
       JSON.stringify({ "claude-native": { model: "haiku", effort: "low" } }),
     );
     seedSession("conv_pick_a", []);
@@ -5598,14 +5598,14 @@ describe("chatStore — session configuration scope", () => {
     // Switch to B and pick a NEWER model, which settles first.
     await useChatStore.getState().switchTo("conv_pick_b");
     await useChatStore.getState().setModel("opus");
-    expect(window.localStorage.getItem("omnigent.picker.model")).toBeNull();
+    expect(window.localStorage.getItem("zof_neutral.picker.model")).toBeNull();
 
     // A's slower PATCH now resolves last. Each result belongs to its own session.
     releaseA!();
     await pickA;
 
     expect(
-      JSON.parse(window.localStorage.getItem("omnigent:last-mode-by-harness") ?? "{}"),
+      JSON.parse(window.localStorage.getItem("zof-neutral:last-mode-by-harness") ?? "{}"),
     ).toEqual({ "claude-native": { model: "haiku", effort: "low" } });
     expect(useChatStore.getState().sessionModelOverride).toBe("opus");
     // A's own session override still settled to its canonical value.
@@ -5634,7 +5634,7 @@ describe("chatStore — session configuration scope", () => {
                 status: "idle",
                 created_at: 0,
                 items: [],
-                labels: { "omnigent.wrapper": "claude-code-native-ui" },
+                labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
                 // The snapshot would hand "sonnet" to the picker.
                 model_override: "sonnet",
                 reasoning_effort: "low",
@@ -5664,7 +5664,7 @@ describe("chatStore — session configuration scope", () => {
 
   it("keeps the sticky as a preference when delayed model options arrive", async () => {
     seedSession("conv_cn_delayed", []);
-    window.localStorage.setItem("omnigent.picker.model", "opus");
+    window.localStorage.setItem("zof_neutral.picker.model", "opus");
     let snapshotCount = 0;
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -5679,7 +5679,7 @@ describe("chatStore — session configuration scope", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           model_override: null,
           model_options: snapshotCount === 1 ? [] : CLAUDE_MODEL_OPTIONS,
         });
@@ -5705,12 +5705,12 @@ describe("chatStore — session configuration scope", () => {
       sessionModelOverride: null,
       codexModelOptions: CLAUDE_MODEL_OPTIONS,
     });
-    window.localStorage.removeItem("omnigent.picker.model");
+    window.localStorage.removeItem("zof_neutral.picker.model");
   });
 
   it("refetches a resolved Claude catalog when its event races the bind snapshot", async () => {
     seedSession("conv_cn_race", []);
-    window.localStorage.setItem("omnigent.picker.model", "opus");
+    window.localStorage.setItem("zof_neutral.picker.model", "opus");
     let resolveInitialSnapshot: ((response: Response) => void) | null = null;
     let resolveItems: ((response: Response) => void) | null = null;
     let snapshotCount = 0;
@@ -5730,7 +5730,7 @@ describe("chatStore — session configuration scope", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           model_override: null,
           model_options: snapshotCount === 1 ? [] : CLAUDE_MODEL_OPTIONS,
         });
@@ -5760,7 +5760,7 @@ describe("chatStore — session configuration scope", () => {
         status: "idle",
         created_at: 0,
         items: [],
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
         model_override: null,
         model_options: [],
       }),
@@ -5778,7 +5778,7 @@ describe("chatStore — session configuration scope", () => {
       sessionModelOverride: null,
       codexModelOptions: CLAUDE_MODEL_OPTIONS,
     });
-    window.localStorage.removeItem("omnigent.picker.model");
+    window.localStorage.removeItem("zof_neutral.picker.model");
   });
 
   it("keeps a catalog-absent sticky as a preference when the catalog wins the race", async () => {
@@ -5786,7 +5786,7 @@ describe("chatStore — session configuration scope", () => {
     // raced catalog. Display never derives from the sticky, so nothing needs
     // clearing — the preference survives and no request is written.
     seedSession("conv_cn_race_removed", []);
-    window.localStorage.setItem("omnigent.picker.model", "fable");
+    window.localStorage.setItem("zof_neutral.picker.model", "fable");
     let resolveInitialSnapshot: ((response: Response) => void) | null = null;
     let resolveItems: ((response: Response) => void) | null = null;
     let snapshotCount = 0;
@@ -5809,7 +5809,7 @@ describe("chatStore — session configuration scope", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           model_override: null,
           model_options: snapshotCount === 1 ? [] : CLAUDE_MODEL_OPTIONS,
         });
@@ -5839,7 +5839,7 @@ describe("chatStore — session configuration scope", () => {
         status: "idle",
         created_at: 0,
         items: [],
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
         model_override: null,
         model_options: [],
       }),
@@ -5856,12 +5856,12 @@ describe("chatStore — session configuration scope", () => {
       sessionModelOverride: null,
       codexModelOptions: CLAUDE_MODEL_OPTIONS,
     });
-    window.localStorage.removeItem("omnigent.picker.model");
+    window.localStorage.removeItem("zof_neutral.picker.model");
   });
 
   it("does not apply a persisted Claude alias removed from the delayed catalog", async () => {
     seedSession("conv_cn_delayed_removed", []);
-    window.localStorage.setItem("omnigent.picker.model", "fable");
+    window.localStorage.setItem("zof_neutral.picker.model", "fable");
     let snapshotCount = 0;
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -5876,7 +5876,7 @@ describe("chatStore — session configuration scope", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           model_override: null,
           model_options: snapshotCount === 1 ? [] : CLAUDE_MODEL_OPTIONS,
         });
@@ -5896,7 +5896,7 @@ describe("chatStore — session configuration scope", () => {
       patchCallsFor("conv_cn_delayed_removed").some((patch) => "model_override" in patch),
     ).toBe(false);
     expect(useChatStore.getState().sessionModelOverride).toBeNull();
-    window.localStorage.removeItem("omnigent.picker.model");
+    window.localStorage.removeItem("zof_neutral.picker.model");
   });
 
   it("does NOT apply a sticky model to a routing-enabled session", async () => {
@@ -5906,7 +5906,7 @@ describe("chatStore — session configuration scope", () => {
     // never run. (This is the claude-native repro: new chat + routing on.)
     seedSession("conv_routing", []);
     withSnapshot("conv_routing", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       cost_control_mode_override: "on",
       model_override: null,
     });
@@ -5924,7 +5924,7 @@ describe("chatStore — session configuration scope", () => {
   it("binds an empty codex-native session without applying prior configuration", async () => {
     seedSession("conv_codex", []);
     withSnapshot("conv_codex", {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "zof_neutral.wrapper": "codex-native-ui" },
       model_options: [
         {
           id: "gpt-5.4",
@@ -5960,7 +5960,7 @@ describe("chatStore — session configuration scope", () => {
   it("binds a child session from its own snapshot only", async () => {
     seedSession("conv_child", []);
     withSnapshot("conv_child", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       parent_session_id: "conv_parent",
       model_options: CLAUDE_MODEL_OPTIONS,
     });
@@ -5988,7 +5988,7 @@ describe("chatStore — session configuration scope", () => {
     // The handoff must skip a non-Claude model and leave the session on its
     // own default (model_override untouched).
     seedSession("conv_cn_gpt", []);
-    withSnapshot("conv_cn_gpt", { labels: { "omnigent.wrapper": "claude-code-native-ui" } });
+    withSnapshot("conv_cn_gpt", { labels: { "zof_neutral.wrapper": "claude-code-native-ui" } });
 
     useChatStore.setState({ sessionReasoningEffort: null, sessionModelOverride: "gpt-5.4" });
     await useChatStore.getState().switchTo("conv_cn_gpt");
@@ -6000,7 +6000,7 @@ describe("chatStore — session configuration scope", () => {
   it("does NOT PATCH a removed Claude alias onto a new session", async () => {
     seedSession("conv_cn_removed", []);
     withSnapshot("conv_cn_removed", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       model_options: CLAUDE_MODEL_OPTIONS,
     });
 
@@ -6015,7 +6015,7 @@ describe("chatStore — session configuration scope", () => {
     // Same guard in the opposite direction: a Claude alias from the global
     // picker must not be handed to Codex app-server as its next-turn model.
     seedSession("conv_codex_claude", []);
-    withSnapshot("conv_codex_claude", { labels: { "omnigent.wrapper": "codex-native-ui" } });
+    withSnapshot("conv_codex_claude", { labels: { "zof_neutral.wrapper": "codex-native-ui" } });
 
     useChatStore.setState({ sessionReasoningEffort: null, sessionModelOverride: "opus" });
     await useChatStore.getState().switchTo("conv_codex_claude");
@@ -6027,7 +6027,7 @@ describe("chatStore — session configuration scope", () => {
   it("shows a claude-native session's stamped effort and does not overwrite it", async () => {
     seedSession("conv_cn_eff", []);
     withSnapshot("conv_cn_eff", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       reasoning_effort: "medium",
     });
 
@@ -6074,11 +6074,11 @@ describe("chatStore — session configuration scope", () => {
 
   it("PATCHes effort on an active claude-native session", async () => {
     seedSession("conv_supported", []);
-    withSnapshot("conv_supported", { labels: { "omnigent.wrapper": "claude-code-native-ui" } });
+    withSnapshot("conv_supported", { labels: { "zof_neutral.wrapper": "claude-code-native-ui" } });
     await useChatStore.getState().switchTo("conv_supported");
     fetchMock.mockClear();
     window.localStorage.setItem(
-      "omnigent:last-mode-by-harness",
+      "zof-neutral:last-mode-by-harness",
       JSON.stringify({ "claude-native": { model: "haiku", effort: "low" } }),
     );
 
@@ -6087,14 +6087,14 @@ describe("chatStore — session configuration scope", () => {
     expect(patchCallsFor("conv_supported")).toEqual([{ reasoning_effort: "high" }]);
     expect(useChatStore.getState().sessionReasoningEffort).toBe("high");
     expect(
-      JSON.parse(window.localStorage.getItem("omnigent:last-mode-by-harness") ?? "{}"),
+      JSON.parse(window.localStorage.getItem("zof-neutral:last-mode-by-harness") ?? "{}"),
     ).toEqual({ "claude-native": { model: "haiku", effort: "low" } });
-    expect(window.localStorage.getItem("omnigent.picker.effort")).toBeNull();
+    expect(window.localStorage.getItem("zof_neutral.picker.effort")).toBeNull();
   });
 
   it("PATCHes effort on an active codex-native session", async () => {
     seedSession("conv_codex_supported", []);
-    withSnapshot("conv_codex_supported", { labels: { "omnigent.wrapper": "codex-native-ui" } });
+    withSnapshot("conv_codex_supported", { labels: { "zof_neutral.wrapper": "codex-native-ui" } });
     await useChatStore.getState().switchTo("conv_codex_supported");
     fetchMock.mockClear();
 
@@ -6149,7 +6149,7 @@ describe("chatStore — session configuration scope", () => {
   it("rolls back a model pick the server refuses to apply", async () => {
     seedSession("conv_model_refused", []);
     withSnapshot("conv_model_refused", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       model_override: "claude-sonnet-4-6",
     });
     await useChatStore.getState().switchTo("conv_model_refused");
@@ -6170,7 +6170,7 @@ describe("chatStore — session configuration scope", () => {
   it("rolls back a Codex effort the server refuses to apply", async () => {
     seedSession("conv_codex_refused", []);
     withSnapshot("conv_codex_refused", {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "zof_neutral.wrapper": "codex-native-ui" },
       reasoning_effort: "low",
     });
     await useChatStore.getState().switchTo("conv_codex_refused");
@@ -6188,7 +6188,7 @@ describe("chatStore — session configuration scope", () => {
   it("rolls back a Codex effort when the session lookup fails", async () => {
     seedSession("conv_codex_lookup_failed", []);
     withSnapshot("conv_codex_lookup_failed", {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "zof_neutral.wrapper": "codex-native-ui" },
       reasoning_effort: "low",
     });
     await useChatStore.getState().switchTo("conv_codex_lookup_failed");
@@ -6217,7 +6217,7 @@ describe("chatStore — session configuration scope", () => {
   it("restores the server's effort when two overlapping effort picks are refused", async () => {
     seedSession("conv_codex_double_refusal", []);
     withSnapshot("conv_codex_double_refusal", {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "zof_neutral.wrapper": "codex-native-ui" },
       reasoning_effort: "low",
     });
     await useChatStore.getState().switchTo("conv_codex_double_refusal");
@@ -6244,7 +6244,7 @@ describe("chatStore — session configuration scope", () => {
   it("restores the server's model when two overlapping model picks are refused", async () => {
     seedSession("conv_model_double_refusal", []);
     withSnapshot("conv_model_double_refusal", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       model_override: "claude-sonnet-4-6",
     });
     await useChatStore.getState().switchTo("conv_model_double_refusal");
@@ -6274,7 +6274,7 @@ describe("chatStore — session configuration scope", () => {
   it("restores the confirmed effort when overlapping refusals cannot read the server", async () => {
     seedSession("conv_codex_refusal_offline", []);
     withSnapshot("conv_codex_refusal_offline", {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "zof_neutral.wrapper": "codex-native-ui" },
       reasoning_effort: "low",
     });
     await useChatStore.getState().switchTo("conv_codex_refusal_offline");
@@ -6303,7 +6303,7 @@ describe("chatStore — session configuration scope", () => {
   it("restores the confirmed model when overlapping refusals cannot read the server", async () => {
     seedSession("conv_model_refusal_offline", []);
     withSnapshot("conv_model_refusal_offline", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       model_override: "claude-sonnet-4-6",
     });
     await useChatStore.getState().switchTo("conv_model_refusal_offline");
@@ -6334,7 +6334,7 @@ describe("chatStore — session configuration scope", () => {
   it("keeps a newer effort pick when an earlier refused change settles", async () => {
     seedSession("conv_codex_refused_race", []);
     withSnapshot("conv_codex_refused_race", {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "zof_neutral.wrapper": "codex-native-ui" },
       reasoning_effort: "low",
     });
     await useChatStore.getState().switchTo("conv_codex_refused_race");
@@ -6357,7 +6357,7 @@ describe("chatStore — session configuration scope", () => {
   it("keeps a newer model pick when an earlier refused change settles", async () => {
     seedSession("conv_model_refused_race", []);
     withSnapshot("conv_model_refused_race", {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "zof_neutral.wrapper": "codex-native-ui" },
       model_override: "gpt-5.4",
     });
     await useChatStore.getState().switchTo("conv_model_refused_race");
@@ -6392,8 +6392,8 @@ describe("chatStore — session configuration scope", () => {
     seedSession("conv_plan", []);
     withSnapshot("conv_plan", {
       labels: {
-        "omnigent.wrapper": "codex-native-ui",
-        "omnigent.codex_native.collaboration_mode": "plan",
+        "zof_neutral.wrapper": "codex-native-ui",
+        "zof_neutral.codex_native.collaboration_mode": "plan",
       },
     });
 
@@ -6406,7 +6406,7 @@ describe("chatStore — session configuration scope", () => {
     seedSession("conv_not_codex_plan", []);
     withSnapshot("conv_not_codex_plan", {
       labels: {
-        "omnigent.codex_native.collaboration_mode": "plan",
+        "zof_neutral.codex_native.collaboration_mode": "plan",
       },
     });
 
@@ -6417,7 +6417,7 @@ describe("chatStore — session configuration scope", () => {
 
   it("PATCHes Codex Plan mode and settles from the returned labels", async () => {
     seedSession("conv_plan_toggle", []);
-    withSnapshot("conv_plan_toggle", { labels: { "omnigent.wrapper": "codex-native-ui" } });
+    withSnapshot("conv_plan_toggle", { labels: { "zof_neutral.wrapper": "codex-native-ui" } });
     await useChatStore.getState().switchTo("conv_plan_toggle");
     fetchMock.mockClear();
 
@@ -6429,7 +6429,7 @@ describe("chatStore — session configuration scope", () => {
 
   it("rolls back Codex Plan mode when the PATCH is rejected", async () => {
     seedSession("conv_plan_failure", []);
-    withSnapshot("conv_plan_failure", { labels: { "omnigent.wrapper": "codex-native-ui" } });
+    withSnapshot("conv_plan_failure", { labels: { "zof_neutral.wrapper": "codex-native-ui" } });
     await useChatStore.getState().switchTo("conv_plan_failure");
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -6456,7 +6456,7 @@ describe("chatStore — session configuration scope", () => {
     expect(patchCallsFor("conv_plan_failure")).toEqual([{ collaboration_mode: "plan" }]);
     expect(useChatStore.getState().codexPlanMode).toBe(false);
     expect(sessionLabels.get("conv_plan_failure")).not.toHaveProperty(
-      "omnigent.codex_native.collaboration_mode",
+      "zof_neutral.codex_native.collaboration_mode",
     );
   });
 
@@ -6464,8 +6464,8 @@ describe("chatStore — session configuration scope", () => {
     seedSession("conv_approval_hydrate", []);
     withSnapshot("conv_approval_hydrate", {
       labels: {
-        "omnigent.wrapper": "codex-native-ui",
-        "omnigent.codex_native.approval_mode": "approve-for-me",
+        "zof_neutral.wrapper": "codex-native-ui",
+        "zof_neutral.codex_native.approval_mode": "approve-for-me",
       },
     });
 
@@ -6478,7 +6478,7 @@ describe("chatStore — session configuration scope", () => {
     // Label-only reader: no label means unset (the picker shows a
     // placeholder), never a guessed default.
     seedSession("conv_approval_unset", []);
-    withSnapshot("conv_approval_unset", { labels: { "omnigent.wrapper": "codex-native-ui" } });
+    withSnapshot("conv_approval_unset", { labels: { "zof_neutral.wrapper": "codex-native-ui" } });
 
     await useChatStore.getState().switchTo("conv_approval_unset");
 
@@ -6488,7 +6488,7 @@ describe("chatStore — session configuration scope", () => {
   it("leaves Codex approval mode empty on a non-Codex session", async () => {
     seedSession("conv_approval_non_codex", []);
     withSnapshot("conv_approval_non_codex", {
-      labels: { "omnigent.codex_native.approval_mode": "approve-for-me" },
+      labels: { "zof_neutral.codex_native.approval_mode": "approve-for-me" },
     });
 
     await useChatStore.getState().switchTo("conv_approval_non_codex");
@@ -6498,7 +6498,7 @@ describe("chatStore — session configuration scope", () => {
 
   it("PATCHes Codex approval mode and settles from the returned label", async () => {
     seedSession("conv_approval_toggle", []);
-    withSnapshot("conv_approval_toggle", { labels: { "omnigent.wrapper": "codex-native-ui" } });
+    withSnapshot("conv_approval_toggle", { labels: { "zof_neutral.wrapper": "codex-native-ui" } });
     await useChatStore.getState().switchTo("conv_approval_toggle");
     fetchMock.mockClear();
 
@@ -6510,7 +6510,7 @@ describe("chatStore — session configuration scope", () => {
 
   it("rolls back Codex approval mode when the PATCH is rejected", async () => {
     seedSession("conv_approval_failure", []);
-    withSnapshot("conv_approval_failure", { labels: { "omnigent.wrapper": "codex-native-ui" } });
+    withSnapshot("conv_approval_failure", { labels: { "zof_neutral.wrapper": "codex-native-ui" } });
     await useChatStore.getState().switchTo("conv_approval_failure");
     fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -6539,7 +6539,7 @@ describe("chatStore — session configuration scope", () => {
     // empty string — never the optimistic value.
     expect(useChatStore.getState().codexApprovalMode).toBe("");
     expect(sessionLabels.get("conv_approval_failure")).not.toHaveProperty(
-      "omnigent.codex_native.approval_mode",
+      "zof_neutral.codex_native.approval_mode",
     );
   });
 
@@ -6565,7 +6565,7 @@ describe("chatStore — session configuration scope", () => {
       const activeId = `conv_${key}_active`;
       for (const id of [cellId, activeId]) {
         seedSession(id, []);
-        withSnapshot(id, { labels: { "omnigent.wrapper": wrapper } });
+        withSnapshot(id, { labels: { "zof_neutral.wrapper": wrapper } });
       }
       await useChatStore.getState().switchTo(cellId);
       await useChatStore.getState().switchTo(activeId);
@@ -6601,7 +6601,7 @@ describe("chatStore — session configuration scope", () => {
     const activeId = "conv_settings_active";
     for (const id of [cellId, activeId]) {
       seedSession(id, []);
-      sessionLabels.set(id, { "omnigent.wrapper": "claude-code-native-ui" });
+      sessionLabels.set(id, { "zof_neutral.wrapper": "claude-code-native-ui" });
     }
     // Echo a model pick like the real server ("default" clears it), so turning
     // routing on must clear the pinned model.
@@ -6654,7 +6654,7 @@ describe("chatStore — session configuration scope", () => {
   it("hydrates server-side model and effort without PATCHing", async () => {
     seedSession("conv_existing", []);
     withSnapshot("conv_existing", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       reasoning_effort: "low",
       model_override: "claude-sonnet-4-6",
     });
@@ -6693,7 +6693,7 @@ describe("chatStore — session configuration scope", () => {
     // neither PATCH it nor present it as the session's active override.
     seedSession("conv_sticky_cn", []);
     withSnapshot("conv_sticky_cn", {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       model_options: CLAUDE_MODEL_OPTIONS,
     });
 
@@ -6708,7 +6708,7 @@ describe("chatStore — session configuration scope", () => {
     // The handoff skips a non-Claude sticky pick (Claude Code can't run
     // it), so it never becomes the session override.
     seedSession("conv_sticky_gpt", []);
-    withSnapshot("conv_sticky_gpt", { labels: { "omnigent.wrapper": "claude-code-native-ui" } });
+    withSnapshot("conv_sticky_gpt", { labels: { "zof_neutral.wrapper": "claude-code-native-ui" } });
 
     useChatStore.setState({ sessionModelOverride: null });
     await useChatStore.getState().switchTo("conv_sticky_gpt");
@@ -6733,7 +6733,7 @@ describe("chatStore — startStreamPump reconnect loop", () => {
         sinks.push(sink);
         const response = mockResponse(null, { bodyStream: sink.stream });
         const epoch = epochs[sinks.length - 1];
-        if (epoch) response.headers.set("x-omnigent-stream-epoch", epoch);
+        if (epoch) response.headers.set("x-zof-neutral-stream-epoch", epoch);
         return response;
       }
       return defaultFetchHandler(input, init);
@@ -7163,7 +7163,7 @@ describe("chatStore — startStreamPump reconnect loop", () => {
           active_response_id: "resp_same",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
         });
       }
       return normalFetch(input, init);
@@ -7221,7 +7221,7 @@ describe("chatStore — startStreamPump reconnect loop", () => {
           active_response_id: null,
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
         });
       }
       return normalFetch(input, init);
@@ -12016,8 +12016,8 @@ describe("chatStore — live delta streaming (claude-native)", () => {
 
   it("does not double-render pi-native text when the harness response completes before the deltas", async () => {
     // Faithful replay of a real pi-native turn (captured from a live
-    // `omnigent pi` server). The harness PiNativeExecutor completes its
-    // Omnigent response the instant it enqueues the user message — so
+    // `zof-neutral pi` server). The harness PiNativeExecutor completes its
+    // Zof Neutral response the instant it enqueues the user message — so
     // `response.in_progress` + `response.completed` arrive BEFORE Pi's
     // extension streams the assistant text deltas and the authoritative
     // item. The early `response.completed` (response_end) is the missing
@@ -15759,23 +15759,23 @@ describe("chatStore — interaction_phase analytics", () => {
   // Commit synchronously so each pushed frame lands without waiting a frame.
   const immediate: FrameScheduler = { schedule: (cb) => cb(), cancel: () => {} };
 
-  type InteractionPhaseEvent = Extract<OmnigentAnalyticsEvent, { type: "interaction_phase" }>;
-  let events: OmnigentAnalyticsEvent[];
+  type InteractionPhaseEvent = Extract<ZofNeutralAnalyticsEvent, { type: "interaction_phase" }>;
+  let events: ZofNeutralAnalyticsEvent[];
 
   beforeEach(() => {
     // The projector is a module singleton; clear its in-flight tracking so an
     // un-terminated run from a prior case can't be swept (as "cancelled") here.
     resetInteractionTelemetryForTests();
     events = [];
-    setOmnigentHostConfig({ analytics: (e) => events.push(e) });
+    setZofNeutralHostConfig({ analytics: (e) => events.push(e) });
   });
   afterEach(() => {
     // Drop the sink so no other suite's pump emits leak here. No fetcher is set
     // in this file, so the empty-config guard lets this reset through.
-    setOmnigentHostConfig({});
+    setZofNeutralHostConfig({});
   });
 
-  const phases = (kind: OmnigentInteractionKind): InteractionPhaseEvent[] =>
+  const phases = (kind: ZofNeutralInteractionKind): InteractionPhaseEvent[] =>
     events.filter(
       (e): e is InteractionPhaseEvent =>
         e.type === "interaction_phase" && e.interactionKind === kind,

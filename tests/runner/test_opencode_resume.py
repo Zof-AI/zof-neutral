@@ -8,10 +8,10 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.runner.app as app
-from omnigent.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeSession
-from omnigent.harnesses.opencode_native.provider import ASK_ALL_PERMISSIONS
-from omnigent.runner.native.orchestration import (
+import zof_neutral.runner.app as app
+from zof_neutral.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeSession
+from zof_neutral.harnesses.opencode_native.provider import ASK_ALL_PERMISSIONS
+from zof_neutral.runner.native.orchestration import (
     _OpenCodeNativeLaunchConfig,
     _resolve_opencode_session,
 )
@@ -76,7 +76,7 @@ async def test_rehydrate_seeds_transcript_without_model() -> None:
     ok = await app._rehydrate_opencode_session_from_transcript(
         opencode_client=oc,
         opencode_session_id="ses_1",
-        omnigent_session_id="conv_1",
+        zof_neutral_session_id="conv_1",
         server_client=_FakeServerClient(_ITEMS),
     )
     assert ok is True
@@ -92,7 +92,7 @@ async def test_rehydrate_no_server_client_returns_false() -> None:
     ok = await app._rehydrate_opencode_session_from_transcript(
         opencode_client=oc,
         opencode_session_id="ses_1",
-        omnigent_session_id="conv_1",
+        zof_neutral_session_id="conv_1",
         server_client=None,
     )
     assert ok is False
@@ -104,7 +104,7 @@ async def test_rehydrate_empty_transcript_returns_false() -> None:
     ok = await app._rehydrate_opencode_session_from_transcript(
         opencode_client=oc,
         opencode_session_id="ses_1",
-        omnigent_session_id="conv_1",
+        zof_neutral_session_id="conv_1",
         server_client=_FakeServerClient([]),
     )
     assert ok is False
@@ -116,7 +116,7 @@ async def test_rehydrate_seed_failure_returns_false() -> None:
     ok = await app._rehydrate_opencode_session_from_transcript(
         opencode_client=oc,
         opencode_session_id="ses_1",
-        omnigent_session_id="conv_1",
+        zof_neutral_session_id="conv_1",
         server_client=_FakeServerClient(_ITEMS),
     )
     assert ok is False
@@ -179,7 +179,7 @@ async def _resolve(
     return await _resolve_opencode_session(
         client=client,  # type: ignore[arg-type]
         launch_config=config,
-        omnigent_session_id="conv_1",
+        zof_neutral_session_id="conv_1",
         workspace="/repo",
         server_client=_FakeServerClient(_ITEMS),  # type: ignore[arg-type]
         fork_source_session_id=fork_source_session_id,
@@ -198,10 +198,10 @@ async def test_resolve_lost_session_creates_and_seeds() -> None:
     assert await _resolve(client, _config(external_session_id="ses_gone")) == "ses_new"
     assert client.created == [
         {
-            "title": "omnigent:conv_1",
+            "title": "zof-neutral:conv_1",
             "directory": "/repo",
             "permissions": ASK_ALL_PERMISSIONS,
-            "metadata": {"omnigent_conversation": "conv_1"},
+            "metadata": {"zof_neutral_conversation": "conv_1"},
         }
     ]
     assert [sid for sid, _ in client.seeded] == ["ses_new"]

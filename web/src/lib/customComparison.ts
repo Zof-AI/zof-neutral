@@ -46,8 +46,8 @@ export const WORKING_COPY_HEAD = "Working Copy";
 /** Revisions longer than this are refused before they're sent, as the helper would. */
 export const MAXIMUM_REVISION_BYTES = 1024;
 
-const STORAGE_KEY = "omnigent.changes.custom-comparisons";
-const CHANGE_EVENT = "omnigent:custom-comparison-change";
+const STORAGE_KEY = "zof_neutral.changes.custom-comparisons";
+const CHANGE_EVENT = "zof-neutral:custom-comparison-change";
 /** Session workspaces whose typed comparison is remembered; older ones are forgotten first. */
 export const REMEMBERED_SESSIONS = 100;
 

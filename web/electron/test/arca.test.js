@@ -153,11 +153,11 @@ describe("dbcert refresh", () => {
     resolveDbcertPath: () => "/bin/dbcert",
   });
 
-  it("renews for Omnigent without updating kubeconfig", async () => {
+  it("renews for Zof Neutral without updating kubeconfig", async () => {
     const deps = dbcertDeps([{ stdout: "All credentials successfully written" }]);
     assert.deepEqual(await runDbcertRefresh(deps), { ok: true });
     assert.deepEqual(deps.calls, [
-      ["--force", "--caller-name", "omnigent", "--update-kubeconfig=false"],
+      ["--force", "--caller-name", "zof-neutral", "--update-kubeconfig=false"],
     ]);
   });
 
@@ -381,10 +381,10 @@ describe("arca connect command", () => {
 describe("arca connect failures", () => {
   it("classifies managed OAuth failures without treating them as network errors", () => {
     for (const stderr of [
-      "Error: OMNIGENT_AUTH_REQUIRED: sign in",
+      "Error: ZOF_NEUTRAL_AUTH_REQUIRED: sign in",
       "Authentication failed (HTTP 401): rejected",
     ]) {
-      assert.equal(describeConnectFailure({ code: 1, stdout: "", stderr }).errorKind, "omni-auth");
+      assert.equal(describeConnectFailure({ code: 1, stdout: "", stderr }).errorKind, "zof-neutral-auth");
     }
   });
   it("maps a timeout, sign-in, missing-CLI, and unreachable instance", () => {
@@ -399,7 +399,7 @@ describe("arca connect failures", () => {
     const auth = describeConnectFailure({
       code: 1,
       stdout: "",
-      stderr: "Not signed in to https://srv (\u2026). Run `omnigent login https://srv` and retry.",
+      stderr: "Not signed in to https://srv (\u2026). Run `zof-neutral login https://srv` and retry.",
     });
     assert.equal(auth.authError, true);
     assert.match(auth.error, /isaac omni login/);
@@ -421,7 +421,7 @@ describe("arca connect failures", () => {
       "Check the isaac setup there (`arca ssh`, then `isaac omni --help`) and try again.",
     );
     assert.match(
-      describeConnectFailure({ code: 1, stdout: "", stderr: "isaac: omni: command not found" })
+      describeConnectFailure({ code: 1, stdout: "", stderr: "isaac: zof-neutral: command not found" })
         .error,
       /isn't available on the Arca instance/,
     );
@@ -443,7 +443,7 @@ describe("arca connect failures", () => {
     const kind = (run) =>
       describeConnectFailure({ code: 1, stdout: "", stderr: "", ...run }).errorKind;
     assert.equal(kind({ code: null, timedOut: true }), "timeout");
-    assert.equal(kind({ stderr: "Not signed in to https://srv." }), "omni-auth");
+    assert.equal(kind({ stderr: "Not signed in to https://srv." }), "zof-neutral-auth");
     assert.equal(
       kind({ code: 127, stderr: "bash: isaac: command not found" }),
       "missing-remote-cli",
@@ -495,7 +495,7 @@ describe("startArcaConnect / connectArcaHost", () => {
   it("does not forward remote login output or error tickets to the renderer", async () => {
     for (const [code, errorKind] of [
       [0, undefined],
-      [1, "omni-auth"],
+      [1, "zof-neutral-auth"],
       [127, "missing-remote-cli"],
       [255, "unreachable"],
     ]) {

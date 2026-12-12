@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.factory.beta import kinds, slack_reply
-from omnigent.factory.beta.store import BetaStoreError, SqlAlchemyBetaFactoryStore
 from tests.factory._beta_helpers import FakeClock
+from zof_neutral.factory.beta import kinds, slack_reply
+from zof_neutral.factory.beta.store import BetaStoreError, SqlAlchemyBetaFactoryStore
 
 pytestmark = pytest.mark.usefixtures("_beta_registry")
 

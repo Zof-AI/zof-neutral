@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.db.workspace_cache`.
+"""Tests for :mod:`zof_neutral.db.workspace_cache`.
 
 The wrapper's whole point is that the SAME bare key stored under two
 different ``workspace_scope`` contexts never collides, so a request in one
@@ -15,8 +15,8 @@ from typing import Any
 import cachetools
 import pytest
 
-from omnigent.db.db_models import DEFAULT_WORKSPACE_ID, workspace_scope
-from omnigent.db.workspace_cache import WorkspaceScopedCache, WorkspaceScopedSet
+from zof_neutral.db.db_models import DEFAULT_WORKSPACE_ID, workspace_scope
+from zof_neutral.db.workspace_cache import WorkspaceScopedCache, WorkspaceScopedSet
 
 
 def test_same_key_isolated_across_workspaces() -> None:
@@ -361,7 +361,7 @@ def test_reset_on_error_recovers_each_operation(
     corrupted = _RaisingMapping()
     cache._backing = corrupted
 
-    with caplog.at_level("WARNING", logger="omnigent.db.workspace_cache"):
+    with caplog.at_level("WARNING", logger="zof_neutral.db.workspace_cache"):
         assert call(cache) == expected
 
     assert f"after {operation} failed" in caplog.text

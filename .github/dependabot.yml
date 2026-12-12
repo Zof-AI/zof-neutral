@@ -91,10 +91,10 @@ updates:
     commit-message:
       prefix: "chore(deps)"
 
-  # ── Rust: the omnidev tool and the codex-parity test sidecar ─────────────
+  # ── Rust: the zof-neutral-dev tool and the codex-parity test sidecar ─────────────
   - package-ecosystem: cargo
     directories:
-      - "/dev/omnidev"
+      - "/dev/zof-neutral-dev"
       - "/tests/codex_parity/sidecar"
     schedule:
       interval: weekly

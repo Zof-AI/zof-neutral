@@ -14,10 +14,10 @@ it("remembers the last profile per provider", () => {
 });
 
 it("ignores a malformed stored value", () => {
-  localStorage.setItem("omnigent:last-sandbox-profile-by-provider", "[1,2]");
+  localStorage.setItem("zof-neutral:last-sandbox-profile-by-provider", "[1,2]");
   expect(readLastSandboxProfile("company")).toBeNull();
   localStorage.setItem(
-    "omnigent:last-sandbox-profile-by-provider",
+    "zof-neutral:last-sandbox-profile-by-provider",
     JSON.stringify({ company: 7, other: "build" }),
   );
   expect(readLastSandboxProfile("company")).toBeNull();

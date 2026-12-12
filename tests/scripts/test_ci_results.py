@@ -19,7 +19,7 @@ CI_JOBS = (
     "stores-postgres",
     "stores-cockroachdb",
     "stores-mysql",
-    "omnidev",
+    "zof-neutral-dev",
     "codex-parity",
 )
 UI_JOBS = ("build-sidecar", "e2e-ui", "browser-contract")
@@ -44,7 +44,7 @@ def full_needs(suite):
     if suite == "ci":
         selection, jobs = "scope", CI_JOBS
         outputs = dict.fromkeys(
-            ("backend", "database", "beta_database", "omnidev", "sidecar"), "true"
+            ("backend", "database", "beta_database", "zof-neutral-dev", "sidecar"), "true"
         )
     elif suite in {"web", "docker"}:
         selection = "scope"
@@ -90,32 +90,57 @@ def test_selected_consumer_must_succeed(suite, job, profile, result):
     [
         (
             "ci",
-            {"database": "true", "backend": "true", "omnidev": "true", "sidecar": "true"},
+            {"database": "true", "backend": "true", "zof-neutral-dev": "true", "sidecar": "true"},
             CI_JOBS,
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "omnidev": "true", "sidecar": "false"},
-            ("omnidev",),
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "true",
+                "sidecar": "false",
+            },
+            ("zof-neutral-dev",),
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "omnidev": "false", "sidecar": "true"},
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "false",
+                "sidecar": "true",
+            },
             ("codex-parity",),
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "omnidev": "true", "sidecar": "true"},
-            ("omnidev", "codex-parity"),
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "true",
+                "sidecar": "true",
+            },
+            ("zof-neutral-dev", "codex-parity"),
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "omnidev": "false", "sidecar": "false"},
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "false",
+                "sidecar": "false",
+            },
             (),
         ),
         (
             "ci",
-            {"database": "false", "backend": "true", "omnidev": "false", "sidecar": "false"},
+            {
+                "database": "false",
+                "backend": "true",
+                "zof-neutral-dev": "false",
+                "sidecar": "false",
+            },
             ("pytest", "claude-containment", "seatbelt-containment"),
         ),
         (
@@ -124,7 +149,7 @@ def test_selected_consumer_must_succeed(suite, job, profile, result):
                 "database": "false",
                 "beta_database": "true",
                 "backend": "false",
-                "omnidev": "false",
+                "zof-neutral-dev": "false",
                 "sidecar": "false",
             },
             ("stores-postgres", "stores-mysql"),

@@ -14,12 +14,12 @@ describe("pullRequestLinkOpening", () => {
     number: 12,
     url: PR_URL,
   };
-  const opening = (workspaceTab: boolean, intent: "automatic" | "omnigent" | "github") =>
-    pullRequestLinkOpening(pullRequest, { workspaceTab, intent, automatic: "omnigent" });
+  const opening = (workspaceTab: boolean, intent: "automatic" | "zof-neutral" | "github") =>
+    pullRequestLinkOpening(pullRequest, { workspaceTab, intent, automatic: "zof-neutral" });
 
   it("opens where chosen, and the card offers the other place where it can open", () => {
     expect(opening(true, "automatic")).toMatchObject({
-      destination: "omnigent",
+      destination: "zof-neutral",
       click: { id: "open-in-workspace" },
       card: { id: "open-on-provider" },
     });
@@ -31,7 +31,7 @@ describe("pullRequestLinkOpening", () => {
   });
 
   it("opens on its host without PR tabs, and the card then offers nothing", () => {
-    expect(opening(false, "omnigent")).toMatchObject({
+    expect(opening(false, "zof-neutral")).toMatchObject({
       destination: "github",
       click: { id: "open-on-provider" },
       card: null,
@@ -43,7 +43,7 @@ describe("pullRequestLinkOpening", () => {
     const result = pullRequestLinkOpening(pullRequest, {
       workspaceTab: true,
       intent: "github",
-      automatic: "omnigent",
+      automatic: "zof-neutral",
       linkHref: files,
     });
     expect(result?.click.href).toBe(files);

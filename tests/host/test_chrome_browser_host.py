@@ -23,9 +23,11 @@ import psutil
 import pytest
 from click.testing import CliRunner
 
-from omnigent.cli import cli as cli_group
-from omnigent.cli_diagnostics import suppresses_recovery_hint
-from omnigent.host.chrome_browser_host import (
+from tests._helpers.polling import poll_until_async
+from tests.runner.test_chrome_browser import _FakeViewer
+from zof_neutral.cli import cli as cli_group
+from zof_neutral.cli_diagnostics import suppresses_recovery_hint
+from zof_neutral.host.chrome_browser_host import (
     ChromeBrowserHost,
     ChromeBrowserInUseError,
     ChromeBrowserMode,
@@ -34,9 +36,9 @@ from omnigent.host.chrome_browser_host import (
     configure_chrome_browser_host,
     reset_chrome_browser_profile,
 )
-from omnigent.host.daemon_lifecycle import HostDaemonRecord, write_daemon_record
-from omnigent.process_logging import DATA_DIR_ENV_VAR
-from omnigent.runner.chrome_browser import (
+from zof_neutral.host.daemon_lifecycle import HostDaemonRecord, write_daemon_record
+from zof_neutral.process_logging import DATA_DIR_ENV_VAR
+from zof_neutral.runner.chrome_browser import (
     CHROME_BROWSER_CDP_URL_ENV,
     WS_CLOSE_CHROME_BROWSER_UNREACHABLE,
     TabOwnership,
@@ -44,15 +46,13 @@ from omnigent.runner.chrome_browser import (
     connect_cdp,
     resolve_browser_websocket_url,
 )
-from omnigent.runner.chrome_browser_state import (
+from zof_neutral.runner.chrome_browser_state import (
     CHROME_BROWSER_STATE_FILE_ENV,
     ChromeBrowserSetup,
     read_state,
     state_file_path,
     update_state,
 )
-from tests._helpers.polling import poll_until_async
-from tests.runner.test_chrome_browser import _FakeViewer
 
 _FAKE_CHROME = Path(__file__).with_name("fake_chrome.py")
 
@@ -200,7 +200,7 @@ async def test_a_second_host_on_the_machine_leaves_the_first_hosts_chrome_alone(
     config.write_text("host:\n  chrome_browser: host\n")
     environ: dict[str, str] = {}
 
-    with pytest.raises(ChromeProfileInUseError, match="Another Omnigent host"):
+    with pytest.raises(ChromeProfileInUseError, match="Another Zof Neutral host"):
         configure_chrome_browser_host(
             tmp_path, config_path=config, requested=False, environ=environ
         )
@@ -261,8 +261,8 @@ async def test_a_hold_during_startup_stops_the_launch_without_waiting_it_out(
 _SIGNALLED_HOST = """
 import asyncio, sys, time
 from pathlib import Path
-from omnigent.host import crash_reporting
-from omnigent.host.chrome_browser_host import ChromeBrowserHost, chrome_command
+from zof_neutral.host import crash_reporting
+from zof_neutral.host.chrome_browser_host import ChromeBrowserHost, chrome_command
 
 def command(_binary, **kwargs):
     return [sys.executable, sys.argv[2], *chrome_command("chrome", **kwargs)[1:]]

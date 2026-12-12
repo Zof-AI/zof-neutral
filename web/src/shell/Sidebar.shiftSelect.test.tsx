@@ -85,7 +85,7 @@ vi.mock("@/hooks/useConversations", async () => {
         ? []
         : (override ??
           conversationsRef.current.filter(
-            (c) => (c.labels?.omni_project ?? null) === project && c.archived !== true,
+            (c) => (c.labels?.zof_neutral_project ?? null) === project && c.archived !== true,
           ));
       return {
         data: enabled
@@ -153,7 +153,7 @@ describe("Sidebar shift-click selection", () => {
   it.each([false, true])(
     "excludes collapsed siblings from shortcuts and bulk ranges (project=%s)",
     async (project) => {
-      const labels: Record<string, string> = project ? { omni_project: "Alpha" } : {};
+      const labels: Record<string, string> = project ? { zof_neutral_project: "Alpha" } : {};
       const family = { id: "a", representative_id: "a", pinned: false };
       mockConversations(
         ["a", "b", "c", "x"].map((id, index) =>
@@ -227,8 +227,8 @@ describe("Sidebar shift-click selection", () => {
     // Set up project "Alpha" with 2 sessions, plus 3 unfiled chat sessions
     projectsMock.push("Alpha");
     const sessions = [
-      conv("p1", { labels: { omni_project: "Alpha" } }),
-      conv("p2", { labels: { omni_project: "Alpha" } }),
+      conv("p1", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("p2", { labels: { zof_neutral_project: "Alpha" } }),
       conv("c1"),
       conv("c2"),
       conv("c3"),
@@ -236,7 +236,7 @@ describe("Sidebar shift-click selection", () => {
     mockConversations(sessions);
 
     // Expand the Alpha project so its sessions are visible
-    localStorage.setItem("omnigent:expanded-project-sections", JSON.stringify(["Alpha"]));
+    localStorage.setItem("zof-neutral:expanded-project-sections", JSON.stringify(["Alpha"]));
 
     renderSidebar();
 
@@ -262,16 +262,16 @@ describe("Sidebar shift-click selection", () => {
     // Project "Alpha" has 3 sessions; the flat list has 2 unfiled chats.
     projectsMock.push("Alpha");
     const sessions = [
-      conv("p1", { labels: { omni_project: "Alpha" } }),
-      conv("p2", { labels: { omni_project: "Alpha" } }),
-      conv("p3", { labels: { omni_project: "Alpha" } }),
+      conv("p1", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("p2", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("p3", { labels: { zof_neutral_project: "Alpha" } }),
       conv("c1"),
       conv("c2"),
     ];
     mockConversations(sessions);
     // Selection mode preserves the current expansion; seed Alpha expanded so
     // its sessions are visible (the kebab no longer auto-expands folders).
-    localStorage.setItem("omnigent:expanded-project-sections", JSON.stringify(["Alpha"]));
+    localStorage.setItem("zof-neutral:expanded-project-sections", JSON.stringify(["Alpha"]));
     renderSidebar();
 
     // Enter selection mode via the Projects header kebab → project scope.
@@ -303,16 +303,16 @@ describe("Sidebar shift-click selection", () => {
     projectsMock.push("Alpha");
     // Global window: only p1, p2 (p3 is beyond it).
     mockConversations([
-      conv("p1", { labels: { omni_project: "Alpha" } }),
-      conv("p2", { labels: { omni_project: "Alpha" } }),
+      conv("p1", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("p2", { labels: { zof_neutral_project: "Alpha" } }),
     ]);
     // The folder's OWN query returns p1, p2, p3 — p3 is out-of-window.
     projectSessionsMock.current["Alpha"] = [
-      conv("p1", { labels: { omni_project: "Alpha" } }),
-      conv("p2", { labels: { omni_project: "Alpha" } }),
-      conv("p3", { labels: { omni_project: "Alpha" } }),
+      conv("p1", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("p2", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("p3", { labels: { zof_neutral_project: "Alpha" } }),
     ];
-    localStorage.setItem("omnigent:expanded-project-sections", JSON.stringify(["Alpha"]));
+    localStorage.setItem("zof-neutral:expanded-project-sections", JSON.stringify(["Alpha"]));
     renderSidebar();
 
     fireEvent.pointerDown(screen.getByRole("button", { name: "Project list actions" }), {
@@ -350,9 +350,9 @@ describe("Sidebar shift-click selection", () => {
       projectsMock.push("Alpha", "Beta");
       mockConversations([
         ...Array.from({ length: 7 }, (_, i) =>
-          conv(`a${i}`, { labels: { omni_project: "Alpha" }, updated_at: 100 - i }),
+          conv(`a${i}`, { labels: { zof_neutral_project: "Alpha" }, updated_at: 100 - i }),
         ),
-        conv("b0", { labels: { omni_project: "Beta" }, updated_at: 1 }),
+        conv("b0", { labels: { zof_neutral_project: "Beta" }, updated_at: 1 }),
       ]);
       localStorage.setItem(
         EXPANDED_PROJECT_SECTIONS_STORAGE_KEY,
@@ -384,11 +384,11 @@ describe("Sidebar shift-click selection", () => {
     projectsMock.push("Alpha", "Beta", "Gamma");
     const family = { id: "fb", representative_id: "b1", pinned: false };
     mockConversations([
-      conv("a0", { labels: { omni_project: "Alpha" }, updated_at: 5 }),
-      conv("b0", { labels: { omni_project: "Beta" }, updated_at: 4 }),
-      conv("b1", { labels: { omni_project: "Beta" }, updated_at: 3, family }),
-      conv("b2", { labels: { omni_project: "Beta" }, updated_at: 2, family }),
-      conv("g0", { labels: { omni_project: "Gamma" }, updated_at: 1 }),
+      conv("a0", { labels: { zof_neutral_project: "Alpha" }, updated_at: 5 }),
+      conv("b0", { labels: { zof_neutral_project: "Beta" }, updated_at: 4 }),
+      conv("b1", { labels: { zof_neutral_project: "Beta" }, updated_at: 3, family }),
+      conv("b2", { labels: { zof_neutral_project: "Beta" }, updated_at: 2, family }),
+      conv("g0", { labels: { zof_neutral_project: "Gamma" }, updated_at: 1 }),
     ]);
     localStorage.setItem(
       EXPANDED_PROJECT_SECTIONS_STORAGE_KEY,
@@ -426,7 +426,7 @@ describe("Sidebar shift-click selection", () => {
   it("keeps a selected folder session in bulk actions once it moves behind Show more", async () => {
     projectsMock.push("Alpha");
     const filed = (id: string, updatedAt: number) =>
-      conv(id, { labels: { omni_project: "Alpha" }, updated_at: updatedAt });
+      conv(id, { labels: { zof_neutral_project: "Alpha" }, updated_at: updatedAt });
     const rows = Array.from({ length: 6 }, (_, i) => filed(`a${i}`, 100 - i));
     // The global window holds only a0; a4 comes from the folder's own query.
     mockConversations([rows[0]!, conv("c1")]);
@@ -458,7 +458,7 @@ describe("Sidebar shift-click selection", () => {
   it("keeps a folder's listed rows when older sessions are bulk-moved into it", async () => {
     projectsMock.push("Alpha");
     const alpha = Array.from({ length: 6 }, (_, i) =>
-      conv(`a${i}`, { labels: { omni_project: "Alpha" }, updated_at: 100 - i }),
+      conv(`a${i}`, { labels: { zof_neutral_project: "Alpha" }, updated_at: 100 - i }),
     );
     const older = [conv("old1", { updated_at: 2 }), conv("old2", { updated_at: 1 })];
     mockConversations([...alpha, ...older]);
@@ -483,7 +483,7 @@ describe("Sidebar shift-click selection", () => {
     );
     mockConversations([
       ...alpha,
-      ...older.map((c) => ({ ...c, labels: { omni_project: "Alpha" } })),
+      ...older.map((c) => ({ ...c, labels: { zof_neutral_project: "Alpha" } })),
     ]);
     fireEvent.pointerDown(screen.getByTestId("bulk-move-to-project"), {
       button: 0,
@@ -514,7 +514,7 @@ describe("Sidebar shift-click selection", () => {
     const theirs = conv("theirs", { owner: "someone_else" });
     mockConversations([mine, theirs]);
     // This journey tests ownership-aware selection in a saved both-owner view.
-    localStorage.setItem("omnigent:sidebar-owner", "all");
+    localStorage.setItem("zof-neutral:sidebar-owner", "all");
     renderSidebar();
 
     fireEvent.click(screen.getByRole("button", { name: /select/i }));

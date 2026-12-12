@@ -19,7 +19,6 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from omnigent_ui_sdk.terminal._host import _install_csi_u_sequences
 from prompt_toolkit.application import Application
 from prompt_toolkit.application.current import create_app_session
 from prompt_toolkit.buffer import Buffer
@@ -30,6 +29,7 @@ from prompt_toolkit.key_binding.key_processor import KeyProcessor
 from prompt_toolkit.keys import Keys
 from prompt_toolkit.layout import Layout, Window
 from prompt_toolkit.layout.controls import BufferControl
+from zof_neutral_ui_sdk.terminal._host import _install_csi_u_sequences
 
 # Populate the global ANSI_SEQUENCES table the Vt100Parser reads (idempotent).
 _install_csi_u_sequences()

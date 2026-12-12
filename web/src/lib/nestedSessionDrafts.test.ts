@@ -49,16 +49,16 @@ describe("nested draft sidebar rows", () => {
       updated_at: 5,
     });
     expect(row.family).toBeUndefined();
-    const pinnedSource = { ...row, labels: { "omnigent.pinned": "50" } };
+    const pinnedSource = { ...row, labels: { "zof_neutral.pinned": "50" } };
     expect(withNestedSessionDrafts([pinnedSource], drafts(client))[1].family).toMatchObject({
       pinned: true,
       pinned_at: "50",
     });
     expect(withNestedSessionDrafts([row], drafts(client))[1].family?.pinned).toBe(false);
-    const projectSource = { ...row, labels: { omni_project: "Old project" } };
+    const projectSource = { ...row, labels: { zof_neutral_project: "Old project" } };
     const optimistic = { ...row, id: "temp:nested", labels: {}, project_id: undefined };
     expect(withNestedSessionDrafts([projectSource, optimistic], drafts(client))[1]).toMatchObject({
-      labels: { omni_project: "Old project" },
+      labels: { zof_neutral_project: "Old project" },
       project_id: "project",
     });
     updateNestedSessionDraft(client, "temp:nested");
@@ -67,14 +67,14 @@ describe("nested draft sidebar rows", () => {
     ).toBeUndefined();
     expect(
       withNestedSessionDrafts(
-        [row, { ...row, id: "announced", labels: { "omnigent.client_create_token": "nested" } }],
+        [row, { ...row, id: "announced", labels: { "zof_neutral.client_create_token": "nested" } }],
         drafts(client),
       ).map((item) => item.id),
     ).toEqual(["parent", "temp:nested"]);
     updateNestedSessionDraft(client, "temp:nested", "created");
     expect(
       withNestedSessionDrafts([projectSource, { ...optimistic, id: "created" }], drafts(client))[1],
-    ).toMatchObject({ labels: { omni_project: "Old project" }, project_id: "project" });
+    ).toMatchObject({ labels: { zof_neutral_project: "Old project" }, project_id: "project" });
     const pushed = {
       ...row,
       id: "created",
@@ -86,7 +86,7 @@ describe("nested draft sidebar rows", () => {
       project_id: null,
     };
     const rows = withNestedSessionDrafts(
-      [{ ...row, labels: { omni_project: "Old project" } }, { ...row, id: "temp:nested" }, pushed],
+      [{ ...row, labels: { zof_neutral_project: "Old project" } }, { ...row, id: "temp:nested" }, pushed],
       drafts(client),
     );
     expect(rows.map((item) => item.id)).toEqual(["parent", "created"]);

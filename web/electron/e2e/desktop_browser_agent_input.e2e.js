@@ -3,7 +3,7 @@
 // Real Electron: the agent browser actions that need trusted input or page
 // layout, through the renderer bridge -> main IPC -> DevTools-protocol path.
 // Run from web/electron after `pnpm --filter web run build`:
-//   OMNIGENT_PYTHON="$PWD/../../.venv/bin/python" node --test e2e/desktop_browser_agent_input.e2e.js
+//   ZOF_NEUTRAL_PYTHON="$PWD/../../.venv/bin/python" node --test e2e/desktop_browser_agent_input.e2e.js
 
 const { after, before, describe, it } = require("node:test");
 const assert = require("node:assert/strict");
@@ -29,7 +29,7 @@ function perform(window, action, params, { standard = false } = {}) {
   const args =
     action === "type" && !standard ? { ...params, provenance: { realInput: true } } : params;
   return window.evaluate(
-    ({ id, name, args: sent }) => window.omnigentDesktop.browserPerformAction(id, name, sent),
+    ({ id, name, args: sent }) => window.zofNeutralDesktop.browserPerformAction(id, name, sent),
     { id: VIEW, name: action, args },
   );
 }
@@ -62,15 +62,15 @@ describe(
     let desktop;
 
     before(async () => {
-      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-agent-input-"));
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-agent-input-"));
       [server, fixture] = await Promise.all([spawnServer(tmpDir), startFixture()]);
       desktop = await launchDesktop({
         serverUrl: server.serverUrl,
         preload: [localPreviewsPreload(tmpDir)],
-        recordDir: process.env.OMNIGENT_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings"),
+        recordDir: process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings"),
       });
       const { window } = desktop;
-      await window.waitForFunction(() => !!window.omnigentDesktop?.browserPerformAction);
+      await window.waitForFunction(() => !!window.zofNeutralDesktop?.browserPerformAction);
       assert.equal((await openBrowserFixture(window, VIEW, fixture.url)).ok, true);
       await waitForPage(window, "document.title === 'Agent input fixture'");
     });
@@ -183,14 +183,14 @@ describe(
 
     it("presses keys into the focused field", { timeout: 60_000 }, async () => {
       const { window } = desktop;
-      await perform(window, "type", { selector: "#q", text: "omnigent" });
+      await perform(window, "type", { selector: "#q", text: "zof-neutral" });
       assert.equal(
         (await perform(window, "press_key", { key: "Escape", selector: "#q" })).ok,
         true,
       );
       assert.equal((await perform(window, "press_key", { key: "Enter" })).ok, true);
       const log = await pageValue(window, "window.log");
-      assert.deepEqual(log.slice(-2), ["escape", "submit:omnigent"]);
+      assert.deepEqual(log.slice(-2), ["escape", "submit:zof-neutral"]);
       const bad = await perform(window, "press_key", { key: "Hyper+x" });
       assert.match(bad.error, /unknown modifier/);
     });
@@ -640,16 +640,16 @@ describe(
         await waitForPage(window, "document.title === 'Agent input fixture' && !!window.tap");
         await window.evaluate((id) => {
           window.agentInputSubmits = [];
-          window.omnigentDesktop.onBrowserElementPromptSubmit((p) =>
+          window.zofNeutralDesktop.onBrowserElementPromptSubmit((p) =>
             window.agentInputSubmits.push(p.prompt),
           );
-          return window.omnigentDesktop.browserEnableDesignMode(id);
+          return window.zofNeutralDesktop.browserEnableDesignMode(id);
         }, VIEW);
         const submits = () => window.evaluate(() => window.agentInputSubmits);
         const pick = async (prompt) => {
           assert.equal((await perform(window, "click", { selector: "#tap" })).ok, true);
           const typed = await perform(window, "type", {
-            selector: "#__omni-popup-input",
+            selector: "#__zof_neutral-popup-input",
             text: prompt,
           });
           assert.equal(typed.ok, true, typed.error);
@@ -658,7 +658,7 @@ describe(
           // The agent selects an element, writes a prompt and sends it.
           await pick("agent prompt");
           assert.equal(
-            (await perform(window, "click", { selector: "#__omni-popup-send" })).ok,
+            (await perform(window, "click", { selector: "#__zof_neutral-popup-send" })).ok,
             true,
           );
           await window.waitForTimeout(300);
@@ -671,12 +671,12 @@ describe(
           const send = JSON.parse(
             await pageValue(
               window,
-              "JSON.stringify((() => { const r = document.getElementById('__omni-popup-send').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())",
+              "JSON.stringify((() => { const r = document.getElementById('__zof_neutral-popup-send').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })())",
             ),
           );
           await electronApp.evaluate(
             (_electron, { id, point }) => {
-              const entry = global.omnigentTestBrowserRegistries
+              const entry = global.zofNeutralTestBrowserRegistries
                 .map((registry) => registry.get(id))
                 .find(Boolean);
               const wc = entry.view.webContents;
@@ -691,7 +691,7 @@ describe(
           });
           assert.deepEqual(await submits(), ["user prompt"]);
         } finally {
-          await window.evaluate((id) => window.omnigentDesktop.browserDisableDesignMode(id), VIEW);
+          await window.evaluate((id) => window.zofNeutralDesktop.browserDisableDesignMode(id), VIEW);
         }
       },
     );
@@ -718,7 +718,7 @@ describe(
         const { window, electronApp } = desktop;
         const previews = (on) =>
           electronApp.evaluate((_electron, value) => {
-            globalThis.omnigentTestLocalPreviews = value;
+            globalThis.zofNeutralTestLocalPreviews = value;
           }, on);
         const historyIndex = () =>
           electronApp.evaluate(({ webContents }, url) => {
@@ -768,7 +768,7 @@ describe(
         // The agent's input puts the tab under its URL policy, which then
         // covers the navigation under way: allow it as a localhost preview.
         await electronApp.evaluate(() => {
-          globalThis.omnigentTestLocalPreviews = true;
+          globalThis.zofNeutralTestLocalPreviews = true;
         });
         for (const [action, args] of [
           ["select_option", { selector: "#pick", values: ["y"] }],
@@ -797,7 +797,7 @@ describe(
           assert.equal(await pageValue(window, "pick.value"), "x", `${action} left it alone`);
         }
         await electronApp.evaluate(() => {
-          globalThis.omnigentTestLocalPreviews = false;
+          globalThis.zofNeutralTestLocalPreviews = false;
         });
         assert.equal((await openBrowserFixture(window, VIEW, fixture.url)).ok, true);
         await waitForPage(window, "document.title === 'Agent input fixture' && !!window.tap");

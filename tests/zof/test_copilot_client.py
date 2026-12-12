@@ -8,7 +8,7 @@ from uuid import UUID
 import httpx
 import pytest
 
-from omnigent.zof import copilot_client as copilot
+from zof_neutral.zof import copilot_client as copilot
 
 SETTINGS = copilot.ZofCopilotSettings(
     "https://copilot.example.test", "unit-service-token", "company-1"

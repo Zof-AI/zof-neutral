@@ -257,7 +257,7 @@ _NATIVE_BROWSER_STAND_IN = """
     });
   };
   const unsubscribe = () => () => {};
-  window.omnigentDesktop = {
+  window.zofNeutralDesktop = {
     kind: "electron",
     setBadgeCount() {},
     notify: () => Promise.resolve(false),

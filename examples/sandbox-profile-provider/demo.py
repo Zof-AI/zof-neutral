@@ -7,10 +7,10 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
-from omnigent.onboarding.sandboxes.kubernetes import KubernetesSandboxLauncher
-from omnigent.onboarding.sandboxes.profiles import SandboxProfileContext
-from omnigent.onboarding.sandboxes.registry import instantiate
-from omnigent.onboarding.sandboxes.types import SandboxError
+from zof_neutral.onboarding.sandboxes.kubernetes import KubernetesSandboxLauncher
+from zof_neutral.onboarding.sandboxes.profiles import SandboxProfileContext
+from zof_neutral.onboarding.sandboxes.registry import instantiate
+from zof_neutral.onboarding.sandboxes.types import SandboxError
 
 
 def main() -> None:

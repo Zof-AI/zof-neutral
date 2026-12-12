@@ -32,7 +32,7 @@ import { FRAME_ERROR_THROTTLE_MS } from "./spaceFrameErrors";
 import {
   setEmbedRoot,
   setEmbedScopeRoot,
-  setOmnigentHostConfig,
+  setZofNeutralHostConfig,
   type SpaceFrameHostProps,
 } from "@/lib/host";
 import { UI_FONT_SIZE_MOBILE_QUERY } from "@/lib/uiFontPreferences";
@@ -237,13 +237,13 @@ describe("buildSpaceHostDocument", () => {
 describe("buildSpaceFrameDocument", () => {
   it("puts the design kit and an empty theme style before the bootstrap and the page", () => {
     const document = buildSpaceFrameDocument(CONTENT.html, "window.boot = 1;");
-    const kit = document.indexOf('<style id="omni-kit">');
-    const theme = document.indexOf('<style id="omni-theme"></style>');
+    const kit = document.indexOf('<style id="zof-neutral-kit">');
+    const theme = document.indexOf('<style id="zof-neutral-theme"></style>');
     const bootstrap = document.indexOf("<script>window.boot = 1;</script>");
     expect(kit).toBeGreaterThan(0);
     expect(theme).toBeGreaterThan(kit);
     expect(bootstrap).toBeGreaterThan(theme);
-    expect(document).toContain(".omni-page {");
+    expect(document).toContain(".zof-neutral-page {");
   });
   it("puts the CSP and the bootstrap first, after the doctype", () => {
     const document = buildSpaceFrameDocument(CONTENT.html, "window.boot = 1;");
@@ -289,11 +289,11 @@ describe("selectionPopupPosition", () => {
 });
 
 describe("SpaceFrame", () => {
-  afterEach(() => setOmnigentHostConfig({}));
+  afterEach(() => setZofNeutralHostConfig({}));
 
   it("gives a host's own frame the ID its SDK greets with", () => {
     const hostFrame = vi.fn((_props: SpaceFrameHostProps) => <div />);
-    setOmnigentHostConfig({ spaceFrame: hostFrame });
+    setZofNeutralHostConfig({ spaceFrame: hostFrame });
     render(
       <MemoryRouter>
         <SpaceFrame app={APP} content={CONTENT} onRevisionChanged={() => {}} />
@@ -302,7 +302,7 @@ describe("SpaceFrame", () => {
 
     const props = hostFrame.mock.calls.at(-1)![0];
     // The host can match its frame to the messages it relays: the bootstrap names this ID.
-    expect(props.frameId).toMatch(/^omnigent-space-/);
+    expect(props.frameId).toMatch(/^zof-neutral-space-/);
     expect(props.htmlContent).toContain(`"frameId":"${props.frameId}"`);
   });
 
@@ -483,7 +483,7 @@ describe("SpaceFrame", () => {
 
   describe("actions", () => {
     beforeEach(() => {
-      // The page has transient activation, as after any click in Omnigent.
+      // The page has transient activation, as after any click in Zof Neutral.
       Object.defineProperty(navigator, "userActivation", {
         value: { isActive: true },
         configurable: true,
@@ -557,7 +557,7 @@ describe("SpaceFrame", () => {
     });
     afterEach(() => {
       Reflect.deleteProperty(navigator, "userActivation");
-      delete window.__OMNIGENT_BASE_PATH__;
+      delete window.__ZOF_NEUTRAL_BASE_PATH__;
     });
 
     function connectAndClick(info?: ServerInfo) {
@@ -675,7 +675,7 @@ describe("SpaceFrame", () => {
     });
 
     it("opens a page in a new tab under the deployment's base path", () => {
-      window.__OMNIGENT_BASE_PATH__ = "/app";
+      window.__ZOF_NEUTRAL_BASE_PATH__ = "/app";
       const opened = vi.spyOn(window, "open").mockImplementation(() => null);
       const { call } = connectAndClick();
 
@@ -963,7 +963,7 @@ describe("SpaceFrame", () => {
       params: { message: "Deploy to staging?", mode: "form", requested_schema: {} },
     };
     beforeEach(() => {
-      // The page has transient activation, as after any click in Omnigent.
+      // The page has transient activation, as after any click in Zof Neutral.
       Object.defineProperty(navigator, "userActivation", {
         value: { isActive: true },
         configurable: true,
@@ -1636,7 +1636,7 @@ describe("SpaceFrame", () => {
     expect(FakeMessageChannel.created[0].port1.close).toHaveBeenCalled();
     expect(document.querySelector("iframe")).toBeNull();
     expect(
-      screen.getByText("This space tried to leave its page, so Omnigent stopped it"),
+      screen.getByText("This space tried to leave its page, so Zof Neutral stopped it"),
     ).toBeInTheDocument();
   });
 
@@ -1656,7 +1656,7 @@ describe("SpaceFrame", () => {
     expect(channel.port1.close).toHaveBeenCalled();
     expect(document.querySelector("iframe")).toBeNull();
     expect(
-      screen.getByText("This space tried to leave its page, so Omnigent stopped it"),
+      screen.getByText("This space tried to leave its page, so Zof Neutral stopped it"),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Reload space" }));
@@ -1691,7 +1691,7 @@ describe("SpaceFrame", () => {
     expect(view.frame().getAttribute("srcdoc")).toBe(srcDocBefore);
     expect(view.frame().getAttribute("title")).toBe("Space: Renamed board");
     expect(
-      screen.queryByText("This space tried to leave its page, so Omnigent stopped it"),
+      screen.queryByText("This space tried to leave its page, so Zof Neutral stopped it"),
     ).toBeNull();
   });
 
@@ -1809,7 +1809,7 @@ describe("app theme in an embedded app", () => {
     inner.style.setProperty("--background", "#0e0b19");
 
     expect(currentSpaceTheme().colorScheme).toBe("light");
-    expect(currentSpaceTheme().tokens["--omni-bg"]).toBe("#0e0b19");
+    expect(currentSpaceTheme().tokens["--zof-neutral-bg"]).toBe("#0e0b19");
 
     const schemes: string[] = [];
     const stop = watchSpaceTheme(() => schemes.push(currentSpaceTheme().colorScheme));
@@ -1830,7 +1830,7 @@ describe("app theme in an embedded app", () => {
     inner.classList.add("dark");
 
     const changes: string[] = [];
-    const stop = watchSpaceTheme(() => changes.push(currentSpaceTheme().tokens["--omni-bg"] ?? ""));
+    const stop = watchSpaceTheme(() => changes.push(currentSpaceTheme().tokens["--zof-neutral-bg"] ?? ""));
     inner.style.setProperty("--background", "#1e1a2b");
     await waitFor(() => expect(changes).toEqual(["#1e1a2b"]));
     expect(currentSpaceTheme().colorScheme).toBe("dark");
@@ -1874,7 +1874,7 @@ describe("frame error reports and open timing", () => {
   });
 
   afterEach(() => {
-    setOmnigentHostConfig({});
+    setZofNeutralHostConfig({});
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });

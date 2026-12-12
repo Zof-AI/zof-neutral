@@ -13,19 +13,6 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlProjectTicketEvent, current_workspace_id
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
-from omnigent.factory.stages import project_stages
-from omnigent.factory.ticket_store import NOTIFICATION_PENDING, EventActor
-from omnigent.factory.tools import FactoryTools
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.server.routes.test_factory_board_reads import (
     ALICE,
@@ -39,6 +26,19 @@ from tests.server.routes.test_factory_board_reads import board as board
 from tests.server.routes.test_factory_identity_sessions import _agent_in
 from tests.server.routes.test_factory_identity_sessions import client_for as client_for
 from tests.server.test_factory_tools import _call
+from zof_neutral.db.db_models import SqlProjectTicketEvent, current_workspace_id
+from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
+from zof_neutral.factory.stages import project_stages
+from zof_neutral.factory.ticket_store import NOTIFICATION_PENDING, EventActor
+from zof_neutral.factory.tools import FactoryTools
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 BODY = {
@@ -165,7 +165,7 @@ async def test_cross_board_intake_contract(
     source = conversations.get_conversation(headers[ORCHESTRATION_SOURCE_HEADER])
     if gate == "global-off":
         board.client._transport.app.state.feature_flags = resolve_feature_flags(
-            {"OMNIGENT_FEATURES": ""}
+            {"ZOF_NEUTRAL_FEATURES": ""}
         )
     elif gate.endswith("-off"):
         board.factory.settings.update(
@@ -191,7 +191,7 @@ async def test_cross_board_intake_contract(
                 allowed = {
                     "projects",
                     "conversations",
-                    "omnigent_conversation_metadata",
+                    "zof_neutral_conversation_metadata",
                     "conversation_labels",
                     "session_permissions",
                     "users",

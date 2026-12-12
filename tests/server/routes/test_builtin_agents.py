@@ -11,8 +11,8 @@ import httpx
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.db.utils import builtin_agent_id, generate_agent_id
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.db.utils import builtin_agent_id, generate_agent_id
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 
 
 @pytest_asyncio.fixture()

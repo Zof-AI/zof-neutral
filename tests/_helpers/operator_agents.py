@@ -39,11 +39,11 @@ def post_operator_session(
     Requires local stores explicitly supplied by the server fixture. HTTP upload
     tests must continue using ``post_session_bundle`` to exercise validation.
     """
-    from omnigent.cli import _preregister_agent
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.spec import extract_safe
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
+    from zof_neutral.cli import _preregister_agent
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.spec import extract_safe
+    from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 
     del filename
     client = getattr(post, "__self__", None)

@@ -27,9 +27,9 @@ export function useHasDesignRequests(conversationId: string | null): boolean {
 
 // A hint that a page left unsent design requests saved, so a new page loads the outbox
 // (which brings them back) only when there's something to bring back.
-const SAVED_HINT_KEY = "omnigent.designOutbox.saved";
+const SAVED_HINT_KEY = "zof_neutral.designOutbox.saved";
 /** The outbox's IndexedDB database. */
-export const DESIGN_OUTBOX_DATABASE = "omnigent-design-outbox";
+export const DESIGN_OUTBOX_DATABASE = "zof-neutral-design-outbox";
 
 /** Called by the outbox's storage whenever what it holds changes. */
 export function noteSavedDesignRequests(saved: boolean): void {

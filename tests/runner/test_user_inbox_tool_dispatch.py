@@ -7,16 +7,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.tool_dispatch import (
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
     _USER_INBOX_TOOLS,
     execute_tool,
 )
-from omnigent.spec.parser import parse_tool_groups
-from omnigent.spec.types import AgentSpec, ToolGroupsConfig
-from omnigent.tools.manager import ToolManager
+from zof_neutral.spec.parser import parse_tool_groups
+from zof_neutral.spec.types import AgentSpec, ToolGroupsConfig
+from zof_neutral.tools.manager import ToolManager
 
 
 class _Resp:

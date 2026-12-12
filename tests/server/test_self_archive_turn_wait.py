@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.server.routes._sessions import common as sessions_common
-from omnigent.server.routes._sessions import orchestration
+from zof_neutral.server.routes._sessions import common as sessions_common
+from zof_neutral.server.routes._sessions import orchestration
 
 pytestmark = pytest.mark.asyncio
 

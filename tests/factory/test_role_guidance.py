@@ -8,19 +8,19 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.helper_limit import (
+from zof_neutral.entities import Conversation
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory.helper_limit import (
     DEFAULT_MAX_CONCURRENT_HELPERS,
     MAX_CONCURRENT_HELPERS_SETTING,
 )
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.instructions import (
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID
+from zof_neutral.factory.instructions import (
     FactoryInstructionsProvider,
     identity_block,
     mandate_block,
 )
-from omnigent.factory.role_guidance import (
+from zof_neutral.factory.role_guidance import (
     COORDINATION_SECTION,
     LEAD_SKILL,
     ROUTER_GUIDANCE,
@@ -28,10 +28,10 @@ from omnigent.factory.role_guidance import (
     TICKET_WORK_INSTRUCTIONS,
     helper_limit_section,
 )
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.project_store.access import DefaultProjectAccessProvider
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 #: The parts a session's guidance is built from.
 PARTS = {
@@ -183,7 +183,7 @@ def test_each_session_gets_the_guidance_for_its_role(db_uri: str, runtime: Facto
         project_id, actor_user_id=None, changes={"router_identity": LEAD_IDENTITY_UUID}
     )
     assert _parts(text(triage.id)) == ["ticket work"]
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(ZofNeutralError) as refused:
         identities.delete_identity(project_id, LEAD_IDENTITY_UUID, actor_user_id=None)
     assert refused.value.code == ErrorCode.CONFLICT
     assert _parts(text(LEAD_IDENTITY_UUID)) == ["routing", "coordination"]
@@ -191,8 +191,8 @@ def test_each_session_gets_the_guidance_for_its_role(db_uri: str, runtime: Facto
         assert _parts(text(identity.id)) == ["ticket work"]
 
     # Policy guidance must reach both routers without leaking into ordinary worker roles.
-    from omnigent.factory.role_guidance import for_session
-    from omnigent.factory.work_rules import default_work_rules
+    from zof_neutral.factory.role_guidance import for_session
+    from zof_neutral.factory.work_rules import default_work_rules
 
     configured = default_work_rules().document()
     configured["kinds"].append(

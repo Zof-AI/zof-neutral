@@ -19,8 +19,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.kimi_native import bridge as kimi_native_bridge
-from omnigent.harnesses.kimi_native.bridge import (
+from zof_neutral.harnesses.kimi_native import bridge as kimi_native_bridge
+from zof_neutral.harnesses.kimi_native.bridge import (
     APPROVE_KEY,
     BRIDGE_DIR_ENV_VAR,
     DENY_KEY,
@@ -32,15 +32,15 @@ from omnigent.harnesses.kimi_native.bridge import (
     read_tmux_info,
     write_tmux_target,
 )
-from omnigent.inner import kimi_native_executor
-from omnigent.inner.executor import ExecutorError
-from omnigent.inner.kimi_native_executor import (
+from zof_neutral.inner import kimi_native_executor
+from zof_neutral.inner.executor import ExecutorError
+from zof_neutral.inner.kimi_native_executor import (
     KimiNativeExecutor,
     _content_to_text,
     _latest_user_text,
 )
-from omnigent.inner.native_attachments import attachment_cache_dir
-from omnigent.llms.errors import RetryableLLMError
+from zof_neutral.inner.native_attachments import attachment_cache_dir
+from zof_neutral.llms.errors import RetryableLLMError
 
 _FIXTURE_DIR = Path(__file__).parents[1] / "fixtures" / "kimi_native"
 
@@ -195,7 +195,7 @@ async def test_run_turn_marks_approval_pending_retryable(
             )
         ]
     assert error.value.code == "connection_error"
-    from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
+    from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
 
     adapter = ExecutorAdapter(executor_factory=lambda: KimiNativeExecutor(tmp_path))
     assert adapter._build_error_detail(error.value).code == "connection_error"
@@ -1176,7 +1176,7 @@ class TestUserMessageInjection:
             "_run_tmux",
             lambda _socket, *args: sent.append(args),
         )
-        with caplog.at_level(logging.WARNING, logger="omnigent.kimi_native_bridge"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.kimi_native_bridge"):
             kimi_native_bridge._restore_editor_content(
                 "/s", "main", tmp_path, "draft that must not be lost silently"
             )
@@ -1199,7 +1199,7 @@ class TestUserMessageInjection:
             "_run_tmux",
             lambda _socket, *args: sent.append(args),
         )
-        with caplog.at_level(logging.WARNING, logger="omnigent.kimi_native_bridge"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.kimi_native_bridge"):
             kimi_native_bridge._restore_editor_content(
                 "/s", "main", tmp_path, "draft that must not be lost silently"
             )
@@ -1345,26 +1345,26 @@ class TestUserMessageInjection:
 
 class TestRegistration:
     def test_harness_is_registered(self) -> None:
-        from omnigent.runtime.harnesses import _HARNESS_MODULES
+        from zof_neutral.runtime.harnesses import _HARNESS_MODULES
 
-        assert _HARNESS_MODULES["kimi-native"] == "omnigent.inner.kimi_native_harness"
+        assert _HARNESS_MODULES["kimi-native"] == "zof_neutral.inner.kimi_native_harness"
 
     def test_harness_is_allowlisted(self) -> None:
-        from omnigent.spec._omnigent_compat import OMNIGENT_HARNESSES
+        from zof_neutral.spec._zof_neutral_compat import ZOF_NEUTRAL_HARNESSES
 
-        assert "kimi-native" in OMNIGENT_HARNESSES
+        assert "kimi-native" in ZOF_NEUTRAL_HARNESSES
 
     def test_kimi_native_is_terminal_native(self) -> None:
-        # kimi-native launches the kimi TUI in an omnigent terminal (like
+        # kimi-native launches the kimi TUI in a zof-neutral terminal (like
         # claude/codex/cursor-native), so the runner must treat it as a native
         # terminal harness.
-        from omnigent.harness_aliases import is_native_harness
+        from zof_neutral.harness_aliases import is_native_harness
 
         assert is_native_harness("kimi-native") is True
         assert is_native_harness("native-kimi") is True
 
     def test_native_coding_agent_record(self) -> None:
-        from omnigent.native.native_coding_agents import native_coding_agent_for_harness
+        from zof_neutral.native.native_coding_agents import native_coding_agent_for_harness
 
         agent = native_coding_agent_for_harness("kimi-native")
         assert agent is not None
@@ -1374,6 +1374,6 @@ class TestRegistration:
     def test_distinct_from_headless_kimi_harness(self) -> None:
         # The bare ``kimi`` harness is the headless SDK path; ``kimi-native`` is
         # the TUI path. They must resolve to different harness modules.
-        from omnigent.runtime.harnesses import _HARNESS_MODULES
+        from zof_neutral.runtime.harnesses import _HARNESS_MODULES
 
         assert _HARNESS_MODULES["kimi"] != _HARNESS_MODULES["kimi-native"]

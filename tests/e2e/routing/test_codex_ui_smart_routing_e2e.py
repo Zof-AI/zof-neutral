@@ -26,7 +26,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.server.smart_routing import models_in_family
 from tests.e2e.routing._helpers import (
     arm_in,
     codex_bridge_dir,
@@ -52,6 +51,7 @@ from tests.e2e.routing.conftest import (
     trusted_workspace,
     unique_trivial_prompt,
 )
+from zof_neutral.server.smart_routing import models_in_family
 
 # The suite's default per-test cap is 300s; this CUJ's own waits (launch, a real
 # turn, the spawn or the replay) can legitimately exceed it end to end. The budget

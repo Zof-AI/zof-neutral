@@ -23,8 +23,8 @@ import time
 
 import pytest
 
-from omnigent.server.routes import sessions as S
-from omnigent.server.schemas import ElicitationRequestParams, ElicitationResult
+from zof_neutral.server.routes import sessions as S
+from zof_neutral.server.schemas import ElicitationRequestParams, ElicitationResult
 
 
 def _params(message: str) -> ElicitationRequestParams:
@@ -110,7 +110,7 @@ async def test_gap_resolve_fingerprints_the_tombstone_from_the_pending_prompt():
     # still holds the answered prompt, so the tombstone must carry its
     # fingerprint too — a later different question reusing the id within
     # the TTL must not inherit the verdict from this path either.
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     sid = "conv_gap_fingerprint"
     eid = "elicit_codex_88888888888888888888888888888888"

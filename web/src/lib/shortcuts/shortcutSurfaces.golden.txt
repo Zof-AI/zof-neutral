@@ -12,7 +12,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=⌘ ⇧ ↵ | aria=Meta+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -186,7 +186,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true
@@ -360,7 +360,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=mod+alt+code:KeyP | keys=⌘ ⌥ P | aria=Meta+Alt+P | editor=Mod-Alt-p | matches=true
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=⌘ ⇧ A | aria=Meta+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=mod+alt+code:KeyF | keys=⌘ ⌥ F | aria=Meta+Alt+F | editor=Mod-Alt-f | matches=true
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=⌘ ⇧ ↵ | aria=Meta+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -534,7 +534,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=mod+alt+code:KeyP | keys=⌘ ⌥ P | aria=Meta+Alt+P | editor=Mod-Alt-p | matches=true
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=⌘ ⇧ A | aria=Meta+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=mod+alt+code:KeyF | keys=⌘ ⌥ F | aria=Meta+Alt+F | editor=Mod-Alt-f | matches=true
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true
@@ -708,7 +708,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=⌘ ⇧ ↵ | aria=Meta+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -882,7 +882,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true
@@ -1056,7 +1056,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=mod+alt+code:KeyP | keys=⌘ ⌥ P | aria=Meta+Alt+P | editor=Mod-Alt-p | matches=true
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=⌘ ⇧ A | aria=Meta+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=mod+alt+code:KeyF | keys=⌘ ⌥ F | aria=Meta+Alt+F | editor=Mod-Alt-f | matches=true
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=⌘ ⇧ ↵ | aria=Meta+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -1230,7 +1230,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=mod+alt+code:KeyP | keys=⌘ ⌥ P | aria=Meta+Alt+P | editor=Mod-Alt-p | matches=true
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=⌘ ⇧ A | aria=Meta+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=mod+alt+code:KeyF | keys=⌘ ⌥ F | aria=Meta+Alt+F | editor=Mod-Alt-f | matches=true
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=⌘ ↵ | aria=Meta+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true
@@ -1404,7 +1404,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=Ctrl ⇧ ↵ | aria=Control+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -1578,7 +1578,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true
@@ -1752,7 +1752,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=Ctrl ⇧ A | aria=Control+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=Ctrl ⇧ ↵ | aria=Control+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -1926,7 +1926,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=Ctrl ⇧ A | aria=Control+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true
@@ -2100,7 +2100,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=Ctrl ⇧ ↵ | aria=Control+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -2274,7 +2274,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true
@@ -2448,7 +2448,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=Ctrl ⇧ A | aria=Control+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+shift+key:Enter | keys=Ctrl ⇧ ↵ | aria=Control+Shift+Enter | editor=Mod-Shift-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
@@ -2622,7 +2622,7 @@ window.close | Close window | group=general | chords=- | keys=- | aria=- | edito
 session.pin | Pin or unpin current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 session.archive | Archive current session | group=general | chords=mod+shift+key:a | keys=Ctrl ⇧ A | aria=Control+Shift+A | editor=Mod-Shift-a | matches=true
 session.fork | Fork current session | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
-app.quit | Quit Omnigent | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
+app.quit | Quit Zof Neutral | group=general | chords=- | keys=- | aria=- | editor=- | matches=-
 composer.send | Send message | group=chats | chords=key:Enter | keys=↵ | aria=Enter | editor=Enter | matches=true
 composer.sendWithQueue | Send now, with all queued messages | group=chats | chords=mod+key:Enter | keys=Ctrl ↵ | aria=Control+Enter | editor=Mod-Enter | matches=true
 composer.newLine | New line in message | group=chats | chords=shift+key:Enter | keys=⇧ ↵ | aria=Shift+Enter | editor=Shift-Enter | matches=true

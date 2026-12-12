@@ -1,5 +1,5 @@
 """
-Unit tests for :mod:`omnigent.runtime.session_stream`.
+Unit tests for :mod:`zof_neutral.runtime.session_stream`.
 
 The session stream is a pure pub-sub fan-out:
 
@@ -29,7 +29,7 @@ from typing import Any, Literal
 
 import pytest
 
-from omnigent.runtime import session_stream
+from zof_neutral.runtime import session_stream
 
 
 # Each test resets the global subscriber registry so cross-test leak
@@ -332,11 +332,11 @@ async def test_has_subscribers_tracks_live_subscription() -> None:
 async def test_subscribers_are_isolated_across_workspaces() -> None:
     """The same conversation id in two workspaces has independent subscribers.
 
-    Regression for OMNI-7361: conversation ids collide across workspaces
+    Regression for ZOF_NEUTRAL-7361: conversation ids collide across workspaces
     (imported sessions), so a subscriber registered in one tenant's workspace
     must not be seen — or fed — by a publish in another's, even for the same id.
     """
-    from omnigent.db.db_models import workspace_scope
+    from zof_neutral.db.db_models import workspace_scope
 
     conv = "conv_shared"
     with workspace_scope(1):
@@ -450,7 +450,7 @@ def test_publishing_elicitation_event_updates_pending_index() -> None:
     that decouples them would silently break the sidebar for every
     session whose chat isn't currently open.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     pending_elicitations.reset_for_tests()
     session_stream.publish(
@@ -478,7 +478,7 @@ def test_publishing_non_elicitation_event_leaves_pending_index_untouched() -> No
     immediately. Without this guard, every text delta would inflate
     the sidebar badge.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     pending_elicitations.reset_for_tests()
     session_stream.publish(
@@ -653,7 +653,7 @@ def test_publishing_text_delta_records_inflight_text() -> None:
     the ``inflight_text.record_publish`` call in ``publish`` would make
     every reconnect lose the in-flight bubble again.
     """
-    from omnigent.runtime import inflight_text
+    from zof_neutral.runtime import inflight_text
 
     inflight_text.reset_for_tests()
     session_stream.publish(
@@ -686,7 +686,7 @@ def test_publishing_unrelated_event_leaves_inflight_index_untouched() -> None:
     filter (and starts replaying e.g. tool events as assistant text) is
     caught immediately.
     """
-    from omnigent.runtime import inflight_text
+    from zof_neutral.runtime import inflight_text
 
     inflight_text.reset_for_tests()
     session_stream.publish(
@@ -717,7 +717,7 @@ async def test_publish_withholds_committed_native_duplicate_from_live_stream() -
     ``final`` delta. The subscriber must see the committed item and a later
     sentinel, but NOT the duplicate delta wedged between them.
     """
-    from omnigent.runtime import inflight_text
+    from zof_neutral.runtime import inflight_text
 
     inflight_text.reset_for_tests()
     cid = "conv_live_gate"
@@ -762,7 +762,7 @@ async def test_publish_withholds_committed_native_duplicate_from_live_stream() -
 @pytest.mark.asyncio
 async def test_publish_fans_out_recovered_native_aggregate_on_divergence() -> None:
     """The publish chokepoint broadcasts the reconciler's rewritten event."""
-    from omnigent.runtime import inflight_text
+    from zof_neutral.runtime import inflight_text
 
     inflight_text.reset_for_tests()
     cid = "conv_live_recovery"
@@ -823,7 +823,7 @@ async def test_inflight_replay_via_pre_ready_snapshot_does_not_duplicate_window_
     "!" is in BOTH the replayed snapshot text AND the live tail, and the
     bubble renders "Hello world!!" instead of "Hello world!".
     """
-    from omnigent.runtime import inflight_text
+    from zof_neutral.runtime import inflight_text
 
     inflight_text.reset_for_tests()
     cid = "conv_window"
@@ -1112,8 +1112,8 @@ def test_sse_safe_attributes_uses_real_serializer_for_destructive_error() -> Non
     # A destructive error item (no level) built through the real to_api_dict()
     # serializer must have item_code and item_source captured, and item_level
     # must be absent (the dashboard treats missing as "error").
-    from omnigent.entities.conversation import ConversationItem, ErrorData
-    from omnigent.server.schemas import OutputItemDoneEvent
+    from zof_neutral.entities.conversation import ConversationItem, ErrorData
+    from zof_neutral.server.schemas import OutputItemDoneEvent
 
     persisted = ConversationItem(
         id="item_destruct",
@@ -1144,8 +1144,8 @@ def test_sse_safe_attributes_uses_real_serializer_for_destructive_error() -> Non
 def test_sse_safe_attributes_uses_real_serializer_for_info_notice() -> None:
     # An info-level notice built through the real to_api_dict() serializer must
     # have item_level="info", item_code, and item_source captured.
-    from omnigent.entities.conversation import ConversationItem, ErrorData
-    from omnigent.server.schemas import OutputItemDoneEvent
+    from zof_neutral.entities.conversation import ConversationItem, ErrorData
+    from zof_neutral.server.schemas import OutputItemDoneEvent
 
     persisted = ConversationItem(
         id="item_notice",
@@ -1242,7 +1242,7 @@ def test_log_sse_event_noop_when_sink_disabled(monkeypatch: pytest.MonkeyPatch) 
 def test_elicitation_lifecycle_reaches_debug_rows_without_capability_or_payload(
     monkeypatch: pytest.MonkeyPatch, elicitation_id: str, expected_digest: str
 ) -> None:
-    from omnigent.debug_logging import record_to_row
+    from zof_neutral.debug_logging import record_to_row
 
     monkeypatch.setattr(session_stream, "sse_logging_enabled", lambda: True)
     events = [
@@ -1336,7 +1336,7 @@ def test_elicitation_digest_is_event_specific_and_uses_exact_identifier_bytes() 
 
 @pytest.mark.parametrize("event_type", ["session.usage", "response.completed"])
 def test_usage_reaches_debug_log_rows(monkeypatch: pytest.MonkeyPatch, event_type: str) -> None:
-    from omnigent.debug_logging import current_user_id_scope, record_to_row
+    from zof_neutral.debug_logging import current_user_id_scope, record_to_row
 
     monkeypatch.setattr(session_stream, "sse_logging_enabled", lambda: True)
     usage = {
@@ -1493,7 +1493,7 @@ def test_failed_event_logs_nested_error_code_without_content(
     source: Literal["llm", "execution", "tool", "harness"],
 ) -> None:
     """Typed harness failures retain their code in both diagnostic streams."""
-    from omnigent.server.schemas import ErrorDetail, FailedEvent, ResponseObject
+    from zof_neutral.server.schemas import ErrorDetail, FailedEvent, ResponseObject
 
     event = FailedEvent(
         type="response.failed",

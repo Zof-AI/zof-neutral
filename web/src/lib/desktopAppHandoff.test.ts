@@ -28,7 +28,7 @@ function portsAsked(fetchMock: ReturnType<typeof vi.fn>): number[] {
 
 /** The app's own answer: every one carries the listener's header. */
 function appAnswer(status: number): Response {
-  return new Response(null, { status, headers: { "X-Omnigent-Desktop": "1" } });
+  return new Response(null, { status, headers: { "X-Zof-Neutral-Desktop": "1" } });
 }
 
 /**
@@ -81,12 +81,12 @@ beforeEach(() => {
   sessionStorage.clear();
   continueInBrowser();
   vi.mocked(toast).mockReset();
-  pageOn("omnigent.example.com");
+  pageOn("zof-neutral.example.com");
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as { zofNeutralDesktop?: unknown }).zofNeutralDesktop;
   delete document.documentElement.dataset.sessionWindow;
   delete document.documentElement.dataset.sessionWindowFor;
   delete document.documentElement.dataset.desktopApp;
@@ -191,13 +191,13 @@ describe("handOffToDesktopApp", () => {
   it.each([
     [
       "the browser's permission is granted",
-      "omnigent.example.com",
+      "zof-neutral.example.com",
       "granted" as const,
       "Links you",
     ],
-    ["the browser has no such permission", "omnigent.example.com", null, "Links you"],
+    ["the browser has no such permission", "zof-neutral.example.com", null, "Links you"],
     ["the server is on this machine", "localhost", "prompt" as const, "Links you"],
-    ["the browser will ask too", "omnigent.example.com", "prompt" as const, "browser will ask"],
+    ["the browser will ask too", "zof-neutral.example.com", "prompt" as const, "browser will ask"],
   ])("asks first, opening nothing in the app, when %s", async (_label, host, state, says) => {
     pageOn(host);
     browserPermission(state);
@@ -379,7 +379,7 @@ describe("handOffToDesktopApp", () => {
       "the page is already inside the desktop app",
       () => {
         browserPermission("granted");
-        Object.assign(window, { omnigentDesktop: { kind: "electron" } });
+        Object.assign(window, { zofNeutralDesktop: { kind: "electron" } });
       },
     ],
     [
@@ -406,14 +406,14 @@ describe("handOffToDesktopApp", () => {
 describe("desktopAppDeepLink", () => {
   it("names the conversation on this page's server", () => {
     expect(desktopAppDeepLink(CONVERSATION_ID)).toBe(
-      `omnigent://omnigent.example.com/c/${CONVERSATION_ID}`,
+      `zof-neutral://zof-neutral.example.com/c/${CONVERSATION_ID}`,
     );
     pageOn("localhost", "http:");
-    expect(desktopAppDeepLink(CONVERSATION_ID)).toBe(`omnigent://localhost/c/${CONVERSATION_ID}`);
+    expect(desktopAppDeepLink(CONVERSATION_ID)).toBe(`zof-neutral://localhost/c/${CONVERSATION_ID}`);
   });
 
   it("has no link for a remote server over plain http", () => {
-    pageOn("omnigent.example.com", "http:");
+    pageOn("zof-neutral.example.com", "http:");
     expect(desktopAppDeepLink(CONVERSATION_ID)).toBeNull();
   });
 });

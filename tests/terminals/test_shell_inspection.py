@@ -12,8 +12,8 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from omnigent.terminals import shell_inspection
-from omnigent.terminals.shell_inspection import (
+from zof_neutral.terminals import shell_inspection
+from zof_neutral.terminals.shell_inspection import (
     MAX_COMMAND_NAME_LENGTH,
     PS_COLUMNS,
     UNKNOWN,

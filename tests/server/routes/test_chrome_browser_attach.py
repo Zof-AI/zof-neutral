@@ -10,33 +10,33 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from omnigent.runner.chrome_browser import WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED
-from omnigent.runtime import _globals, set_runner_ws_factory
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server._runner_ws_tunnel import (
-    RunnerUnavailableWSError,
-    WrongReplicaWSError,
-    make_tunnel_ws_factory,
-)
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.routes.chrome_browser_attach import (
-    WS_CLOSE_CHROME_BROWSER_OWNER_ONLY,
-    WS_CLOSE_CHROME_BROWSER_RUNNER_OFFLINE,
-    create_chrome_browser_attach_router,
-)
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.terminals.ws_common import WS_CLOSE_WRONG_REPLICA
 from tests.server.routes.test_terminal_attach import (
     _FakeRunnerWSConn,
     _FakeRunnerWSFactory,
     _StubConversationStore,
     _StubPermissionStore,
 )
+from zof_neutral.runner.chrome_browser import WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED
+from zof_neutral.runtime import _globals, set_runner_ws_factory
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server._runner_ws_tunnel import (
+    RunnerUnavailableWSError,
+    WrongReplicaWSError,
+    make_tunnel_ws_factory,
+)
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.routes.chrome_browser_attach import (
+    WS_CLOSE_CHROME_BROWSER_OWNER_ONLY,
+    WS_CLOSE_CHROME_BROWSER_RUNNER_OFFLINE,
+    create_chrome_browser_attach_router,
+)
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.terminals.ws_common import WS_CLOSE_WRONG_REPLICA
 
 _ATTACH_PATH = "/v1/sessions/conv_alice/resources/chrome_browser/attach"
 _OWNER = {"X-Forwarded-Email": "owner@example.com"}

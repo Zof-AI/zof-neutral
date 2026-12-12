@@ -10,11 +10,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.antigravity_native.interactions import bridge_interaction
-from omnigent.harnesses.antigravity_native.reader import _request_agy_elicitation
-from omnigent.harnesses.antigravity_native.steps import pending_interaction
-from omnigent.server.schemas import ElicitationRequestParams, ElicitationResult
 from tests.server.helpers import create_test_session, start_session_stream_collector
+from zof_neutral.harnesses.antigravity_native.interactions import bridge_interaction
+from zof_neutral.harnesses.antigravity_native.reader import _request_agy_elicitation
+from zof_neutral.harnesses.antigravity_native.steps import pending_interaction
+from zof_neutral.server.schemas import ElicitationRequestParams, ElicitationResult
 
 
 @pytest.mark.parametrize("persist, digit", [("session", "2"), ("always", "3")])

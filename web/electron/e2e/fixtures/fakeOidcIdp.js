@@ -104,20 +104,20 @@ async function startFakeOidcIdp({
   };
 }
 
-/** Server env for an OIDC-mode `omnigent server` signing in at `idp`. */
+/** Server env for an OIDC-mode `zof-neutral server` signing in at `idp`. */
 function oidcServerEnv(idp, serverUrl) {
   return {
-    OMNIGENT_AUTH_PROVIDER: "oidc",
-    OMNIGENT_OIDC_ISSUER: idp.issuer,
-    OMNIGENT_OIDC_CLIENT_ID: idp.clientId,
-    OMNIGENT_OIDC_CLIENT_SECRET: idp.clientSecret,
+    ZOF_NEUTRAL_AUTH_PROVIDER: "oidc",
+    ZOF_NEUTRAL_OIDC_ISSUER: idp.issuer,
+    ZOF_NEUTRAL_OIDC_CLIENT_ID: idp.clientId,
+    ZOF_NEUTRAL_OIDC_CLIENT_SECRET: idp.clientSecret,
     // Pinned so an ambient setting can't conflict with the client secret.
-    OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD: "client_secret_post",
-    OMNIGENT_OIDC_REDIRECT_URI: `${serverUrl}/auth/callback`,
-    OMNIGENT_OIDC_COOKIE_SECRET: "ab".repeat(32),
-    OMNIGENT_OIDC_AUTHORIZATION_ENDPOINT: `${idp.issuer}/authorize`,
-    OMNIGENT_OIDC_TOKEN_ENDPOINT: `${idp.issuer}/token`,
-    OMNIGENT_OIDC_JWKS_URI: `${idp.issuer}/jwks`,
+    ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT_AUTH_METHOD: "client_secret_post",
+    ZOF_NEUTRAL_OIDC_REDIRECT_URI: `${serverUrl}/auth/callback`,
+    ZOF_NEUTRAL_OIDC_COOKIE_SECRET: "ab".repeat(32),
+    ZOF_NEUTRAL_OIDC_AUTHORIZATION_ENDPOINT: `${idp.issuer}/authorize`,
+    ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT: `${idp.issuer}/token`,
+    ZOF_NEUTRAL_OIDC_JWKS_URI: `${idp.issuer}/jwks`,
   };
 }
 

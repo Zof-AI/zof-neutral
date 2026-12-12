@@ -6,7 +6,7 @@ exit status and, when opted in, parser error instead of a discovery timeout.
 
 The rig forces the failure deterministically by injecting an unsupported
 launch arg via ``harness.codex-native.args`` — the real ``codex`` binary then
-prints ``error: unexpected argument '--omni-telemetry-invalid-flag' found``
+prints ``error: unexpected argument '--zof-neutral-telemetry-invalid-flag' found``
 and exits 2 before any thread exists. A mock provider routes the codex harness
 so login is not required (the launch is otherwise healthy).
 
@@ -40,7 +40,7 @@ _HEALTH_TIMEOUT_S = 60.0
 # Allow slow CI startup while still requiring the specific parser error.
 _TURN_OUTCOME_TIMEOUT_S = 150.0
 _ERROR_PILL = '[data-testid="error-pill"]'
-_BAD_FLAG = "--omni-telemetry-invalid-flag"
+_BAD_FLAG = "--zof-neutral-telemetry-invalid-flag"
 
 # The generic thread-discovery-timeout markers the buggy path emits instead of
 # the real TUI startup cause.
@@ -74,7 +74,7 @@ def bad_flag_codex_session(
     ``CODEX_HOME`` cannot leak into other tests), configures a mock provider
     that routes the codex harness, and injects an unsupported launch arg so
     the real Codex TUI dies immediately. Both values of
-    ``OMNIGENT_HARNESS_STDERR_ENABLED`` exercise the startup-text export gate.
+    ``ZOF_NEUTRAL_HARNESS_STDERR_ENABLED`` exercise the startup-text export gate.
 
     :returns: ``(base_url, session_id, capture_enabled)``.
     """
@@ -112,25 +112,25 @@ def bad_flag_codex_session(
     base_url = f"http://127.0.0.1:{port}"
     binding_token = secrets.token_urlsafe(32)
 
-    from omnigent.runner.identity import token_bound_runner_id
+    from zof_neutral.runner.identity import token_bound_runner_id
 
     runner_id = token_bound_runner_id(binding_token)
 
     shared_env = {
         **_no_proxy_env(),
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_CONFIG_HOME": str(config_home),
-        "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(state_dir),
-        "OMNIGENT_HARNESS_STDERR_ENABLED": "1" if capture_enabled else "0",
+        "ZOF_NEUTRAL_CONFIG_HOME": str(config_home),
+        "ZOF_NEUTRAL_CODEX_NATIVE_STATE_DIR": str(state_dir),
+        "ZOF_NEUTRAL_HARNESS_STDERR_ENABLED": "1" if capture_enabled else "0",
         "CODEX_HOME": str(codex_home),
         "HOME": str(home_dir),
     }
-    server_env = {**shared_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token}
+    server_env = {**shared_env, "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": binding_token}
     runner_env = {
         **shared_env,
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "ZOF_NEUTRAL_RUNNER_ID": runner_id,
+        "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "ZOF_NEUTRAL_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
     }
 
@@ -146,7 +146,7 @@ def bad_flag_codex_session(
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "zof_neutral.cli",
                 "server",
                 "--host",
                 "127.0.0.1",
@@ -163,7 +163,7 @@ def bad_flag_codex_session(
             cwd=str(_REPO_ROOT),
         )
         runner_proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "zof_neutral.runner._entry"],
             env=runner_env,
             stdout=runner_handle,
             stderr=subprocess.STDOUT,

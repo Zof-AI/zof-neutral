@@ -6,20 +6,20 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory.agent_rules import require_spec_keeps_approval, role_spec_launch_args
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.spec import AgentSpec, ExecutorSpec
-from omnigent.stores.conversation_store import (
+from zof_neutral.entities import Conversation
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import runtime as runtime_module
+from zof_neutral.factory.agent_rules import require_spec_keeps_approval, role_spec_launch_args
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.spec import AgentSpec, ExecutorSpec
+from zof_neutral.stores.conversation_store import (
     CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY,
     CREATED_BY_SESSION_LABEL_KEY,
     PROJECT_IDENTITY_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
     ConversationStore,
 )
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider
+from zof_neutral.stores.project_store.access import DefaultProjectAccessProvider
 
 
 @pytest.mark.parametrize(
@@ -45,7 +45,7 @@ from omnigent.stores.project_store.access import DefaultProjectAccessProvider
         ("codex", "default", {}, None, False),
         ("kimi", None, {}, None, False),
         ("antigravity", None, {}, None, False),
-        ("omnigent", None, {}, None, False),
+        ("zof-neutral", None, {}, None, False),
         ("open-responses", None, {}, None, False),
         ("databricks", None, {}, None, False),
         ("acp", None, {}, None, True),
@@ -75,13 +75,13 @@ def test_uploaded_role_launch_settings_are_validated_together(
     spec = AgentSpec(
         spec_version=1,
         name="worker",
-        executor=ExecutorSpec(type="omnigent", config=config),
+        executor=ExecutorSpec(type="zof-neutral", config=config),
     )
     if allowed:
         expected = ["--permission-mode", "plan"] if harness == "claude-native" else None
         assert role_spec_launch_args(spec, labels, launch_args, "This role's child") == expected
     else:
-        with pytest.raises(OmnigentError) as rejected:
+        with pytest.raises(ZofNeutralError) as rejected:
             role_spec_launch_args(spec, labels, launch_args, "This role's child")
         assert rejected.value.code == ErrorCode.INVALID_INPUT
 
@@ -132,7 +132,7 @@ def test_role_sdk_permission_uses_the_effective_harness(
             is effective
         )
     else:
-        with pytest.raises(OmnigentError) as rejected:
+        with pytest.raises(ZofNeutralError) as rejected:
             require_spec_keeps_approval(
                 spec,
                 "This role",
@@ -216,7 +216,7 @@ def test_role_coordination_checks_bounded_creation_provenance(
     if allowed:
         runtime.require_coordination(source_id, "Editing stages")
     else:
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             runtime.require_coordination(source_id, "Editing stages")
         assert refused.value.code == ErrorCode.FORBIDDEN
     reads = [call.args[0] for call in conversations.get_conversation.call_args_list]

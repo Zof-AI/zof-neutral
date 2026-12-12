@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy.engine import Engine
 
-from omnigent.db import utils
+from zof_neutral.db import utils
 
 
 def test_default_database_fixture_runs_migrations(

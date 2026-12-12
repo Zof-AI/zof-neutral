@@ -14,25 +14,6 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from omnigent.factory import board_reads
-from omnigent.factory.beta.store import day_of
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.factory.tools import FactoryTools
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from omnigent.stores.conversation_store import (
-    PROJECT_IDENTITY_LABEL_KEY,
-    SIDE_CHAT_SOURCE_LABEL_KEY,
-)
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_identity_sessions import (
     _agent_in,
@@ -47,6 +28,25 @@ from tests.server.routes.test_factory_routes import (
     _from_agent,
 )
 from tests.server.test_factory_tools import _call, _rpc, _with_tools
+from zof_neutral.factory import board_reads
+from zof_neutral.factory.beta.store import day_of
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from zof_neutral.factory.tools import FactoryTools
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from zof_neutral.stores.conversation_store import (
+    PROJECT_IDENTITY_LABEL_KEY,
+    SIDE_CHAT_SOURCE_LABEL_KEY,
+)
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -98,7 +98,7 @@ async def board(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[Board]:
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "0")
+    monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "0")
     client = client_for("factory")
     app = client._transport.app
     ids = []
@@ -362,7 +362,7 @@ async def test_cold_gate_checks_precede_factory_and_beta_tables(
         monkeypatch.setattr(
             board.client._transport.app.state,
             "feature_flags",
-            resolve_feature_flags({"OMNIGENT_FEATURES": ""}),
+            resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": ""}),
         )
     factory._gate_cache.clear()
     assert "beta" not in factory._stores
@@ -373,10 +373,10 @@ async def test_cold_gate_checks_precede_factory_and_beta_tables(
         else:
             session_id, token = board.session_id, board.agent[RUNNER_TUNNEL_TOKEN_HEADER]
             response = await board.client.post(
-                "/v1/mcp/_omnigent_factory",
+                "/v1/mcp/_zof_neutral_factory",
                 headers={
                     **AS_ALICE,
-                    "X-Omnigent-Session-Id": session_id,
+                    "X-Zof-Neutral-Session-Id": session_id,
                     RUNNER_TUNNEL_TOKEN_HEADER: token,
                 },
                 json={
@@ -676,7 +676,7 @@ async def test_a_present_source_cap_label_refuses_foreign_reads(
     board: Board, db_uri: str, transport: str, value: str
 ) -> None:
     SqlAlchemyConversationStore(db_uri).set_labels(
-        board.session_id, {"omnigent.turn_level_cap": value}
+        board.session_id, {"zof_neutral.turn_level_cap": value}
     )
     if transport == "http":
         response = await board.client.get(board.url("get"), headers=board.agent)
@@ -796,7 +796,7 @@ async def test_project_authentication_hides_project_state(
     monkeypatch.setattr(
         board.client._transport.app.state,
         "feature_flags",
-        resolve_feature_flags({"OMNIGENT_FEATURES": ""}),
+        resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": ""}),
     )
     with recorded_statements(db_uri) as statements:
         for headers in ({}, AS_ALICE):
@@ -823,7 +823,7 @@ async def test_an_outstanding_slack_input_refuses_the_otherwise_allowed_intake_r
     db_uri: str,
     transport: str,
 ) -> None:
-    from omnigent.server.factory_turn_cap import finish_input, reserve_input
+    from zof_neutral.server.factory_turn_cap import finish_input, reserve_input
 
     board.client._transport.app.state.factory_forwarded_caps_enabled = lambda: True
     store = SqlAlchemyConversationStore(db_uri)

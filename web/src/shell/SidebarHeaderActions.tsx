@@ -21,7 +21,7 @@ import {
   sidebarToggleShortcutKeys,
 } from "@/components/KeyboardShortcut";
 import { Button } from "@/components/ui/button";
-import { OmniGlassSurface } from "@/components/OmniGlassSurface";
+import { ZofNeutralGlassSurface } from "@/components/ZofNeutralGlassSurface";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   requestHistoryNavigation,
@@ -205,7 +205,7 @@ export const SidebarHeaderActions = memo(function SidebarHeaderActions({
  * and keep their outline but drop the shadow over the drawer's own glass.
  */
 const SIDEBAR_GLASS_CONTROL =
-  "[--omni-glass-drop-shadow:0_0_#0000] [--sidebar-icon-size-mobile:20px]";
+  "[--zof-neutral-glass-drop-shadow:0_0_#0000] [--sidebar-icon-size-mobile:20px]";
 
 /** Shared sizing for the mobile icon-only Search and Settings actions. */
 const SIDEBAR_FLOAT_BUTTON = cn(
@@ -300,7 +300,7 @@ export function SidebarSettingsButton({
         >
           <Link to={to} onClick={onSettingsClick} data-testid={testId}>
             <Icon className={cn(SIDEBAR_FLOAT_ICON, isMobile && "relative z-10")} />
-            {isMobile && <OmniGlassSurface width={44} height={44} borderRadius={22} />}
+            {isMobile && <ZofNeutralGlassSurface width={44} height={44} borderRadius={22} />}
           </Link>
         </Button>
       </TooltipTrigger>

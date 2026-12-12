@@ -13,15 +13,15 @@ from pathlib import Path
 
 import psutil
 
-from omnigent.server_listener import spawn_server_process
 from tests.e2e.resilience.lab.events import EventLog
+from zof_neutral.server_listener import spawn_server_process
 
 
 class ManagedProcess:
     """One lab-owned subprocess in its own process group, logging to a file.
 
     :param name: Component name, e.g. ``"server"``.
-    :param argv: Command line, e.g. ``[sys.executable, "-m", "omnigent", "server"]``.
+    :param argv: Command line, e.g. ``[sys.executable, "-m", "zof_neutral", "server"]``.
     :param env: Complete environment for the child.
     :param cwd: Working directory.
     :param log_path: File receiving stdout and stderr; appended across restarts.

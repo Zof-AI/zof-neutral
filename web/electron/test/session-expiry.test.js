@@ -41,7 +41,7 @@ describe("isLoginRedirect", () => {
       isLoginRedirect({
         statusCode: 303,
         redirectURL:
-          "https://ws.cloud.databricks.com/login/sso?accountId=abc&next_url=%2Fomnigent&ssoType=OPENID_CONNECT",
+          "https://ws.cloud.databricks.com/login/sso?accountId=abc&next_url=%2Fzof-neutral&ssoType=OPENID_CONNECT",
       }),
       true,
     );

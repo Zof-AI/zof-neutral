@@ -255,7 +255,7 @@ describe("ToolCard rendering", () => {
   it("tags an MCP tool with its server and shows its failure only when expanded", () => {
     const { container } = renderCard({
       name: "mcp__github__create_pull_request",
-      arguments: { owner: "omnigent-ai", repo: "omnigent", draft: true },
+      arguments: { owner: "zof-ai", repo: "zof-neutral", draft: true },
       output: "Error: 422 Validation Failed: A pull request already exists",
       state: "output-available",
     });
@@ -316,10 +316,10 @@ describe("ToolCard rendering", () => {
   });
 
   it("renders an MCP content-block JSON result as fields", () => {
-    const issue = { id: "OMNI-12243", title: "Claude mod replaces tmux paste", state: "In Review" };
+    const issue = { id: "ZOF_NEUTRAL-12243", title: "Claude mod replaces tmux paste", state: "In Review" };
     const { container } = renderCard({
       name: "mcp__linear__get_issue",
-      arguments: { id: "OMNI-12243" },
+      arguments: { id: "ZOF_NEUTRAL-12243" },
       output: JSON.stringify([{ type: "text", text: JSON.stringify(issue) }]),
       state: "output-available",
     });
@@ -367,9 +367,9 @@ describe("ToolCard rendering", () => {
     {
       producer: "partial failure",
       name: "search_issues",
-      output: { error: "2 of 3 pages failed", results: ["OMNI-1"] },
+      output: { error: "2 of 3 pages failed", results: ["ZOF_NEUTRAL-1"] },
       error: "2 of 3 pages failed",
-      fields: "ResultsOMNI-1",
+      fields: "ResultsZOF_NEUTRAL-1",
     },
     {
       producer: "failed SDK Pi result",

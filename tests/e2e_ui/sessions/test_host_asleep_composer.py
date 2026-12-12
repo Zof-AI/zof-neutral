@@ -52,7 +52,7 @@ _COMPOSER_PLACEHOLDER = "Send a message…"
 _FAKE_HOST_ID = "host_test_managed"
 _FAKE_HOST = {
     "host_id": _FAKE_HOST_ID,
-    "name": "omnigent-arclet-1234",
+    "name": "zof-neutral-arclet-1234",
     "owner": "local",
     "status": "offline",
     "sandbox_provider": "arclet",
@@ -61,7 +61,7 @@ _FAKE_HOST = {
 # (STARTING_GRACE_S) — see useSessionLiveness row 2.
 _OLD_CREATED_AT = 1_700_000_000
 # Keeps each status visible long enough to read, only when recording.
-_HOLD_MS = 1_500 if os.environ.get("OMNIGENT_E2E_RECORD_DIR") else 0
+_HOLD_MS = 1_500 if os.environ.get("ZOF_NEUTRAL_E2E_RECORD_DIR") else 0
 
 
 def _force_host_asleep(

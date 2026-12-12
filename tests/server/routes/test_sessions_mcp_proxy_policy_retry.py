@@ -19,18 +19,18 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.conversation import Conversation
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.server.routes import sessions as sessions_mod
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes.sessions import (
+from zof_neutral.entities.conversation import Conversation
+from zof_neutral.policies.types import EvaluationContext, PolicyResult
+from zof_neutral.runtime.policies.engine import PolicyEngine
+from zof_neutral.server.routes import sessions as sessions_mod
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.server.routes.sessions import (
     _handle_mcp_tools_call,
     _pending_policy_ask_writes,
     _PendingPolicyAskWrites,
 )
-from omnigent.spec.types import LabelDef, Phase, PolicyAction, StateUpdate, StateUpdateAction
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.spec.types import LabelDef, Phase, PolicyAction, StateUpdate, StateUpdateAction
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 # ---------------------------------------------------------------------------
 # Stubs — real types, no MagicMock
@@ -562,7 +562,7 @@ async def test_from_mcp_entry_survives_events_handler_accept() -> None:
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.server.routes.sessions import _apply_pending_policy_ask_writes
+    from zof_neutral.server.routes.sessions import _apply_pending_policy_ask_writes
 
     eid = "elicit_MCP_owned"
     _pending_policy_ask_writes[eid] = _PendingPolicyAskWrites(
@@ -599,7 +599,7 @@ async def test_non_mcp_entry_popped_by_events_handler_on_accept(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.server.routes.sessions import _apply_pending_policy_ask_writes
+    from zof_neutral.server.routes.sessions import _apply_pending_policy_ask_writes
 
     eid = "elicit_RELAY_owned"
     _pending_policy_ask_writes[eid] = _PendingPolicyAskWrites(
@@ -656,8 +656,8 @@ async def test_duplicate_accept_verdicts_apply_relay_writes_once(
     """
     import asyncio
 
-    from omnigent.server.routes.sessions import _apply_pending_policy_ask_writes
-    from omnigent.spec.types import StateUpdate, StateUpdateAction
+    from zof_neutral.server.routes.sessions import _apply_pending_policy_ask_writes
+    from zof_neutral.spec.types import StateUpdate, StateUpdateAction
 
     eid = "elicit_DUPLICATE_verdicts"
     _pending_policy_ask_writes[eid] = _PendingPolicyAskWrites(

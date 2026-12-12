@@ -181,7 +181,7 @@ def test_devin_question_hook_round_trip_survives_reload(
     }
     repo_root = Path(__file__).resolve().parents[3]
     hook = subprocess.Popen(
-        [sys.executable, "-m", "omnigent.harnesses.devin_native.hook"],
+        [sys.executable, "-m", "zof_neutral.harnesses.devin_native.hook"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -190,9 +190,9 @@ def test_devin_question_hook_round_trip_survives_reload(
         env={
             **os.environ,
             "PYTHONPATH": str(repo_root),
-            "_OMNIGENT_SERVER_URL": base_url,
-            "_OMNIGENT_SESSION_ID": session_id,
-            "_OMNIGENT_AUTH_HEADERS": "{}",
+            "_ZOF_NEUTRAL_SERVER_URL": base_url,
+            "_ZOF_NEUTRAL_SESSION_ID": session_id,
+            "_ZOF_NEUTRAL_AUTH_HEADERS": "{}",
         },
     )
     try:
@@ -329,13 +329,13 @@ def test_answered_question_survives_a_reload(
     Seeds the settled turn straight into the store rather than replaying a
     gated turn — a refresh reads history, so history is the whole input.
     """
-    from omnigent.entities import (
+    from tests.e2e_ui.conftest import seed_committed_items
+    from zof_neutral.entities import (
         FunctionCallData,
         FunctionCallOutputData,
         MessageData,
         NewConversationItem,
     )
-    from tests.e2e_ui.conftest import seed_committed_items
 
     base_url, session_id = seeded_session
     question = "Which option do you prefer?"

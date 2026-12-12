@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.onboarding.opencode_auth as oc
+import zof_neutral.onboarding.opencode_auth as oc
 
 # The AWS credential-chain variables OpenCode's Bedrock loader autoloads on.
 _AWS_BEDROCK_VARS = (

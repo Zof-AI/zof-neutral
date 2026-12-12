@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
-import { OmniGlassSurface } from "./OmniGlassSurface";
+import { ZofNeutralGlassSurface } from "./ZofNeutralGlassSurface";
 
 /** Keep glass outside the scrolling menu content when Radix provides a positioning wrapper. */
 export function MobileMenuGlassSurface() {
@@ -21,7 +21,7 @@ export function MobileMenuGlassSurface() {
   }, []);
   if (!isMobile) return null;
   const surface = (
-    <OmniGlassSurface
+    <ZofNeutralGlassSurface
       variant="menu"
       borderRadius={placement.radius}
       className="mobile-menu-glass-layer -z-10"

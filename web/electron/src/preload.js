@@ -3,10 +3,10 @@
 // API via contextBridge rather than leaking `ipcRenderer` or Node into the
 // page. Two consumers:
 //
-//   1. window.omnigentDesktop — read by the web app's nativeBridge.ts
+//   1. window.zofNeutralDesktop — read by the web app's nativeBridge.ts
 //      (badge + notifications). Its `kind: "electron"` field is the
 //      feature-detection discriminator.
-//   2. window.omnigentSetup — used only by the bundled setup page to
+//   2. window.zofNeutralSetup — used only by the bundled setup page to
 //      persist/read the server URL.
 //
 // The same preload is attached to both the setup page and the remote SPA;
@@ -23,7 +23,7 @@ if (process.platform === "darwin") {
   };
   const syncTitlebarZoom = () => {
     document.documentElement.style.setProperty(
-      "--omnigent-electron-zoom",
+      "--zof-neutral-electron-zoom",
       String(webFrame.getZoomFactor()),
     );
   };
@@ -32,14 +32,14 @@ if (process.platform === "darwin") {
     () => {
       syncTitlebarZoom();
       void ipcRenderer
-        .invoke("omnigent:is-full-screen")
+        .invoke("zof-neutral:is-full-screen")
         .then(setFullScreenAttribute)
         .catch(() => {});
     },
     { once: true },
   );
   window.addEventListener("resize", syncTitlebarZoom);
-  ipcRenderer.on("omnigent:full-screen-changed", (_event, fullScreen) => {
+  ipcRenderer.on("zof-neutral:full-screen-changed", (_event, fullScreen) => {
     setFullScreenAttribute(fullScreen);
   });
 }
@@ -73,10 +73,10 @@ function bannerSafe(status) {
 // Annotate and Draw (designTools.js): open and stop a tool's overlay on a view, and its page
 // operations and captures. A test run can leave them out, to stand in for an older shell.
 const designTools =
-  process.env?.OMNIGENT_DESKTOP_LEGACY_DESIGN_MODE === "1"
+  process.env?.ZOF_NEUTRAL_DESKTOP_LEGACY_DESIGN_MODE === "1"
     ? {}
     : {
-        browserDesignTools: (args) => ipcRenderer.invoke("omnigent:browser-design-tools", args),
+        browserDesignTools: (args) => ipcRenderer.invoke("zof-neutral:browser-design-tools", args),
         /** Main ended a view's opening (its page went): `{ viewId, type: "ended", session, reason }`. */
         onBrowserDesignToolsEvent: (callback) => {
           const listener = (_event, payload) => callback(payload);
@@ -95,33 +95,33 @@ function launchOfferSubscriber() {
     if (typeof callback !== "function") return () => {};
     const subscription = {};
     const listener = (_event, offer) => callback(offer);
-    ipcRenderer.on("omnigent:floating-composer:launch-offer", listener);
+    ipcRenderer.on("zof-neutral:floating-composer:launch-offer", listener);
     subscriptions.add(subscription);
     if (subscriptions.size === 1) {
-      ipcRenderer.send("omnigent:floating-composer:launch-takers", true);
+      ipcRenderer.send("zof-neutral:floating-composer:launch-takers", true);
     }
     return () => {
       if (!subscriptions.delete(subscription)) return;
-      ipcRenderer.removeListener("omnigent:floating-composer:launch-offer", listener);
+      ipcRenderer.removeListener("zof-neutral:floating-composer:launch-offer", listener);
       if (subscriptions.size === 0) {
-        ipcRenderer.send("omnigent:floating-composer:launch-takers", false);
+        ipcRenderer.send("zof-neutral:floating-composer:launch-takers", false);
       }
     };
   };
 }
 
-contextBridge.exposeInMainWorld("omnigentDesktop", {
+contextBridge.exposeInMainWorld("zofNeutralDesktop", {
   kind: "electron",
   /** Paint the dock/taskbar badge; 0 clears it. Fire-and-forget. */
   setBadgeCount: (count) => {
-    ipcRenderer.send("omnigent:set-badge-count", count);
+    ipcRenderer.send("zof-neutral:set-badge-count", count);
   },
   /**
    * Fire an OS notification. Resolves true when shown, false otherwise.
    * @param {{title: string, body?: string, navigatePath?: string}} params
    */
   notify: (params) =>
-    ipcRenderer.invoke("omnigent:notify", {
+    ipcRenderer.invoke("zof-neutral:notify", {
       title: params?.title,
       body: params?.body,
       navigatePath: params?.navigatePath,
@@ -140,8 +140,8 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
       // the renderer routes on the value, even if main ever sends junk.
       if (typeof path === "string" && path.startsWith("/")) callback(path);
     };
-    ipcRenderer.on("omnigent:notification-activated", listener);
-    return () => ipcRenderer.removeListener("omnigent:notification-activated", listener);
+    ipcRenderer.on("zof-neutral:notification-activated", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:notification-activated", listener);
   },
   /**
    * Subscribe to in-app navigation from the main process. Native menu actions
@@ -157,8 +157,8 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
       // the renderer routes on the value, even if main ever sends junk.
       if (typeof path === "string" && path.startsWith("/")) callback(path);
     };
-    ipcRenderer.on("omnigent:open-path", listener);
-    return () => ipcRenderer.removeListener("omnigent:open-path", listener);
+    ipcRenderer.on("zof-neutral:open-path", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:open-path", listener);
   },
   /**
    * Subscribe to the find bar opening (Cmd/Ctrl+F or Edit > Find…), so the
@@ -169,8 +169,8 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    */
   onFindOpened: (callback) => {
     const listener = () => callback();
-    ipcRenderer.on("omnigent:find-opened", listener);
-    return () => ipcRenderer.removeListener("omnigent:find-opened", listener);
+    ipcRenderer.on("zof-neutral:find-opened", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:find-opened", listener);
   },
   /**
    * Subscribe to native menu commands for this window (Close, New Terminal,
@@ -190,8 +190,8 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
         quitDetail: typeof payload.quitDetail === "string" ? payload.quitDetail : null,
       });
     };
-    ipcRenderer.on("omnigent:desktop-command", listener);
-    return () => ipcRenderer.removeListener("omnigent:desktop-command", listener);
+    ipcRenderer.on("zof-neutral:desktop-command", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:desktop-command", listener);
   },
   /**
    * Report which menu commands this page can act on right now, plus the open
@@ -200,7 +200,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @param {{commands: string[], sessionPinned: boolean, sessionArchived: boolean, pickListFocused?: boolean}} state
    */
   setDesktopCommandState: (state) => {
-    ipcRenderer.send("omnigent:set-desktop-command-state", {
+    ipcRenderer.send("zof-neutral:set-desktop-command-state", {
       commands: Array.isArray(state?.commands) ? state.commands.map(String) : [],
       sessionPinned: state?.sessionPinned === true,
       sessionArchived: state?.sessionArchived === true,
@@ -214,7 +214,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    */
   reportConversationShown: (conversationId) => {
     ipcRenderer.send(
-      "omnigent:conversation-shown",
+      "zof-neutral:conversation-shown",
       typeof conversationId === "string" ? conversationId : null,
     );
   },
@@ -239,24 +239,24 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
     "quit",
   ]),
   /** Close this window once the page has confirmed. Resolves whether it closed. */
-  closeWindow: () => ipcRenderer.invoke("omnigent:close-window"),
+  closeWindow: () => ipcRenderer.invoke("zof-neutral:close-window"),
   /** Open a session in its own window on this server. Resolves whether it opened. */
-  openSessionWindow: (sessionId) => ipcRenderer.invoke("omnigent:open-session-window", sessionId),
+  openSessionWindow: (sessionId) => ipcRenderer.invoke("zof-neutral:open-session-window", sessionId),
   /** Quit once the page's prompt has confirmed; `dontAskAgain` turns that prompt off. */
   confirmQuit: (options) =>
-    ipcRenderer.invoke("omnigent:confirm-quit", { dontAskAgain: options?.dontAskAgain === true }),
+    ipcRenderer.invoke("zof-neutral:confirm-quit", { dontAskAgain: options?.dontAskAgain === true }),
   // macOS ships system Dictation; elsewhere the composer mic needs server dictation.
   ...(process.platform === "darwin"
     ? {
         /** Start macOS Dictation in the focused field. Resolves whether it started. */
-        startSystemDictation: () => ipcRenderer.invoke("omnigent:start-system-dictation"),
+        startSystemDictation: () => ipcRenderer.invoke("zof-neutral:start-system-dictation"),
       }
     : {}),
   /**
-   * A system-wide shortcut by id: "show" (Show Omnigent from anywhere, off by default, and
+   * A system-wide shortcut by id: "show" (Show Zof Neutral from anywhere, off by default, and
    * the default id) or "floatingComposer" (the New Agent panel, macOS).
    */
-  getGlobalShortcut: (id) => ipcRenderer.invoke("omnigent:get-global-shortcut", shortcutId(id)),
+  getGlobalShortcut: (id) => ipcRenderer.invoke("zof-neutral:get-global-shortcut", shortcutId(id)),
   /**
    * Saves `{ enabled, accelerator }`, or turns the shortcut off for `{ enabled: false }`,
    * keeping the saved chord. Resolves `{ ok, setting?, error? }`; `ok: false` means the
@@ -264,7 +264,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    */
   setGlobalShortcut: ({ enabled, accelerator } = {}, id) =>
     ipcRenderer.invoke(
-      "omnigent:set-global-shortcut",
+      "zof-neutral:set-global-shortcut",
       enabled !== true && accelerator === undefined
         ? { enabled: false }
         : { enabled: enabled === true, accelerator: String(accelerator ?? "") },
@@ -275,53 +275,53 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * Resolves its accelerator, or null when Escape or the cancel call ends recording.
    */
   recordGlobalShortcut: (id) =>
-    ipcRenderer.invoke("omnigent:record-global-shortcut", shortcutId(id)),
+    ipcRenderer.invoke("zof-neutral:record-global-shortcut", shortcutId(id)),
   cancelGlobalShortcutRecording: () =>
-    ipcRenderer.invoke("omnigent:cancel-global-shortcut-recording"),
+    ipcRenderer.invoke("zof-neutral:cancel-global-shortcut-recording"),
   /** The opt-in "widen window for the right sidebar" setting and the page's sidebar reports. */
   rightSidebarWindow: {
     /** Resolves whether the setting is on. */
-    getWidensWindow: () => ipcRenderer.invoke("omnigent:get-right-sidebar-widens-window"),
+    getWidensWindow: () => ipcRenderer.invoke("zof-neutral:get-right-sidebar-widens-window"),
     /** Resolves false when the shell couldn't save it. */
     setWidensWindow: (enabled) =>
-      ipcRenderer.invoke("omnigent:set-right-sidebar-widens-window", enabled === true),
+      ipcRenderer.invoke("zof-neutral:set-right-sidebar-widens-window", enabled === true),
     /** The user opened the right sidebar, `width` CSS px wide. Fire-and-forget. */
     opened: (width) =>
-      ipcRenderer.send("omnigent:right-sidebar-visibility", { open: true, width: Number(width) }),
+      ipcRenderer.send("zof-neutral:right-sidebar-visibility", { open: true, width: Number(width) }),
     /** The user closed the right sidebar. Fire-and-forget. */
-    closed: () => ipcRenderer.send("omnigent:right-sidebar-visibility", { open: false }),
+    closed: () => ipcRenderer.send("zof-neutral:right-sidebar-visibility", { open: false }),
     /** Forget the previous session's growth without resizing the window. */
-    reset: () => ipcRenderer.send("omnigent:right-sidebar-visibility", { reset: true }),
+    reset: () => ipcRenderer.send("zof-neutral:right-sidebar-visibility", { reset: true }),
   },
   /** The runner picked during onboarding for this server ("local" |
    *  "remote"), returned once, else null. */
-  takeOnboardingRunner: () => ipcRenderer.invoke("omnigent:take-onboarding-runner"),
+  takeOnboardingRunner: () => ipcRenderer.invoke("zof-neutral:take-onboarding-runner"),
   /**
    * Server picker data: the current origin plus organization-provided and
    * recently-connected server URLs. Resolves null off a connected server.
    */
-  getServerPicker: () => ipcRenderer.invoke("omnigent:get-server-picker"),
+  getServerPicker: () => ipcRenderer.invoke("zof-neutral:get-server-picker"),
   /**
    * Re-point this window to a URL returned by getServerPicker (anything else
    * rejects in the main process).
    */
-  switchServer: (url) => ipcRenderer.invoke("omnigent:switch-server", url),
+  switchServer: (url) => ipcRenderer.invoke("zof-neutral:switch-server", url),
   /** Sign this window's server out; every window on it returns to the setup page. */
-  signOutOfServer: () => ipcRenderer.invoke("omnigent:sign-out-of-server"),
+  signOutOfServer: () => ipcRenderer.invoke("zof-neutral:sign-out-of-server"),
   /** Return this window to the bundled "connect to server" setup page. */
   openServerSetup: () => {
-    ipcRenderer.send("omnigent:open-server-setup");
+    ipcRenderer.send("zof-neutral:open-server-setup");
   },
   /** Reveal one of this machine's files in the OS file manager. */
-  revealFile: (hostId, path) => ipcRenderer.invoke("omnigent:reveal-file", hostId, path),
+  revealFile: (hostId, path) => ipcRenderer.invoke("zof-neutral:reveal-file", hostId, path),
   /** OS folder chooser on this machine; resolves the chosen path, or null on cancel. */
-  chooseDirectory: (defaultPath) => ipcRenderer.invoke("omnigent:choose-directory", defaultPath),
+  chooseDirectory: (defaultPath) => ipcRenderer.invoke("zof-neutral:choose-directory", defaultPath),
   /**
    * This machine's path for a File dropped from the OS file manager. Resolves
    * "" when it has none or the page isn't the pinned server.
    */
   getPathForFile: (file) =>
-    ipcRenderer.invoke("omnigent:dropped-file-path", webUtils.getPathForFile(file)),
+    ipcRenderer.invoke("zof-neutral:dropped-file-path", webUtils.getPathForFile(file)),
   /**
    * The own paths of Files dropped on a terminal whose session runs on this machine, in drop
    * order, or a refusal code. Only real Files are passed; main checks the host and the items.
@@ -331,7 +331,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
     if (items.length === 0 || !items.every((item) => item instanceof File)) {
       return Promise.resolve({ ok: false, refused: "invalid_request" });
     }
-    return ipcRenderer.invoke("omnigent:terminal-local-paths", {
+    return ipcRenderer.invoke("zof-neutral:terminal-local-paths", {
       requestId,
       sessionHostId,
       paths: items.map((item) => webUtils.getPathForFile(item)),
@@ -339,35 +339,35 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
   },
   /** Stop a terminalLocalPaths request this page started. */
   cancelTerminalLocalPaths: (requestId) => {
-    ipcRenderer.send("omnigent:terminal-local-paths-cancel", requestId);
+    ipcRenderer.send("zof-neutral:terminal-local-paths-cancel", requestId);
   },
   /**
    * This machine's identity — `{ cliInstalled, hostId }` — read from local
    * config with no subprocess, so it's instant. Lets the SPA recognize "this
    * machine" in the server's host list.
    */
-  getHostIdentity: () => ipcRenderer.invoke("omnigent:host-get-identity"),
+  getHostIdentity: () => ipcRenderer.invoke("zof-neutral:host-get-identity"),
   /**
    * Start / stop / restart this machine's host daemon for the window's server.
    * Resolves a `{ ok, error? }` result.
    * @param {"start" | "stop" | "restart"} action
    */
-  controlHost: (action) => ipcRenderer.invoke("omnigent:host-control", action),
+  controlHost: (action) => ipcRenderer.invoke("zof-neutral:host-control", action),
   /** Remote hosts trusted for localhost previews, as `{ server_url, host_id }` entries. */
-  getTrustedRemoteHosts: () => ipcRenderer.invoke("omnigent:get-trusted-remote-hosts"),
+  getTrustedRemoteHosts: () => ipcRenderer.invoke("zof-neutral:get-trusted-remote-hosts"),
   /** Trust one remote host for localhost previews; resolves `{ ok, hosts?, error? }`. */
   addTrustedRemoteHost: (serverUrl, hostId) =>
-    ipcRenderer.invoke("omnigent:add-trusted-remote-host", serverUrl, hostId),
+    ipcRenderer.invoke("zof-neutral:add-trusted-remote-host", serverUrl, hostId),
   /** Remove one trusted remote host; resolves `{ ok, hosts?, error? }`. */
   removeTrustedRemoteHost: (serverUrl, hostId) =>
-    ipcRenderer.invoke("omnigent:remove-trusted-remote-host", serverUrl, hostId),
+    ipcRenderer.invoke("zof-neutral:remove-trusted-remote-host", serverUrl, hostId),
   /**
    * Desktop feature gates the server can't know about: currently
    * `{ databricksInternalFeatures }` from macOS Managed Preferences, scoped
    * to the window's server (true only on managed servers).
    * Resolves null off a connected server.
    */
-  getDesktopFeatures: () => ipcRenderer.invoke("omnigent:get-desktop-features"),
+  getDesktopFeatures: () => ipcRenderer.invoke("zof-neutral:get-desktop-features"),
   /**
    * The floating New Agent panel, usable when getDesktopFeatures() reports
    * `floatingComposer` (macOS). A main window's page announces it can render the panel;
@@ -375,11 +375,11 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    */
   floatingComposer: {
     /** From a main window: this document can render the panel (version 1) for its server. */
-    announceSupport: (version) => ipcRenderer.send("omnigent:floating-composer:announce", version),
+    announceSupport: (version) => ipcRenderer.send("zof-neutral:floating-composer:announce", version),
     /** From the panel: hide it, keeping its draft. */
-    dismiss: () => ipcRenderer.send("omnigent:floating-composer:dismiss"),
+    dismiss: () => ipcRenderer.send("zof-neutral:floating-composer:dismiss"),
     /** From the panel: its composer rendered, so the shell can show it without a loading state. */
-    ready: () => ipcRenderer.send("omnigent:floating-composer:ready"),
+    ready: () => ipcRenderer.send("zof-neutral:floating-composer:ready"),
     /**
      * To the panel: it came on screen or took the keyboard again, so its prompt should too.
      * Returns an unsubscribe function.
@@ -387,14 +387,14 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
     onShown: (callback) => {
       if (typeof callback !== "function") return () => {};
       const listener = () => callback();
-      ipcRenderer.on("omnigent:floating-composer:shown", listener);
-      return () => ipcRenderer.removeListener("omnigent:floating-composer:shown", listener);
+      ipcRenderer.on("zof-neutral:floating-composer:shown", listener);
+      return () => ipcRenderer.removeListener("zof-neutral:floating-composer:shown", listener);
     },
     /**
      * From the panel: whether a launch's first message can go to a main window that sends it.
      * Read the attachments only after this says yes.
      */
-    canHandOffLaunch: () => ipcRenderer.invoke("omnigent:floating-composer:can-hand-off"),
+    canHandOffLaunch: () => ipcRenderer.invoke("zof-neutral:floating-composer:can-hand-off"),
     /**
      * From the panel: open `/c/<id>` or a page it links to in a main window of its server,
      * then hide. A launch passes its first message as `message`, or null. Resolves
@@ -402,7 +402,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
      * `{ ok: false, error: "not-composer" | "bad-path" | "window-loading" }`.
      */
     openInMainWindow: (path, message) =>
-      ipcRenderer.invoke("omnigent:floating-composer:open-in-main-window", path, message ?? null),
+      ipcRenderer.invoke("zof-neutral:floating-composer:open-in-main-window", path, message ?? null),
     /**
      * From a main window: this document takes launches' first messages, so main offers them
      * here. Returns an unsubscribe function, which tells main it no longer takes them.
@@ -410,17 +410,17 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
     onLaunchOffer: launchOfferSubscriber(),
     /** From a main window: take the message of a launch offered to this document, once. */
     takeLaunchOffer: (offerId) =>
-      ipcRenderer.invoke("omnigent:floating-composer:launch-take", offerId),
+      ipcRenderer.invoke("zof-neutral:floating-composer:launch-take", offerId),
     /** From a main window: confirms the rebuilt offer; resolves whether it's still ours. */
     confirmLaunchOffer: (offerId) =>
-      ipcRenderer.invoke("omnigent:floating-composer:launch-confirm", offerId),
+      ipcRenderer.invoke("zof-neutral:floating-composer:launch-confirm", offerId),
     /** From a main window: won't send the offered message, so the panel delivers it at once. */
     declineLaunchOffer: (offerId) =>
-      ipcRenderer.invoke("omnigent:floating-composer:launch-decline", offerId),
+      ipcRenderer.invoke("zof-neutral:floating-composer:launch-decline", offerId),
     /** From the panel: its native file picker opened or closed. */
     filePicker: (state) =>
       ipcRenderer.send(
-        "omnigent:floating-composer:file-picker",
+        "zof-neutral:floating-composer:file-picker",
         state === "open" ? "open" : "closed",
       ),
   },
@@ -429,7 +429,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * server as a host, via `arca ssh`. Native consent is asked in the main
    * process. Resolves a `{ ok, error?, authError? }` result.
    */
-  connectArcaHost: () => ipcRenderer.invoke("omnigent:arca-connect"),
+  connectArcaHost: () => ipcRenderer.invoke("zof-neutral:arca-connect"),
   // Windows' built-in ssh can't share one connection, so it gets this later.
   ...(process.platform === "win32"
     ? {}
@@ -439,7 +439,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
          * a host. Consent and ssh prompts happen in a shell-owned window.
          * Resolves `{ ok, error?, canceled?, identity? }`.
          */
-        connectSshHost: (destination) => ipcRenderer.invoke("omnigent:ssh-connect", destination),
+        connectSshHost: (destination) => ipcRenderer.invoke("zof-neutral:ssh-connect", destination),
       }),
   // Main checks a socket's owner before using it, which Windows can't report.
   ...(process.platform === "win32"
@@ -454,16 +454,16 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
          * @param {{hostId: string, sshTarget?: string, socketPath: string, path: string, headers: Record<string, string>, body: Uint8Array}} request
          */
         workspaceSocketRequest: (request) =>
-          ipcRenderer.invoke("omnigent:workspace-socket-request", request),
+          ipcRenderer.invoke("zof-neutral:workspace-socket-request", request),
       }),
   /** Extend the local Arca instance with one of the main process's approved modes. */
-  extendArca: (mode) => ipcRenderer.invoke("omnigent:arca-extend", mode),
+  extendArca: (mode) => ipcRenderer.invoke("zof-neutral:arca-extend", mode),
   /**
    * Renew this machine's dbcert. Resolves a `{ ok, error? }` result.
    */
-  refreshDbcert: (options) => ipcRenderer.invoke("omnigent:dbcert-refresh", options),
+  refreshDbcert: (options) => ipcRenderer.invoke("zof-neutral:dbcert-refresh", options),
   /** Check this machine's dbcert without starting sign-in. */
-  checkDbcert: () => ipcRenderer.invoke("omnigent:dbcert-check"),
+  checkDbcert: () => ipcRenderer.invoke("zof-neutral:dbcert-check"),
 
   /**
    * Subscribe to host status-change pings. Fired only on real events (a host
@@ -475,21 +475,21 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    */
   onHostStatusChanged: (callback) => {
     const listener = () => callback();
-    ipcRenderer.on("omnigent:host-status-changed", listener);
-    return () => ipcRenderer.removeListener("omnigent:host-status-changed", listener);
+    ipcRenderer.on("zof-neutral:host-status-changed", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:host-status-changed", listener);
   },
   /**
-   * The local `omni` CLI status — `{ installed, path, version, source,
+   * The local `zof-neutral` CLI status — `{ installed, path, version, source,
    * installCommand }`. Read-only; lets the in-app Local CLI settings show which
    * binary is in use.
    */
-  getCliStatus: () => ipcRenderer.invoke("omnigent:cli-get-status"),
+  getCliStatus: () => ipcRenderer.invoke("zof-neutral:cli-get-status"),
   /**
    * Clear the saved CLI-path override (revert to auto-detection). The SPA can
    * reset but cannot SET a path: choosing a binary is restricted to the trusted
    * setup page, so a connected server can't repoint the CLI at an arbitrary one.
    */
-  resetCliPath: () => ipcRenderer.invoke("omnigent:cli-reset-path"),
+  resetCliPath: () => ipcRenderer.invoke("zof-neutral:cli-reset-path"),
   // Update bridge for the server page — CONFIG ONLY, by design. Desktop update
   // NOTIFICATIONS are owned by the shell now (a native corner overlay with its
   // own preload + the Server menu). This bridge stays so Settings can still
@@ -502,27 +502,27 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
   // (duplicate) banner, while Settings still gets check progress and errors
   // (error-security is forwarded as idle+lastError, which Settings surfaces).
   updates: {
-    getConfig: () => ipcRenderer.invoke("omnigent:get-update-config"),
-    getStatus: () => ipcRenderer.invoke("omnigent:get-update-status").then(bannerSafe),
-    check: () => ipcRenderer.invoke("omnigent:update-check"),
-    download: () => ipcRenderer.invoke("omnigent:update-download"),
-    installNow: () => ipcRenderer.invoke("omnigent:update-install"),
-    setConfig: (patch) => ipcRenderer.invoke("omnigent:set-update-config", patch),
+    getConfig: () => ipcRenderer.invoke("zof-neutral:get-update-config"),
+    getStatus: () => ipcRenderer.invoke("zof-neutral:get-update-status").then(bannerSafe),
+    check: () => ipcRenderer.invoke("zof-neutral:update-check"),
+    download: () => ipcRenderer.invoke("zof-neutral:update-download"),
+    installNow: () => ipcRenderer.invoke("zof-neutral:update-install"),
+    setConfig: (patch) => ipcRenderer.invoke("zof-neutral:set-update-config", patch),
     onStatus: (callback) => {
       const listener = (_event, status) => callback(bannerSafe(status));
-      ipcRenderer.on("omnigent:update-status", listener);
-      return () => ipcRenderer.removeListener("omnigent:update-status", listener);
+      ipcRenderer.on("zof-neutral:update-status", listener);
+      return () => ipcRenderer.removeListener("zof-neutral:update-status", listener);
     },
     /** Current shell-owned update-overlay card height in CSS pixels. */
-    getOverlayHeight: () => ipcRenderer.invoke("omnigent:get-update-overlay-height"),
+    getOverlayHeight: () => ipcRenderer.invoke("zof-neutral:get-update-overlay-height"),
     /** Subscribe to overlay height changes; returns an unsubscribe function. */
     onOverlayHeight: (callback) => {
       const listener = (_event, height) => {
         const normalized = Math.max(0, Math.round(Number(height) || 0));
         callback(normalized);
       };
-      ipcRenderer.on("omnigent:update-overlay-height", listener);
-      return () => ipcRenderer.removeListener("omnigent:update-overlay-height", listener);
+      ipcRenderer.on("zof-neutral:update-overlay-height", listener);
+      return () => ipcRenderer.removeListener("zof-neutral:update-overlay-height", listener);
     },
   },
   /**
@@ -531,7 +531,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * menus in sync with the in-app theme switcher (not just the OS setting).
    * @param {"light" | "dark" | "system"} scheme
    */
-  setColorScheme: (scheme) => ipcRenderer.send("omnigent:set-color-scheme", scheme),
+  setColorScheme: (scheme) => ipcRenderer.send("zof-neutral:set-color-scheme", scheme),
 
   // ── Embedded browser pane ──────────────────────────────────────────────
   // The relay hook (web/src/hooks/useBrowserAgentRelay.ts) drives a native
@@ -549,64 +549,64 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @param {{force?: boolean, agent?: boolean, sourceHostId?: string, sessionHostProtocol?: number, rememberedArcaHostId?: string}} [opts]
    */
   browserOpenOrNavigate: (conversationId, url, bounds, opts) =>
-    ipcRenderer.invoke("omnigent:browser-open-or-navigate", { conversationId, url, bounds, opts }),
+    ipcRenderer.invoke("zof-neutral:browser-open-or-navigate", { conversationId, url, bounds, opts }),
   /**
    * Attach a conversation's view to the host window (detaching the previous
    * active one). Pass null to detach everything (no pane mounted).
    * @param {string | null} conversationId
    */
   browserSetActive: (conversationId, options) =>
-    ipcRenderer.invoke("omnigent:browser-set-active", {
+    ipcRenderer.invoke("zof-neutral:browser-set-active", {
       conversationId,
       focus: options?.focus === true,
     }),
   /** The attached browser page's view id if it has keyboard focus, else null. */
-  browserFocusedView: () => ipcRenderer.invoke("omnigent:browser-focused-view"),
+  browserFocusedView: () => ipcRenderer.invoke("zof-neutral:browser-focused-view"),
   /**
    * Hide (true) or show (false) the active browser view while a DOM overlay is
    * open, so the native layer doesn't cover dialogs/menus/tooltips/toasts.
    * @param {boolean} suppressed
    */
   browserSetSuppressed: (suppressed) =>
-    ipcRenderer.invoke("omnigent:browser-set-suppressed", { suppressed }),
+    ipcRenderer.invoke("zof-neutral:browser-set-suppressed", { suppressed }),
   /**
    * Reposition the conversation's view to freshly-measured placeholder bounds.
    * @param {string} conversationId
    * @param {{x:number,y:number,width:number,height:number,devicePixelRatio?:number}} bounds
    */
   browserResize: (conversationId, bounds) =>
-    ipcRenderer.invoke("omnigent:browser-resize", { conversationId, bounds }),
+    ipcRenderer.invoke("zof-neutral:browser-resize", { conversationId, bounds }),
   /**
    * Capture the conversation's view as a base64 PNG data URL.
    * @param {string} conversationId
    * @returns {Promise<{ ok: boolean, dataUrl?: string, error?: string }>}
    */
   browserScreenshot: (conversationId, opts) =>
-    ipcRenderer.invoke("omnigent:browser-screenshot", {
+    ipcRenderer.invoke("zof-neutral:browser-screenshot", {
       deadlineAt: opts?.deadlineAt,
       conversationId,
       opts,
     }),
   /** Perform a fixed snapshot, click or type action in the conversation's view. */
   browserPerformAction: (conversationId, action, params, opts) =>
-    ipcRenderer.invoke("omnigent:browser-perform-action", { conversationId, action, params, opts }),
+    ipcRenderer.invoke("zof-neutral:browser-perform-action", { conversationId, action, params, opts }),
   // The agent browser tools' per-session tab records, kept in main (browserTabs.js).
-  browserTabs: (args) => ipcRenderer.invoke("omnigent:browser-tabs", args),
+  browserTabs: (args) => ipcRenderer.invoke("zof-neutral:browser-tabs", args),
   onBrowserTabsChanged: (callback) => {
     const listener = (_event, payload) => callback(payload);
-    ipcRenderer.on("omnigent:browser-tabs-changed", listener);
-    return () => ipcRenderer.removeListener("omnigent:browser-tabs-changed", listener);
+    ipcRenderer.on("zof-neutral:browser-tabs-changed", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:browser-tabs-changed", listener);
   },
   /** @deprecated Until v0.21: main translates only recognized v0.18 action templates. */
   browserExecute: (conversationId, js, opts) =>
-    ipcRenderer.invoke("omnigent:browser-execute", { conversationId, js, opts }),
+    ipcRenderer.invoke("zof-neutral:browser-execute", { conversationId, js, opts }),
   /**
    * Destroy the conversation's view (explicit close — unmount only detaches).
    * @param {string} conversationId
    * @param {string} [reason]
    */
   browserClose: (conversationId, reason, opts) =>
-    ipcRenderer.invoke("omnigent:browser-close", {
+    ipcRenderer.invoke("zof-neutral:browser-close", {
       conversationId,
       reason,
       deadlineAt: opts?.deadlineAt,
@@ -637,14 +637,14 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
   },
   /** Enable native Ctrl+Tab forwarding only while this renderer supports it. */
   browserSetRecentSessionSwitchSupported: (supported) =>
-    ipcRenderer.invoke("omnigent:browser-set-recent-session-switch-supported", { supported }),
+    ipcRenderer.invoke("zof-neutral:browser-set-recent-session-switch-supported", { supported }),
   /**
    * The app chords (physical modifiers plus `code` or `key`) a focused embedded
    * page should hand to this renderer; an empty list hands over none.
    * @param {{ key?: string, code?: string, metaKey: boolean, ctrlKey: boolean, altKey: boolean, shiftKey: boolean }[]} chords
    */
   browserSetForwardedChords: (chords) =>
-    ipcRenderer.invoke("omnigent:browser-set-forwarded-chords", { chords }),
+    ipcRenderer.invoke("zof-neutral:browser-set-forwarded-chords", { chords }),
   /**
    * A forwarded app chord from a focused embedded page, as keydown fields.
    * @param {(payload: Record<string, unknown>) => void} callback
@@ -668,10 +668,10 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
   },
   /** Route modifier-clicked page links to `onBrowserOpenTab` while supported. */
   browserSetOpenTabSupported: (supported) =>
-    ipcRenderer.invoke("omnigent:browser-set-open-tab-supported", { supported }),
+    ipcRenderer.invoke("zof-neutral:browser-set-open-tab-supported", { supported }),
   /** Clear the native Ctrl+Tab latch when the renderer has no sessions to show. */
   browserCancelRecentSessionSwitch: () =>
-    ipcRenderer.invoke("omnigent:browser-cancel-recent-session-switch"),
+    ipcRenderer.invoke("zof-neutral:browser-cancel-recent-session-switch"),
   /**
    * Subscribe to browser-view creation (`{conversationId}`), fired the first
    * time a view is created — including detached (fresh conversation), which is
@@ -691,7 +691,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @returns {Promise<{ exists: boolean, url?: string, pendingUrl?: string, title?: string, canGoBack?: boolean, canGoForward?: boolean }>}
    */
   browserHasView: (conversationId) =>
-    ipcRenderer.invoke("omnigent:browser-has-view", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:browser-has-view", { conversationId }),
   /**
    * Subscribe to browser-view close events (`{conversationId, reason}`) so the
    * SPA can drop the pane when the view is destroyed. Returns an unsubscribe.
@@ -715,28 +715,28 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @returns {Promise<{ ok: boolean, canGoBack?: boolean, canGoForward?: boolean, error?: string }>}
    */
   browserGoBack: (conversationId) =>
-    ipcRenderer.invoke("omnigent:browser-go-back", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:browser-go-back", { conversationId }),
   /**
    * Navigate the conversation's view forward one history entry.
    * @param {string} conversationId
    * @returns {Promise<{ ok: boolean, canGoBack?: boolean, canGoForward?: boolean, error?: string }>}
    */
   browserGoForward: (conversationId) =>
-    ipcRenderer.invoke("omnigent:browser-go-forward", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:browser-go-forward", { conversationId }),
   /**
    * Reload the conversation's view.
    * @param {string} conversationId
    * @returns {Promise<{ ok: boolean, error?: string }>}
    */
   browserReload: (conversationId) =>
-    ipcRenderer.invoke("omnigent:browser-reload", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:browser-reload", { conversationId }),
   /**
    * Toggle Chrome DevTools (docked bottom) for the conversation's view.
    * @param {string} conversationId
    * @returns {Promise<{ ok: boolean, error?: string }>}
    */
   openBrowserDevTools: (conversationId) =>
-    ipcRenderer.invoke("omnigent:open-browser-devtools", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:open-browser-devtools", { conversationId }),
   /**
    * Inspect the user's local Google Chrome profiles for cookies: in the site
    * tree the conversation's view is currently on (`profiles`), and across every
@@ -746,7 +746,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @returns {Promise<{ ok: boolean, host?: string, scopes?: string[], profiles?: Array<{ id: string, name: string, cookieCount: number, scopes?: Array<{ host: string, cookieCount: number }> }>, allSitesProfiles?: Array<{ id: string, name: string, cookieCount: number }>, error?: string }>}
    */
   browserChromeCookiePreview: (conversationId) =>
-    ipcRenderer.invoke("omnigent:browser-chrome-cookie-preview", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:browser-chrome-cookie-preview", { conversationId }),
   /**
    * Copy one Chrome profile's cookies into the conversation's own (in-memory)
    * session. Decrypts via the Keychain, so the first import shows a system
@@ -759,7 +759,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @returns {Promise<{ ok: boolean, imported?: number, skipped?: number, failed?: number, error?: string }>}
    */
   browserChromeCookieImport: (conversationId, args) =>
-    ipcRenderer.invoke("omnigent:browser-chrome-cookie-import", {
+    ipcRenderer.invoke("zof-neutral:browser-chrome-cookie-import", {
       conversationId,
       profileId: args?.profileId,
       expectedHost: args?.expectedHost,
@@ -801,14 +801,14 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @returns {Promise<{ ok: boolean, error?: string }>}
    */
   browserEnableDesignMode: (conversationId) =>
-    ipcRenderer.invoke("omnigent:browser-enable-design-mode", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:browser-enable-design-mode", { conversationId }),
   /**
    * Tear the design-mode picker back down.
    * @param {string} conversationId
    * @returns {Promise<{ ok: boolean, error?: string }>}
    */
   browserDisableDesignMode: (conversationId) =>
-    ipcRenderer.invoke("omnigent:browser-disable-design-mode", { conversationId }),
+    ipcRenderer.invoke("zof-neutral:browser-disable-design-mode", { conversationId }),
   /**
    * Signal a submit's success/failure back into the in-page popup so it shows
    * green/red feedback. `id` must match the submitId the popup emitted.
@@ -817,7 +817,7 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
    * @returns {Promise<{ ok: boolean, error?: string }>}
    */
   browserSignalDesignResult: (conversationId, result) =>
-    ipcRenderer.invoke("omnigent:browser-signal-design-result", {
+    ipcRenderer.invoke("zof-neutral:browser-signal-design-result", {
       conversationId,
       id: result?.id,
       ok: result?.ok,
@@ -860,101 +860,101 @@ contextBridge.exposeInMainWorld("omnigentDesktop", {
 
 // Setup-page bridge: persist + navigate to a server URL, and read the saved
 // one to pre-fill the form. Separate object so the SPA never sees it.
-contextBridge.exposeInMainWorld("omnigentSetup", {
-  getServerUrl: () => ipcRenderer.invoke("omnigent:get-server-url"),
+contextBridge.exposeInMainWorld("zofNeutralSetup", {
+  getServerUrl: () => ipcRenderer.invoke("zof-neutral:get-server-url"),
   /**
    * Persist + navigate to a server URL. Connecting this machine as a runner is
    * a separate, explicit action from the host menu — not a connect-time choice.
    * @param {string} url
    * @param {{requestId?: string}} [opts]
    */
-  setServerUrl: (url, opts) => ipcRenderer.invoke("omnigent:set-server-url", url, opts),
+  setServerUrl: (url, opts) => ipcRenderer.invoke("zof-neutral:set-server-url", url, opts),
   /** Cancel only this setup window's matching connection attempt. */
   cancelServerConnection: (requestId) =>
-    ipcRenderer.invoke("omnigent:cancel-server-connection", requestId),
+    ipcRenderer.invoke("zof-neutral:cancel-server-connection", requestId),
   /** Subscribe to connecting/authenticating phases for a request ID. */
   onConnectionProgress: (callback) => {
     const listener = (_event, progress) => callback(progress);
-    ipcRenderer.on("omnigent:connection-progress", listener);
-    return () => ipcRenderer.removeListener("omnigent:connection-progress", listener);
+    ipcRenderer.on("zof-neutral:connection-progress", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:connection-progress", listener);
   },
   /** Organization-provided server URLs from macOS Managed Preferences. */
-  getManagedServers: () => ipcRenderer.invoke("omnigent:get-managed-servers"),
+  getManagedServers: () => ipcRenderer.invoke("zof-neutral:get-managed-servers"),
   /** Display names for those servers, server URL → name. */
-  getManagedServerNames: () => ipcRenderer.invoke("omnigent:get-managed-server-names"),
+  getManagedServerNames: () => ipcRenderer.invoke("zof-neutral:get-managed-server-names"),
   /** Names servers gave themselves in their manifest, origin → name (display only). */
-  getServerNames: () => ipcRenderer.invoke("omnigent:get-server-names"),
+  getServerNames: () => ipcRenderer.invoke("zof-neutral:get-server-names"),
   /** Wizard capabilities, e.g. `{v2Forced}` — v2Forced disables "Switch to
    *  legacy" because the env var pins the selector on. */
-  getSetupCapabilities: () => ipcRenderer.invoke("omnigent:get-setup-capabilities"),
+  getSetupCapabilities: () => ipcRenderer.invoke("zof-neutral:get-setup-capabilities"),
   /** Runners the onboarding runner step offers for `url`: `{remote, bundledCli}`.
    *  @param {string} url */
-  getRunnerOptions: (url) => ipcRenderer.invoke("omnigent:get-runner-options", url),
+  getRunnerOptions: (url) => ipcRenderer.invoke("zof-neutral:get-runner-options", url),
   /** Connect the onboarding runner ("local" | "remote") to `url`. Resolves
    *  `{ok, error?}`; output streams via onRunnerConnectLog.
    *  @param {string} url @param {"local"|"remote"} runner */
-  connectRunner: (url, runner) => ipcRenderer.invoke("omnigent:connect-runner", url, runner),
+  connectRunner: (url, runner) => ipcRenderer.invoke("zof-neutral:connect-runner", url, runner),
   /** Stop the in-flight connectRunner sign-in. Resolves whether one was running. */
-  cancelRunnerConnect: () => ipcRenderer.invoke("omnigent:cancel-runner-connect"),
+  cancelRunnerConnect: () => ipcRenderer.invoke("zof-neutral:cancel-runner-connect"),
   /** Subscribe to connectRunner output. Returns an unsubscribe function.
    *  @param {(line: string) => void} callback */
   onRunnerConnectLog: (callback) => {
     const listener = (_event, payload) => callback(payload?.line ?? "");
-    ipcRenderer.on("omnigent:runner-connect-log", listener);
-    return () => ipcRenderer.removeListener("omnigent:runner-connect-log", listener);
+    ipcRenderer.on("zof-neutral:runner-connect-log", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:runner-connect-log", listener);
   },
   /** Live color-scheme override for the wizard (System/Light/Dark). Not
    *  persisted — resets to the OS default on relaunch.
    *  @param {"light"|"dark"|"system"} scheme */
-  setColorScheme: (scheme) => ipcRenderer.send("omnigent:setup-set-color-scheme", scheme),
+  setColorScheme: (scheme) => ipcRenderer.send("zof-neutral:setup-set-color-scheme", scheme),
   /** Current color scheme: `{source, effective}` — the persisted-for-the-session
    *  source (system/light/dark) and the resolved appearance. Seeds the wizard's
    *  radio + `.dark` class on load (themeSource may hold a value set earlier). */
-  getColorScheme: () => ipcRenderer.invoke("omnigent:setup-get-color-scheme"),
+  getColorScheme: () => ipcRenderer.invoke("zof-neutral:setup-get-color-scheme"),
   /** Subscribe to the wizard's effective theme ("dark"/"light") so the renderer
    *  can sync its `.dark` class; fires on set and on OS changes. */
   onColorScheme: (callback) => {
     const listener = (_event, theme) => callback(theme);
-    ipcRenderer.on("omnigent:setup-theme", listener);
-    return () => ipcRenderer.removeListener("omnigent:setup-theme", listener);
+    ipcRenderer.on("zof-neutral:setup-theme", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:setup-theme", listener);
   },
   /** Recently-connected server URLs, most recent first. */
-  getRecentServers: () => ipcRenderer.invoke("omnigent:get-recent-servers"),
+  getRecentServers: () => ipcRenderer.invoke("zof-neutral:get-recent-servers"),
   /** Drop one recent server from the saved list; resolves the remaining ones. */
-  forgetRecentServer: (url) => ipcRenderer.invoke("omnigent:forget-recent-server", url),
+  forgetRecentServer: (url) => ipcRenderer.invoke("zof-neutral:forget-recent-server", url),
   /**
    * Advisory reachability probe for a server URL; resolves
    * `{status: "ok" | "reachable" | "unreachable"}`. Never gates connecting.
    * @param {string} url
    */
-  checkServer: (url) => ipcRenderer.invoke("omnigent:check-server", url),
+  checkServer: (url) => ipcRenderer.invoke("zof-neutral:check-server", url),
   /** Copy text from the bundled setup page to the native clipboard. */
-  copyText: (text) => ipcRenderer.invoke("omnigent:copy-setup-text", text),
+  copyText: (text) => ipcRenderer.invoke("zof-neutral:copy-setup-text", text),
   /**
    * Toggle the revamped server selector and reload this window to the chosen
    * setup page. `true` → new experience, `false` → classic. No-op if the env
    * var forces the choice.
    * @param {boolean} enabled
    */
-  setServerSelectorV2: (enabled) => ipcRenderer.invoke("omnigent:set-server-selector-v2", enabled),
+  setServerSelectorV2: (enabled) => ipcRenderer.invoke("zof-neutral:set-server-selector-v2", enabled),
   /**
-   * Whether the `omnigent` CLI is installed/runnable, e.g.
+   * Whether the `zof-neutral` CLI is installed/runnable, e.g.
    * `{installed, path, version, source, installCommand}`.
    */
-  getCliStatus: () => ipcRenderer.invoke("omnigent:get-cli-status"),
+  getCliStatus: () => ipcRenderer.invoke("zof-neutral:get-cli-status"),
   /**
-   * Set an explicit path to the omnigent binary. Resolves the CLI status plus
+   * Set an explicit path to the zof-neutral binary. Resolves the CLI status plus
    * `accepted` (whether that exact path validated and was saved).
    * @param {string} path
    */
-  setCliPath: (path) => ipcRenderer.invoke("omnigent:set-cli-path", path),
-  /** Native file picker for the omnigent binary; resolves the path or null. */
-  browseCliPath: () => ipcRenderer.invoke("omnigent:browse-cli-path"),
+  setCliPath: (path) => ipcRenderer.invoke("zof-neutral:set-cli-path", path),
+  /** Native file picker for the zof-neutral binary; resolves the path or null. */
+  browseCliPath: () => ipcRenderer.invoke("zof-neutral:browse-cli-path"),
   /**
    * Start (or reuse) the local server. Resolves `{ok, url?, error?}`; the
    * caller then connects to `url` via setServerUrl.
    */
-  startLocalServer: () => ipcRenderer.invoke("omnigent:start-local-server"),
+  startLocalServer: () => ipcRenderer.invoke("zof-neutral:start-local-server"),
   /**
    * Subscribe to the local server's startup log lines (streamed while it boots
    * during startLocalServer). Returns an unsubscribe function. Absent on older
@@ -963,21 +963,21 @@ contextBridge.exposeInMainWorld("omnigentSetup", {
    */
   onLocalServerSetupLog: (callback) => {
     const listener = (_event, payload) => callback(payload?.line ?? "");
-    ipcRenderer.on("omnigent:local-server-setup-log", listener);
-    return () => ipcRenderer.removeListener("omnigent:local-server-setup-log", listener);
+    ipcRenderer.on("zof-neutral:local-server-setup-log", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:local-server-setup-log", listener);
   },
   /**
-   * Install the omnigent CLI (macOS). Resolves `{ok, error?, installed}` once
+   * Install the zof-neutral CLI (macOS). Resolves `{ok, error?, installed}` once
    * the installer finishes; output streams via onCliInstallLog.
    */
-  installCli: () => ipcRenderer.invoke("omnigent:cli-install"),
+  installCli: () => ipcRenderer.invoke("zof-neutral:cli-install"),
   /**
    * Subscribe to the CLI installer's output lines. Returns an unsubscribe fn.
    * @param {(line: string) => void} callback
    */
   onCliInstallLog: (callback) => {
     const listener = (_event, payload) => callback(payload?.line ?? "");
-    ipcRenderer.on("omnigent:cli-install-log", listener);
-    return () => ipcRenderer.removeListener("omnigent:cli-install-log", listener);
+    ipcRenderer.on("zof-neutral:cli-install-log", listener);
+    return () => ipcRenderer.removeListener("zof-neutral:cli-install-log", listener);
   },
 });

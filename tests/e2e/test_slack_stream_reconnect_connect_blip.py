@@ -1,14 +1,14 @@
 """E2E regression: a connect blip during a stream reconnect must not orphan a turn.
 
 The Slack integration's stream-reconnect loop
-(``omnigent_slack.omnigent._run_turn_once``) historically counted only
+(``zof_neutral_slack.zof_neutral._run_turn_once``) historically counted only
 ``StreamInterruptedError`` against its bounded reconnect budget. A
 ``ServerUnreachableError`` raised while *re-opening* the stream — a single
 transient connect failure during the reconnect the budget exists for — escapes
 the loop entirely, so the Slack user gets the public "server unreachable"
 notice while the healthy turn keeps running server-side, orphaned.
 
-The journey is faithful and network-level: a real ``omnigent server`` +
+The journey is faithful and network-level: a real ``zof-neutral server`` +
 runner (the e2e ``live_server`` stack, mock LLM), fronted by a real TCP proxy
 the Slack client dials — the same reverse-proxy topology the reconnect budget
 was designed for. The test drives a real turn through the Slack client, has
@@ -54,10 +54,10 @@ from tests.e2e.conftest import (
 )
 
 try:
-    from omnigent_slack.omnigent import OmnigentClient, ServerUnreachableError
-except ModuleNotFoundError:  # Checkout without the omnigent-slack editable install.
+    from zof_neutral_slack.zof_neutral import ServerUnreachableError, ZofNeutralClient
+except ModuleNotFoundError:  # Checkout without the zof-neutral-slack editable install.
     sys.path.insert(0, str(_REPO_ROOT / "integrations" / "slack" / "src"))
-    from omnigent_slack.omnigent import OmnigentClient, ServerUnreachableError
+    from zof_neutral_slack.zof_neutral import ServerUnreachableError, ZofNeutralClient
 
 # The scripted answer the mock LLM releases once the gate opens. The turn is
 # healthy the whole time — only the client's view of it is under test.
@@ -310,7 +310,7 @@ async def test_connect_blip_during_stream_reconnect_stays_within_budget(
     proxy = _BlippingProxy(parsed.hostname, parsed.port)
     # The Slack service's client dials the operator-configured server URL —
     # here the proxy, exactly like a proxy-fronted deployment.
-    client = OmnigentClient(f"http://127.0.0.1:{proxy.port}")
+    client = ZofNeutralClient(f"http://127.0.0.1:{proxy.port}")
     events: list[dict[str, Any]] = []
 
     async def _consume_turn() -> None:

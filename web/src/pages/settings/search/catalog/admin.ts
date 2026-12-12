@@ -2,13 +2,13 @@ import { PROACTIVE_AGENT_DISPLAY_NAME, PROACTIVE_AGENT_SCOPE_COPY } from "@/lib/
 
 import { settingsEntry } from "./types";
 
-/** The workspace's Omni Advisor switch, which only an admin sees. */
+/** The workspace's Zof Neutral Advisor switch, which only an admin sees. */
 export const PROACTIVE_AGENT_WORKSPACE_ENTRY = settingsEntry({
   id: "proactive-agent-workspace",
   section: "admin",
   label: PROACTIVE_AGENT_DISPLAY_NAME,
   description: PROACTIVE_AGENT_SCOPE_COPY.workspace,
-  keywords: ["omni advisor", "proactive", "workspace", "admin", "inbox"],
+  keywords: ["zof-neutral advisor", "proactive", "workspace", "admin", "inbox"],
   parts: {
     retry: "Retry",
     prompt: "Prompt",

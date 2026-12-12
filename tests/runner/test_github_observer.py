@@ -6,9 +6,9 @@ import functools
 
 import pytest
 
-from omnigent.runner.git_providers import ShellPrOp, ShellSegment
-from omnigent.runner.git_providers.github import PULL_REQUESTS
-from omnigent.runner.session_prs import PullRequestRef
+from zof_neutral.runner.git_providers import ShellPrOp, ShellSegment
+from zof_neutral.runner.git_providers.github import PULL_REQUESTS
+from zof_neutral.runner.session_prs import PullRequestRef
 
 A = "https://github.com/example/one/pull/42"
 

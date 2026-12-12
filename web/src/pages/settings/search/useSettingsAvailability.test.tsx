@@ -12,13 +12,13 @@ vi.mock("@/hooks/useIsAdmin", () => ({ useIsAdmin: () => false }));
 
 afterEach(() => {
   cleanup();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).zofNeutralDesktop;
 });
 
 /** A desktop shell with the shortcut calls, answering whether it takes the panel's id. */
 function renderAvailability(flag: boolean, floatingComposerShortcut: boolean) {
   const getDesktopFeatures = vi.fn().mockResolvedValue({ floatingComposerShortcut });
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).zofNeutralDesktop = {
     kind: "electron",
     getGlobalShortcut: vi.fn(),
     setGlobalShortcut: vi.fn(),

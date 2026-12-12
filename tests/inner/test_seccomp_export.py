@@ -12,7 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from omnigent.inner import _seccomp as seccomp
+from zof_neutral.inner import _seccomp as seccomp
 
 _CONTEXT = 421
 _RULES = (

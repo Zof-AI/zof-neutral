@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from tests.host.test_workspace_git_runner import _fake_git, _git, _repository
+from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     PUSH_UNRESOLVED_PUSH_DEFAULT,
     PUSH_UNRESOLVED_PUSH_URL,
     PUSH_UNRESOLVED_REFSPEC,
@@ -28,13 +29,12 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     ResolveRepositoryContextRequest,
     ResolveRepositoryContextResponse,
 )
-from omnigent.host.workspace_git import context
-from omnigent.host.workspace_git.context import (
+from zof_neutral.host.workspace_git import context
+from zof_neutral.host.workspace_git.context import (
     RepositoryIdentity,
     resolve_repository_context,
     sanitize_remote_url,
 )
-from tests.host.test_workspace_git_runner import _fake_git, _git, _repository
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the runner signals POSIX process groups"

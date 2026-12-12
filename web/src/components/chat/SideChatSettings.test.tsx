@@ -59,9 +59,9 @@ const child = {
   modelOverride: "model-a",
   reasoningEffort: "high",
   labels: {
-    "omnigent.wrapper": "devin-native-ui",
-    "omnigent.side_chat": "1",
-    "omnigent.side_chat.source_id": "parent",
+    "zof_neutral.wrapper": "devin-native-ui",
+    "zof_neutral.side_chat": "1",
+    "zof_neutral.side_chat.source_id": "parent",
   },
 } as Session;
 let cache: QueryClient;
@@ -149,7 +149,7 @@ it.each([false, true])(
           session={{
             ...child,
             harness: "claude-native",
-            labels: { "omnigent.wrapper": "claude-code-native-ui" },
+            labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
             modelOverride: "sonnet",
             llmModel: draft ? "claude-sonnet-5" : extendedModel,
             codexModelOptions: [
@@ -192,7 +192,7 @@ it("keeps the reported Claude model when a saved request is not applied", async 
     ...child,
     harness: "claude-native",
     hostId: null,
-    labels: { ...child.labels, "omnigent.wrapper": "claude-code-native-ui" },
+    labels: { ...child.labels, "zof_neutral.wrapper": "claude-code-native-ui" },
   });
   const user = userEvent.setup();
   const picker = screen.getByRole("button", { name: "Side chat model and effort" });
@@ -285,7 +285,7 @@ it("changes only the model on a harness without effort controls", async () => {
     ...child,
     parentSessionId: null,
     harness: "cursor-native",
-    labels: { "omnigent.wrapper": "cursor-native-ui" },
+    labels: { "zof_neutral.wrapper": "cursor-native-ui" },
     codexModelOptions: models,
     reasoningEffort: null,
   });
@@ -311,7 +311,7 @@ it.each([1, 4])("disables settings for a viewer or a closed side chat", (permiss
   mount({
     ...child,
     permissionLevel,
-    labels: { ...child.labels, ...(permissionLevel === 4 ? { "omnigent.closed": "true" } : {}) },
+    labels: { ...child.labels, ...(permissionLevel === 4 ? { "zof_neutral.closed": "true" } : {}) },
   });
   expect(screen.getByRole("button", { name: "Side chat model and effort" })).toBeDisabled();
 });
@@ -325,7 +325,7 @@ function DraftPane({ id }: { id: string }) {
         id: "parent",
         parentSessionId: null,
         codexModelOptions: models,
-        labels: { "omnigent.wrapper": "devin-native-ui" },
+        labels: { "zof_neutral.wrapper": "devin-native-ui" },
       }}
       draft={{
         settings: draft?.settings,
@@ -350,7 +350,7 @@ it("does not pin a runner-reported model when changing only draft effort", async
           id: "parent",
           parentSessionId: null,
           harness: "claude-native",
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           modelOverride: null,
           llmModel: "reported-model[1m]",
         }}
@@ -373,7 +373,7 @@ it("shows an explicit draft model ahead of the source Claude report", async () =
         session={{
           ...child,
           harness: "claude-native",
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           llmModel: "model-a",
         }}
         draft={{ settings: { modelOverride: "model-b" }, onChange: vi.fn(), disabled: false }}
@@ -495,7 +495,7 @@ it.each(["live", "draft", "nested-draft"] as const)(
           parentSessionId: null,
           hostId: mode === "nested-draft" ? null : "host",
           labels:
-            mode === "nested-draft" ? child.labels : { "omnigent.wrapper": "devin-native-ui" },
+            mode === "nested-draft" ? child.labels : { "zof_neutral.wrapper": "devin-native-ui" },
           codexModelOptions: [],
         }
       : { ...child, codexModelOptions: [] };
@@ -534,8 +534,8 @@ it.each(["live", "draft", "nested-draft"] as const)(
 
 it.each([
   { harness: "codex-native", labels: {} },
-  { harness: null, labels: { "omnigent.wrapper": "codex-native-ui" } },
-  { harness: null, labels: { "omnigent.codex_native.agent_nickname": "Side chat" } },
+  { harness: null, labels: { "zof_neutral.wrapper": "codex-native-ui" } },
+  { harness: null, labels: { "zof_neutral.codex_native.agent_nickname": "Side chat" } },
 ])("hides native Codex settings when unsupported (%j)", (metadata) => {
   mount({ ...child, ...metadata } as Session);
   expect(screen.queryByRole("button", { name: "Side chat model and effort" })).toBeNull();
@@ -549,7 +549,7 @@ it.each([false, true])("hides native settings before a child exists (draft=%s)",
           ...parent,
           sideChatSettingsSupported: true,
           harness: "codex-native",
-          labels: { "omnigent.wrapper": "codex-native-ui" },
+          labels: { "zof_neutral.wrapper": "codex-native-ui" },
         }}
         draft={draft ? { onChange: vi.fn(), disabled: false } : undefined}
       />
@@ -565,7 +565,7 @@ it.each([false, true])(
     const session = {
       ...child,
       harness: "claude-native",
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       reasoningEffort: null,
       codexModelOptions: [models[0], { ...models[1], defaultReasoningEffort: "unsupported" }],
     };
@@ -594,7 +594,7 @@ it("hides unsupported custom native effort", () => {
         session={{
           ...child,
           harness: "antigravity-native",
-          labels: { "omnigent.ui": "terminal" },
+          labels: { "zof_neutral.ui": "terminal" },
           codexModelOptions: [],
         }}
       />
@@ -673,8 +673,8 @@ it("uses the parent catalog while targeting a native Codex side thread", async (
     parentSessionId: "parent",
     codexModelOptions: [],
     labels: {
-      "omnigent.wrapper": "codex-native-ui-subagent",
-      "omnigent.codex_native.agent_nickname": "Side chat",
+      "zof_neutral.wrapper": "codex-native-ui-subagent",
+      "zof_neutral.codex_native.agent_nickname": "Side chat",
     },
   });
   const user = userEvent.setup();
@@ -697,8 +697,8 @@ it("refreshes native settings support when the parent runner reconnects", async 
     sideChatSettingsSupported: false,
     parentSessionId: "parent",
     labels: {
-      "omnigent.wrapper": "codex-native-ui-subagent",
-      "omnigent.codex_native.agent_nickname": "Side chat",
+      "zof_neutral.wrapper": "codex-native-ui-subagent",
+      "zof_neutral.codex_native.agent_nickname": "Side chat",
     },
   };
   const health = vi

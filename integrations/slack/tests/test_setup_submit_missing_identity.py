@@ -12,8 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from omnigent_slack.omnigent import OmnigentClientPool
-from omnigent_slack.setup import (
+from zof_neutral_slack.setup import (
     AGENT_ACTION,
     AGENT_BLOCK,
     HOST_ACTION,
@@ -22,9 +21,10 @@ from omnigent_slack.setup import (
     WORKSPACE_BLOCK,
     SetupFlow,
 )
-from omnigent_slack.store import SQLiteStore
+from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
-_SERVER = "http://omnigent.test"
+_SERVER = "http://zof-neutral.test"
 
 
 class FakeAck:
@@ -93,7 +93,7 @@ async def test_select_submit_missing_identity_surfaces_error(
 ) -> None:
     store = SQLiteStore(tmp_path / "store.sqlite3")
     await store.initialize()
-    pool = OmnigentClientPool()
+    pool = ZofNeutralClientPool()
     flow = SetupFlow(store=store, pool=pool, server_url=_SERVER, auth_manager=None)
     ack = FakeAck()
     client = FakeSetupClient()

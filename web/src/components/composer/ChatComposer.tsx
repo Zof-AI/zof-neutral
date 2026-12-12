@@ -16,7 +16,7 @@ import {
 } from "react";
 import { ArrowUpIcon, Loader2Icon, SquareIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { OmniGlassSurface } from "@/components/OmniGlassSurface";
+import { ZofNeutralGlassSurface } from "@/components/ZofNeutralGlassSurface";
 import { cn } from "@/lib/utils";
 import { insertComposerText } from "@/lib/composerText";
 import {
@@ -271,7 +271,7 @@ export const ChatComposer = forwardRef<HTMLDivElement, ChatComposerProps>(functi
       }}
     >
       {appearance === "glass" && (
-        <OmniGlassSurface variant="composer" borderRadius={20} className="-z-10" />
+        <ZofNeutralGlassSurface variant="composer" borderRadius={20} className="-z-10" />
       )}
       {slots?.beforeInput}
       <ComposerInputArea

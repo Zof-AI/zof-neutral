@@ -1,13 +1,13 @@
-"""``omnigent server`` picks the memory backend from the flag or the config file."""
+"""``zof-neutral server`` picks the memory backend from the flag or the config file."""
 
 from __future__ import annotations
 
 import click
 import pytest
 
-from omnigent.cli import _create_memory_store
-from omnigent.stores.memory_store.hindsight_store import HindsightMemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from zof_neutral.cli import _create_memory_store
+from zof_neutral.stores.memory_store.hindsight_store import HindsightMemoryStore
+from zof_neutral.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
 
 
 def test_default_is_sqlalchemy_on_the_server_database(db_uri: str) -> None:
@@ -20,7 +20,7 @@ def test_config_file_can_select_hindsight_and_the_flag_overrides_it(
     created: list[tuple[str | None, str]] = []
     monkeypatch.setenv("HINDSIGHT_API_KEY", "key-from-env")
     monkeypatch.setattr(
-        "omnigent.stores.memory_store.hindsight_store.create_hindsight_client",
+        "zof_neutral.stores.memory_store.hindsight_store.create_hindsight_client",
         lambda api_url, api_key: created.append((api_url, api_key)) or object(),
     )
     config = {

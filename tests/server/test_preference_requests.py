@@ -7,9 +7,9 @@ from contextvars import ContextVar
 import pytest
 from fastapi import HTTPException
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.server import preference_requests as module
 from tests._helpers.polling import poll_until_async
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.server import preference_requests as module
 
 
 @pytest.mark.parametrize("managed", [False, True])

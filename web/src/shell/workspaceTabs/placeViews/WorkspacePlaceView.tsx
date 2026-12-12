@@ -132,9 +132,9 @@ function useRunAction(
 }
 
 /** Remembers, per device, whether the Files tab docks its tree. */
-const FILES_TREE_VISIBLE_STORAGE_KEY = "omnigent:files-tree-visible";
+const FILES_TREE_VISIBLE_STORAGE_KEY = "zof-neutral:files-tree-visible";
 /** The same for a file tab, opened on one file, which starts without the tree. */
-const FILE_TAB_TREE_VISIBLE_STORAGE_KEY = "omnigent:file-tab-tree-visible";
+const FILE_TAB_TREE_VISIBLE_STORAGE_KEY = "zof-neutral:file-tab-tree-visible";
 
 /** One position object per line range, so the viewer reveals a citation once. */
 function usePosition(line: LineRange | undefined): FilePosition | undefined {

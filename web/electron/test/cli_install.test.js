@@ -31,7 +31,7 @@ describe("installCli", () => {
     assert.equal(res.ok, false);
     assert.match(res.errorAction, /git clone https:\/\/github\.com\/Zof-AI\/zof-neutral\.git/);
     assert.match(res.errorAction, /uv sync --extra all --group dev/);
-    assert.doesNotMatch(res.error, /install_oss|omnigent\.ai|uv tool install/);
+    assert.doesNotMatch(res.error, /install_oss|zof-neutral\.ai|uv tool install/);
     assert.match(out.join(""), /zof-neutral/);
   });
 

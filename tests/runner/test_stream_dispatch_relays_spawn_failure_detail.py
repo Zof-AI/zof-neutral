@@ -34,16 +34,16 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner import create_runner_app
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
 from tests.runner.conftest import _runner_client
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 
 # A harness name no environment registers, so the REAL
 # HarnessProcessManager.get_client raises the production spawn-failure
 # RuntimeError and the dispatch path builds its 503 harness_spawn_failed
 # JSONResponse — no mocked failure injection.
-_UNSPAWNABLE_HARNESS = "omni-repro-unspawnable-harness"
+_UNSPAWNABLE_HARNESS = "zof-neutral-repro-unspawnable-harness"
 
 # The fixed fallback string the direct-stream path must stop publishing
 # unconditionally when a decodable error body is available.
@@ -174,7 +174,7 @@ async def test_stream_spawn_failure_relays_error_detail(
     conv = f"conv_spawn_detail_{uuid.uuid4().hex[:8]}"
 
     async with _runner_client(app) as http:
-        with caplog.at_level(logging.ERROR, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.ERROR, logger="zof_neutral.runner.app"):
             response = await _post_spawn_failing_turn(http, conv, stream=True)
 
         # Journey sanity: the direct HTTP caller receives the diagnosed

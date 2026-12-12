@@ -13,18 +13,18 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.entities import Conversation
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.background_session_titles import BackgroundTitleRequest
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.helpers import create_test_agent
+from zof_neutral.entities import Conversation
+from zof_neutral.runner.tool_dispatch import execute_tool
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from zof_neutral.server.background_session_titles import BackgroundTitleRequest
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -305,7 +305,7 @@ async def test_agent_rename_adds_session_owner_instructions(
         headers=collaborator,
     )
     assert other.status_code == 200, other.text
-    generator = AsyncMock(return_value="sep-13-PR-123-resolve-conflict-OMNI-1")
+    generator = AsyncMock(return_value="sep-13-PR-123-resolve-conflict-ZOF_NEUTRAL-1")
     monkeypatch.setattr(title_app.state.background_title_coordinator, "_generator", generator)
 
     response = await title_client.post(
@@ -315,7 +315,7 @@ async def test_agent_rename_adds_session_owner_instructions(
     )
 
     assert response.status_code == 200, response.text
-    assert response.json()["title"] == "sep-13-PR-123-resolve-conflict-OMNI-1"
+    assert response.json()["title"] == "sep-13-PR-123-resolve-conflict-ZOF_NEUTRAL-1"
     instructions = generator.call_args.args[0].additional_instructions
     assert instructions.startswith(_TITLE_INSTRUCTIONS)
     assert instructions.endswith("\nEnd every title with the ticket id.")

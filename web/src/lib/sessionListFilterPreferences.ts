@@ -10,8 +10,8 @@ import {
   type SessionPullRequestFilter,
 } from "./sessionListFilters";
 
-const STORAGE_KEY = "omnigent:session-pull-request-filter";
-const LIST_FILTER_KEY = "omnigent:session-list-filter";
+const STORAGE_KEY = "zof-neutral:session-pull-request-filter";
+const LIST_FILTER_KEY = "zof-neutral:session-list-filter";
 
 /** The stored filter, or the default when none is stored, it's unknown, or storage fails. */
 export function readSessionPullRequestFilter(): SessionPullRequestFilter {

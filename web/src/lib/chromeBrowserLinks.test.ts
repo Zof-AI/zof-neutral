@@ -30,7 +30,7 @@ vi.mock("@/lib/fetchSessionHostId", () => ({ fetchSessionHostId: vi.fn(async () 
 
 const CONV = "conv-1";
 const PAGE = "https://wiki.example.com/page";
-const STORAGE_KEY = "omnigent:open-links-in-app";
+const STORAGE_KEY = "zof-neutral:open-links-in-app";
 
 function offerChromeBrowser(offered: boolean) {
   serverInfo = {
@@ -42,7 +42,7 @@ function offerChromeBrowser(offered: boolean) {
 function withInAppBrowser() {
   const openOrNavigate = vi.fn().mockResolvedValue({ ok: true });
   Object.assign(window, {
-    omnigentDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
+    zofNeutralDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
   });
   return openOrNavigate;
 }
@@ -78,7 +78,7 @@ afterEach(() => {
   unregister = null;
   takeChromeBrowserLink(CONV);
   vi.restoreAllMocks();
-  delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as { zofNeutralDesktop?: unknown }).zofNeutralDesktop;
   window.localStorage.clear();
 });
 

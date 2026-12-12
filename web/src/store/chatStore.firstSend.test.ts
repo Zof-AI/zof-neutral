@@ -396,7 +396,7 @@ describe("chatStore — send (first-send ordering)", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
         });
       }
       return defaultFetchHandler(input, init);
@@ -881,7 +881,7 @@ describe("chatStore — send (first-send ordering)", () => {
     });
 
     it("keeps the stream slot while the replacing bind waits on the session's host", async () => {
-      vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+      vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
       const slots = makeFakeSlotManager();
       setStreamSlotManagerForTest(slots);
       seedSession("conv_hostless", []);
@@ -1202,7 +1202,7 @@ describe("chatStore — send (first-send ordering)", () => {
     fetchMock.mockImplementation((input, init) => {
       const url = String(input);
       if (url.endsWith("/v1/sessions/conv_existing/events")) {
-        holdHeaders.push(new Headers(init?.headers).get("x-omnigent-hold-when-host-offline"));
+        holdHeaders.push(new Headers(init?.headers).get("x-zof-neutral-hold-when-host-offline"));
         if (!hostBack) {
           return mockResponse(
             {
@@ -1660,7 +1660,7 @@ describe("chatStore — navigate-first first send (B1/B2 regressions)", () => {
     },
     {
       project: { id: null, name: "Legacy" },
-      expected: { labels: { omni_project: "Legacy" } },
+      expected: { labels: { zof_neutral_project: "Legacy" } },
     },
   ])("keeps project placement across the provisional-to-real rekey", ({ project, expected }) => {
     seedSession("conv_real");
@@ -2081,7 +2081,7 @@ describe("chatStore — a floating-panel launch shown on its routed page", () =>
             status: "idle",
             created_at: 0,
             harness: "codex-native",
-            labels: { "omnigent.wrapper": "codex-native-ui" },
+            labels: { "zof_neutral.wrapper": "codex-native-ui" },
           })
         : defaultFetchHandler(input, init),
     );
@@ -3169,7 +3169,7 @@ describe("chatStore — first message during native model startup", () => {
           created_at: 0,
           harness,
           labels: {
-            "omnigent.wrapper":
+            "zof_neutral.wrapper":
               harness === "claude-native" ? "claude-code-native-ui" : "codex-native-ui",
           },
           llm_model: snapshotModel,
@@ -4049,7 +4049,7 @@ describe("chatStore — sending during a model switch", () => {
           status: "idle",
           created_at: 0,
           harness: "claude-native",
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
           llm_model: "haiku",
         });
       }

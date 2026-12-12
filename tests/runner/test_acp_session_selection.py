@@ -5,16 +5,16 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import _session_event_queues_ref
-from omnigent.runner.session_init_protocol import (
+from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient
+from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.app import _session_event_queues_ref
+from zof_neutral.runner.session_init_protocol import (
     SESSION_INIT_PROTOCOL_VERSION,
     RunnerSessionInitEnvelope,
     RunnerSessionInitSnapshot,
 )
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient
-from tests.runner.helpers import NullServerClient
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 @pytest.mark.asyncio
@@ -22,7 +22,7 @@ from tests.runner.helpers import NullServerClient
 async def test_acp_selection_survives_init_and_turn_without_override(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, override: str
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump(
             {
@@ -38,7 +38,7 @@ async def test_acp_selection_survives_init_and_turn_without_override(
     spec = AgentSpec(
         spec_version=1,
         name="selection",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "acp:gemini"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "acp:gemini"}),
     )
 
     async def resolve(_agent_id: str, _session_id: str | None = None) -> AgentSpec:

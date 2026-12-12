@@ -27,7 +27,7 @@ vi.mock("@/lib/identity", () => ({
 }));
 
 vi.mock("@/lib/host", () => ({
-  getOmnigentServerIdentity: vi.fn(() => "server-a"),
+  getZofNeutralServerIdentity: vi.fn(() => "server-a"),
 }));
 
 vi.mock("@/lib/sessionUpdatesSocket", () => ({
@@ -76,7 +76,7 @@ function resolveViewer(viewerId = "me"): void {
 }
 
 beforeEach(() => {
-  vi.mocked(host.getOmnigentServerIdentity).mockReset().mockReturnValue("server-a");
+  vi.mocked(host.getZofNeutralServerIdentity).mockReset().mockReturnValue("server-a");
   vi.mocked(identity.authenticatedFetch).mockReset();
   vi.mocked(identity.getCurrentUserId).mockReset().mockReturnValue(null);
   vi.mocked(identity.resolveIdentity).mockReset().mockResolvedValue(null);
@@ -85,7 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+  document.cookie = "zof_neutral_admin_view=; Max-Age=0; Path=/";
   vi.useRealTimers();
 });
 
@@ -352,7 +352,7 @@ describe("useCanvasSessions", () => {
     await waitFor(() => expect(first.result.current.complete).toBe(true));
     first.unmount();
 
-    vi.mocked(host.getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(host.getZofNeutralServerIdentity).mockReturnValue("server-b");
     let resolvePage!: (value: Response) => void;
     vi.mocked(identity.authenticatedFetch).mockReturnValueOnce(
       new Promise<Response>((resolve) => {
@@ -440,9 +440,9 @@ describe("useCanvasSessions", () => {
   });
 
   it.each([true, false])("restores owned rows only for matching view %s", async (enabled) => {
-    if (!enabled) document.cookie = "omnigent_admin_view=off; Path=/";
+    if (!enabled) document.cookie = "zof_neutral_admin_view=off; Path=/";
     window.sessionStorage.setItem(
-      "omnigent:canvas-sessions:server-a:me:true",
+      "zof-neutral:canvas-sessions:server-a:me:true",
       JSON.stringify({
         version: 1,
         sessions: [

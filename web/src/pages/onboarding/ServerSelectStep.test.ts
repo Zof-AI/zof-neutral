@@ -27,8 +27,8 @@ describe("normalizeServerUrl", () => {
   });
 
   it("preserves an explicit http(s) scheme", () => {
-    expect(normalizeServerUrl("https://omni.example.com/")).toBe("https://omni.example.com/");
-    expect(normalizeServerUrl("http://omni.example.com/")).toBe("http://omni.example.com/");
+    expect(normalizeServerUrl("https://zof-neutral.example.com/")).toBe("https://zof-neutral.example.com/");
+    expect(normalizeServerUrl("http://zof-neutral.example.com/")).toBe("http://zof-neutral.example.com/");
   });
 
   it("matches the shell's root normalization and Databricks organization handling", () => {

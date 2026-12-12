@@ -1,6 +1,6 @@
 // Run after building web, on Linux with an X display:
-//   OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_html_preview_zoom.e2e.js
-// OMNIGENT_PYTHON selects the backend; OMNIGENT_DESKTOP_RECORD_DIR keeps a paced recording.
+//   ZOF_NEUTRAL_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_html_preview_zoom.e2e.js
+// ZOF_NEUTRAL_PYTHON selects the backend; ZOF_NEUTRAL_DESKTOP_RECORD_DIR keeps a paced recording.
 
 "use strict";
 
@@ -13,9 +13,9 @@ const path = require("node:path");
 const { desktopDepsAvailable, launchDesktop, saveRecording } = require("./desktopHarness");
 const { eventually, startDesignBackend } = require("./desktopDesignPromptHarness");
 
-const PYTHON = process.env.OMNIGENT_PYTHON || "python3";
+const PYTHON = process.env.ZOF_NEUTRAL_PYTHON || "python3";
 const XTEST_KEYS = path.join(__dirname, "fixtures", "xtestKeys.py");
-const RECORD_DIR = process.env.OMNIGENT_DESKTOP_RECORD_DIR;
+const RECORD_DIR = process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR;
 const REPORT_PATH = "q3_report.html";
 const REPORT = `<!doctype html><html><head><meta charset="utf-8"><title>Q3 report</title>
 <style>body{font:16px system-ui;margin:24px;color:#17243a}table{border-collapse:collapse}
@@ -57,7 +57,7 @@ it(
   "zooms only the HTML preview for the zoom shortcuts pressed inside it",
   { skip: !deps.ok || !xtestReady, timeout: 240_000 },
   async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-preview-zoom-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-preview-zoom-"));
     const recordDir = RECORD_DIR || path.join(tmpDir, "recordings");
     let backend;
     let app;
@@ -101,7 +101,7 @@ it(
       await heading.waitFor({ timeout: 30_000 });
       // The bridge paints its (empty) comment highlights once the app connects to it.
       await eventually(
-        () => preview.locator("body").evaluate(() => CSS.highlights.has("omni-comment")),
+        () => preview.locator("body").evaluate(() => CSS.highlights.has("zof-neutral-comment")),
         "preview bridge connection",
       );
       const badge = fileViewer.getByTestId("html-preview-zoom");

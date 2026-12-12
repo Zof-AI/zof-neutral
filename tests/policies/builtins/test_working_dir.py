@@ -1,6 +1,6 @@
 """
 Tests for the built-in working-directory / worktree policy
-(:mod:`omnigent.policies.builtins.working_dir`) — the single
+(:mod:`zof_neutral.policies.builtins.working_dir`) — the single
 ``block_working_dir_changes`` factory gating ``sys_os_shell`` commands that
 switch the working directory or git worktrees.
 
@@ -26,16 +26,16 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.builtins._shell import SHELL_TOOLS
-from omnigent.policies.builtins.working_dir import block_working_dir_changes
-from omnigent.policies.function import FunctionPolicy, resolve_function_policy
-from omnigent.policies.registry import get_registry, load_registry, validate_factory_params
-from omnigent.policies.schema import PolicyEvent, PolicyResponse
-from omnigent.policies.types import EvaluationContext
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 from tests.policies.builtins.helpers import tool_call_event as tc
+from zof_neutral.policies.builtins._shell import SHELL_TOOLS
+from zof_neutral.policies.builtins.working_dir import block_working_dir_changes
+from zof_neutral.policies.function import FunctionPolicy, resolve_function_policy
+from zof_neutral.policies.registry import get_registry, load_registry, validate_factory_params
+from zof_neutral.policies.schema import PolicyEvent, PolicyResponse
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 
-_HANDLER = "omnigent.policies.builtins.working_dir.block_working_dir_changes"
+_HANDLER = "zof_neutral.policies.builtins.working_dir.block_working_dir_changes"
 
 
 def _sh(command: str) -> PolicyEvent:

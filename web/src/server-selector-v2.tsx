@@ -2,7 +2,7 @@
 //
 // Loaded from a file:// window (see electron/src/main.js `setupPagePath`).
 // Renders the ServerSelectorV2, wiring it
-// to the shell's `omnigentSetup` preload bridge (server URL, recent / managed
+// to the shell's `zofNeutralSetup` preload bridge (server URL, recent / managed
 // servers, connect, start-local). Theme follows the OS via index.css.
 
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
@@ -19,10 +19,10 @@ import { maybeMockSetup } from "./pages/onboarding/mockSetup";
 import "./index.css";
 
 const DEFAULT_URL = "http://localhost:6767";
-const CLOUD_DOCS_URL = "https://omnigent.ai/docs/deploy/overview";
+const CLOUD_DOCS_URL = "https://github.com/Zof-AI/zof-neutral#readme";
 
-/** The `omnigentSetup` preload bridge (see electron/src/preload.js). */
-interface OmnigentSetup {
+/** The `zofNeutralSetup` preload bridge (see electron/src/preload.js). */
+interface ZofNeutralSetup {
   getServerUrl: () => Promise<string | null>;
   setServerUrl: (url: string, opts?: { requestId?: string }) => Promise<ConnectResult>;
   cancelServerConnection?: (requestId: string) => Promise<boolean>;
@@ -54,8 +54,8 @@ interface OmnigentSetup {
   onCliInstallLog?: (cb: (line: string) => void) => () => void;
 }
 
-function setupBridge(): OmnigentSetup | undefined {
-  return (window as unknown as { omnigentSetup?: OmnigentSetup }).omnigentSetup;
+function setupBridge(): ZofNeutralSetup | undefined {
+  return (window as unknown as { zofNeutralSetup?: ZofNeutralSetup }).zofNeutralSetup;
 }
 
 // Mock-or-real router: with `?mock=1` render the URL-param mock (dev only, see
@@ -86,7 +86,7 @@ export function BridgeSetupApp() {
   const [managedServers, setManagedServers] = useState<string[]>([]);
   const [managedServerNames, setManagedServerNames] = useState<Record<string, string>>({});
   const [serverNames, setServerNames] = useState<Record<string, string>>({});
-  // Whether the `omnigent` CLI is installed — decides "Install" vs "Start"/"Open".
+  // Whether the `zof-neutral` CLI is installed — decides "Install" vs "Start"/"Open".
   // Undefined until the probe resolves.
   const [installed, setInstalled] = useState<boolean | undefined>(undefined);
   // Whether the local server is already up → local actions "Open" vs "Start".

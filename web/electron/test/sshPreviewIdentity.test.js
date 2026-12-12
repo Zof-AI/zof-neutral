@@ -49,7 +49,7 @@ it("proves the exact host and selected server using only a bounded read-only SSH
   ]);
   assert.equal(
     call[1].at(-1),
-    `sh -c 'PATH="$HOME/zof-neutral/.venv/bin:$HOME/.local/bin:$PATH"; export PATH; OMNIGENT_WRAPPER_BYPASS=1 zof-neutral host status --server "${SERVER}" --json'`,
+    `sh -c 'PATH="$HOME/zof-neutral/.venv/bin:$HOME/.local/bin:$PATH"; export PATH; ZOF_NEUTRAL_WRAPPER_BYPASS=1 zof-neutral host status --server "${SERVER}" --json'`,
   );
   assert.deepEqual(call[2], { timeout: 15000, maxBuffer: 65536, encoding: "utf8" });
 });
@@ -92,7 +92,7 @@ it(
     fs.mkdirSync(bin, { recursive: true });
     fs.writeFileSync(
       path.join(bin, "zof-neutral"),
-      `#!/bin/sh\n[ "$#" = 5 ] && [ "$1" = host ] && [ "$2" = status ] && [ "$3" = --server ] && [ "$4" = "${SERVER}" ] && [ "$5" = --json ] && [ "$OMNIGENT_WRAPPER_BYPASS" = 1 ] || exit 1\nprintf '%s\\n' '${JSON.stringify({ daemons: [daemon] })}'\n`,
+      `#!/bin/sh\n[ "$#" = 5 ] && [ "$1" = host ] && [ "$2" = status ] && [ "$3" = --server ] && [ "$4" = "${SERVER}" ] && [ "$5" = --json ] && [ "$ZOF_NEUTRAL_WRAPPER_BYPASS" = 1 ] || exit 1\nprintf '%s\\n' '${JSON.stringify({ daemons: [daemon] })}'\n`,
       { mode: 0o755 },
     );
     const run = (_file, args, options) =>

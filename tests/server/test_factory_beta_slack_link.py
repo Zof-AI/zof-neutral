@@ -16,25 +16,27 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.errors import OmnigentError
-from omnigent.factory.beta import slack_link
-from omnigent.factory.beta.slack_link import SlackLinkBody
-from omnigent.factory.beta.store import WORKSPACE_SCOPE
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.auth import LEVEL_MANAGE
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_beta import ALICE, BOB
 from tests.server.test_factory_beta import make as _beta_make
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory.beta import slack_link
+from zof_neutral.factory.beta.slack_link import SlackLinkBody
+from zof_neutral.factory.beta.store import WORKSPACE_SCOPE
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.server.auth import LEVEL_MANAGE
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 
 @pytest_asyncio.fixture
 async def make(
     runtime_init: None, db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Any:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.helpers import create_test_session
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     async for base in _beta_make.__wrapped__(runtime_init, db_uri, tmp_path):
 
@@ -57,8 +59,8 @@ async def make(
             agent = app.state.agent_store.get(conversation.agent_id)
             app.state.agent_store.create(uuid.uuid4().hex, "slack-default", agent.bundle_location)
             if kwargs.get("opted_in"):
-                from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-                from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+                from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID
+                from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
                 conversations = app.state.factory.conversation_store
                 conversations.set_conversation_project(conversation.id, project)
@@ -82,10 +84,10 @@ def _connect_manager_host(
     app: FastAPI, db_uri: str, monkeypatch: pytest.MonkeyPatch, *, owner: str = ALICE
 ) -> str:
     """Use the existing host fixture and stub only its filesystem RPC."""
-    from omnigent.server.routes import _workspace_validation
-    from omnigent.stores.host_store import HostStore
     from tests.server.integration.test_scheduled_tasks_routes import _register_host
     from tests.server.scheduled.test_fire import FakeHostRegistry
+    from zof_neutral.server.routes import _workspace_validation
+    from zof_neutral.stores.host_store import HostStore
 
     host_id = uuid.uuid4().hex
     app.state.host_store = HostStore(db_uri)
@@ -154,8 +156,8 @@ def _sql_failure(engine: Any, fragment: str, *, error: Exception | None = None) 
 async def _fire(
     app: FastAPI, task: Any, *, runtime: Any = None
 ) -> tuple[list[tuple[str, str]], Any]:
-    from omnigent.server.scheduled.fire import FireDeps, build_on_fire
     from tests.server.scheduled.test_fire import _drain
+    from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
 
     state = app.state
     runtime = runtime or app.state.factory
@@ -207,7 +209,7 @@ def test_a_link_s_slack_ids_are_tidied_and_checked() -> None:
         {"channel_id": "ops chat"},
         {"channel_id": CHANNEL, "team_id": "x"},
     ):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             slack_link._cleaned(SlackLinkBody(**bad))
 
 
@@ -248,7 +250,7 @@ async def test_only_the_owner_reaches_the_link_routes_and_a_manager_is_refused(
         response = await client.request(method, path, json=body, headers=BOB_HEADERS)
         assert response.status_code == 404, (method, path)
     assert _claim(app) is None
-    from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
+    from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
 
     denied = await client.post(
         links,
@@ -386,8 +388,8 @@ async def test_link_changes_are_audited_oldest_first(make: Any) -> None:
 
 
 def _mount_automations(app: FastAPI) -> None:
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.routes.scheduled_tasks import create_scheduled_tasks_router
+    from zof_neutral.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.routes.scheduled_tasks import create_scheduled_tasks_router
 
     count = len(app.router.routes)
     app.include_router(
@@ -459,19 +461,19 @@ async def test_generated_watcher_mutations_belong_to_settings(
     make: Any, db_uri: str, mode: str, change: Any
 ) -> None:
     """Stored ownership uses one binding read, also while opted out; Factory-off reads none."""
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
-    from omnigent.server.scheduled.fire import ClaimedRunExecutor, FireDeps
+    from zof_neutral.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from zof_neutral.server.scheduled.fire import ClaimedRunExecutor, FireDeps
 
     app, client, project, binding, task = await _manager(make)
     tasks, factory = app.state.scheduled_task_store, app.state.factory
     headers = {}
     if mode == "scoped-agent":
-        from omnigent.runner.identity import (
+        from zof_neutral.runner.identity import (
             ORCHESTRATION_SOURCE_HEADER,
             RUNNER_TUNNEL_TOKEN_HEADER,
             token_bound_runner_id,
         )
-        from omnigent.server.auth import LEVEL_OWNER
+        from zof_neutral.server.auth import LEVEL_OWNER
 
         token = "slack-watcher-scoped-agent"
         conversations = factory.conversation_store
@@ -597,7 +599,7 @@ async def test_settings_preserves_a_watcher_repurposed_while_factory_is_off(
     make: Any, action: str, target: str
 ) -> None:
     """A stale binding leaves an automation repurposed during rollback alone."""
-    from omnigent.factory.beta.slack_manager import manager_configuration
+    from zof_neutral.factory.beta.slack_manager import manager_configuration
 
     app, client, project, binding, task = await _manager(make)
     tasks = app.state.scheduled_task_store
@@ -621,7 +623,7 @@ async def test_settings_preserves_a_watcher_repurposed_while_factory_is_off(
 @pytest.mark.asyncio
 async def test_marked_fire_without_runtime_stays_inert(make: Any) -> None:
     # Missing runtime must never send a marked task through ordinary public-session creation.
-    from omnigent.server.auth import RESERVED_USER_PUBLIC
+    from zof_neutral.server.auth import RESERVED_USER_PUBLIC
 
     app, _client, _project_id, _binding, task = await _manager(make)
     runtime = app.state.factory
@@ -668,8 +670,8 @@ async def test_unknown_binding_never_authorizes_task_retirement(
     make: Any, db_uri: str, payload: str
 ) -> None:
     # Corrupt or future payloads cannot authorize deleting a task named by untrusted fields.
-    from omnigent.factory.beta.slack_manager import stop_deleted_project_managers
     from tests.factory._beta_helpers import _damage
+    from zof_neutral.factory.beta.slack_manager import stop_deleted_project_managers
 
     app, client, project, _ = await make("factory", opted_in=True, people=True)
     binding = (await _link(client, project)).json()
@@ -696,7 +698,7 @@ async def test_unknown_binding_never_authorizes_task_retirement(
 @pytest.mark.asyncio
 async def test_settings_owns_the_watcher_lifecycle(make: Any) -> None:
     """Settings owns state and canonical rebuilding, while Automations exposes only reads."""
-    from omnigent.factory.beta.slack_manager import manager_configuration
+    from zof_neutral.factory.beta.slack_manager import manager_configuration
 
     app, client, project, binding, original = await _manager(make)
     path = f"{_links(project)}/{binding['id']}"
@@ -706,8 +708,8 @@ async def test_settings_owns_the_watcher_lifecycle(make: Any) -> None:
     assert paused.json()["desired_state"] == "paused"
     assert (await client.get(_links(project))).json()["data"][0]["manager_state"] == "paused"
     # A binding saved before desired_state existed must inherit its accepted paused task.
-    from omnigent.db.beta_factory_models import SqlBetaFactoryDoc
-    from omnigent.factory.beta.kinds import DOC_KINDS
+    from zof_neutral.db.beta_factory_models import SqlBetaFactoryDoc
+    from zof_neutral.factory.beta.kinds import DOC_KINDS
 
     stored = app.state.factory.beta.get_doc(project, slack_link.BINDING_KIND, binding["id"])
     legacy = dict(stored.payload)
@@ -743,7 +745,7 @@ async def test_pause_wins_while_repair_prepares_a_replacement(
     make: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A Pause accepted during external host preparation must govern the replacement too."""
-    from omnigent.server.routes import _workspace_validation
+    from zof_neutral.server.routes import _workspace_validation
 
     app, client, project, binding, original = await _manager(make)
     reached, release = asyncio.Event(), asyncio.Event()
@@ -777,7 +779,7 @@ async def test_resume_after_repair_convergence_is_applied_after_lease_release(ma
     """A Resume accepted after Repair's last state snapshot must not strand a paused watcher."""
     import threading
 
-    from omnigent.db.envelope import FACTORY_ENVELOPE_DOMAIN, open_envelope
+    from zof_neutral.db.envelope import FACTORY_ENVELOPE_DOMAIN, open_envelope
 
     app, client, project, binding, _ = await _manager(make)
     path = f"{_links(project)}/{binding['id']}"
@@ -834,7 +836,7 @@ async def test_resume_after_repair_convergence_is_applied_after_lease_release(ma
 async def test_provisioning_failure_and_interrupted_repair_recover(make: Any) -> None:
     """A committed link and a displaced watcher's retirement survive failures before a
     replacement is created; the displaced watcher stays managed until it is retired."""
-    from omnigent.factory.beta.slack_manager import manager_configuration
+    from zof_neutral.factory.beta.slack_manager import manager_configuration
 
     app, client, project, _ = await make("factory", opted_in=True, people=True)
     _mount_automations(app)
@@ -879,10 +881,10 @@ async def test_link_resends_to_the_lead_replica_without_repair(
 ) -> None:
     """A Lead on another replica gets one watcher from the client's resend; a client that
     doesn't resend, and an offline Lead, still get the saved link."""
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.server.routes import _host_launch
-    from omnigent.session_host import SessionRoutingTransport
     from tests.server.scheduled.test_fire import FakeHostRegistry
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
+    from zof_neutral.server.routes import _host_launch
+    from zof_neutral.session_host import SessionRoutingTransport
 
     app, _, project, _ = await make("factory", opted_in=True, people=True)
     monkeypatch.setattr(_host_launch, "_host_sharded", True)
@@ -894,7 +896,9 @@ async def test_link_resends_to_the_lead_replica_without_repair(
 
     async def ingress(scope: dict[str, Any], receive: Any, send: Any) -> None:
         # Host-sharded ingress: only the host's key reaches replica B, which holds its tunnel.
-        keyed = (OMNIGENT_SLICE_KEY_HEADER.lower().encode(), host_id.encode()) in scope["headers"]
+        keyed = (ZOF_NEUTRAL_SLICE_KEY_HEADER.lower().encode(), host_id.encode()) in scope[
+            "headers"
+        ]
         if keyed and replicas == ["A"]:
             assert _claim(app) is None
         registry = holder if keyed else elsewhere
@@ -954,9 +958,9 @@ async def test_failed_unlink_holds_its_claim_until_retry(make: Any) -> None:
 
 
 def _features(app: FastAPI, features: str) -> None:
-    from omnigent.server.feature_flags import resolve_feature_flags
+    from zof_neutral.server.feature_flags import resolve_feature_flags
 
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": features})
+    app.state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": features})
 
 
 @pytest.mark.asyncio

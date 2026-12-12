@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from omnigent.server import zof_policy_verdict
-from omnigent.server.zof_policy_verdict import (
+from zof_neutral.server import zof_policy_verdict
+from zof_neutral.server.zof_policy_verdict import (
     CheckSubject,
     Decided,
     NoVerdict,

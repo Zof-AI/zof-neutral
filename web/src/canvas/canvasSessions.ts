@@ -15,7 +15,7 @@ import {
   type ConversationsPage,
 } from "@/hooks/useConversations";
 import { isAdminViewEnabled } from "@/lib/adminView";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getZofNeutralServerIdentity } from "@/lib/host";
 import { authenticatedFetch, getCurrentUserId, resolveIdentity } from "@/lib/identity";
 import { sessionUpdatesSocket } from "@/lib/sessionUpdatesSocket";
 import { sessionVisibility } from "@/lib/sessionVisibility";
@@ -29,7 +29,7 @@ export const MAX_SESSION_PAGES = 200;
 export const MAX_SESSIONS = 5_000;
 export const SESSION_POLL_INTERVAL_MS = 30_000;
 const SESSION_CACHE_VERSION = 1;
-const SESSION_CACHE_KEY_PREFIX = "omnigent:canvas-sessions";
+const SESSION_CACHE_KEY_PREFIX = "zof-neutral:canvas-sessions";
 
 export interface SessionLoadProgress {
   sessions: Conversation[];
@@ -67,7 +67,7 @@ interface StoredCanvasSessions {
 }
 
 function currentServerId(): string {
-  return getOmnigentServerIdentity() ?? "default";
+  return getZofNeutralServerIdentity() ?? "default";
 }
 
 function sessionCachePrefix(serverId: string = currentServerId()): string {
@@ -143,7 +143,7 @@ function sessionSignature(sessions: readonly Conversation[]): string {
         row.parent_session_id,
         row.owner,
         row.permission_level,
-        row.labels?.omni_project,
+        row.labels?.zof_neutral_project,
       ].join("\0"),
     )
     .join("\x01");
@@ -322,7 +322,7 @@ function sameCard(left: Conversation, right: Conversation): boolean {
     left.parent_session_id === right.parent_session_id &&
     left.owner === right.owner &&
     left.permission_level === right.permission_level &&
-    left.labels?.omni_project === right.labels?.omni_project
+    left.labels?.zof_neutral_project === right.labels?.zof_neutral_project
   );
 }
 

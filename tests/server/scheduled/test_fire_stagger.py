@@ -10,20 +10,20 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.entities.scheduled_task import ScheduledTask
-from omnigent.server.scheduled import dispatch_scheduler
-from omnigent.server.scheduled.dispatch_scheduler import (
+from tests.server.scheduled.test_scheduler import FakeClock
+from zof_neutral.entities.scheduled_task import ScheduledTask
+from zof_neutral.server.scheduled import dispatch_scheduler
+from zof_neutral.server.scheduled.dispatch_scheduler import (
     PersistentTaskScheduler,
     ScheduledTaskDispatchHooks,
 )
-from omnigent.server.scheduled.schedule import fire_offset_seconds, is_trigger_automation
-from omnigent.stores.scheduled_task_store import sqlalchemy_store
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from tests.server.scheduled.test_scheduler import FakeClock
+from zof_neutral.server.scheduled.schedule import fire_offset_seconds, is_trigger_automation
+from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
 _CREATED_AT = 1_800_000_000
 _WINDOW_S = 120
-_TRIGGER_PROMPT = "This automation watches Jira and starts one Omnigent session per new item."
+_TRIGGER_PROMPT = "This automation watches Jira and starts one Zof Neutral session per new item."
 
 
 @pytest.fixture

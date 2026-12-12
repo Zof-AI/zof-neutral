@@ -16,7 +16,7 @@ _JsonObject = dict[str, Any]
 
 
 def test_side_chat_text_from_content_joins_text_blocks() -> None:
-    from omnigent.harnesses.codex_native.side_chat import (
+    from zof_neutral.harnesses.codex_native.side_chat import (
         side_chat_text_from_content as _side_chat_text_from_content,
     )
 
@@ -57,8 +57,10 @@ class _FakeRunnerClient:
 
 @pytest.mark.asyncio
 async def test_forward_side_chat_turn_redirects_to_parent_with_thread_id() -> None:
-    from omnigent.server.routes._sessions import orchestration as orch
-    from omnigent.server.routes._sessions.common import _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY
+    from zof_neutral.server.routes._sessions import orchestration as orch
+    from zof_neutral.server.routes._sessions.common import (
+        _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY,
+    )
 
     conv = SimpleNamespace(
         parent_conversation_id="conv_parent",
@@ -84,8 +86,10 @@ async def test_forward_side_chat_turn_redirects_to_parent_with_thread_id() -> No
 
 @pytest.mark.asyncio
 async def test_forward_side_chat_turn_falls_through_without_thread_or_parent() -> None:
-    from omnigent.server.routes._sessions import orchestration as orch
-    from omnigent.server.routes._sessions.common import _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY
+    from zof_neutral.server.routes._sessions import orchestration as orch
+    from zof_neutral.server.routes._sessions.common import (
+        _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY,
+    )
 
     body = SimpleNamespace(data={"content": []})
     client = _FakeRunnerClient()
@@ -128,9 +132,11 @@ async def test_forward_side_chat_turn_falls_through_without_thread_or_parent() -
 async def test_forward_side_chat_turn_translates_runner_errors(
     status: int, payload: _JsonObject, code: str, text: str
 ) -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.server.routes._sessions import orchestration as orch
-    from omnigent.server.routes._sessions.common import _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.server.routes._sessions import orchestration as orch
+    from zof_neutral.server.routes._sessions.common import (
+        _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY,
+    )
 
     conv = SimpleNamespace(
         parent_conversation_id="conv_parent",
@@ -142,7 +148,7 @@ async def test_forward_side_chat_turn_translates_runner_errors(
     body = SimpleNamespace(data={"content": [{"type": "input_text", "text": "hi"}]})
     client = _FakeRunnerClient(_FakeResp(status, payload))
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         await orch._forward_codex_side_chat_turn(conv, body, client)
 
     assert excinfo.value.code == code

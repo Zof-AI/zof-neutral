@@ -153,7 +153,7 @@ async function ensureUv(deps = {}) {
   const env = deps.env ?? process.env;
   const hasUv = deps.hasUv || ((e) => commandExists("uv", e));
   if (hasUv(env)) return { ok: true, env };
-  onOutput("Installing uv (required by the Omnigent installer)…\n");
+  onOutput("Installing uv (required by the Zof Neutral installer)…\n");
   const run = await runStreaming("sh", ["-c", UV_INSTALLER], {
     spawn: deps.spawn,
     onOutput,
@@ -168,7 +168,7 @@ async function ensureUv(deps = {}) {
     return {
       ok: false,
       error:
-        "Couldn't install uv, which the Omnigent installer requires. " +
+        "Couldn't install uv, which the Zof Neutral installer requires. " +
         "Install it from https://docs.astral.sh/uv/getting-started/installation/ and try again.",
     };
   }
@@ -177,7 +177,7 @@ async function ensureUv(deps = {}) {
 
 /**
  * A copy of `env` with uv's well-known install dirs prepended to PATH, so a
- * just-installed uv (and the omnigent binaries it later drops) resolve for the
+ * just-installed uv (and the zof-neutral binaries it later drops) resolve for the
  * rest of this run even if the app's launch PATH omitted them.
  *
  * @param {NodeJS.ProcessEnv} env
@@ -211,7 +211,7 @@ function commandExists(name, env = process.env) {
   }
 }
 
-/** README quick-start source install; upstream's installer would install Omnigent, not Zof Neutral. */
+/** README quick-start source install; upstream's installer would install Zof Neutral, not Zof Neutral. */
 const INSTALL_DOCS_URL = "https://github.com/Zof-AI/zof-neutral#quick-start";
 
 const SOURCE_INSTALL_COMMAND =

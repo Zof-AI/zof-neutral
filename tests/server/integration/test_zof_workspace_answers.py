@@ -8,11 +8,6 @@ import httpx
 import pytest
 from starlette.requests import Request
 
-from omnigent.runner.app import _sdk_zof_item
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.server.zof_console_connection import ZofConsoleConnection, current_owner
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import (
     _jsonrpc,
@@ -24,6 +19,11 @@ from tests.server.integration.test_mcp_proxy import (
 )
 from tests.server.test_credential_store import _store
 from tests.server.test_zof_workspace import event_stream
+from zof_neutral.runner.app import _sdk_zof_item
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.auth import LEVEL_EDIT
+from zof_neutral.server.zof_console_connection import ZofConsoleConnection, current_owner
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.mark.parametrize("delivery", ["zof-room", "codex-tool", "codex-room-mention"])
@@ -145,11 +145,11 @@ async def test_saved_answer_is_only_released_to_original_browser(
             return httpx.Response(
                 202,
                 json={"queued": True},
-                headers={"X-Omnigent-Zof-Accepted-Input": item} if item else {},
+                headers={"X-Zof-Neutral-Zof-Accepted-Input": item} if item else {},
             )
 
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+            "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
         )
         monkeypatch.setattr(
             app.state,
@@ -165,7 +165,9 @@ async def test_saved_answer_is_only_released_to_original_browser(
             with monkeypatch.context() as intake:
                 if delivery == "codex-tool":
                     # A native turn admitted by an older Neutral server can still call its tool.
-                    intake.setattr("omnigent.server.zof_speaker.direct_question", lambda *_: None)
+                    intake.setattr(
+                        "zof_neutral.server.zof_speaker.direct_question", lambda *_: None
+                    )
                 sent = await client.post(
                     f"{base}/events",
                     headers=cookies[actor],
@@ -188,7 +190,7 @@ async def test_saved_answer_is_only_released_to_original_browser(
             elif delivery == "zof-room":
                 result = await host.post(
                     f"{base}/zof/answer",
-                    headers={"X-Omnigent-Input-Item-Id": sent.json()["item_id"]},
+                    headers={"X-Zof-Neutral-Input-Item-Id": sent.json()["item_id"]},
                     json={"actor": "admin", "context": "do not send"},
                 )
                 texts = [
@@ -206,8 +208,8 @@ async def test_saved_answer_is_only_released_to_original_browser(
                     host, sid, harness, question, turn_id="workspace-turn", client_id=attempt
                 )
                 grant = {
-                    "X-Omnigent-Input-Item-Id": sent.json()["pending_id"],
-                    "X-Omnigent-Zof-Delivery-Attempt": attempt,
+                    "X-Zof-Neutral-Input-Item-Id": sent.json()["pending_id"],
+                    "X-Zof-Neutral-Zof-Delivery-Attempt": attempt,
                 }
                 rpc = _jsonrpc(
                     "tools/call",
@@ -219,11 +221,11 @@ async def test_saved_answer_is_only_released_to_original_browser(
                         },
                     },
                 )
-                from omnigent.policies.types import PolicyResult
-                from omnigent.spec.types import Phase, PolicyAction
                 from tests.server.routes.test_sessions_mcp_proxy_policy_retry import (
                     _FixedPolicyEngine,
                 )
+                from zof_neutral.policies.types import PolicyResult
+                from zof_neutral.spec.types import Phase, PolicyAction
 
                 class DenyResult(_FixedPolicyEngine):
                     async def evaluate(self, ctx, *, read_only=False):
@@ -236,7 +238,7 @@ async def test_saved_answer_is_only_released_to_original_browser(
                         PolicyResult(action=PolicyAction.DENY, reason="Fixture output denied")
                     )
                     policy.setattr(
-                        "omnigent.server.routes.sessions._build_policy_engine_from_spec",
+                        "zof_neutral.server.routes.sessions._build_policy_engine_from_spec",
                         lambda *args: engine,
                     )
                     withheld = await host.post(f"{base}/mcp", json=rpc, headers=grant)

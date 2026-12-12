@@ -13,11 +13,11 @@ from dataclasses import dataclass, field
 import pytest
 from fastapi import HTTPException
 
-from omnigent import debug_logging
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.auth import LEVEL_OWNER
-from omnigent.server.routes._host_launch import (
+from zof_neutral import debug_logging
+from zof_neutral.entities import Conversation
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.server.auth import LEVEL_OWNER
+from zof_neutral.server.routes._host_launch import (
     LAUNCH_TIMEOUT_ENV_VAR,
     configure_host_sharding,
     host_absent_error,
@@ -25,7 +25,7 @@ from omnigent.server.routes._host_launch import (
     resolve_host_owner,
     resolve_launch_timeout_s,
 )
-from omnigent.stores.host_store import now_epoch
+from zof_neutral.stores.host_store import now_epoch
 
 
 @dataclass
@@ -119,7 +119,7 @@ class TestResolveHostLaunch:
         store = _FakeHostStore(hosts={"host_1": host})
         registry = _FakeHostRegistry()  # empty = no connections
         conv_store = _FakeConversationStore()
-        with pytest.raises(OmnigentError) as exc_info:
+        with pytest.raises(ZofNeutralError) as exc_info:
             resolve_host_launch(
                 user_id="alice",
                 host_id="host_1",

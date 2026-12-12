@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.extensions import EXTENSION_API_VERSION, ExtensionEntrypoints, ExtensionManifest
-from omnigent.extensions.api import ExtensionPluginState
-from omnigent.extensions.assets import (
+from zof_neutral.extensions import EXTENSION_API_VERSION, ExtensionEntrypoints, ExtensionManifest
+from zof_neutral.extensions.api import ExtensionPluginState
+from zof_neutral.extensions.assets import (
     ASSET_SCRIPT,
     ASSET_STYLES,
     ExtensionAssetError,
@@ -32,7 +32,7 @@ def _manifest(
         display_name="Assets",
         distribution="acme-assets",
         version="1.0.0",
-        requires_omnigent=">=0.11,<1",
+        requires_zof_neutral=">=0.11,<1",
         extension_api=EXTENSION_API_VERSION,
         entrypoints=ExtensionEntrypoints(browser=browser, browser_css=css),
     )

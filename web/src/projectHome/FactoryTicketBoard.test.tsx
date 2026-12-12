@@ -428,7 +428,7 @@ async function seedNewTicketDrafts() {
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   const other = JSON.stringify(["(signed out)", "other-project", "new", "title"]);
   sessionStorage.setItem(
-    `omnigent:review-drafts:v1:factory-tickets:${encodeURIComponent(other)}`,
+    `zof-neutral:review-drafts:v1:factory-tickets:${encodeURIComponent(other)}`,
     JSON.stringify({ v: 1, key: other, value: "Elsewhere" }),
   );
   const draftsFor = (projectId: string) =>
@@ -833,7 +833,7 @@ describe("Expanded Factory ticket", () => {
 
   // The same editors must survive regrouping; remounts can silently discard drafts and focus.
   it("preserves description and comment drafts and keeps property errors in the main column", async () => {
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("zofNeutralDesktop", { kind: "electron" });
     let panelWidth = 899;
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => panelWidth);
     const pullRequestsPath = `/v1/projects/${PROJECT_ID}/tickets/${TICKET_ID}/pull-requests`;
@@ -5082,7 +5082,7 @@ describe("Factory project tools", () => {
   });
 
   it("saves the tool panel's width when resized from the keyboard, and the header keeps clear of it", async () => {
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("zofNeutralDesktop", { kind: "electron" });
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
     serve({ owned: true, level: LEVEL_EDIT, override: serveRoster() });
     renderHome(true, "/projects/Payments?tool=team");
@@ -5109,7 +5109,7 @@ describe("Factory project tools", () => {
   });
 
   it("drags the ticket's edge beside Team without a jump, and saves the width it tracks", async () => {
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("zofNeutralDesktop", { kind: "electron" });
     // The row ends at the rail, and Team fills its right edge. The board and ticket end where
     // Team begins, so only the ticket's own container leaves Team out.
     const ROW_WIDTH_PX = 1600;
@@ -5152,7 +5152,7 @@ describe("Factory project tools", () => {
   });
 
   it("lets Team take the ticket's place on a row too narrow for both beside the board", async () => {
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("zofNeutralDesktop", { kind: "electron" });
     // Below the board, ticket and tool minimums combined (320 + 360 + 320).
     const ROW_WIDTH_PX = 828;
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (
@@ -7817,7 +7817,7 @@ describe("Factory board controls", () => {
       expect(within(strip).getByRole("button", { name: "Expand Open, 1" })).toHaveFocus(),
     );
     expect(
-      JSON.parse(localStorage.getItem(`omnigent.factoryBoard.collapsed.${PROJECT_ID}`) ?? "{}"),
+      JSON.parse(localStorage.getItem(`zof_neutral.factoryBoard.collapsed.${PROJECT_ID}`) ?? "{}"),
     ).toEqual({ open: true });
     cleanup();
     const recorded = serve({ owned: true, level: LEVEL_EDIT });
@@ -7926,7 +7926,7 @@ describe("Factory board controls", () => {
 
   it("keeps the fold control on a first end lane someone collapsed", async () => {
     localStorage.setItem(
-      `omnigent.factoryBoard.collapsed.${PROJECT_ID}`,
+      `zof_neutral.factoryBoard.collapsed.${PROJECT_ID}`,
       JSON.stringify({ merged: true }),
     );
     serveTwoEnds();
@@ -8104,7 +8104,7 @@ describe("Factory board controls", () => {
 
   it("keeps the phone first-lane action from Viewers", async () => {
     viewport.phone = true;
-    localStorage.removeItem(`omnigent.factoryBoard.phoneLane.${PROJECT_ID}`);
+    localStorage.removeItem(`zof_neutral.factoryBoard.phoneLane.${PROJECT_ID}`);
     vi.mocked(useProjectFolderMenu).mockReturnValue({
       actions: {
         openRename: () => undefined,

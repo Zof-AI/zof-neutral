@@ -1,10 +1,10 @@
 """The Databricks Apps entry point honors the server config's ``sandbox:`` section.
 
-``omnigent server`` parses ``sandbox:`` and passes the result to ``create_app``
+``zof-neutral server`` parses ``sandbox:`` and passes the result to ``create_app``
 so a deployment can offer managed sandbox hosts (``host_type: "managed"``).
 The Databricks Apps entry point built ``create_app()`` without it, so the same
-section in ``OMNIGENT_CONFIG`` was silently ignored and every user had to run
-``omnigent host`` locally before starting a session.
+section in ``ZOF_NEUTRAL_CONFIG`` was silently ignored and every user had to run
+``zof-neutral host`` locally before starting a session.
 
 Boots the real module-level entry point (``deploy/databricks/src/app.py``)
 through the cold-start test's harness, with ``create_app`` replaced by a
@@ -21,17 +21,17 @@ from unittest.mock import MagicMock
 import pytest
 import yaml
 
-import omnigent.connections.databricks as connections
-import omnigent.stores.credential_store as credential_store
-from omnigent.server.managed_hosts import ManagedSandboxDeployment
+import zof_neutral.connections.databricks as connections
+import zof_neutral.stores.credential_store as credential_store
 from tests.deploy.test_databricks_app_lakebase_cold_start import (  # noqa: F401 — registers the fixture
     _APP_MODULE,
     _patch_migrations,
     _stub_downstream_boot,
     boot_exit_codes,
 )
+from zof_neutral.server.managed_hosts import ManagedSandboxDeployment
 
-_SANDBOX = {"provider": "modal", "server_url": "https://omnigent.example.com"}
+_SANDBOX = {"provider": "modal", "server_url": "https://zof-neutral.example.com"}
 
 
 def _boot_with_config(
@@ -45,17 +45,17 @@ def _boot_with_config(
     :returns: The recording ``create_app`` mock after the boot ran.
     """
     if config is None:
-        monkeypatch.delenv("OMNIGENT_CONFIG", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_CONFIG", raising=False)
         monkeypatch.setenv(
-            "OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "no-config" / "admin-credentials")
+            "ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "no-config" / "admin-credentials")
         )
     else:
         path = tmp_path / "config.yaml"
         path.write_text(yaml.safe_dump(config))
-        monkeypatch.setenv("OMNIGENT_CONFIG", str(path))
+        monkeypatch.setenv("ZOF_NEUTRAL_CONFIG", str(path))
     _patch_migrations(monkeypatch, lambda _attempt: None)
     _stub_downstream_boot(monkeypatch)
-    import omnigent.server.app as server_app
+    import zof_neutral.server.app as server_app
 
     create_app = MagicMock(return_value=MagicMock())
     monkeypatch.setattr(server_app, "create_app", create_app)
@@ -96,7 +96,7 @@ def test_no_sandbox_section_keeps_managed_hosts_off(
 def test_invalid_sandbox_section_fails_startup(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A malformed section stops the boot, matching ``omnigent server``.
+    """A malformed section stops the boot, matching ``zof-neutral server``.
 
     Failing here is the point: a typo must not surface as a 502 on the first
     managed session, and the app must never come up pretending the section
@@ -115,9 +115,9 @@ def test_databricks_account_connection_reaches_create_app(
 ) -> None:
     """With OAuth client env and a cipher, owner-identity sandboxes get a token store."""
     exit_codes = request.getfixturevalue("boot_exit_codes")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_CLIENT_ID", "client-id")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_CLIENT_SECRET", "client-secret")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_REDIRECT_URI", "https://app.example.com/cb")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_CLIENT_ID", "client-id")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_REDIRECT_URI", "https://app.example.com/cb")
 
     store = MagicMock()
     monkeypatch.setattr(credential_store, "build_secret_cipher", lambda: MagicMock())
@@ -135,9 +135,9 @@ def test_databricks_account_connection_needs_a_cipher(
 ) -> None:
     """Without a credential cipher the store stays off rather than holding plaintext."""
     exit_codes = request.getfixturevalue("boot_exit_codes")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_CLIENT_ID", "client-id")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_CLIENT_SECRET", "client-secret")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_REDIRECT_URI", "https://app.example.com/cb")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_CLIENT_ID", "client-id")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_CLIENT_SECRET", "client-secret")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_REDIRECT_URI", "https://app.example.com/cb")
 
     monkeypatch.setattr(credential_store, "build_secret_cipher", lambda: None)
     create_app = _boot_with_config(monkeypatch, tmp_path, None)
@@ -154,20 +154,21 @@ def test_runtime_and_module_configuration_reaches_databricks_boot(
     routing_provider: str,
 ) -> None:
     """The module boot honors the same configured routing pair and modules as the CLI."""
-    import omnigent.runtime as runtime
-    from omnigent.server.smart_routing import ExternalRoutingClient, LLMRoutingClient
-    from omnigent.spec import FunctionPolicySpec
+    import zof_neutral.runtime as runtime
+    from zof_neutral.server.smart_routing import ExternalRoutingClient, LLMRoutingClient
+    from zof_neutral.spec import FunctionPolicySpec
 
     exit_codes = request.getfixturevalue("boot_exit_codes")
     monkeypatch.setattr(
-        "omnigent.runtime.policies.builder._resolve_server_llm_connection", lambda _llm: None
+        "zof_neutral.runtime.policies.builder._resolve_server_llm_connection", lambda _llm: None
     )
     monkeypatch.setattr(
-        "omnigent.runtime.policies.builder._build_policy_llm_client", lambda *_args: MagicMock()
+        "zof_neutral.runtime.policies.builder._build_policy_llm_client", lambda *_args: MagicMock()
     )
     resolve_workspace = MagicMock(return_value=MagicMock(host="https://workspace.example.test"))
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace", resolve_workspace
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
+        resolve_workspace,
     )
     config: dict[str, object] = {
         "llm": {"model": "test-judge"},
@@ -179,7 +180,7 @@ def test_runtime_and_module_configuration_reaches_databricks_boot(
         "policies": {
             "deployment_budget": {
                 "type": "function",
-                "handler": "omnigent.policies.builtins.cost.cost_budget",
+                "handler": "zof_neutral.policies.builtins.cost.cost_budget",
                 "factory_params": {"max_cost_usd": 5.0},
             }
         },
@@ -203,7 +204,7 @@ def test_runtime_and_module_configuration_reaches_databricks_boot(
     assert isinstance(policy, FunctionPolicySpec)
     assert policy.name == "deployment_budget"
     assert policy.function is not None
-    assert policy.function.path == "omnigent.policies.builtins.cost.cost_budget"
+    assert policy.function.path == "zof_neutral.policies.builtins.cost.cost_budget"
     assert policy.function.arguments == {"max_cost_usd": 5.0}
     assert caps.execution_timeout == 900
     assert caps.native_hook_allow_cache_seconds() == 45
@@ -233,7 +234,7 @@ def test_registry_catalog_is_applied_during_databricks_boot(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Configured catalogs mount, while invalid or unencryptable catalogs stop startup."""
-    from omnigent.server import mcp_registry
+    from zof_neutral.server import mcp_registry
 
     exit_codes = request.getfixturevalue("boot_exit_codes")
     catalog = tmp_path / "mcp-registry.yaml"
@@ -253,7 +254,7 @@ def test_registry_catalog_is_applied_during_databricks_boot(
             }
         )
     )
-    monkeypatch.setenv("OMNIGENT_MCP_REGISTRY", str(catalog))
+    monkeypatch.setenv("ZOF_NEUTRAL_MCP_REGISTRY", str(catalog))
     monkeypatch.setattr(mcp_registry, "build_secret_cipher", lambda: None)
     if catalog_kind != "public":
         with pytest.raises(SystemExit):

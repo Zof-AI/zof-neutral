@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.server import web_ui_freshness
-from omnigent.server.web_ui_freshness import stale_web_ui_warning
+from zof_neutral.server import web_ui_freshness
+from zof_neutral.server.web_ui_freshness import stale_web_ui_warning
 
 
 def _git(repo: Path, *args: str) -> str:

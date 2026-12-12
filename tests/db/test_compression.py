@@ -1,4 +1,4 @@
-"""Tests for the opaque-column compression codec (``omnigent.db.compression``).
+"""Tests for the opaque-column compression codec (``zof_neutral.db.compression``).
 
 Covers the frame format, the raw/zstd threshold, and — critically — that
 values written before a column was migrated (unframed ``TEXT``) still decode
@@ -13,7 +13,7 @@ import string
 
 import pytest
 
-from omnigent.db.compression import (
+from zof_neutral.db.compression import (
     _MIN_COMPRESS_BYTES,
     CompressedText,
     EncryptedTextPayload,

@@ -15,34 +15,34 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent import debug_logging as dl
-from omnigent.runner.identity import (
-    OMNIGENT_INTERNAL_WS_ORIGIN,
+from tests._helpers.polling import poll_until_async
+from tests.spaces.grant_store import SpaceGrantStore
+from zof_neutral import debug_logging as dl
+from zof_neutral.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
+    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     token_bound_runner_id,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import spaces as spaces_routes
-from omnigent.server.app import create_app
-from omnigent.server.auth import (
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server import spaces as spaces_routes
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
     SharingMode,
     UnifiedAuthProvider,
 )
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.space_store.local import LocalSpaceStore
-from omnigent.telemetry.anon import anon_user_id
-from omnigent.telemetry.installation_id import get_installation_id
-from omnigent.util.uuid import normalize_uuid
-from tests._helpers.polling import poll_until_async
-from tests.spaces.grant_store import SpaceGrantStore
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.space_store.local import LocalSpaceStore
+from zof_neutral.telemetry.anon import anon_user_id
+from zof_neutral.telemetry.installation_id import get_installation_id
+from zof_neutral.util.uuid import normalize_uuid
 
 pytestmark = pytest.mark.asyncio
 
@@ -88,7 +88,7 @@ def _app(
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
         permission_store=stores.permissions,
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=False),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": features}),
         space_store=stores.spaces if with_store else None,
         **({"space_access": space_access} if space_access is not None else {}),
     )
@@ -204,7 +204,7 @@ async def test_requests_need_an_identity_and_a_json_body(
 ) -> None:
     assert (await client.get("/v1/spaces")).status_code == 401
     # A change from a page on an untrusted origin is refused before its body is read.
-    monkeypatch.setenv("OMNIGENT_WS_ALLOWED_ORIGINS", "https://omnigent.example")
+    monkeypatch.setenv("ZOF_NEUTRAL_WS_ALLOWED_ORIGINS", "https://zof-neutral.example")
     foreign = await client.post(
         "/v1/spaces",
         json={"name": "Board"},
@@ -215,10 +215,10 @@ async def test_requests_need_an_identity_and_a_json_body(
     trusted = await client.post(
         "/v1/spaces",
         json={"name": "Board"},
-        headers={**_as(ALICE), "Origin": "https://omnigent.example"},
+        headers={**_as(ALICE), "Origin": "https://zof-neutral.example"},
     )
     assert trusted.status_code in (200, 201)
-    monkeypatch.delenv("OMNIGENT_WS_ALLOWED_ORIGINS")
+    monkeypatch.delenv("ZOF_NEUTRAL_WS_ALLOWED_ORIGINS")
     form = await client.post(
         "/v1/spaces", content="name=bad", headers={**_as(ALICE), "Content-Type": "text/plain"}
     )
@@ -380,7 +380,7 @@ async def test_the_frame_learns_when_the_published_revision_changed(
 async def test_share_changes_refuse_an_untrusted_origin(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_WS_ALLOWED_ORIGINS", "https://omnigent.example")
+    monkeypatch.setenv("ZOF_NEUTRAL_WS_ALLOWED_ORIGINS", "https://zof-neutral.example")
     space = await _published(client)
     base = f"/v1/spaces/{space['id']}"
     foreign = {"Origin": "https://evil.example"}
@@ -406,13 +406,13 @@ async def test_share_changes_refuse_an_untrusted_origin(
 
 @pytest.mark.parametrize(
     "origin_header",
-    [{"Origin": "https://omnigent.example"}, {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}],
+    [{"Origin": "https://zof-neutral.example"}, {"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN}],
     ids=["allowlisted-origin", "first-party-sentinel"],
 )
 async def test_share_changes_accept_first_party_origins(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, origin_header: dict[str, str]
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_WS_ALLOWED_ORIGINS", "https://omnigent.example")
+    monkeypatch.setenv("ZOF_NEUTRAL_WS_ALLOWED_ORIGINS", "https://zof-neutral.example")
     space = await _published(client)
     base = f"/v1/spaces/{space['id']}"
 
@@ -834,7 +834,7 @@ async def test_an_account_deleted_after_its_request_authenticated_writes_nothing
 ) -> None:
     # The account is gone by the time the space routes look up its registration: with none,
     # the write would land where the account's cleanup never looks.
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     accounts.create_user_with_password("carol@example.com", "carol-hash")
@@ -856,8 +856,8 @@ async def test_an_account_activated_from_a_sharing_placeholder_uses_spaces(
 ) -> None:
     # Sharing made a placeholder row without a registration; an administrator then set a
     # password. The live account is itself: it uses spaces, with no registration.
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.db.account_authority import account_authority_scope
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     stores.permissions.ensure_user("erin@example.com")
@@ -880,8 +880,8 @@ def test_a_request_that_outlived_its_account_names_no_registration(
 ) -> None:
     # Authenticated as one account, whose name was then deleted and registered again: the
     # new account's registration is not this request's.
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.db.account_authority import account_authority_scope
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     old = accounts.create_user_with_password("dave@example.com", "dave-hash")
@@ -901,7 +901,7 @@ async def test_a_create_waiting_too_long_for_the_owner_index_is_busy_and_retryab
 ) -> None:
     from filelock import FileLock
 
-    import omnigent.stores.space_store.local as local_module
+    import zof_neutral.stores.space_store.local as local_module
 
     first = await client.post("/v1/spaces", json={"name": "Board"}, headers=_as(ALICE))
     assert first.status_code == 201
@@ -918,8 +918,8 @@ async def test_a_create_waiting_too_long_for_the_owner_index_is_busy_and_retryab
 
 
 async def test_store_conflicts_carry_their_reason_and_busy_ones_are_retryable() -> None:
-    from omnigent.server.spaces import space_failure
-    from omnigent.stores.space_store import Conflict
+    from zof_neutral.server.spaces import space_failure
+    from zof_neutral.stores.space_store import Conflict
 
     stale = space_failure(
         Conflict("changed", reason="version_mismatch", current_version="v2"), "req-9"
@@ -942,13 +942,13 @@ async def test_store_conflicts_carry_their_reason_and_busy_ones_are_retryable() 
 async def test_the_app_has_account_deletion_remove_spaces_only_with_the_feature(
     stores: SimpleNamespace, tmp_path: Path, features: str
 ) -> None:
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.spaces.accounts import DeletedAccountSpaces
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.spaces.accounts import DeletedAccountSpaces
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     create_app(
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": features}),
         agent_store=SqlAlchemyAgentStore(stores.db_uri),
         file_store=SqlAlchemyFileStore(stores.db_uri),
         conversation_store=stores.conversations,
@@ -970,7 +970,7 @@ def test_a_session_id_that_is_not_a_uuid_is_left_to_the_permission_store(
     # Deployments can plug in stores whose session IDs are not UUIDs (for example decimal IDs);
     # the permission store, not the ID's format, decides. The stub stands in for such a
     # deployment's access check.
-    import omnigent.server.spaces as space_routes
+    import zof_neutral.server.spaces as space_routes
 
     def check(user_id: str | None, session_id: str, *_args: object, **_kwargs: object) -> bool:
         if session_id == "not-parseable":
@@ -1322,7 +1322,7 @@ async def test_a_template_draft_is_pending_for_its_owner_until_it_is_published(
 async def test_templates_are_the_owners_where_spaces_cant_be_shared(
     stores: SimpleNamespace, tmp_path: Path
 ) -> None:
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     unshared = SimpleNamespace(
         **{**vars(stores), "permissions": SqlAlchemyPermissionStore(stores.db_uri)}
@@ -1359,9 +1359,9 @@ async def test_template_links_work_through_a_deployments_own_access_rules(
 ) -> None:
     """A store backed by folder permissions: its template IDs differ from space IDs, it keeps
     no grants in the permission store, and it decides template use itself."""
-    from omnigent.spaces.access import FULL_ACCESS, NO_ACCESS, SharedPage, SpaceAccess
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from zof_neutral.spaces.access import FULL_ACCESS, NO_ACCESS, SharedPage, SpaceAccess
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.stores.space_store.local import LocalSpaceStore
 
     class FolderStore(LocalSpaceStore):
         def template_id(self, space_id: str) -> str:
@@ -2030,7 +2030,7 @@ async def test_turning_space_sharing_off_applies_to_a_running_server(
 ) -> None:
     app = _app(stores, tmp_path)
     enabled = app.state.feature_flags
-    disabled = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,-space_sharing"})
+    disabled = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": "spaces,-space_sharing"})
     async for client in _client(app):
         space = await _published(client)
         base = f"/v1/spaces/{space['id']}"

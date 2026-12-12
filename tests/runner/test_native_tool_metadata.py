@@ -11,12 +11,12 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSpec, TerminalEnvSpec
-from omnigent.runner import create_runner_app, tool_dispatch
-from omnigent.runner.app import ResolvedSpec
-from omnigent.spec.types import AgentSpec, LocalToolInfo, ToolRuntime
-from omnigent.tools import ToolManager
 from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
+from zof_neutral.inner.datamodel import OSEnvSpec, TerminalEnvSpec
+from zof_neutral.runner import create_runner_app, tool_dispatch
+from zof_neutral.runner.app import ResolvedSpec
+from zof_neutral.spec.types import AgentSpec, LocalToolInfo, ToolRuntime
+from zof_neutral.tools import ToolManager
 
 
 @pytest.mark.posix_only
@@ -27,7 +27,7 @@ def test_metadata_survives_deleted_cwd(
 ) -> None:
     """Unlinked cwd preserves request/relay schemas, all grants, and optional gates."""
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("omnigent.runtime.get_terminal_registry", Mock)
+    monkeypatch.setattr("zof_neutral.runtime.get_terminal_registry", Mock)
     spec = AgentSpec(
         spec_version=1,
         skills_filter="none",
@@ -126,7 +126,7 @@ async def test_cold_turn_schemas_preserve_local_tools_without_os_environment(
 ) -> None:
     """The first web turn keeps its full request schema surface without creating an env."""
     (tmp_path / "local_probe.py").write_text(
-        "from omnigent_client.tools import tool\n"
+        "from zof_neutral_client.tools import tool\n"
         "@tool\n"
         "def local_probe(text: str) -> str:\n"
         "    return text\n"
@@ -142,7 +142,7 @@ async def test_cold_turn_schemas_preserve_local_tools_without_os_environment(
         return ResolvedSpec(spec=spec, workdir=tmp_path)
 
     create_env = Mock(side_effect=FileNotFoundError("metadata must not resolve the process cwd"))
-    monkeypatch.setattr("omnigent.inner.os_env.create_os_environment", create_env)
+    monkeypatch.setattr("zof_neutral.inner.os_env.create_os_environment", create_env)
     harness = _ScriptedHarnessClient(
         [_sse({"type": "response.completed", "response": {"id": "resp_metadata"}})]
     )

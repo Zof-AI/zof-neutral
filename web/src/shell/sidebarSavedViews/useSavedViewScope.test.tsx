@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__ZOF_NEUTRAL_BASE_PATH__;
   vi.unstubAllGlobals();
 });
 
@@ -27,7 +27,7 @@ describe("useSavedViewScope", () => {
     ["https://example.org", undefined, "https://example.org"],
   ])("scopes views to %s and base path %s", (origin, basePath, server) => {
     vi.stubGlobal("location", { origin });
-    window.__OMNIGENT_BASE_PATH__ = basePath;
+    window.__ZOF_NEUTRAL_BASE_PATH__ = basePath;
     vi.mocked(useViewerId).mockReturnValue("user-1");
 
     expect(renderHook(useSavedViewScope).result.current).toEqual({ server, userId: "user-1" });

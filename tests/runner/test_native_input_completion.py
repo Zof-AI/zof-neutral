@@ -6,11 +6,6 @@ from uuid import uuid4
 
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder
-from omnigent.inner.executor import NativeTurnAcceptance
-from omnigent.native.input_completion import disarm, observe
-from omnigent.runner import create_runner_app
-from omnigent.runner.native_input_completion import NATIVE_INPUT_END, NativeInputCompletions
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,
@@ -19,6 +14,11 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.harnesses.codex_native import forwarder
+from zof_neutral.inner.executor import NativeTurnAcceptance
+from zof_neutral.native.input_completion import disarm, observe
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.native_input_completion import NATIVE_INPUT_END, NativeInputCompletions
 
 
 @pytest.mark.asyncio
@@ -130,7 +130,7 @@ async def test_only_an_armed_real_codex_boundary_notifies_its_observer(
 ):
     from unittest.mock import AsyncMock
 
-    from omnigent.native.input_completion import arm
+    from zof_neutral.native.input_completion import arm
 
     posted = AsyncMock(return_value=True)
     observer = Mock()
@@ -158,14 +158,14 @@ async def test_only_an_armed_real_codex_boundary_notifies_its_observer(
 async def test_an_armed_claude_runner_confirms_only_its_exact_receipt(tmp_path, monkeypatch):
     from unittest.mock import AsyncMock
 
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.harnesses.claude_native.input_completion import ClaudeInputBoundaries
-    from omnigent.native.input_completion import ARMED_MARKER
     from tests.harnesses.claude_native.forwarder.test_input_completion import append
+    from zof_neutral.harnesses.claude_native import bridge
+    from zof_neutral.harnesses.claude_native.input_completion import ClaudeInputBoundaries
+    from zof_neutral.native.input_completion import ARMED_MARKER
 
     sid, input_id = uuid4().hex, uuid4().hex
     monkeypatch.setattr(
-        "omnigent.runner.app._claude_native_bridge_id_for_session", AsyncMock(return_value=sid)
+        "zof_neutral.runner.app._claude_native_bridge_id_for_session", AsyncMock(return_value=sid)
     )
     monkeypatch.setattr(bridge, "bridge_dir_for_bridge_id", lambda _bridge_id: tmp_path)
     harness = _ScriptedHarnessClient(

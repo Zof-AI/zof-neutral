@@ -15,11 +15,11 @@ import httpx
 import pytest
 from sqlalchemy import Engine, event
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.server.session_pull_requests import PullRequestRefresher
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.session import post_session_bundle
 from tests.server.helpers import build_agent_bundle
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.server.session_pull_requests import PullRequestRefresher
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 OWNER = {"X-Forwarded-Email": "owner@example.test"}
 ADMIN = {"X-Forwarded-Email": "admin@example.test"}
@@ -163,7 +163,7 @@ async def test_session_sidebar_list_costs_one_checkout_across_batches(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Every per-batch enrichment read shares the request's one checkout."""
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     first_id = await _create_session(auth_client)
     second_id = await _create_session(auth_client)

@@ -1,5 +1,5 @@
 // Onboarding step 3: join an existing server or add a new one. Lists
-// recent/managed servers from the omnigentSetup bridge as selectable cards
+// recent/managed servers from the zofNeutralSetup bridge as selectable cards
 // (each with a three-dot menu: view info / delete), plus a URL input to add
 // one. Join connects to the chosen/entered server.
 
@@ -45,7 +45,7 @@ import { ownServerName } from "@/lib/serverNames";
 import "../../../electron/src/url.js";
 
 const DEFAULT_LOCAL = "http://localhost:6767";
-const CREATE_SERVER_URL = "https://omnigent.ai/";
+const CREATE_SERVER_URL = "https://github.com/Zof-AI/zof-neutral#readme";
 // A URL pointing at the loopback interface is a local install.
 const LOCAL_HOST_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i;
 
@@ -60,7 +60,7 @@ function isLocal(url: string): boolean {
   return LOCAL_HOST_RE.test(url);
 }
 
-// The CLI's local-server port (omnigent/host/local_server.py _DEFAULT_LOCAL_PORT).
+// The CLI's local-server port (zof_neutral/host/local_server.py _DEFAULT_LOCAL_PORT).
 const LOCAL_SERVER_PORT = "6767";
 
 /** The CLI-managed local install (plain-HTTP loopback root on its port), which
@@ -83,7 +83,7 @@ function serverTitle(url: string, managedName?: string | null, ownName?: string 
 /** Use the shell's URL rules for typed URLs on both onboarding screens. */
 export function normalizeServerUrl(raw: string): string | null {
   try {
-    return globalThis.omnigentUrl.normalizeUrl(raw);
+    return globalThis.zofNeutralUrl.normalizeUrl(raw);
   } catch {
     return null;
   }
@@ -367,7 +367,7 @@ export function ServerSelectStep({
                     {check === "checking"
                       ? "Checking…"
                       : check === "ok"
-                        ? "Omnigent server"
+                        ? "Zof Neutral server"
                         : check === "reachable"
                           ? "Reachable"
                           : isLocalInstall(url)
@@ -460,7 +460,7 @@ export function ServerSelectStep({
               onKeyDown={(e) => {
                 if (e.key === "Enter") addServer();
               }}
-              placeholder="Enter Omnigent server URL"
+              placeholder="Enter Zof Neutral server URL"
               className="flex-1 px-3"
               aria-label="Server URL"
             />

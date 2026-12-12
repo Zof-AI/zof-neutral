@@ -1,6 +1,6 @@
 """
 Tests for the built-in ``enforce_sandbox`` policy
-(:mod:`omnigent.policies.builtins.safety`).
+(:mod:`zof_neutral.policies.builtins.safety`).
 
 Covers:
 
@@ -21,9 +21,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.builtins.safety import enforce_sandbox
-from omnigent.policies.schema import PolicyEvent
 from tests.policies.builtins.helpers import tool_call_event as tc
+from zof_neutral.policies.builtins.safety import enforce_sandbox
+from zof_neutral.policies.schema import PolicyEvent
 
 
 def _agent_start_event(

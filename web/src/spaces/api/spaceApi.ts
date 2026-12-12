@@ -74,7 +74,7 @@ export interface SpaceContent {
   automation?: SpaceAutomation;
 }
 
-/** An automation a revision suggests: its prompt doesn't name the space; Omnigent adds that. */
+/** An automation a revision suggests: its prompt doesn't name the space; Zof Neutral adds that. */
 export interface SpaceAutomation {
   name: string;
   prompt: string;
