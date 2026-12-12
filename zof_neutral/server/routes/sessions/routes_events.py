@@ -933,17 +933,10 @@ async def _recover_retry_session(
                 raise_host_refusal=True,
             )
         if runner_client is None:
-            # A session no host ever launched has nothing to bring back; say so plainly.
-            never_started = (
-                original_runner_id is None
-                and conv.host_id is None
-                and conv.external_session_id is None
-            )
+            # Covers both a host that is offline and a session no host ever launched.
             raise ZofNeutralError(
-                "This session was never started on a computer. "
-                "Start a new session to use the terminal."
-                if never_started
-                else "No runner is available to recover this session.",
+                "No connected computer can run this session. "
+                "Connect its host, or start a new session.",
                 code=ErrorCode.RUNNER_UNAVAILABLE,
             )
         runner_relaunched = conv.runner_id != original_runner_id

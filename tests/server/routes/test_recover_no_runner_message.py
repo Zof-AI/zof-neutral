@@ -1,4 +1,4 @@
-"""Resume on a session no host ever launched says so, instead of blaming a missing runner."""
+"""Resume with no runner gives one answer that holds whether or not the session ever ran."""
 
 from types import SimpleNamespace
 from typing import Any
@@ -43,22 +43,15 @@ async def _recover(monkeypatch: pytest.MonkeyPatch, conv: SimpleNamespace) -> Zo
     return raised.value
 
 
-async def test_never_started_session_says_start_a_new_one(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    error = await _recover(monkeypatch, _conv())
-    assert error.code == ErrorCode.RUNNER_UNAVAILABLE
-    assert "never started" in str(error)
-    assert "Start a new session" in str(error)
-
-
 @pytest.mark.parametrize(
     "fields",
-    [{"runner_id": "runner-1"}, {"host_id": "host-1"}, {"external_session_id": "ext-1"}],
+    [{}, {"runner_id": "runner-1"}, {"host_id": "host-1"}, {"external_session_id": "ext-1"}],
 )
-async def test_session_that_ran_keeps_the_runner_message(
+async def test_no_runner_says_connect_the_host_or_start_new(
     monkeypatch: pytest.MonkeyPatch, fields: dict[str, str]
 ) -> None:
     error = await _recover(monkeypatch, _conv(**fields))
     assert error.code == ErrorCode.RUNNER_UNAVAILABLE
-    assert "No runner is available to recover this session." in str(error)
+    assert str(error) == (
+        "No connected computer can run this session. Connect its host, or start a new session."
+    )
