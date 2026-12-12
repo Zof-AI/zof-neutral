@@ -8398,6 +8398,107 @@
         "title": "RoomAgentStatusEvent",
         "type": "object"
       },
+      "RoomConflictPair": {
+        "description": "Two agents in a room, by key, and the files where their work conflicts.",
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "string"
+          },
+          "b": {
+            "title": "B",
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/RoomConflictPath"
+            },
+            "title": "Paths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "paths"
+        ],
+        "title": "RoomConflictPair",
+        "type": "object"
+      },
+      "RoomConflictPath": {
+        "description": "A file two agents changed in conflicting ways; `lines` is `[start, end]` if known.",
+        "properties": {
+          "lines": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "int64",
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lines"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "RoomConflictPath",
+        "type": "object"
+      },
+      "RoomConflictsEvent": {
+        "description": "The room's agents were checked for conflicts and the result changed.",
+        "properties": {
+          "conversation_id": {
+            "description": "The room, e.g. `\"conv_abc123\"`.",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "pairs": {
+            "description": "The conflicting agent pairs; empty when their work merges cleanly.",
+            "items": {
+              "$ref": "#/components/schemas/RoomConflictPair"
+            },
+            "title": "Pairs",
+            "type": "array"
+          },
+          "sequence_number": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sequence Number"
+          },
+          "type": {
+            "const": "room.conflicts",
+            "description": "Always `\"room.conflicts\"`.",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "conversation_id",
+          "pairs"
+        ],
+        "title": "RoomConflictsEvent",
+        "type": "object"
+      },
       "RoomMembersChangedEvent": {
         "description": "An agent joined or left a shared room; clients read its members again.",
         "properties": {
@@ -9602,6 +9703,7 @@
             "response.reasoning_text.delta": "#/components/schemas/ReasoningTextDeltaEvent",
             "response.retry": "#/components/schemas/RetryEvent",
             "room.agent_status": "#/components/schemas/RoomAgentStatusEvent",
+            "room.conflicts": "#/components/schemas/RoomConflictsEvent",
             "room.members_changed": "#/components/schemas/RoomMembersChangedEvent",
             "session.agent_changed": "#/components/schemas/SessionAgentChangedEvent",
             "session.background_tasks": "#/components/schemas/SessionBackgroundTasksEvent",
@@ -9708,6 +9810,9 @@
           },
           {
             "$ref": "#/components/schemas/RoomMembersChangedEvent"
+          },
+          {
+            "$ref": "#/components/schemas/RoomConflictsEvent"
           },
           {
             "$ref": "#/components/schemas/SessionResourceCreatedEvent"

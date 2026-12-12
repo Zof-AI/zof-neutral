@@ -556,6 +556,12 @@ def publish_members_changed(room: str) -> None:
     session_stream.publish(room, {"type": MEMBERS_EVENT, "conversation_id": room})
 
 
+def publish_conflicts(room: str, pairs: list[dict[str, Any]]) -> None:
+    session_stream.publish(
+        room, {"type": CONFLICTS_STREAM, "conversation_id": room, "pairs": pairs}
+    )
+
+
 def _publish_item(room: str, item: ConversationItem) -> None:
     from zof_neutral.server.schemas import OutputItemDoneEvent
 
@@ -633,6 +639,8 @@ class RoomService:
         # here and kept in the store (``CONFLICTS_LABEL`` and ``CONFLICTS_EVENT``).
         self._paths: dict[str, dict[str, list[str]]] = {}
         self._conflicts: dict[str, list[dict[str, Any]] | None] = {}
+        # With sharing off, the last local combined check is the room's conflict state.
+        self._local_conflicts: dict[str, list[dict[str, Any]] | None] = {}
 
     # -- membership -------------------------------------------------------
 
@@ -764,6 +772,9 @@ class RoomService:
 
     def conflicts(self, room: str) -> list[dict[str, Any]] | None:
         """The last conflicts found between agents; ``None`` when they couldn't be checked."""
+        labels = self.store.get_labels(room, (SETTINGS_LABEL,))
+        if not room_settings(labels).push:
+            return self._local_conflicts.get(room)
         if room not in self._conflicts:
             self._conflicts[room] = self._stored_conflicts(room)
         return self._conflicts[room]
@@ -1692,9 +1703,7 @@ class RoomService:
             ),
         )
         await asyncio.to_thread(self.store.append, room, [item])
-        session_stream.publish(
-            room, {"type": CONFLICTS_STREAM, "conversation_id": room, "pairs": pairs}
-        )
+        publish_conflicts(room, pairs)
 
     async def _say_once(self, room: str, label: str, state: str, text: str | None) -> None:
         """Record *state* under *label*; post *text* only when the state changed."""
@@ -1804,6 +1813,21 @@ class RoomService:
                 await self.post_zof(room, f"Couldn't combine the changes from {names}: {reason}")
                 return
             if combined.get("conflicts"):
+                culprit = next((a for a, c in snaps[1:] if c == combined.get("conflicting")), None)
+                self._local_conflicts[room] = (
+                    None
+                    if culprit is None
+                    else [
+                        {
+                            "a": snaps[0][0].key,
+                            "b": culprit.key,
+                            "paths": [
+                                {"path": path, "lines": None}
+                                for path in combined["conflicts"][:MAX_CONFLICT_PATHS]
+                            ],
+                        }
+                    ]
+                )
                 paths = ", ".join(combined["conflicts"][:5])
                 await self.post_zof(
                     room,
@@ -1812,6 +1836,7 @@ class RoomService:
                 )
                 return
             commit = combined["commit"]
+            self._local_conflicts[room] = []
             if combined.get("pushed"):
                 await asyncio.to_thread(self.store.set_labels, room, {COMBINED_LABEL: commit})
             elif combined.get("reason") == "stale":

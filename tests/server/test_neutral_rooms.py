@@ -510,7 +510,11 @@ def test_room_events_are_valid_stream_events():
     from pydantic import TypeAdapter
 
     from zof_neutral.runtime import session_stream
-    from zof_neutral.server.neutral_rooms import _publish_agent_status, publish_members_changed
+    from zof_neutral.server.neutral_rooms import (
+        _publish_agent_status,
+        publish_conflicts,
+        publish_members_changed,
+    )
     from zof_neutral.server.schemas import ServerStreamEvent
 
     sent = []
@@ -520,12 +524,47 @@ def test_room_events_are_valid_stream_events():
     try:
         _publish_agent_status("room", CODEX, "working")
         publish_members_changed("room")
+        publish_conflicts("room", OVERLAP)
+        publish_conflicts("room", [])
     finally:
         session_stream.publish = original
     assert [adapter.validate_python(event).type for event in sent] == [
         "room.agent_status",
         "room.members_changed",
+        "room.conflicts",
+        "room.conflicts",
     ]
+
+
+def test_an_open_room_stream_receives_a_conflict_and_stays_open(store):
+    from zof_neutral.runtime import session_stream
+    from zof_neutral.server.routes.sessions import _stream_live_events
+
+    class Connected:
+        async def is_disconnected(self):
+            return False
+
+    room, member = _room_with_members(store, push=True)
+    service = _ShareRoom(store, _merge_runner(OVERLAP))
+
+    async def watch():
+        stream = _stream_live_events(Connected(), room)  # type: ignore[arg-type]
+        try:
+            ready = await asyncio.wait_for(stream.__anext__(), timeout=5)
+            assert "session.heartbeat" in ready
+            await service._share(room, member, SNAP)
+            # The stream is still open after the conflict: a later event still arrives.
+            session_stream.publish(room, {"type": "room.members_changed", "conversation_id": room})
+            seen = []
+            while not seen or "room.members_changed" not in seen[-1]:
+                seen.append(await asyncio.wait_for(stream.__anext__(), timeout=5))
+            return seen
+        finally:
+            await stream.aclose()
+
+    seen = asyncio.run(watch())
+    (conflict,) = [event for event in seen if "event: room.conflicts" in event]
+    assert "payments.py" in conflict
 
 
 class _Startup:
@@ -1214,6 +1253,46 @@ def test_conflicts_survive_a_restart(store):
     asyncio.run(cleared._share(room, member, {**SNAP, "commit": "e" * 40}))
     assert _room_texts(store, room)[-1] == "The agents' changes no longer conflict."
     assert _ShareRoom(store, _merge_runner()).conflicts(room) == []
+
+
+def test_with_sharing_off_conflicts_come_from_the_local_check(store, monkeypatch):
+    from zof_neutral.server.neutral_rooms import SETTINGS_LABEL, RoomSettings, encode_settings
+
+    _bind(monkeypatch, repo=None)
+    room, member = _room_with_members(store, push=True)
+    service = _ShareRoom(store, _merge_runner([]))
+    asyncio.run(service._share(room, member, SNAP))
+    assert service.conflicts(room) == []
+
+    store.set_labels(room, {SETTINGS_LABEL: encode_settings(RoomSettings(push=False))})
+    # The remote check no longer runs, so its old "clear" isn't the answer.
+    assert service.conflicts(room) is None
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": ("a" if session == room else "b") * 40, "head": "0" * 40}
+        return {
+            "commit": None,
+            "conflicts": ["payments.py"],
+            "conflicting": "b" * 40,
+            "pushed": False,
+        }
+
+    service.runner = runner
+    default = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    asyncio.run(service.combined_check(None, room, [default, member]))
+    assert service.conflicts(room) == [
+        {"a": "codex", "b": "claude", "paths": [{"path": "payments.py", "lines": None}]}
+    ]
+
+    def clean(session, step, payload):
+        if step == "snapshot":
+            return runner(session, step, payload)
+        return {"commit": "c" * 40, "conflicts": [], "pushed": False, "reason": None}
+
+    service.runner = clean
+    asyncio.run(service.combined_check(None, room, [default, member]))
+    assert service.conflicts(room) == []
 
 
 def test_an_unchecked_room_is_not_read_back_as_clear_after_a_restart(store):

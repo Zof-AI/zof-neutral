@@ -258,6 +258,7 @@ async def combine(
     try:
         await _git(["worktree", "add", "--detach", str(tree), commits[0]], top)
         conflicts: list[str] = []
+        conflicting: str | None = None
         for commit in commits[1:]:
             merged = await asyncio.to_thread(
                 _git_sync,
@@ -269,6 +270,7 @@ async def combine(
                     _git_sync, ["diff", "--name-only", "--diff-filter=U"], tree
                 )
                 conflicts = [line for line in unmerged.stdout.splitlines() if line][:MAX_FILES]
+                conflicting = commit
                 await asyncio.to_thread(_git_sync, ["merge", "--abort"], tree)
                 break
         combined = (await _git(["rev-parse", "HEAD"], tree)).strip()
@@ -277,7 +279,12 @@ async def combine(
         await asyncio.to_thread(_git_sync, ["worktree", "prune"], top)
         await asyncio.to_thread(_remove_tree, scratch)
     if conflicts:
-        return {"commit": None, "conflicts": conflicts, "pushed": False}
+        return {
+            "commit": None,
+            "conflicts": conflicts,
+            "conflicting": conflicting,
+            "pushed": False,
+        }
     if branch is None:
         return {"commit": combined, "conflicts": [], "pushed": False, "reason": None}
     if not await _has_origin(top):

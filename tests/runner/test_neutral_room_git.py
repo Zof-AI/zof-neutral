@@ -134,7 +134,12 @@ def test_combine_names_conflicts_and_leaves_nothing_behind(repo):
 
     result = asyncio.run(combine(repo, [first, second]))
 
-    assert result == {"commit": None, "conflicts": ["checkout.py"], "pushed": False}
+    assert result == {
+        "commit": None,
+        "conflicts": ["checkout.py"],
+        "conflicting": second,
+        "pushed": False,
+    }
     assert "neutral-combine-" not in _git(repo, "worktree", "list")
 
 
