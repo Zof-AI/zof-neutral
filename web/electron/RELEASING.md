@@ -50,7 +50,7 @@ The icons in `icons/` are generated from the Zof mark in
 None of this is set up. Each item costs money or needs an owner decision.
 
 1. **macOS signing and notarisation.** An Apple Developer Program membership
-   (USD 99 a year) under Zof's legal entity, a *Developer ID Application*
+   (USD 99 a year) under Zof's legal entity, a _Developer ID Application_
    certificate, and an App Store Connect API key for `notarytool`. Then set
    `mac.identity` to that certificate's name, store the certificate and key
    as CI secrets, and build with `build:mac:release` (it notarises the app and
@@ -63,7 +63,7 @@ None of this is set up. Each item costs money or needs an owner decision.
    (`package.json` `publish`). That host needs DNS and static HTTPS hosting
    serving `latest.yml`, `latest-mac.yml`, `latest-linux.yml` and the
    installers. While nothing is published (404), checks stay quiet and
-   *Check for Updates…* reports the app as up to date; if the host does not
+   _Check for Updates…_ reports the app as up to date; if the host does not
    resolve at all, a manual check shows an error.
 4. **Publishing releases.** A workflow that, on a version tag, builds and signs
    all three platforms, uploads the installers and feed files to the update
