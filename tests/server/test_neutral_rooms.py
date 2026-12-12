@@ -346,6 +346,55 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
     ]
 
 
+@pytest.mark.parametrize(
+    "refusal",
+    ["not_connected", "not_bound", "couldnt_check"],
+)
+def test_combined_check_posts_no_result_when_the_repository_is_refused_before_posting(
+    store, monkeypatch, refusal
+):
+    from zof_neutral.server import zof_repository_binding as binding
+
+    repo = "example/payments-demo"
+    answer = {
+        "not_connected": binding.NotConnected(repo),
+        "not_bound": binding.NotBound(),
+        "couldnt_check": binding.CouldntCheck("unavailable", repo),
+    }[refusal]
+    asked: list[bool] = []
+
+    async def lookup(asked_repo, lookup=None, *, fresh=False):
+        assert asked_repo == repo
+        asked.append(fresh)
+        # Allowed when the check starts, refused by the time its result would be posted.
+        return answer if fresh else binding.Allowed(asked_repo, "c")
+
+    monkeypatch.setattr(
+        "zof_neutral.server.zof_verification.verification_configured", lambda: True
+    )
+    monkeypatch.setattr(binding, "session_repository", lambda labels: repo)
+    monkeypatch.setattr(binding, "repository_binding", lookup)
+    monkeypatch.setattr("zof_neutral.server.neutral_rooms._CHECK_POLL_S", 0)
+    room = store.create_conversation(title="Payment retries").id
+    combined = "c" * 40
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": ("a" if session == room else "b") * 40, "head": "0" * 40}
+        return {"commit": combined, "conflicts": [], "pushed": True}
+
+    service = _CheckRoom(store, runner, ["running", "passed"])
+    default = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    member = RoomAgent("claude", "claude-native", "theo", "member-session")
+    asyncio.run(service.combined_check(None, room, [default, member]))
+
+    texts = _room_texts(store, room)
+    assert len(service.started) == 2
+    assert asked == [False, True]
+    assert texts[1:] == [f"Zof isn't sharing this check's result. {answer.message}"]
+    assert not any("passed" in text for text in texts)
+
+
 def test_combined_check_reports_a_conflict_without_verifying(store, monkeypatch):
     _bind(monkeypatch)
     room = store.create_conversation(title="Payment retries").id
