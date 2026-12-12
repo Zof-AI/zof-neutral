@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from connectrpc.code import Code
 
+from tests.host.test_workspace_pull_requests import _BODY_METHODS, _GITHUB_CHANGE_CALLS
 from zof_neutral.api.workspace.v1alpha1 import workspace_pb2 as pb
 from zof_neutral.host.workspace_pull_request_input import (
     INVALID_INPUT_REASON,
@@ -13,7 +14,6 @@ from zof_neutral.host.workspace_pull_request_input import (
     refuse_unserved_request,
 )
 from zof_neutral.runner import pr_resource
-from tests.host.test_workspace_pull_requests import _BODY_METHODS, _GITHUB_CHANGE_CALLS
 
 
 @pytest.mark.parametrize(

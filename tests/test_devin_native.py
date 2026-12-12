@@ -457,7 +457,9 @@ class TestAgentRule:
 
     def test_blank_instructions_write_nothing(self, tmp_path: Path) -> None:
         assert not write_devin_agent_rule(tmp_path, "   ", session_id="sess-a")
-        assert not (tmp_path / ".windsurf" / "rules" / "zof-neutral-agent-instructions.md").exists()
+        assert not (
+            tmp_path / ".windsurf" / "rules" / "zof-neutral-agent-instructions.md"
+        ).exists()
 
     def test_a_live_other_session_keeps_its_rule(self, tmp_path: Path) -> None:
         """Devin loads every always-on rule in the dir, so the file is shared.
@@ -492,7 +494,9 @@ class TestAgentRule:
         """A rule under $HOME loads for every Devin run on the machine."""
         monkeypatch.setenv("HOME", str(tmp_path))
         assert not write_devin_agent_rule(tmp_path, "leaky instructions", session_id="sess-a")
-        assert not (tmp_path / ".windsurf" / "rules" / "zof-neutral-agent-instructions.md").exists()
+        assert not (
+            tmp_path / ".windsurf" / "rules" / "zof-neutral-agent-instructions.md"
+        ).exists()
 
     def test_identical_instructions_reuse_the_rule(self, tmp_path: Path) -> None:
         # Same agent, second session: the rule already says the right thing, so it
@@ -557,7 +561,9 @@ class TestAgentInstructionsPreamble:
         # Both blocks ride the same first message: the brief must come first, so
         # the agent reads it before the conversation it applies to.
         text = wrap_agent_instructions("be terse", wrap_fork_preamble("You: hi", "go"))
-        assert text.index("<zof_neutral_agent_instructions>") < text.index("<zof_neutral_fork_history>")
+        assert text.index("<zof_neutral_agent_instructions>") < text.index(
+            "<zof_neutral_fork_history>"
+        )
 
     def test_absent_user_config_still_yields_hooks(self, tmp_path: Path) -> None:
         bridge = tmp_path / "bridge"
@@ -744,7 +750,9 @@ class TestSpawnEnv:
             "conv_abc123",
             source_env={
                 "PATH": "/usr/bin",
-                "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES": "ARCATERM_CAPABILITY,ARCATERM_PROJECTS_ROOT",
+                "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES": (
+                    "ARCATERM_CAPABILITY,ARCATERM_PROJECTS_ROOT"
+                ),
                 "ARCATERM_CAPABILITY": "capability-for-pane-1",
                 "ARCATERM_PROJECTS_ROOT": "",
                 "UNLISTED_SECRET": "nope",

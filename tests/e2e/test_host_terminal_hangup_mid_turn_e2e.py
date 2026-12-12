@@ -25,8 +25,6 @@ import pexpect
 import pytest
 import yaml
 
-from zof_neutral.inner import _proc
-from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import isolated_local_server, isolated_process_env
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -38,6 +36,8 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
 )
 from tests.e2e.helpers import final_assistant_text
+from zof_neutral.inner import _proc
+from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 
 _HOST_ONLINE_TIMEOUT_S = 120.0
 _RUNNER_ONLINE_TIMEOUT_S = 90.0

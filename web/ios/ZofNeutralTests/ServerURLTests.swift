@@ -153,9 +153,9 @@ final class AppDeviceSupportTests: XCTestCase {
 final class ZofNeutralEndpointTests: XCTestCase {
   func testAppendsRouteUnderTheServerMount() {
     let cases: [(String, String, String)] = [
-      ("https://h/zof_neutral/", "/auth/login", "https://h/zof-neutral/auth/login"),
+      ("https://h/zof-neutral/", "/auth/login", "https://h/zof-neutral/auth/login"),
       ("https://h/zof-neutral", "/auth/login", "https://h/zof-neutral/auth/login"),
-      ("https://h/zof_neutral///", "/v1/me", "https://h/zof-neutral/v1/me"),
+      ("https://h/zof-neutral///", "/v1/me", "https://h/zof-neutral/v1/me"),
       ("https://h", "/v1/me", "https://h/v1/me"),
       ("https://h/", "/v1/me", "https://h/v1/me"),
       ("http://localhost:6767", "/oauth/token", "http://localhost:6767/oauth/token"),

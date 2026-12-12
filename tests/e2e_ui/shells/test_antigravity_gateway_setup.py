@@ -22,9 +22,12 @@ import psutil
 import pytest
 import yaml
 
-from zof_neutral.harnesses.antigravity_native.bridge import bridge_dir_for_bridge_id, read_tmux_info
 from tests._helpers.https_server import enable_https
 from tests._helpers.native_session import create_native_session
+from zof_neutral.harnesses.antigravity_native.bridge import (
+    bridge_dir_for_bridge_id,
+    read_tmux_info,
+)
 
 pytestmark = [
     pytest.mark.skipif(

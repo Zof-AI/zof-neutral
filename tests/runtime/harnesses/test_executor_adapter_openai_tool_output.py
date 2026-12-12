@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
+from tests._image_fixtures import _TINY_PNG_BASE64
 from zof_neutral.inner.executor import ToolCallStatus, classify_tool_result
 from zof_neutral.inner.openai_agents_sdk_executor import OpenAIAgentsSDKExecutor
 from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
 from zof_neutral.runtime.mcp_tool_result import encode_mcp_image_result
-from tests._image_fixtures import _TINY_PNG_BASE64
 
 
 class _DispatchCtx:

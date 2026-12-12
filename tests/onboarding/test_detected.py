@@ -78,7 +78,9 @@ def test_synthesize_env_key_preserves_zof_neutral_prefixed_source() -> None:
     )
     entries = synthesize_detected_entries([det])
 
-    assert entries["anthropic"]["anthropic"]["api_key_ref"] == ("env:ZOF_NEUTRAL_ANTHROPIC_API_KEY")
+    assert entries["anthropic"]["anthropic"]["api_key_ref"] == (
+        "env:ZOF_NEUTRAL_ANTHROPIC_API_KEY"
+    )
 
 
 def test_synthesize_env_key_openrouter_uses_vendor_endpoint_and_chat_wire() -> None:

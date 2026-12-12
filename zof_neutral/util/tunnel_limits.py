@@ -31,7 +31,7 @@ RUNNER_TUNNEL_SILENCE_TIMEOUT_S = 2 * TUNNEL_KEEPALIVE_PING_INTERVAL_S
 
 
 class UvicornTunnelKwargs(TypedDict):
-    """The uvicorn settings that terminate zof-neutral tunnels; see :func:`uvicorn_tunnel_kwargs`."""
+    """Uvicorn settings that terminate zof-neutral tunnels; see :func:`uvicorn_tunnel_kwargs`."""
 
     ws_max_size: int
     ws_ping_interval: float

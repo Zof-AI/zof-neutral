@@ -13,9 +13,6 @@ from pathlib import Path
 
 import httpx
 
-from zof_neutral.host.identity_env import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR
-from zof_neutral.runner.identity import token_bound_runner_id
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.compat import (
     compat_runner_cwd,
     compat_runner_python,
@@ -23,6 +20,9 @@ from tests._helpers.compat import (
     compat_server_python,
 )
 from tests._helpers.live_server import find_free_port, isolated_process_env, terminate_process
+from zof_neutral.host.identity_env import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR
+from zof_neutral.runner.identity import token_bound_runner_id
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 
 class ServerRunner:
@@ -174,7 +174,9 @@ class ServerRunner:
     def start_server(self, *, wait_ready: bool = True) -> None:
         """Start the server, preserving its database and endpoint on restart."""
         assert self.server is None or self.server.poll() is not None
-        args = ["-c", self._server_bootstrap] if self._server_bootstrap else ["-m", "zof_neutral.cli"]
+        args = (
+            ["-c", self._server_bootstrap] if self._server_bootstrap else ["-m", "zof_neutral.cli"]
+        )
         self.server = self._spawn(
             "server",
             [
@@ -307,7 +309,11 @@ def server_runner(
             server_args=server_args,
         )
         # Register before process callbacks so direct children terminate first.
-        for scope in (root, stack.runner_home / ".zof-neutral", stack.server_home / ".zof-neutral"):
+        for scope in (
+            root,
+            stack.runner_home / ".zof-neutral",
+            stack.server_home / ".zof-neutral",
+        ):
             resources.callback(_reap, scope)
         stack.start_server(wait_ready=wait_ready)
         yield stack

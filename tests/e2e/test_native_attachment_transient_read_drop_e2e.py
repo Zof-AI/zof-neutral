@@ -24,6 +24,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests._helpers.live_server import find_free_port
 from zof_neutral.harnesses.claude_native.bridge import (
     _BRIDGE_ROOT,
     _capture_pane,
@@ -32,7 +33,6 @@ from zof_neutral.harnesses.claude_native.bridge import (
 from zof_neutral.inner.claude_native_executor import ClaudeNativeExecutor
 from zof_neutral.inner.executor import TurnComplete
 from zof_neutral.runner.app import _resolve_forwarded_message_content
-from tests._helpers.live_server import find_free_port
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 

@@ -21,11 +21,11 @@ from __future__ import annotations
 import httpx
 import pytest
 
+from tests.server.helpers import create_session_for_agent as _create_session
+from tests.server.helpers import create_test_agent, policy_tool_call_request
 from zof_neutral.runtime import get_caps
 from zof_neutral.runtime.caps import RuntimeCaps
 from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef
-from tests.server.helpers import create_session_for_agent as _create_session
-from tests.server.helpers import create_test_agent, policy_tool_call_request
 
 pytestmark = pytest.mark.asyncio
 

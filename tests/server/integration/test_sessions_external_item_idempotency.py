@@ -16,8 +16,8 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runtime import pending_inputs
 from tests.server.helpers import create_test_agent
+from zof_neutral.runtime import pending_inputs
 
 pytestmark = pytest.mark.asyncio
 

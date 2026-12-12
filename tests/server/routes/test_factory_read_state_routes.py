@@ -12,14 +12,6 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
-from zof_neutral.db.db_models import SqlPreference
-from zof_neutral.db.preference_rows import upsert_preference_row
-from zof_neutral.db.utils import get_or_create_engine, make_named_managed_session_maker
-from zof_neutral.factory import seen as seen_module
-from zof_neutral.factory.seen import SEEN_MARKERS_MAX, SeenState, seen_key
-from zof_neutral.factory.share_provider import SqlProjectShareProvider
-from zof_neutral.server.auth import LEVEL_EDIT
-from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.routes.test_factory_routes import (
     AS_ALICE,
     AS_BOB,
@@ -30,6 +22,14 @@ from tests.server.routes.test_factory_routes import (
 )
 from tests.server.test_factory_access import _app
 from tests.server.test_project_access_provider import ALICE, BOB
+from zof_neutral.db.db_models import SqlPreference
+from zof_neutral.db.preference_rows import upsert_preference_row
+from zof_neutral.db.utils import get_or_create_engine, make_named_managed_session_maker
+from zof_neutral.factory import seen as seen_module
+from zof_neutral.factory.seen import SEEN_MARKERS_MAX, SeenState, seen_key
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.server.auth import LEVEL_EDIT
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 pytestmark = pytest.mark.asyncio
 CAROL = "carol@example.com"

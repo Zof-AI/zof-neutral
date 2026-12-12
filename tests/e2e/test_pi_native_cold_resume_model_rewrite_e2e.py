@@ -12,11 +12,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
 from tests._helpers.host import isolated_host
 from tests._helpers.pi_native import seed_pi_own_login_catalog
 from tests._helpers.polling import poll_until
 from tests._helpers.session import bundle_files, post_session_bundle
+from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
 
 _INSTRUCTIONS = "ZOF_NEUTRAL_PI_AUTHORED_ROLE: act as the chief of staff."
 _USER_ADDITION = "ZOF_NEUTRAL_PI_USER_ADDITION: keep replies concise."
@@ -155,7 +155,9 @@ def test_cold_resume_preserves_model_and_prompt_settings(
         env={
             "ZOF_NEUTRAL_PI_PATH": os.environ.get("ZOF_NEUTRAL_PI_PATH"),
             "PI_CODING_AGENT_DIR": "../custom-pi-agent" if provider_managed else None,
-            "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH": "PI_CODING_AGENT_DIR" if provider_managed else None,
+            "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH": "PI_CODING_AGENT_DIR"
+            if provider_managed
+            else None,
         },
     ) as host:
         host.wait_online(http_client)
@@ -211,7 +213,9 @@ os_env:
             prompts = workspace / "prompts.jsonl"
             poll_until(lambda: prompts.exists(), timeout_s=30, interval_s=0.2)
             first_prompt = json.loads(prompts.read_text().splitlines()[0])
-            bridge = host.home / ".zof-neutral/pi-native" / bridge_dir_for_session_id(session_id).name
+            bridge = (
+                host.home / ".zof-neutral/pi-native" / bridge_dir_for_session_id(session_id).name
+            )
             if provider_managed:
                 assert Path(first_prompt["agentDir"]).resolve() == (bridge / "pi-agent").resolve()
                 assert (bridge / "pi-agent/models.json").is_file()
@@ -275,7 +279,7 @@ os_env:
             assert f"--model {model_arg}" in command.stdout
             if provider_managed:
                 assert "--provider zof-neutral" in command.stdout
-            assert f"zof_neutral/{selection}" not in command.stdout
+            assert f"zof-neutral/{selection}" not in command.stdout
             assert (bridge / "pi-agent/models.json").exists() is provider_managed
             options = _wait_for_catalog(http_client, session_id, selection)["model_options"]
             ids = {option["id"] for option in options}

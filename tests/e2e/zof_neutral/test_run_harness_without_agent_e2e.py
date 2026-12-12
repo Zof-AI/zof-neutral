@@ -18,10 +18,6 @@ from pathlib import Path
 import pexpect
 import pytest
 
-from zof_neutral.acp_cli_harnesses import ACP_CLI_HARNESSES
-from zof_neutral.runtime.harnesses import _HARNESS_MODULES
-from zof_neutral.spec._zof_neutral_compat import ZOF_NEUTRAL_HARNESSES
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.live_server import isolated_process_env
 from tests.e2e._harness_probes import (
     HARNESS_IDS,
@@ -36,6 +32,10 @@ from tests.e2e.zof_neutral._pexpect_harness import (
 )
 from tests.e2e.zof_neutral.conftest import configure_mock_llm, set_fallback_mock_llm
 from tests.e2e.zof_neutral.test_run_zof_neutral_resumption import _daemon_log_tails
+from zof_neutral.acp_cli_harnesses import ACP_CLI_HARNESSES
+from zof_neutral.runtime.harnesses import _HARNESS_MODULES
+from zof_neutral.spec._zof_neutral_compat import ZOF_NEUTRAL_HARNESSES
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 _PROMPT_TEMPLATE = (
     "Reply with exactly the identifier between <answer> tags, but omit the tags: "

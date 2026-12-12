@@ -12,11 +12,11 @@ from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 
+from tests.db.test_migration_beta_events_purge_index import _migrate
+from tests.db.test_migration_beta_events_purge_index import engine as engine
 from zof_neutral.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
 from zof_neutral.db.db_models import SqlProjectTicketSession
 from zof_neutral.db.utils import _get_current_db_revision
-from tests.db.test_migration_beta_events_purge_index import _migrate
-from tests.db.test_migration_beta_events_purge_index import engine as engine
 
 _PREVIOUS = "46dcd45ae38a"
 _REVISION = "c4e8a136d702"

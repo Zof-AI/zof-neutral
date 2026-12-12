@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.spaces.conftest import READ, Fixture, person
 from zof_neutral.spaces.access import TEMPLATE_ONLY
 from zof_neutral.spaces.service import SpaceError, SpaceService
 from zof_neutral.stores.space_store import CapacityExceeded, Conflict, InvalidInput, NotFound
-from tests.spaces.conftest import READ, Fixture, person
 
 COLLECTIONS = {
     "courses": {"type": "object", "properties": {"title": {"type": "string"}}},
@@ -586,8 +586,8 @@ def test_starter_collections_from_an_earlier_client_are_refused_not_ignored(
 def test_a_shelf_that_cant_be_written_never_fails_a_template_read(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from zof_neutral.spaces import service as service_module
     from tests.spaces.test_space_opened import UnlistedAccess
+    from zof_neutral.spaces import service as service_module
 
     access = UnlistedAccess(spaces.store)
     access.grants = spaces.access.grants
@@ -612,8 +612,8 @@ def test_a_publish_whose_copy_fails_changes_nothing_for_template_users(
 ) -> None:
     """Publishing copies the revision into code/ before naming it, so a copy that fails (a
     full disk) leaves the template on its previous revision, listed and usable."""
-    from zof_neutral.spaces import service as service_module
     from tests.spaces.test_space_opened import UnlistedAccess
+    from zof_neutral.spaces import service as service_module
 
     access = UnlistedAccess(spaces.store)
     access.grants = spaces.access.grants
@@ -766,8 +766,8 @@ def test_a_publish_that_fails_only_in_clearing_its_pending_draft_still_succeeds(
 def test_shared_templates_page_without_skipping_when_one_becomes_unavailable(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from zof_neutral.spaces import service as service_module
     from tests.spaces.test_space_opened import UnlistedAccess
+    from zof_neutral.spaces import service as service_module
 
     access = UnlistedAccess(spaces.store)
     access.grants = spaces.access.grants

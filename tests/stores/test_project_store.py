@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 
 import zof_neutral.factory.ticket_store as ticket_store_module
 import zof_neutral.stores.project_store.sqlalchemy_store as project_store_module
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.db_models import (
     SqlProject,
     SqlProjectShare,
@@ -32,7 +33,6 @@ from zof_neutral.stores.project_store.sqlalchemy_store import (
     _ticket_counter_storage_exists,
     _ticket_number_schema_ready,
 )
-from tests._helpers.statements import recorded_statements
 
 
 # projects.id is a Uuid16 column (16 raw bytes) read back as bare 32-char hex.

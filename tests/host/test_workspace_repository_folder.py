@@ -16,6 +16,7 @@ from connectrpc.errors import ConnectError
 from pyqwest import Client
 from pyqwest.testing import ASGITransport
 
+from tests.host.test_workspace_git_runner import _git, _repository
 from zof_neutral.api.workspace.v1alpha1.workspace_connect import (
     WorkspaceServiceASGIApplication,
     WorkspaceServiceClient,
@@ -36,7 +37,6 @@ from zof_neutral.host.workspace_git.repository_folder import repository_folder
 from zof_neutral.host.workspace_git.runner import OUTSIDE_ANY_REPOSITORY, GitError, GitProblem
 from zof_neutral.host.workspace_service import WorkspaceService
 from zof_neutral.workspace_fs import WorkspaceReader
-from tests.host.test_workspace_git_runner import _git, _repository
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the layout needs symlinks")
 

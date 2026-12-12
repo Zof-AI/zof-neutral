@@ -31,9 +31,9 @@ class _PollingClock:
 
 @pytest.mark.parametrize("startup", ["ready", "model-after-link", "wrong-session", "exit"])
 def test_pi_launch_waits_for_its_input_ready_marker(tmp_path: Path, monkeypatch, startup) -> None:
-    from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
     from tests._helpers import polling
     from tests.e2e import test_pi_native_smart_routing as journey
+    from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
 
     clock = _PollingClock()
     monkeypatch.setattr(journey, "time", clock)

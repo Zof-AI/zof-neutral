@@ -1,4 +1,5 @@
-"""Tests for profile listing and fallback resolution in ``zof_neutral.onboarding.databricks_config``.
+"""Tests for profile listing and fallback resolution in
+``zof_neutral.onboarding.databricks_config``.
 
 Complements ``test_databricks_config.py`` (host lookup, URL normalization) with
 ``list_databricks_profiles``, unreadable-config fallbacks, the bundled-profile

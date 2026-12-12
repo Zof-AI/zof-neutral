@@ -18,7 +18,11 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from zof_neutral.factory.helper_limit import max_concurrent_helpers
-from zof_neutral.factory.work_rules import WORK_RULES_SETTING, has_default_landing, project_work_rules
+from zof_neutral.factory.work_rules import (
+    WORK_RULES_SETTING,
+    has_default_landing,
+    project_work_rules,
+)
 
 if TYPE_CHECKING:
     from zof_neutral.factory.identity_store import ProjectIdentity

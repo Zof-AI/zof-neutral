@@ -11,10 +11,10 @@ from dataclasses import asdict
 import psutil
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.host import mcp_tools
 from zof_neutral.host.mcp_inventory import ConfiguredMcpServer
 from zof_neutral.host.mcp_tools import HostMcpTools, _effective_config
-from tests.budgets import budget
 
 SERVER_SCRIPT = """import json, os, subprocess, sys, time
 from pathlib import Path

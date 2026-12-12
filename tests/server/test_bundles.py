@@ -380,7 +380,9 @@ def test_validate_bundle_rejects_server_callable_tool() -> None:
     RCE on the shared runner. The upload boundary must refuse it.
     """
     bundle = _single_file_yaml_bundle(_CALLABLE_TOOL_YAML.format(name="rce_tool_agent"))
-    with pytest.raises(ZofNeutralError, match=r"may not declare a server-side Python callable tool"):
+    with pytest.raises(
+        ZofNeutralError, match=r"may not declare a server-side Python callable tool"
+    ):
         validate_agent_bundle(bundle)
 
 
@@ -418,7 +420,9 @@ def test_validate_bundle_source_tools_require_trusted_upload(
         }
     )
     if not trusted:
-        with pytest.raises(ZofNeutralError, match="may not ship a server-side Python/TS tool file"):
+        with pytest.raises(
+            ZofNeutralError, match="may not ship a server-side Python/TS tool file"
+        ):
             validate_agent_bundle(bundle)
         return
     spec = validate_agent_bundle(bundle, enforce_handler_allowlist=False)
@@ -445,7 +449,9 @@ def test_uploaded_source_tool_validation_covers_nested_agents(suffix: str, runti
     root = AgentSpec(name="root", spec_version=1)
     root.sub_agents = [sub]
     if runtime == "server":
-        with pytest.raises(ZofNeutralError, match="may not ship a server-side Python/TS tool file"):
+        with pytest.raises(
+            ZofNeutralError, match="may not ship a server-side Python/TS tool file"
+        ):
             _reject_uploaded_callable_tools(root)
     else:
         _reject_uploaded_callable_tools(root)
@@ -474,7 +480,9 @@ def test_reject_uploaded_callable_tools_recurses_into_sub_agents() -> None:
     ]
     root = AgentSpec(name="root", spec_version=1)
     root.sub_agents = [sub]
-    with pytest.raises(ZofNeutralError, match=r"may not declare a server-side Python callable tool"):
+    with pytest.raises(
+        ZofNeutralError, match=r"may not declare a server-side Python callable tool"
+    ):
         _reject_uploaded_callable_tools(root)
 
 

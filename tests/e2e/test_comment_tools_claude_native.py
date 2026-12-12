@@ -45,18 +45,18 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.harnesses.claude_native.bridge import (
-    augment_claude_args,
-    bridge_dir_for_bridge_id,
-    prepare_bridge_dir,
-    write_tmux_target,
-)
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
     reset_mock_llm,
     send_user_message_to_session,
     upload_agent,
+)
+from zof_neutral.harnesses.claude_native.bridge import (
+    augment_claude_args,
+    bridge_dir_for_bridge_id,
+    prepare_bridge_dir,
+    write_tmux_target,
 )
 
 # Agent name written into the spec by ``zof-neutral claude``.

@@ -75,7 +75,7 @@ def sandbox_server_database_uri(workdir: Path) -> str:
 def spawn_sandbox_server(
     workdir: Path, gateway_url: str
 ) -> tuple[subprocess.Popen[bytes], str, IO[str]]:
-    """Start ``zof-neutral server`` with :func:`sandbox_server_config`; no runner or host attaches."""
+    """Start ``zof-neutral server`` with :func:`sandbox_server_config`; no runner or host joins."""
     config_path = workdir / "server.yaml"
     config_path.write_text(yaml.safe_dump(sandbox_server_config(gateway_url)))
     config_home = workdir / "config-home"

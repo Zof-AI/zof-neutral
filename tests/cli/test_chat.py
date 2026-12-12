@@ -13,8 +13,8 @@ from types import SimpleNamespace
 import click
 import httpx
 import pytest
-from zof_neutral_client import ZofNeutralError as ClientZofNeutralError
 from zof_neutral_client import PaginatedList, QueryResult, RegisteredAgent, SessionsNamespace
+from zof_neutral_client import ZofNeutralError as ClientZofNeutralError
 
 import zof_neutral.chat as chat_module
 from zof_neutral.chat import (
@@ -1550,7 +1550,9 @@ def _patch_daemon_launch(monkeypatch: pytest.MonkeyPatch, captured: dict[str, ob
         captured["bind"] = {"session_id": session_id, "runner_id": runner_id}
 
     monkeypatch.setattr("zof_neutral.host.daemon_launch.wait_for_host_online", _no_host_wait)
-    monkeypatch.setattr("zof_neutral.host.daemon_launch.launch_or_reuse_daemon_runner", _fake_launch)
+    monkeypatch.setattr(
+        "zof_neutral.host.daemon_launch.launch_or_reuse_daemon_runner", _fake_launch
+    )
     monkeypatch.setattr("zof_neutral.host.daemon_launch.wait_for_runner_online", _no_runner_wait)
     monkeypatch.setattr("zof_neutral.native.native_terminal.bind_session_runner", _fake_bind)
 
@@ -3757,7 +3759,9 @@ def _make_run_context(**params: object) -> click.Context:
     # Start with the declared defaults, then overlay the caller's overrides.
     merged = {p.name: p.default for p in run_cmd.params}
     merged.update(params)
-    ctx = click.Context(run_cmd, info_name="run", parent=click.Context(cli, info_name="zof-neutral"))
+    ctx = click.Context(
+        run_cmd, info_name="run", parent=click.Context(cli, info_name="zof-neutral")
+    )
     ctx.params = merged
     return ctx
 
@@ -5699,7 +5703,9 @@ def _launch_turn(
     async def _reply(_prompt: str) -> QueryResult:
         return QueryResult(text="pong")
 
-    monkeypatch.setattr("zof_neutral_client.SessionsChat", _fake_sessions_chat_cls(query or _reply))
+    monkeypatch.setattr(
+        "zof_neutral_client.SessionsChat", _fake_sessions_chat_cls(query or _reply)
+    )
     client = SimpleNamespace(
         sessions=sessions,
         files=SimpleNamespace(for_session=lambda _sid: SimpleNamespace(upload=None, get=None)),

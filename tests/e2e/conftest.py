@@ -41,7 +41,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.compat import (
     apply_runner_env,
     apply_server_env,
@@ -67,6 +66,7 @@ from tests.e2e.helpers import (
     lookup_databricks_host,
     model_base_url,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 
 @pytest.fixture(autouse=True)

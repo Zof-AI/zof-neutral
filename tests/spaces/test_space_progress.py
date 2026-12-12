@@ -7,6 +7,8 @@ from typing import Any
 
 import pytest
 
+from tests.spaces.conftest import EDIT, Fixture
+from tests.spaces.test_space_service import publish_actions_board
 from zof_neutral.spaces import progress as progress_module
 from zof_neutral.spaces import service as service_module
 from zof_neutral.spaces.documents import StoreLimits
@@ -18,8 +20,6 @@ from zof_neutral.spaces.progress import (
 )
 from zof_neutral.spaces.service import SpaceService
 from zof_neutral.stores.space_store import InvalidInput, NotFound
-from tests.spaces.conftest import EDIT, Fixture
-from tests.spaces.test_space_service import publish_actions_board
 
 NOW = 1_800_000_000
 

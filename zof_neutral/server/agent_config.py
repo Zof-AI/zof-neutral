@@ -200,7 +200,9 @@ def _edit_agent_bundle(bundle: bytes, patch: AgentConfigPatch | None) -> tuple[b
                     raise ZofNeutralError("Unsupported harness", code=ErrorCode.INVALID_INPUT)
                 if patch.harness and patch.harness.startswith("acp:"):
                     if not re.fullmatch(r"acp:[a-z0-9]+(?:-[a-z0-9]+)*", patch.harness):
-                        raise ZofNeutralError("Invalid ACP selection", code=ErrorCode.INVALID_INPUT)
+                        raise ZofNeutralError(
+                            "Invalid ACP selection", code=ErrorCode.INVALID_INPUT
+                        )
                     harness = patch.harness
                 current = spec.executor.config.get("harness")
                 if harness != (
@@ -254,7 +256,9 @@ def agent_config_object(agent: Agent, spec: AgentSpec) -> AgentConfigObject:
     try:
         return _agent_config_object(agent, spec)
     except (ValueError, TypeError):
-        raise ZofNeutralError("Invalid agent configuration", code=ErrorCode.INVALID_INPUT) from None
+        raise ZofNeutralError(
+            "Invalid agent configuration", code=ErrorCode.INVALID_INPUT
+        ) from None
 
 
 def _agent_config_object(agent: Agent, spec: AgentSpec) -> AgentConfigObject:

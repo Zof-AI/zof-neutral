@@ -48,9 +48,9 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.e2e._harness_probes import cli_unavailable_reason
 from zof_neutral.entities.conversation import CompactionData
 from zof_neutral.harnesses.codex_native.main import _ensure_local_codex_resume_rollout
-from tests.e2e._harness_probes import cli_unavailable_reason
 
 _THREAD_ID = "019e96aa-0be2-7343-8d3b-6f914d60936b"
 _SESSION_ID = "conv_cold_resume_compaction"
@@ -313,7 +313,9 @@ def _codex_subprocess_env(codex_home: Path) -> dict[str, str]:
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("ZOF_NEUTRAL", "RUNNER_", "CODEX", "ANTHROPIC", "DATABRICKS", "OPENAI"))
+        if not k.startswith(
+            ("ZOF_NEUTRAL", "RUNNER_", "CODEX", "ANTHROPIC", "DATABRICKS", "OPENAI")
+        )
     }
     env.update(
         {

@@ -507,7 +507,10 @@ def test_host_enable_keeps_running_host_when_wrapper_is_missing(
     )
     monkeypatch.setattr(
         "zof_neutral.cli._build_host_daemon_env",
-        lambda *, server_url: {"PATH": str(tmp_path), "ZOF_NEUTRAL_WRAPPER_COMMAND": "wrapper zof-neutral"},
+        lambda *, server_url: {
+            "PATH": str(tmp_path),
+            "ZOF_NEUTRAL_WRAPPER_COMMAND": "wrapper zof-neutral",
+        },
     )
     monkeypatch.setattr(
         "zof_neutral.host.service.enable_user_host_service",
@@ -1013,7 +1016,9 @@ def _patch_background_host_spawn(
         ),
     )
     # Local mode waits for the server the daemon owns; no real server here.
-    monkeypatch.setattr("zof_neutral.cli._discover_local_server_url", lambda: "http://127.0.0.1:6767")
+    monkeypatch.setattr(
+        "zof_neutral.cli._discover_local_server_url", lambda: "http://127.0.0.1:6767"
+    )
     log_path = tmp_path / "host-test.log"
     log_path.write_text("")
     spawned_args: list[list[str]] = []

@@ -20,6 +20,7 @@ from click.testing import CliRunner
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tests.spaces.grant_store import SpaceGrantStore
 from zof_neutral.cli import cli
 from zof_neutral.db.db_models import (
     SqlAccountToken,
@@ -41,7 +42,6 @@ from zof_neutral.server.identity_migration import build_domain_mapping, remap_id
 from zof_neutral.server.passwords import hash_password
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.spaces.grant_store import SpaceGrantStore
 
 
 def _conversation(db_uri: str) -> str:

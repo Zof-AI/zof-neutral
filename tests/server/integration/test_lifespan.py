@@ -50,7 +50,9 @@ async def test_lifespan_usage_telemetry_uses_server_ci_environment(
     client_factory = Mock()
     monkeypatch.setattr(telemetry, "TelemetryClient", client_factory)
     installation_id = Mock(return_value="server-installation")
-    monkeypatch.setattr("zof_neutral.telemetry.installation_id.get_installation_id", installation_id)
+    monkeypatch.setattr(
+        "zof_neutral.telemetry.installation_id.get_installation_id", installation_id
+    )
     event = SessionStoppedEvent("server-installation", "test-session", None)
 
     async with app.router.lifespan_context(app):

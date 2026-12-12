@@ -14,6 +14,20 @@ import httpx
 import pytest
 import pytest_asyncio
 
+from tests._helpers.statements import recorded_statements
+from tests.server.routes.test_factory_identity_sessions import (
+    _agent_in,
+    client_for,  # noqa: F401
+)
+from tests.server.routes.test_factory_routes import (
+    ALICE,
+    AS_ALICE,
+    AS_BOB,
+    BOB,
+    GATED_TABLES,
+    _from_agent,
+)
+from tests.server.test_factory_tools import _call, _rpc, _with_tools
 from zof_neutral.factory import board_reads
 from zof_neutral.factory.beta.store import day_of
 from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
@@ -33,20 +47,6 @@ from zof_neutral.stores.conversation_store import (
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.server.routes.test_factory_identity_sessions import (
-    _agent_in,
-    client_for,  # noqa: F401
-)
-from tests.server.routes.test_factory_routes import (
-    ALICE,
-    AS_ALICE,
-    AS_BOB,
-    BOB,
-    GATED_TABLES,
-    _from_agent,
-)
-from tests.server.test_factory_tools import _call, _rpc, _with_tools
 
 pytestmark = pytest.mark.asyncio
 

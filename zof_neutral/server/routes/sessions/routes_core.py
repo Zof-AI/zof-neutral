@@ -63,8 +63,8 @@ from zof_neutral.errors import (
     ErrorCode,
     ErrorImpact,
     ErrorPhase,
-    ZofNeutralError,
     WrongReplicaError,
+    ZofNeutralError,
 )
 from zof_neutral.harnesses.codex_native.side_chat import EFFORT_RESET_LABEL, is_side_chat_child
 from zof_neutral.harnesses.codex_native.timeouts import (
@@ -118,7 +118,11 @@ from zof_neutral.server.background_session_titles import (
     BackgroundSessionTitleCoordinator,
     BackgroundTitleRequest,
 )
-from zof_neutral.server.bundles import agent_needs_own_copy, copy_agent_bundle, validate_agent_bundle
+from zof_neutral.server.bundles import (
+    agent_needs_own_copy,
+    copy_agent_bundle,
+    validate_agent_bundle,
+)
 from zof_neutral.server.creation_logging import creation_metadata, creation_stage, session_created
 from zof_neutral.server.failed_status_diagnostics import bound_runner_connection
 from zof_neutral.server.feature_flags import Feature
@@ -1926,7 +1930,9 @@ def register_core_routes(
             # message survives in each entry's `msg`.
             raise HTTPException(status_code=422, detail=exc.errors(include_context=False)) from exc
 
-        from zof_neutral.server.routes._session_create_validation import authorize_role_continuation
+        from zof_neutral.server.routes._session_create_validation import (
+            authorize_role_continuation,
+        )
 
         continuation = await authorize_role_continuation(
             request,
@@ -5163,7 +5169,9 @@ def register_core_routes(
                             exc_info=True,
                         )
                     else:
-                        from zof_neutral.server.runner_session_init import runner_inference_verified
+                        from zof_neutral.server.runner_session_init import (
+                            runner_inference_verified,
+                        )
 
                         parent_initialized = (
                             runner_init_resp.status_code < 400
@@ -5349,7 +5357,9 @@ def register_core_routes(
             from zof_neutral.server.session_orchestration import require_owned_session
 
             if user_id is None or permission_store is None:
-                raise ZofNeutralError("Moving sessions requires an owner", code=ErrorCode.FORBIDDEN)
+                raise ZofNeutralError(
+                    "Moving sessions requires an owner", code=ErrorCode.FORBIDDEN
+                )
             if body.nest_source_id is not None and not request.app.state.feature_flags.enabled(
                 Feature.SIBLING_SESSIONS
             ):
@@ -6082,7 +6092,9 @@ def register_core_routes(
         )
         needs_own_copy = redacted_fork or agent_needs_own_copy(base_agent, user_id)
         if needs_own_copy and artifact_store is None:
-            raise ZofNeutralError("artifact store is not configured", code=ErrorCode.INTERNAL_ERROR)
+            raise ZofNeutralError(
+                "artifact store is not configured", code=ErrorCode.INTERNAL_ERROR
+            )
 
         # A model id is provider-bound, so the source's model_override /
         # reasoning_effort only carry over when the switch stays in the same

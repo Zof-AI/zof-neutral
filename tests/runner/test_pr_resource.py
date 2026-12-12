@@ -13,6 +13,8 @@ from pathlib import Path
 import pytest
 
 import zof_neutral.git_providers as provider_registry
+from tests.budgets import budget
+from tests.runner.git_provider_fixtures import register_provider
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.git_providers import (
     FacetModules,
@@ -31,8 +33,6 @@ from zof_neutral.runner.git_providers import (
 )
 from zof_neutral.runner.pr_resource import ProviderResolution
 from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
-from tests.budgets import budget
-from tests.runner.git_provider_fixtures import register_provider
 
 LEGACY_FIELDS = ("gh_available", "authenticated", "accounts", "selected_account")
 GITHUB_CAPABILITIES = {

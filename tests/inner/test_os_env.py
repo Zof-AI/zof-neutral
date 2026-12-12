@@ -37,9 +37,9 @@ from zof_neutral.inner.os_env import (
 )
 from zof_neutral.inner.sandbox import HOST_SANDBOX_BACKEND_ENV, SandboxPolicy
 from zof_neutral.runner.identity import (
+    RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
     ZOF_NEUTRAL_SESSION_ENV_VALUE,
     ZOF_NEUTRAL_SESSION_ENV_VAR,
-    RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
 )
 
 

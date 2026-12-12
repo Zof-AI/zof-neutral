@@ -29,13 +29,13 @@ import pytest
 import yaml
 
 from dev.repro_env.runtime import write_model_config
+from tests._helpers.server_runner import server_runner
+from tests._helpers.session import bundle_files, post_session_bundle
+from tests.e2e.conftest import get_mock_requests, set_fallback_mock_llm
 from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from zof_neutral.server.routes.sessions import RUNNER_DISCONNECT_GRACE_S
-from tests._helpers.server_runner import server_runner
-from tests._helpers.session import bundle_files, post_session_bundle
-from tests.e2e.conftest import get_mock_requests, set_fallback_mock_llm
 
 _REPO = Path(__file__).resolve().parents[2]
 _MODELS = {"claude": "claude-sonnet-4-20250514", "codex": "gpt-4o"}
@@ -206,7 +206,9 @@ def test_native_parent_teardown_preserves_child_outcome(
     child_prompt = "CHILD_TEARDOWN_PROBE: research the requested topic."
     # Child turns can precede MCP discovery; built-in tools still exclude title requests.
     tool_guard = "Bash" if harness == "claude" else "exec_command"
-    dispatch_guard = "mcp__zof-neutral__sys_session_send" if harness == "claude" else "mcp__zof-neutral"
+    dispatch_guard = (
+        "mcp__zof-neutral__sys_session_send" if harness == "claude" else "mcp__zof-neutral"
+    )
     httpx.post(
         f"{mock_url}/mock/configure",
         trust_env=False,

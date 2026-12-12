@@ -13,13 +13,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
-from zof_neutral.harnesses.claude_native.bridge import (
-    bridge_dir_for_conversation_id,
-)
-from zof_neutral.runner import app as runner_app
-from zof_neutral.runner import create_runner_app, subagent_work, tool_dispatch
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests._helpers.providers import isolate_provider_resolution
 from tests.runner.conftest import (
@@ -35,6 +28,13 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.harnesses.claude_native.bridge import (
+    bridge_dir_for_conversation_id,
+)
+from zof_neutral.runner import app as runner_app
+from zof_neutral.runner import create_runner_app, subagent_work, tool_dispatch
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 @pytest.mark.asyncio

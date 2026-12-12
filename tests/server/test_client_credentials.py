@@ -613,7 +613,9 @@ def test_token_basic_auth_urlencoded_secret_succeeds(monkeypatch: pytest.MonkeyP
     secret = "p@ss word/+%"
     _clear(monkeypatch)
     monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_CLIENT_ID", _CLIENT_ID)
-    monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_CLIENT_SECRET_HASH", hash_secret(secret, _COOKIE_SECRET))
+    monkeypatch.setenv(
+        "ZOF_NEUTRAL_MACHINE_CLIENT_SECRET_HASH", hash_secret(secret, _COOKIE_SECRET)
+    )
     monkeypatch.setenv("ZOF_NEUTRAL_MACHINE_SUB", _MACHINE_SUB)
     handler = create_client_credentials_handler(
         _make_oidc_provider(),

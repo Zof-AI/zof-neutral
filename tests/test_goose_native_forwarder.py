@@ -299,7 +299,9 @@ def _seed_empty_db(path: Path) -> None:
     """Schema + session row only; tests insert messages as the 'turn' unfolds."""
     con = sqlite3.connect(path)
     con.executescript(_SCHEMA)
-    con.execute(f"INSERT INTO sessions(id, name, working_dir) VALUES('{_SID}', 'zof-neutral-1', '/tmp')")
+    con.execute(
+        f"INSERT INTO sessions(id, name, working_dir) VALUES('{_SID}', 'zof-neutral-1', '/tmp')"
+    )
     con.commit()
     con.close()
 

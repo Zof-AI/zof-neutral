@@ -41,14 +41,25 @@ import httpx
 import psutil
 import yaml
 
+from tests._helpers.compat import (
+    apply_runner_env,
+    apply_server_env,
+    compat_runner_cwd,
+    compat_server_cwd,
+    runner_executable,
+    server_executable,
+)
 from zof_neutral.cli_auth import DATABRICKS_EXTRA_HEADERS_ENV_VAR
-from zof_neutral.debug_logging import PRIMARY_SESSION_ID_ENV_VAR, SERVER_URL_ENV_VAR, USER_ID_ENV_VAR
+from zof_neutral.debug_logging import (
+    PRIMARY_SESSION_ID_ENV_VAR,
+    SERVER_URL_ENV_VAR,
+    USER_ID_ENV_VAR,
+)
 from zof_neutral.host.daemon_lifecycle import DAEMON_CONFIG_SIG_ENV_VAR
 from zof_neutral.host.identity import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR, HOST_TOKEN_ENV_VAR
 from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from zof_neutral.runner._zygote import ZYGOTE_CONTROL_FD_ENV_VAR, ZYGOTE_HARNESS_FD_ENV_VAR
 from zof_neutral.runner.identity import (
-    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     RUNNER_CONNECT_MARKER_ENV_VAR,
     RUNNER_DELEGATED_AUTH_ENV_VAR,
     RUNNER_HOST_OWNS_GLOBAL_CLEANUP_ENV_VAR,
@@ -60,15 +71,8 @@ from zof_neutral.runner.identity import (
     RUNNER_SLICE_KEY_ENV_VAR,
     RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
     RUNNER_WORKSPACE_ENV_VAR,
+    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     token_bound_runner_id,
-)
-from tests._helpers.compat import (
-    apply_runner_env,
-    apply_server_env,
-    compat_runner_cwd,
-    compat_server_cwd,
-    runner_executable,
-    server_executable,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]

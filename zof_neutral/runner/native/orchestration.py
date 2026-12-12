@@ -110,10 +110,10 @@ from zof_neutral.runner.resource_registry import (
     HERMES_NATIVE_TERMINAL_ROLE,
     KIMI_NATIVE_TERMINAL_ROLE,
     KIRO_NATIVE_TERMINAL_ROLE,
-    ZOF_NEUTRAL_REPL_TERMINAL_ROLE,
     OPENCODE_NATIVE_TERMINAL_ROLE,
     PI_NATIVE_TERMINAL_ROLE,
     QWEN_NATIVE_TERMINAL_ROLE,
+    ZOF_NEUTRAL_REPL_TERMINAL_ROLE,
     SessionResourceRegistry,
     redacted_terminal_output,
 )
@@ -193,7 +193,10 @@ def _publish_tmux_target_for_bridge(
         return
     # Imported here to avoid pulling Claude-native specifics into the
     # generic runner module's import-time graph.
-    from zof_neutral.harnesses.claude_native.bridge import bridge_dir_for_bridge_id, write_tmux_target
+    from zof_neutral.harnesses.claude_native.bridge import (
+        bridge_dir_for_bridge_id,
+        write_tmux_target,
+    )
 
     write_tmux_target(
         bridge_dir_for_bridge_id(bridge_id),
@@ -2666,7 +2669,9 @@ async def _rehydrate_opencode_session_from_transcript(
         await opencode_client.seed_context(opencode_session_id, text)
     except Exception:
         _logger.warning(
-            "opencode resume: rehydration seed failed for %s", zof_neutral_session_id, exc_info=True
+            "opencode resume: rehydration seed failed for %s",
+            zof_neutral_session_id,
+            exc_info=True,
         )
         return False
     return True
@@ -3791,7 +3796,10 @@ async def _auto_create_goose_terminal(
     # re-creating, so old and new tasks can't both mirror (double-posting), and
     # drop the prior terminal's stale forward cursor.
     await _cancel_auto_forwarder_task(session_id)
-    from zof_neutral.harnesses.goose_native.bridge import bridge_dir_for_session_id, write_tmux_target
+    from zof_neutral.harnesses.goose_native.bridge import (
+        bridge_dir_for_session_id,
+        write_tmux_target,
+    )
     from zof_neutral.harnesses.goose_native.forwarder import clear_goose_bridge_state
 
     bridge_dir = bridge_dir_for_session_id(session_id)
@@ -4326,7 +4334,9 @@ async def _auto_create_kiro_terminal(
         )
 
     from zof_neutral.harnesses.kiro_native.permissions import supervise_kiro_permission_mirror
-    from zof_neutral.harnesses.kiro_native.session_forwarder import supervise_kiro_session_forwarder
+    from zof_neutral.harnesses.kiro_native.session_forwarder import (
+        supervise_kiro_session_forwarder,
+    )
 
     async def _supervise_kiro_native_bridges() -> None:
         """Run the Kiro transcript forwarder and permission mirror together."""
@@ -4398,9 +4408,15 @@ async def _auto_create_devin_terminal(
         write_hook_wrapper,
         write_tmux_target,
     )
-    from zof_neutral.harnesses.devin_native.main import build_devin_launch, resolve_devin_launch_model
+    from zof_neutral.harnesses.devin_native.main import (
+        build_devin_launch,
+        resolve_devin_launch_model,
+    )
     from zof_neutral.inner.datamodel import OSEnvSpec, TerminalEnvSpec
-    from zof_neutral.runtime.prompt import build_native_startup_instructions, raw_author_instructions
+    from zof_neutral.runtime.prompt import (
+        build_native_startup_instructions,
+        raw_author_instructions,
+    )
 
     # ``_pi_native_launch_config`` is a generic session-snapshot reader
     # (workspace + terminal_launch_args + model_override); reused here, not

@@ -21,7 +21,10 @@ from zof_neutral.host.identity import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR, HOST_T
 from zof_neutral.onboarding.sandboxes import databricks_sandbox as mod
 from zof_neutral.onboarding.sandboxes.base import SandboxCapabilityError, SandboxGoneError
 from zof_neutral.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
-from zof_neutral.util.proxy_bearer import PROXY_BEARER_FILE_ENV_VAR, PROXY_BEARER_SERVER_URL_ENV_VAR
+from zof_neutral.util.proxy_bearer import (
+    PROXY_BEARER_FILE_ENV_VAR,
+    PROXY_BEARER_SERVER_URL_ENV_VAR,
+)
 
 _EXEC_PREFIX = "/api/2.0/sandbox-exec/sandboxes/"
 

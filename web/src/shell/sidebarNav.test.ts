@@ -1209,7 +1209,7 @@ describe("automation runs shared with the viewer", () => {
   it("places the default automation folder where a new project would go", () => {
     const projects = [
       { id: "p_a", name: "Alpha" },
-      { id: "p_z", name: "Zeta" },
+      { id: "p_z", name: "Zulu" },
     ];
     const placeholder = { id: null, name: "Zof Neutral Automation", placeholder: true };
     expect(withAutomationFolder(projects, true, false)).toEqual([

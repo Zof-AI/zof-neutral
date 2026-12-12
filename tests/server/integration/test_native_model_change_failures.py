@@ -15,6 +15,15 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.runner.conftest import (
+    _FakeProcessManager,
+    _ScriptedHarnessClient,
+    _spec_resolver_returning,
+)
+from tests.runner.helpers import make_test_terminal_instance
+from tests.runner.native_helpers import _harness_spec
+from tests.server.helpers import create_test_agent
+from tests.server.integration.test_codex_model_change_after_idle_reap import _LoopbackCodex
 from zof_neutral.harnesses.claude_native import bridge as claude_bridge
 from zof_neutral.harnesses.claude_native import main as claude_native
 from zof_neutral.harnesses.codex_native import app_server
@@ -38,15 +47,6 @@ from zof_neutral.server.routes.sessions import routes_core
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.terminals.registry import TerminalRegistry
-from tests.runner.conftest import (
-    _FakeProcessManager,
-    _ScriptedHarnessClient,
-    _spec_resolver_returning,
-)
-from tests.runner.helpers import make_test_terminal_instance
-from tests.runner.native_helpers import _harness_spec
-from tests.server.helpers import create_test_agent
-from tests.server.integration.test_codex_model_change_after_idle_reap import _LoopbackCodex
 
 _QUESTION = """\
 ────────────────────────────────────────────────────────────────────────────────

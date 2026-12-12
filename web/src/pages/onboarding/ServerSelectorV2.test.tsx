@@ -34,7 +34,7 @@ describe("ServerSelectorV2", () => {
     fireEvent.click(screen.getByRole("button", { name: /get started locally/i }));
     // Local/Cloud switcher was replaced by a single local intro; install starts
     // only after clicking Install Zof Neutral.
-    expect(screen.getByRole("heading", { name: /set up zof-neutral locally/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /set up zof neutral locally/i })).toBeInTheDocument();
     expect(screen.queryByText(/starting the local server/i)).not.toBeInTheDocument();
   });
 

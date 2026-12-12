@@ -13,6 +13,15 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from tests.server.test_factory_lifecycle import FACTORY_TABLES
+from tests.server.test_project_access_provider import (
+    _PROVIDER_METHODS,
+    AGENT_ID,
+    ALICE,
+    BOB,
+    _build_app,
+    _seed_session,
+)
 from zof_neutral.db.query_context import current_query_name
 from zof_neutral.db.utils import get_or_create_engine
 from zof_neutral.debug_logging import current_user_id
@@ -33,15 +42,6 @@ from zof_neutral.server.session_orchestration import require_owned_session
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.server.test_factory_lifecycle import FACTORY_TABLES
-from tests.server.test_project_access_provider import (
-    _PROVIDER_METHODS,
-    AGENT_ID,
-    ALICE,
-    BOB,
-    _build_app,
-    _seed_session,
-)
 
 AS_ALICE = {"X-Forwarded-Email": ALICE}
 AS_BOB = {"X-Forwarded-Email": BOB}

@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 
-# Zof Neutral's CLI name; `zof-neutral` and `zof-neutral` stay installed as aliases.
+# Zof Neutral's CLI name.
 DEFAULT_CLI_NAME = "zof-neutral"
 WRAPPER_COMMAND_ENV = "ZOF_NEUTRAL_WRAPPER_COMMAND"
 

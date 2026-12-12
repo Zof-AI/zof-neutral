@@ -118,7 +118,9 @@ async def _callback(
 ) -> httpx.Response:
     client.cookies.clear()
     client.cookies.set("ap_auth_state", state_cookie)
-    with patch("zof_neutral.server.routes.auth.httpx.AsyncClient", return_value=idp or _idp_client()):
+    with patch(
+        "zof_neutral.server.routes.auth.httpx.AsyncClient", return_value=idp or _idp_client()
+    ):
         return await client.get(
             "/auth/callback",
             params=params if params is not None else {"code": "idp-code", "state": idp_state},

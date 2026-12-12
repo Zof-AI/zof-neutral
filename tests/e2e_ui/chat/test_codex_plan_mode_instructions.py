@@ -9,7 +9,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.stores.conversation_store import CODEX_NATIVE_COLLABORATION_MODE_LABEL_KEY
 from tests.e2e_ui.conftest import configure_mock_llm, reset_mock_llm, set_fallback_mock_llm
 from tests.e2e_ui.messages.test_message_render_parity import (
     _ASSISTANT,
@@ -23,6 +22,7 @@ from tests.e2e_ui.messages.test_native_codex_render_parity import (
     _open_terminal_view,
     _wait_terminal_connected,
 )
+from zof_neutral.stores.conversation_store import CODEX_NATIVE_COLLABORATION_MODE_LABEL_KEY
 
 
 @pytest.mark.nightly

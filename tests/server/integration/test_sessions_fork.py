@@ -18,13 +18,13 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.stores.conversation_store.sqlalchemy_store import (
-    SqlAlchemyConversationStore,
-)
 from tests.server.helpers import create_test_agent
 from tests.server.integration.test_sessions_endpoints import (
     _create_session,
     _wait_for_idle,
+)
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
+    SqlAlchemyConversationStore,
 )
 
 pytestmark = pytest.mark.asyncio

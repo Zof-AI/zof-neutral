@@ -13,8 +13,6 @@ from types import CoroutineType, GeneratorType, SimpleNamespace
 import httpx
 import pytest
 
-from zof_neutral.runtime import pending_elicitations
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
 from tests.server.helpers import create_session_for_agent, create_test_agent
 from tests.test_kiro_native_permissions import (
@@ -22,6 +20,8 @@ from tests.test_kiro_native_permissions import (
     _permission_result_msg,
     _record_bytes,
 )
+from zof_neutral.runtime import pending_elicitations
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -260,7 +260,8 @@ async def test_kiro_delivery_stays_pending_and_retries_only_the_current_attempt(
         unsupported = await client.post(resolve_url, json={"action": "accept"})
         assert unsupported.status_code == 400
         assert (
-            "Update Zof Neutral or answer in the terminal" in unsupported.json()["error"]["message"]
+            "Update Zof Neutral or answer in the terminal"
+            in unsupported.json()["error"]["message"]
         )
         assert not retry.done()
         stale = await client.post(

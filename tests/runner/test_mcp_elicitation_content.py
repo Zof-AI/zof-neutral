@@ -311,9 +311,9 @@ async def test_runner_approval_content_and_decline_interrupt_ownership(
     """
     import httpx
 
-    from zof_neutral.runner import create_runner_app
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner import create_runner_app
 
     harness_client = _ScriptedHarnessClient([])
     app = create_runner_app(

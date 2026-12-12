@@ -26,7 +26,7 @@ def test_wordmark_uses_brand_color() -> None:
 def test_every_letter_in_zof_neutral_has_a_glyph() -> None:
     """The glyph map covers every letter rendered, and only symbols."""
 
-    for char in "zof-neutral":
+    for char in wordmark._WORDMARK_TEXT:
         assert char in wordmark._GLYPHS
     # The art is symbol-only — no letters or digits leak into the rows.
     assert all(not any(c.isalnum() for c in line) for line in wordmark.WORDMARK_LINES)

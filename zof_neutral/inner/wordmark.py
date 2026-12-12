@@ -1,6 +1,6 @@
 """The Zof Neutral brand wordmark and Otto lockup for CLI output.
 
-A bold "ANSI-Shadow" block-letter ``zof-neutral`` wordmark — the canonical
+A bold "ANSI-Shadow" block-letter ``zof neutral`` wordmark — the canonical
 figlet font with one duplicate body row dropped (5 rows), so every letter
 stays legible and it sits exactly as tall as the Otto-the-starfish mascot
 from :mod:`zof_neutral.inner.mascots`, which it pairs with 1:1.
@@ -51,16 +51,20 @@ _INDENT = "  "
 # are concatenated.
 _GLYPH_ROWS = 5
 _GLYPHS: dict[str, tuple[str, ...]] = {
+    "z": ("███████╗", "╚══███╔╝", "  ███╔╝ ", "███████╗", "╚══════╝"),
     "o": (" ██████╗ ", "██╔═══██╗", "██║   ██║", "╚██████╔╝", " ╚═════╝ "),
-    "m": ("███╗   ███╗", "████╗ ████║", "██╔████╔██║", "██║ ╚═╝ ██║", "╚═╝     ╚═╝"),
+    "f": ("███████╗", "██╔════╝", "█████╗  ", "██║     ", "╚═╝     "),
+    " ": ("  ", "  ", "  ", "  ", "  "),
     "n": ("███╗   ██╗", "████╗  ██║", "██╔██╗ ██║", "██║ ╚████║", "╚═╝  ╚═══╝"),
-    "i": ("██╗", "██║", "██║", "██║", "╚═╝"),
-    "g": (" ██████╗ ", "██╔════╝ ", "██║  ███╗", "╚██████╔╝", " ╚═════╝ "),
     "e": ("███████╗", "██╔════╝", "█████╗  ", "███████╗", "╚══════╝"),
+    "u": ("██╗   ██╗", "██║   ██║", "██║   ██║", "╚██████╔╝", " ╚═════╝ "),
     "t": ("████████╗", "╚══██╔══╝", "   ██║   ", "   ██║   ", "   ╚═╝   "),
+    "r": ("██████╗ ", "██╔══██╗", "██████╔╝", "██║  ██║", "╚═╝  ╚═╝"),
+    "a": (" █████╗ ", "██╔══██╗", "███████║", "██║  ██║", "╚═╝  ╚═╝"),
+    "l": ("██╗     ", "██║     ", "██║     ", "███████╗", "╚══════╝"),
 }
 
-_WORDMARK_TEXT = "zof-neutral"
+_WORDMARK_TEXT = "zof neutral"
 
 
 def _build_wordmark(word: str) -> tuple[str, ...]:
@@ -68,7 +72,7 @@ def _build_wordmark(word: str) -> tuple[str, ...]:
     Concatenate per-letter glyphs into the wordmark rows.
 
     :param word: The text to render; every character must have a glyph
-        in :data:`_GLYPHS`, e.g. ``"zof-neutral"``.
+        in :data:`_GLYPHS`, e.g. ``"zof neutral"``.
     :returns: The wordmark rows (top cap · identity · bottom · shadow).
     """
     rows = ["" for _ in range(_GLYPH_ROWS)]
@@ -79,7 +83,7 @@ def _build_wordmark(word: str) -> tuple[str, ...]:
     return tuple(rows)
 
 
-#: The rows of the ``zof-neutral`` wordmark, as plain (uncolored) text.
+#: The rows of the ``zof neutral`` wordmark, as plain (uncolored) text.
 WORDMARK_LINES: tuple[str, ...] = _build_wordmark(_WORDMARK_TEXT)
 
 # Which Otto row each wordmark row sits on. Otto and the wordmark are both

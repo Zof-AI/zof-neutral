@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.db.utils import generate_agent_id
 from zof_neutral.entities import Conversation, MessageData, NewConversationItem
 from zof_neutral.errors import ErrorCode, ZofNeutralError
@@ -35,7 +36,6 @@ from zof_neutral.stores.conversation_store import (
 )
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from tests.budgets import budget
 
 
 class _Registry:

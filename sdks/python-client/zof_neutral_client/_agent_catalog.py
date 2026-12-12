@@ -77,7 +77,9 @@ class RegisteredAgentCatalog:
         elif page.get("has_more"):
             cursor = page.get("last_id")
             if not isinstance(cursor, str) or not cursor.strip() or cursor in self._cursors:
-                raise ZofNeutralError("agent listing stalled: no usable cursor to fetch more agents")
+                raise ZofNeutralError(
+                    "agent listing stalled: no usable cursor to fetch more agents"
+                )
             self._cursors.add(cursor)
             self.params["after"] = cursor
         elif source == "server":

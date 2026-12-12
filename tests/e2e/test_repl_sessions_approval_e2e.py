@@ -26,8 +26,8 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests.e2e.conftest import configure_mock_llm, reset_mock_llm
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 pexpect = pytest.importorskip("pexpect")
 

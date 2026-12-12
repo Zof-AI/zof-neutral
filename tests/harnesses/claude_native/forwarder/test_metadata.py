@@ -16,6 +16,9 @@ import httpx
 import pytest
 
 import zof_neutral.harnesses.claude_native.forwarder as forwarder
+from tests.harnesses.claude_native.forwarder._support import (
+    _CapturedRequest,
+)
 from zof_neutral.harnesses.claude_native.bridge import (
     BtwOverlay,
     ClaudeTranscriptItem,
@@ -23,9 +26,6 @@ from zof_neutral.harnesses.claude_native.bridge import (
     write_tmux_target,
 )
 from zof_neutral.util.reasoning_effort import CLAUDE_EFFORTS, EFFORT_CLEAR_VALUES
-from tests.harnesses.claude_native.forwarder._support import (
-    _CapturedRequest,
-)
 
 
 @pytest.mark.asyncio

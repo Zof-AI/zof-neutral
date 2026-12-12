@@ -18,6 +18,9 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
+from tests.server.helpers import FakeSandboxLauncher, wait_for_tunnel_registration
 from zof_neutral.db.db_models import SqlHost
 from zof_neutral.db.utils import get_or_create_engine, now_epoch
 from zof_neutral.host.frames import (
@@ -61,9 +64,6 @@ from zof_neutral.server.routes.host_tunnel import create_host_tunnel_router
 from zof_neutral.server.routes.mcp_tools import create_mcp_tools_router
 from zof_neutral.server.routes.skill_content import create_skill_content_router
 from zof_neutral.stores.host_store import HostStore
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
-from tests.server.helpers import FakeSandboxLauncher, wait_for_tunnel_registration
 
 pytestmark = pytest.mark.asyncio
 
@@ -1516,7 +1516,8 @@ async def test_host_tunnel_imports_session_after_over_cap_chunked_session(
     """A session rejected for size is counted once, its leftovers skipped, and the next imports."""
     monkeypatch.setattr("zof_neutral.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
     monkeypatch.setattr(
-        "zof_neutral.server.routes.host_tunnel.IMPORT_SESSION_MAX_CONNECTION_REASSEMBLED_CHARS", 300
+        "zof_neutral.server.routes.host_tunnel.IMPORT_SESSION_MAX_CONNECTION_REASSEMBLED_CHARS",
+        300,
     )
     comm, queue = await _pending_import_queue(host_app, "req_cap")
 

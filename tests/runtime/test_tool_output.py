@@ -10,10 +10,10 @@ import json
 
 import pytest
 
+from tests._image_fixtures import _TINY_PNG_BASE64
 from zof_neutral.runtime.mcp_tool_result import encode_mcp_image_result
 from zof_neutral.runtime.tool_output import MAX_TOOL_OUTPUT_BYTES, cap_tool_output
 from zof_neutral.runtime.tool_result_replay import tool_result_content_blocks
-from tests._image_fixtures import _TINY_PNG_BASE64
 
 _TRUNCATION_MARKER = "[output truncated by zof-neutral:"
 

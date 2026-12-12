@@ -57,7 +57,12 @@ from zof_neutral.entities.conversation import (
     parse_item_data,
 )
 from zof_neutral.entities.permission import SessionPermission
-from zof_neutral.errors import ElicitationDeclinedError, ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import (
+    ElicitationDeclinedError,
+    ErrorCode,
+    WrongReplicaError,
+    ZofNeutralError,
+)
 from zof_neutral.harness_availability import (
     HARNESS_BINARY_MISSING,
     HARNESS_CLI_UNRESPONSIVE,
@@ -9262,7 +9267,9 @@ async def _forward_event_to_runner(
                 and (
                     _forward_resp is None
                     or _forward_resp.status_code != 202
-                    or getattr(_forward_resp, "headers", {}).get("X-Zof-Neutral-Zof-Accepted-Input")
+                    or getattr(_forward_resp, "headers", {}).get(
+                        "X-Zof-Neutral-Zof-Accepted-Input"
+                    )
                     != zof_item.id
                 )
             ):
@@ -15918,7 +15925,8 @@ def _validate_session_model_selection(
     :param conv: The conversation whose model is changing.
     :param model: Requested model id, or ``None`` to restore the configured default.
     :param agent_store: Store for loading the conversation's bound agent spec.
-    :raises ZofNeutralError: If the harness cannot be resolved or its model policy rejects the pick.
+    :raises ZofNeutralError: If the harness cannot be resolved or its model policy rejects the
+    pick.
     """
     from zof_neutral.harness_aliases import canonicalize_harness
     from zof_neutral.harnesses.codex_native.side_chat import is_side_chat_child

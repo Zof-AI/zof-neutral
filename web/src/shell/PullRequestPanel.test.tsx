@@ -1796,7 +1796,7 @@ describe("PullRequestPanel", () => {
     // The section header reads old → new.
     expect(
       screen.getByRole("button", {
-        name: /zof-neutral\/old_name\.py\s*→\s*zof-neutral\/new_name\.py/,
+        name: /zof_neutral\/old_name\.py\s*→\s*zof_neutral\/new_name\.py/,
       }),
     ).toBeInTheDocument();
   });

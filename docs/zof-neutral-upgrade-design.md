@@ -5,14 +5,14 @@ across PyPI releases. Three pieces ship together:
 
 1. A **version-aware server signature** so a running local server is cycled
    onto new code automatically after any upgrade.
-2. An **`zof-neutral upgrade`** command that upgrades the CLI and gracefully cycles
+2. A **`zof-neutral upgrade`** command that upgrades the CLI and gracefully cycles
    the local server / daemon / runners.
 3. A **"release available" notice** that fires only when a newer release is
    actually on PyPI, and points at `zof-neutral upgrade`.
 
 ## Background
 
-- The CLI ships as `zof-neutral` / `zof-neutral` → `zof_neutral.cli:main()`; the installed
+- The CLI ships as `zof-neutral` → `zof_neutral.cli:main()`; the installed
   version comes from `importlib.metadata.version("zof-neutral")`.
 - Releases publish three lockstep packages (`zof-neutral`, `zof-neutral-client`,
   `zof-neutral-ui-sdk`) to PyPI via `.github/workflows/release-zof-neutral.yml`.

@@ -245,7 +245,9 @@ def config_from_env() -> DebugLogConfig | None:
         and workspace_url
         and insert_url
     ):
-        _logger.warning("debug-log sink disabled: incomplete ZOF_NEUTRAL_DEBUG_LOG_* configuration")
+        _logger.warning(
+            "debug-log sink disabled: incomplete ZOF_NEUTRAL_DEBUG_LOG_* configuration"
+        )
         return None
     client_secret_command = None
     if client_secret_command_text:
@@ -970,7 +972,9 @@ class DebugLogHandler(logging.Handler):
         self._stop = threading.Event()
         # Stop starting drain work after this deadline; in-flight requests may finish later.
         self._drain_deadline: float | None = None
-        self._thread = threading.Thread(target=self._run, name="zof-neutral-debug-log", daemon=True)
+        self._thread = threading.Thread(
+            target=self._run, name="zof-neutral-debug-log", daemon=True
+        )
         self._thread.start()
 
     @property

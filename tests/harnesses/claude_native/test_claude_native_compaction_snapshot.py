@@ -271,7 +271,8 @@ def test_retained_turn_and_tool_pair_survive_save_and_resume(
         later_items.append(
             {
                 "id": uuid.uuid5(
-                    uuid.NAMESPACE_URL, "zof-neutral-external-item:conversation-test:next:0:message"
+                    uuid.NAMESPACE_URL,
+                    "zof-neutral-external-item:conversation-test:next:0:message",
                 ).hex,
                 "type": "message",
                 "role": "user",

@@ -764,7 +764,9 @@ def test_default_app_logs_skip_whitespace_credential_matching(message: str) -> N
     assert redact_log_text_with_hits(message) == (message, ())
     raw = f"{message}; password=synthetic-assigned-value"
     expected = f"{message}; password=[REDACTED]"
-    record = logging.LogRecord("zof-neutral.example", logging.ERROR, __file__, 1, "%s", (raw,), None)
+    record = logging.LogRecord(
+        "zof-neutral.example", logging.ERROR, __file__, 1, "%s", (raw,), None
+    )
     record.exc_text = f"ValueError: {raw}"
     record.attributes = {"detail": raw}
 

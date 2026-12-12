@@ -5,9 +5,6 @@ import logging
 
 import pytest
 
-from zof_neutral.debug_logging import record_to_row
-from zof_neutral.runner import create_runner_app
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -15,6 +12,9 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.runner import create_runner_app
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 @pytest.mark.asyncio

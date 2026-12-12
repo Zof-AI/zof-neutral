@@ -18,13 +18,13 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from zof_neutral.harnesses.claude_native.bridge import managed_mcp_relay_entry
 from tests._helpers.compat import runner_executable
 from tests._helpers.host import isolated_host
 from tests._helpers.live_server import reserve_port
 from tests._helpers.polling import poll_until
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e_ui.conftest import configure_mock_llm
+from zof_neutral.harnesses.claude_native.bridge import managed_mcp_relay_entry
 
 _MANAGED_SERVER = "linear"
 _USER_SERVER = "notes"

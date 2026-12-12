@@ -177,7 +177,11 @@ def test_ensure_local_zof_neutral_server_reuses_without_spawning(monkeypatch, tm
     monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "1")
     monkeypatch.setenv("ZOF_NEUTRAL_CONFIG", str(tmp_path / "config.yaml"))
     (tmp_path / "config.yaml").write_text("{}\n")
-    for name in ("ZOF_NEUTRAL_HOST_DAEMON_CONFIG_SIG", "ZOF_NEUTRAL_PLANE", "ZOF_NEUTRAL_RUNNER_ID"):
+    for name in (
+        "ZOF_NEUTRAL_HOST_DAEMON_CONFIG_SIG",
+        "ZOF_NEUTRAL_PLANE",
+        "ZOF_NEUTRAL_RUNNER_ID",
+    ):
         monkeypatch.delenv(name, raising=False)
     for attr, name in (
         ("_LOCAL_SERVER_PID_PATH", "local_server.pid"),
@@ -264,7 +268,9 @@ def test_ensure_local_zof_neutral_server_reuses_without_spawning(monkeypatch, tm
                 from zof_neutral.server.feature_flags import resolve_feature_flags
 
                 current = "usage_page" in resolve_feature_flags().enabled_names()
-                monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "-usage_page" if current else "usage_page")
+                monkeypatch.setenv(
+                    "ZOF_NEUTRAL_FEATURES", "-usage_page" if current else "usage_page"
+                )
             else:
                 monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "0")
             if context == "pair-runtime-drift":
@@ -310,7 +316,9 @@ def test_ensure_local_zof_neutral_server_respawns_on_config_drift(
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
 
     stopped: list[bool] = []
-    monkeypatch.setattr(local_server, "stop_local_zof_neutral_server", lambda: stopped.append(True))
+    monkeypatch.setattr(
+        local_server, "stop_local_zof_neutral_server", lambda: stopped.append(True)
+    )
 
     spawned: list[bool] = []
 
@@ -892,7 +900,8 @@ def test_spawn_local_server_preserves_runtime_and_workspace(
     probe_env = {
         name: value
         for name, value in kwargs["env"].items()
-        if name in {"PATH", "SYSTEMROOT", "WINDIR", "ZOF_NEUTRAL_CONFIG_HOME", "ZOF_NEUTRAL_DATA_DIR"}
+        if name
+        in {"PATH", "SYSTEMROOT", "WINDIR", "ZOF_NEUTRAL_CONFIG_HOME", "ZOF_NEUTRAL_DATA_DIR"}
     }
     probe_env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path))
     probe = textwrap.dedent("""\

@@ -349,7 +349,9 @@ def test_html_preview_zoom_shortcuts_scale_only_the_preview(
         file_viewer.locator('iframe[title="HTML preview"]').element_handle().content_frame()
     )
     assert preview_frame is not None
-    preview_frame.wait_for_function("() => CSS.highlights.has('zof-neutral-comment')", timeout=10_000)
+    preview_frame.wait_for_function(
+        "() => CSS.highlights.has('zof-neutral-comment')", timeout=10_000
+    )
     badge = file_viewer.get_by_test_id("html-preview-zoom")
     base_height = _box(heading)["height"]
     host_before = _host_scale(page)

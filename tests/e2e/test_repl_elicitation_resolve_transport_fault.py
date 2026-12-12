@@ -37,8 +37,8 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests.e2e.conftest import configure_mock_llm, find_free_port, reset_mock_llm
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 pexpect = pytest.importorskip("pexpect")
 
@@ -61,7 +61,7 @@ def _strip_ansi(text: str) -> str:
 class _FaultProxy:
     """Transparent TCP proxy that aborts ONE elicitation-resolve request.
 
-    Forwards all bytes between clients and the upstream Zof Neutral server.
+    Forwards all bytes between clients and the upstream server.
     The first client connection whose bytes carry an elicitation
     ``/resolve`` HTTP request is aborted (RST, no response) — a transient
     transport interruption exactly at the verdict POST. Everything else,

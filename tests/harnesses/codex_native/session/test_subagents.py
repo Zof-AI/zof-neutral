@@ -11,12 +11,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
-from zof_neutral.harnesses.codex_native.bridge import (
-    CodexNativeBridgeState,
-    read_bridge_state,
-    write_bridge_state,
-)
 from tests.harnesses.codex_native.forwarder._support import (
     _posted_cumulative_tokens,
     _usage_event,
@@ -26,6 +20,12 @@ from tests.harnesses.codex_native.session._support import (
     _FakeCodexAppServerClient,
     _forwarder_context,
     _usage_coalescer,
+)
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
+from zof_neutral.harnesses.codex_native.bridge import (
+    CodexNativeBridgeState,
+    read_bridge_state,
+    write_bridge_state,
 )
 
 # ── Codex subagent tracking and dedup ────────────────────────────────────────

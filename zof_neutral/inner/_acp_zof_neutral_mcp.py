@@ -141,7 +141,8 @@ class ZofNeutralAcpMcp:
             return self._acp_servers
         except Exception as exc:  # noqa: BLE001 — MCP is additive; never break a turn
             logger.warning(
-                "acp[%s] Zof Neutral MCP bridge setup failed; agent runs without Zof Neutral tools: %s",
+                "acp[%s] Zof Neutral MCP bridge setup failed; agent runs without Zof Neutral "
+                "tools: %s",
                 self._label,
                 exc,
             )

@@ -849,8 +849,9 @@ def post_evaluate_with_retry(
             # cryptic "empty/malformed response".
             if resp.is_redirect:
                 location = resp.headers.get("location", "")
-                last_error = f"Zof Neutral auth expired: HTTP {resp.status_code} login redirect" + (
-                    f" to {location}" if location else ""
+                last_error = (
+                    f"Zof Neutral auth expired: HTTP {resp.status_code} login redirect"
+                    + (f" to {location}" if location else "")
                 )
                 print(
                     f"zof-neutral {hook_label}: {last_error}; failing closed",
@@ -912,7 +913,8 @@ def post_evaluate_with_retry(
             )
             if held_poll_severed:
                 print(
-                    f"zof-neutral {hook_label}: held poll severed by the gateway; re-parking: {exc}",
+                    f"zof-neutral {hook_label}: held poll severed by the gateway; re-parking: "
+                    f"{exc}",
                     file=sys.stderr,
                 )
             elif isinstance(exc, _UNREACHABLE_OR_TORN_ERRORS):

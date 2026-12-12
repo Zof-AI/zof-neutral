@@ -2,9 +2,9 @@
 
 import pytest
 
-from zof_neutral.server.sandbox_profiles import SandboxProfileCatalog
 from tests.server.integration._sandbox_profile_support import _OWNER, _PROVIDER_PROFILE, _Env
 from tests.server.integration._sandbox_profile_support import env as env
+from zof_neutral.server.sandbox_profiles import SandboxProfileCatalog
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.parametrize("env", ["controller"], indirect=True)]
 

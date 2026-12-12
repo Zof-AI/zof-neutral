@@ -11,12 +11,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests._helpers.native_bridge import write_dead_owner_marker
 from zof_neutral.inner.native_attachments import (
     attachment_cache_dir,
     materialize_attachment,
 )
 from zof_neutral.native import native_bridge_common, owner_claim
-from tests._helpers.native_bridge import write_dead_owner_marker
 
 
 def test_write_owner_pid_marker_records_current_pid(tmp_path: Path) -> None:
@@ -219,7 +219,8 @@ def test_reap_invokes_prune_for_every_native_agent(monkeypatch: pytest.MonkeyPat
         _recorder("claude", 1),
     )
     monkeypatch.setattr(
-        "zof_neutral.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _recorder("codex", 2)
+        "zof_neutral.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs",
+        _recorder("codex", 2),
     )
     monkeypatch.setattr(
         "zof_neutral.harnesses.antigravity_native.bridge.prune_orphaned_bridge_dirs",
@@ -274,8 +275,12 @@ def test_reap_isolates_a_failing_pruner(monkeypatch: pytest.MonkeyPatch) -> None
     def _ok() -> int:
         return 7
 
-    monkeypatch.setattr("zof_neutral.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _boom)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _ok)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _boom
+    )
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _ok
+    )
 
     # codex raises but is swallowed; claude still runs and its count is returned.
     assert native_bridge_common.reap_orphaned_native_bridge_dirs() == 7

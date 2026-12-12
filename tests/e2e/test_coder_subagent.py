@@ -27,8 +27,6 @@ from typing import Any
 import httpx
 import pytest
 
-# Load the coder tool set for client-side tool execution.
-from zof_neutral.client_tools import get_tool_set as _get_tool_set
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
@@ -36,6 +34,9 @@ from tests.e2e.conftest import (
     reset_mock_llm,
     send_user_message_to_session,
 )
+
+# Load the coder tool set for client-side tool execution.
+from zof_neutral.client_tools import get_tool_set as _get_tool_set
 
 _tool_mod = _get_tool_set("coding")
 TOOLS: list[dict[str, Any]] = _tool_mod.TOOLS

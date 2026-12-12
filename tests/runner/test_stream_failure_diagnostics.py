@@ -32,11 +32,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runner import create_runner_app, subagent_work
-from zof_neutral.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
-from zof_neutral.server.schemas import CancelledEvent
-from zof_neutral.spec.types import AgentSpec
-from zof_neutral.terminals.registry import TerminalRegistry
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,
@@ -44,6 +39,11 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
+from zof_neutral.runner import create_runner_app, subagent_work
+from zof_neutral.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
+from zof_neutral.server.schemas import CancelledEvent
+from zof_neutral.spec.types import AgentSpec
+from zof_neutral.terminals.registry import TerminalRegistry
 
 _CONV_ID = "ac1dbeef245985f541fd686eb2a32b73"
 _AGENT_ID = "965906f5d9fb596610dda599a80faaee"
@@ -406,7 +406,9 @@ async def test_normal_stream_close_preserves_terminal_lifecycle(
             await stream_closed.wait()
             terminal_exited()
 
-        monkeypatch.setattr("zof_neutral.runner.app._evaluate_policy_via_zof_neutral", complete_dispatch)
+        monkeypatch.setattr(
+            "zof_neutral.runner.app._evaluate_policy_via_zof_neutral", complete_dispatch
+        )
         frames.append(_sse({"type": "policy_evaluation.requested", "evaluation_id": "test-eval"}))
     frames.append(
         _sse(

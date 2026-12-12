@@ -45,13 +45,13 @@ from zof_neutral_client._tool_handler import (
     SubAgentSpawnedCtx,
 )
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
     register_inline_agent,
     reset_mock_llm,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _MARKER = "SUBAGENT_LIFECYCLE_SUMMARY"
 

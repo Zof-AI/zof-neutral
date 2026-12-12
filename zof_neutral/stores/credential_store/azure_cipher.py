@@ -164,7 +164,9 @@ class AzureKeyVaultSecretCipher:
         if auth not in ("managed-identity", "cli"):
             raise ValueError("Azure credential auth must be 'managed-identity' or 'cli'")
         if transport is None and auth == "managed-identity" and not client_id:
-            raise ValueError("Azure managed identity requires ZOF_NEUTRAL_CREDENTIAL_AZURE_CLIENT_ID")
+            raise ValueError(
+                "Azure managed identity requires ZOF_NEUTRAL_CREDENTIAL_AZURE_CLIENT_ID"
+            )
         self._key_id = key_id.lower()
         self._transport = transport or _AzureKeyVaultTransport(self._key_id, client_id, auth)
 

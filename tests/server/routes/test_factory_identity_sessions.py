@@ -19,6 +19,10 @@ import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from sqlalchemy.exc import SQLAlchemyError
 
+from tests._helpers.session import bundle_files
+from tests._helpers.statements import recorded_statements
+from tests.factory.test_session_ids import DECIMAL, OWNER, _project
+from tests.server.routes.test_factory_routes import AS_BOB, BOB, _from_agent, _share, _token_only
 from zof_neutral.entities.conversation import MessageData
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
@@ -62,10 +66,6 @@ from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.session import bundle_files
-from tests._helpers.statements import recorded_statements
-from tests.factory.test_session_ids import DECIMAL, OWNER, _project
-from tests.server.routes.test_factory_routes import AS_BOB, BOB, _from_agent, _share, _token_only
 
 pytestmark = pytest.mark.asyncio
 
@@ -563,14 +563,14 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
     claimed = None
     if state.startswith("placed-lead-"):
         # Absent local tunnels can mean a healthy remote role or a stopped managed sandbox.
+        from tests.server.helpers import register_test_runner
+        from tests.server.integration.test_session_orchestration import (
+            _answer_workspace_and_launch,
+        )
         from zof_neutral.host.frames import (
             HostLaunchRunnerFrame,
             HostRunnerStatusFrame,
             decode_host_frame,
-        )
-        from tests.server.helpers import register_test_runner
-        from tests.server.integration.test_session_orchestration import (
-            _answer_workspace_and_launch,
         )
 
         app = first._transport.app
@@ -594,12 +594,12 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
         assert started.status_code == 200, started.text
         session_id = started.json()["session_id"]
         if state == "placed-lead-managed-offline":
+            from tests.server.helpers import FakeSandboxLauncher
+            from tests.server.integration.test_sessions_permissions import _register_online_host
             from zof_neutral.server.managed_hosts import (
                 ManagedSandboxConfig,
                 ManagedSandboxDeployment,
             )
-            from tests.server.helpers import FakeSandboxLauncher
-            from tests.server.integration.test_sessions_permissions import _register_online_host
 
             host_id = uuid.uuid4().hex
             hosts = HostStore(db_uri)
@@ -676,9 +676,9 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
         return
     if state.startswith("deadline-"):
         # A delayed host reply must still end in adoption or safe disposal without another start.
-        from zof_neutral.factory import identity_sessions, runtime
         from tests._helpers.polling import poll_until_async
         from tests.server.routes.test_factory_identity_routes import _alice_host
+        from zof_neutral.factory import identity_sessions, runtime
 
         monkeypatch.setattr(identity_sessions, "_ROLE_START_WAIT", 0.2, raising=False)
         if state == "deadline-expired":
@@ -1227,8 +1227,8 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
         fields=fields,
     )
     if case == "shutdown":
-        from zof_neutral.server.routes.sessions import routes_core
         from tests.server.routes.test_factory_identity_routes import _alice_host
+        from zof_neutral.server.routes.sessions import routes_core
 
         detached_before = set(routes_core._unattended_work)
         release = asyncio.Event()
@@ -1395,8 +1395,8 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
         return
     if case.startswith("limit-"):
         # Bounded caching must admit completed-key eviction without interrupting a shared create.
-        from zof_neutral.planes import inprocess
         from tests.server.routes.test_factory_identity_routes import _alice_host
+        from zof_neutral.planes import inprocess
 
         monkeypatch.setattr(inprocess, "_ROLE_START_LIMIT", 2 if case == "limit-completed" else 1)
         with recorded_statements(db_uri) as statements:
@@ -1550,7 +1550,10 @@ async def test_role_session_golden_requests_and_replies(client_for: Any, db_uri:
                 response = await raw.post(
                     "/internal/v1/role-sessions",
                     json={**wire, "future_optional": True},
-                    headers={"X-Zof-Neutral-Plane-Token": "role-test-token", "X-Workspace-Id": "999"},
+                    headers={
+                        "X-Zof-Neutral-Plane-Token": "role-test-token",
+                        "X-Workspace-Id": "999",
+                    },
                 )
                 assert response.status_code == 200, response.text
                 assert {**response.json(), "session_id": "<allocated>"} == reply
@@ -1867,8 +1870,8 @@ async def test_http_role_create_routes_to_the_saved_host(
     client_for: Any, db_uri: str, routing: str
 ) -> None:
     # Separate replica registries expose loss of structured host-affinity recovery.
-    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
     from tests.server.routes.test_factory_identity_routes import _alice_host
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
 
     left, right = client_for("factory"), client_for("factory")
     project_id, identity_id = await _project_with_identity(left, db_uri, factory_on=True)
@@ -3298,8 +3301,8 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
         else ["From the first server"]
     )
     if race_kind == "input":
-        from zof_neutral.server.startup_inputs import initial_input_id
         from tests._helpers.polling import poll_until_async
+        from zof_neutral.server.startup_inputs import initial_input_id
 
         [pending] = conversations.list_pending_inputs(winner)
         assert pending.id != initial_input_id(winner)
@@ -3344,10 +3347,10 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
 
 def _online_host(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> str:
     """A host of Alice's that answers workspace checks and launches."""
-    from zof_neutral.host.frames import HostRunnerStatusFrame, decode_host_frame
     from tests.server.helpers import register_test_runner
     from tests.server.integration.test_session_orchestration import _answer_workspace_and_launch
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.host.frames import HostRunnerStatusFrame, decode_host_frame
 
     host_id = uuid.uuid4().hex
     _register_online_host(app, host_id, ALICE)
@@ -3373,7 +3376,9 @@ async def test_an_identity_session_takes_no_mode_from_whoever_starts_it(
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     )
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     client = client_for("factory")
     app = client._transport.app
@@ -3957,10 +3962,10 @@ async def test_role_clear_and_rewind_transfer_the_active_identity_before_handoff
     command: str,
     failure: str | None,
 ) -> None:
+    from tests.server.integration._session_continuation import _RUNNER_ID, install_live_runner
     from zof_neutral.entities import NewConversationItem
     from zof_neutral.factory.instructions import FactoryInstructionsProvider
     from zof_neutral.server import session_instructions
-    from tests.server.integration._session_continuation import _RUNNER_ID, install_live_runner
 
     client = client_for("factory")
     app = client._transport.app

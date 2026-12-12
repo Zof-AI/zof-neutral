@@ -992,7 +992,9 @@ def open_sdk_client(
     routing = SessionRoutingTransport(
         transport=transport, trust_env=not is_loopback_url(server_url)
     )
-    return ZofNeutralClient(base_url=server_url, headers=dict(pinned), auth=auth, transport=routing)
+    return ZofNeutralClient(
+        base_url=server_url, headers=dict(pinned), auth=auth, transport=routing
+    )
 
 
 def clear_token(server_url: str) -> None:

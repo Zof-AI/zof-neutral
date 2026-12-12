@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.inner.terminal import TerminalInstance
 from zof_neutral.runner import create_runner_app
@@ -28,12 +29,11 @@ from zof_neutral.runner.direct_attach import (
     start_direct_attach_listener,
 )
 from zof_neutral.runner.resource_registry import (
-    ZOF_NEUTRAL_REPL_TERMINAL_ROLE,
     QWEN_NATIVE_TERMINAL_ROLE,
+    ZOF_NEUTRAL_REPL_TERMINAL_ROLE,
     SessionResourceRegistry,
 )
 from zof_neutral.terminals import TerminalRegistry
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 
 def _make_running_instance(name: str, session_key: str, tmp_path: Path) -> TerminalInstance:

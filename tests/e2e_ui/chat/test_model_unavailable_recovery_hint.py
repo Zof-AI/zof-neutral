@@ -31,12 +31,6 @@ import pytest
 import yaml
 from playwright.sync_api import Page, expect
 
-from zof_neutral._wrapper_labels import (
-    PI_NATIVE_WRAPPER_VALUE,
-    UI_MODE_LABEL_KEY,
-    UI_MODE_TERMINAL_VALUE,
-    WRAPPER_LABEL_KEY,
-)
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
 from tests.e2e_ui.conftest import (
     _ensure_runner_online,
@@ -46,6 +40,12 @@ from tests.e2e_ui.conftest import (
     set_fallback_mock_llm,
 )
 from tests.helpers.ui_configuration import temp_zof_neutral_mock_config
+from zof_neutral._wrapper_labels import (
+    PI_NATIVE_WRAPPER_VALUE,
+    UI_MODE_LABEL_KEY,
+    UI_MODE_TERMINAL_VALUE,
+    WRAPPER_LABEL_KEY,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 # An OpenRouter-style id that no configured provider serves.

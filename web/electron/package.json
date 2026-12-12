@@ -11,7 +11,7 @@
     "url": "https://github.com/Zof-AI/zof-neutral.git"
   },
   "author": {
-    "name": "Databricks, Inc.",
+    "name": "Zof AI",
     "email": "support@zofai.com"
   },
   "scripts": {
@@ -160,7 +160,7 @@
     "linux": {
       "icon": "icons/icon.svg",
       "category": "Development",
-      "maintainer": "Databricks, Inc. <support@zofai.com>",
+      "maintainer": "Zof AI <support@zofai.com>",
       "target": [
         "AppImage",
         "deb"

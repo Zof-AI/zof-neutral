@@ -2635,7 +2635,13 @@ async def test_observed_and_dispatched_call_ids_match_for_openai_agents() -> Non
 @pytest.mark.asyncio
 async def test_executor_adapter_builds_config_from_request() -> None:
     """Forwards request controls but not agent name as executor model."""
-    from zof_neutral.inner.executor import Executor, ExecutorConfig, Message, ToolSpec, TurnComplete
+    from zof_neutral.inner.executor import (
+        Executor,
+        ExecutorConfig,
+        Message,
+        ToolSpec,
+        TurnComplete,
+    )
     from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
     from zof_neutral.runtime.harnesses._scaffold import TurnContext
     from zof_neutral.server.schemas import CreateResponseRequest
@@ -2734,7 +2740,13 @@ async def test_executor_adapter_forwards_model_override_to_config() -> None:
     Without this, every harness-backed agent silently ignores
     ``/model``.
     """
-    from zof_neutral.inner.executor import Executor, ExecutorConfig, Message, ToolSpec, TurnComplete
+    from zof_neutral.inner.executor import (
+        Executor,
+        ExecutorConfig,
+        Message,
+        ToolSpec,
+        TurnComplete,
+    )
     from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
     from zof_neutral.runtime.harnesses._scaffold import TurnContext
     from zof_neutral.server.schemas import CreateResponseRequest
@@ -3122,6 +3134,7 @@ async def test_codex_adapter_routes_multiple_text_blocks(
     import asyncio
     from unittest.mock import AsyncMock
 
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.harnesses.codex_native.bridge import (
         CODEX_NATIVE_REQUEST_SESSION_ID_ENV_VAR,
         CodexNativeBridgeState,
@@ -3131,7 +3144,6 @@ async def test_codex_adapter_routes_multiple_text_blocks(
     from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
     from zof_neutral.runtime.harnesses._scaffold import TurnContext
     from zof_neutral.server.schemas import CreateResponseRequest, InjectionConsumedEvent
-    from tests._helpers.polling import poll_until_async
 
     monkeypatch.delenv(CODEX_NATIVE_REQUEST_SESSION_ID_ENV_VAR, raising=False)
     live = delivery == "live"
@@ -3303,7 +3315,9 @@ async def test_codex_shell_requires_authorization_for_each_delivery(
                     await asyncio.wait_for(adapter.run_turn(request, turn_ctx), timeout=3)
                 assert raised.value.code == "codex_shell_authorization_required"
                 assert raised.value.undelivered is True
-                assert "Update the Zof Neutral server and runner" in (raised.value.remediation or "")
+                assert "Update the Zof Neutral server and runner" in (
+                    raised.value.remediation or ""
+                )
                 assert adapter._executor is executor
                 assert adapter._abandoned_executor_cleanup is None
         assert native_shell_command_is_authorized(command)
@@ -3573,7 +3587,12 @@ class _KeptSessionExecutor(Executor):
     async def run_turn(self, messages, tools, system_prompt, config=None):
         import asyncio
 
-        from zof_neutral.inner.executor import ExecutorError, TextChunk, TurnCancelled, TurnComplete
+        from zof_neutral.inner.executor import (
+            ExecutorError,
+            TextChunk,
+            TurnCancelled,
+            TurnComplete,
+        )
 
         try:
             self.turn_started.set()

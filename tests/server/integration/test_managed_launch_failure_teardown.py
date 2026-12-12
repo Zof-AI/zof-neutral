@@ -30,6 +30,14 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
+from tests.budgets import Deadline, budget
+from tests.server.helpers import (
+    FakeSandboxLauncher,
+    HostStartInvocation,
+    create_test_agent,
+    install_fake_modal_launcher,
+)
+from tests.server.helpers import websocket_scope as _websocket_scope
 from zof_neutral.host.frames import (
     HARNESS_NOT_CONFIGURED_ERROR_CODE,
     HostHelloFrame,
@@ -50,14 +58,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 )
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HostStore
-from tests.budgets import Deadline, budget
-from tests.server.helpers import (
-    FakeSandboxLauncher,
-    HostStartInvocation,
-    create_test_agent,
-    install_fake_modal_launcher,
-)
-from tests.server.helpers import websocket_scope as _websocket_scope
 
 pytestmark = pytest.mark.asyncio
 
@@ -277,7 +277,9 @@ async def test_harness_refusal_failure_tears_down_managed_sandbox(
     env = teardown_env
     # A healthy fake host registers in well under a second; shrink the
     # online-poll budget so a registration regression fails in seconds.
-    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10))
+    monkeypatch.setattr(
+        "zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10)
+    )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
     launched_host_ids: list[str] = []
@@ -350,7 +352,9 @@ async def test_runner_connect_timeout_failure_tears_down_managed_sandbox(
     left to ever delete it.
     """
     env = teardown_env
-    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10))
+    monkeypatch.setattr(
+        "zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10)
+    )
     # No runner ever connects in this test by design; shrink the
     # connect grace so the launch settles in milliseconds, not 30s.
     monkeypatch.setattr(

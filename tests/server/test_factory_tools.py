@@ -12,26 +12,6 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from zof_neutral.factory.helper_limit import MAX_CONCURRENT_HELPERS_SETTING
-from zof_neutral.factory.identity_store import REVIEWER_SETTING, SqlAlchemyProjectIdentityStore
-from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
-from zof_neutral.factory.share_provider import SqlProjectShareProvider
-from zof_neutral.factory.tools import TOOLS, FactoryTools
-from zof_neutral.mcp_selection import FACTORY_MCP_SELECTION, FACTORY_MCP_SERVICE, MCP_SELECTION_HEADER
-from zof_neutral.runner.identity import (
-    ORCHESTRATION_SOURCE_HEADER,
-    RUNNER_TUNNEL_TOKEN_HEADER,
-    token_bound_runner_id,
-)
-from zof_neutral.runner.proxy_mcp_manager import ProxyMcpManager
-from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL, _TURN_LEVEL_CAP_LABEL
-from zof_neutral.server.schemas import ProjectSessionCreateRequest
-from zof_neutral.spec.types import AgentSpec, MCPServerConfig
-from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import session_create_request
@@ -48,6 +28,30 @@ from tests.server.routes.test_factory_identity_sessions import (
 )
 from tests.server.routes.test_factory_routes import BOB, _share
 from tests.server.test_factory_lifecycle import FACTORY_TABLES
+from zof_neutral.factory.helper_limit import MAX_CONCURRENT_HELPERS_SETTING
+from zof_neutral.factory.identity_store import REVIEWER_SETTING, SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.tools import TOOLS, FactoryTools
+from zof_neutral.mcp_selection import (
+    FACTORY_MCP_SELECTION,
+    FACTORY_MCP_SERVICE,
+    MCP_SELECTION_HEADER,
+)
+from zof_neutral.runner.identity import (
+    ORCHESTRATION_SOURCE_HEADER,
+    RUNNER_TUNNEL_TOKEN_HEADER,
+    token_bound_runner_id,
+)
+from zof_neutral.runner.proxy_mcp_manager import ProxyMcpManager
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL, _TURN_LEVEL_CAP_LABEL
+from zof_neutral.server.schemas import ProjectSessionCreateRequest
+from zof_neutral.spec.types import AgentSpec, MCPServerConfig
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -793,7 +797,9 @@ def _deliveries(
     app = client._transport.app
     forwarded: list[dict[str, Any]] = []
     runner = _stub_runner(monkeypatch, forwarded)
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     _session_id, token = _session_of(agent)
     monkeypatch.setattr(app.state, "tunnel_registry", {token_bound_runner_id(token): object()})
     return app, forwarded, runner
@@ -889,7 +895,10 @@ async def test_clients_cant_set_or_clear_a_sessions_cap(
     )
     assert seeded.status_code == 400 and "server-internal" in seeded.text
     # The forwarded input caps and the closure a continuation sets are server-owned too.
-    from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL
+    from zof_neutral.session_level_cap import (
+        FORWARDED_INPUT_CAP_LABEL,
+        FORWARDED_INPUTS_CLOSED_LABEL,
+    )
 
     session_id, _token = _session_of(capped)
     for label in (FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL):

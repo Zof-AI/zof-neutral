@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.harnesses.codex_native.forwarder._support import (
+    _write_session_config,
+)
 from zof_neutral.harnesses.codex_native import forwarder as fwd
 from zof_neutral.harnesses.codex_native.bridge import (
     codex_home_for_bridge_dir,
-)
-from tests.harnesses.codex_native.forwarder._support import (
-    _write_session_config,
 )
 
 

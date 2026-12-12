@@ -67,13 +67,13 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.onboarding.antigravity_auth import antigravity_api_key_configured
 from tests.e2e.conftest import (
     create_runner_bound_session,
     poll_session_until_terminal,
     send_user_message_to_session,
     upload_agent,
 )
+from zof_neutral.onboarding.antigravity_auth import antigravity_api_key_configured
 
 # Gemini id that runs on a plain AI-Studio key. ``gemini-3-pro`` 404s without
 # Pro access, so the suite pins a Flash model; left un-rewritten (the harness is

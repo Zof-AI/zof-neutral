@@ -27,6 +27,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
+from tests.debug_log_helpers import capture_debug_rows
+from tests.runner.helpers import make_test_terminal_instance
 from zof_neutral.entities import Conversation, SessionPermission
 from zof_neutral.inner.terminal import TerminalInstance
 from zof_neutral.runner.routing import RunnerRouter
@@ -52,8 +54,6 @@ from zof_neutral.server.host_registry import HostRegistry
 from zof_neutral.server.routes.terminal_attach import create_terminal_attach_router
 from zof_neutral.terminals import TerminalRegistry
 from zof_neutral.terminals.ws_common import WS_CLOSE_INTERNAL_ERROR, WS_CLOSE_WRONG_REPLICA
-from tests.debug_log_helpers import capture_debug_rows
-from tests.runner.helpers import make_test_terminal_instance
 
 
 class _StubPermissionStore:
@@ -685,7 +685,9 @@ async def test_attach_terminal_await_launch_gives_up_on_a_runner_that_never_conn
 ) -> None:
     """Past the launch wait, an unavailable runner still closes 1013 for a re-dial."""
     monkeypatch.setattr("zof_neutral.server.routes.terminal_attach._RUNNER_WS_RETRY_S", 0.01)
-    monkeypatch.setattr("zof_neutral.entities.session_resources.TERMINAL_LAUNCH_ATTACH_WAIT_S", 0.1)
+    monkeypatch.setattr(
+        "zof_neutral.entities.session_resources.TERMINAL_LAUNCH_ATTACH_WAIT_S", 0.1
+    )
     attempts: list[str] = []
 
     def offline_factory(runner_path: str) -> object:

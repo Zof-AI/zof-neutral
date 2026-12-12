@@ -14,10 +14,10 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.runner import gitlab_client as module
 from zof_neutral.runner.gitlab_client import GitLabClient, GitLabError, GitLabTimeoutError
 from zof_neutral.util.tls import client_ssl_context
-from tests.budgets import budget
 
 
 @pytest.fixture(autouse=True)

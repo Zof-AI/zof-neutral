@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from tests._helpers.statements import recorded_statements
+from tests.factory._beta_helpers import FakeClock
 from zof_neutral.db.db_models import workspace_scope
 from zof_neutral.factory.beta.store import (
     BetaRateLimitError,
@@ -17,8 +19,6 @@ from zof_neutral.factory.beta.store import (
     day_of,
 )
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.factory._beta_helpers import FakeClock
 
 
 @pytest.fixture

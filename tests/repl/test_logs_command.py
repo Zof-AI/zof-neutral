@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from zof_neutral_ui_sdk import RichBlockFormatter
 
+from tests.repl.helpers import CapturingHost
 from zof_neutral.repl._repl import COMMANDS, handle_slash_command
 from zof_neutral.repl._session_log import collect_log_files, write_logs_zip
-from tests.repl.helpers import CapturingHost
 
 
 class _Session:

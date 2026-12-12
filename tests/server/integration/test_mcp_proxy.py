@@ -276,12 +276,12 @@ def accounts_app(tmp_path, db_uri, monkeypatch):
 
 
 async def _shared_advisory_room(client, db_uri, harness, editors, *, workspace=None):
+    from tests.server.integration.test_accounts_auth_e2e import _cookie_header, _login
+    from tests.server.integration.test_sessions_attribution import _bind_runner
     from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
     from zof_neutral.server.auth import LEVEL_EDIT
     from zof_neutral.server.passwords import hash_password
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from tests.server.integration.test_accounts_auth_e2e import _cookie_header, _login
-    from tests.server.integration.test_sessions_attribution import _bind_runner
 
     owner = "admin"
     cookies = {owner: _cookie_header(await _login(client, owner, "admin-pw-12345"))}
@@ -331,6 +331,7 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
 ) -> None:
     from unittest.mock import AsyncMock
 
+    from tests.server.helpers import install_recording_runner
     from zof_neutral.runner.app import _sdk_zof_item
     from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
     from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ
@@ -340,7 +341,6 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from zof_neutral.zof import ask_zof
     from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
-    from tests.server.helpers import install_recording_runner
 
     monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
     monkeypatch.setenv("ZOF_TENANT_ID", "example-tenant")
@@ -482,7 +482,9 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
                     runner_id=store.get_conversation(sid).runner_id,
                 )
             if harness == "codex-native":
-                from zof_neutral.server.routes._sessions.helpers import _persist_native_policy_notice
+                from zof_neutral.server.routes._sessions.helpers import (
+                    _persist_native_policy_notice,
+                )
                 from zof_neutral.stores.conversation_store import STARTUP_LABEL
 
                 store = SqlAlchemyConversationStore(db_uri)
@@ -504,7 +506,9 @@ async def test_ask_zof_bound_forward_checks_current_actor_and_edit_on_release(
             else:
                 grant = await send(editor)
             assert (await call(grant, bound=False)).status_code == 403
-            assert (await call({**grant, "X-Zof-Neutral-Input-Item-Id": "1" * 32})).status_code in {
+            assert (
+                await call({**grant, "X-Zof-Neutral-Input-Item-Id": "1" * 32})
+            ).status_code in {
                 403,
                 404,
             }
@@ -678,14 +682,6 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
     import claude_agent_sdk as sdk
     from mcp.types import CallToolRequest, CallToolRequestParams
 
-    from zof_neutral.harness_plugins import harness_modules
-    from zof_neutral.runner import create_runner_app
-    from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from zof_neutral.runtime.harnesses._runner import _load_harness_app
-    from zof_neutral.server.routes._sessions.orchestration import _relay_runner_stream_once
-    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
     from tests._helpers.providers import isolate_provider_resolution
     from tests.host.test_workspace_git_runner import _git, _repository
     from tests.inner.test_claude_sdk_executor import _SDKClient
@@ -697,6 +693,14 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
     )
     from tests.runner.test_runner_dispatch import _await_bg_turn_task
     from tests.server.integration.test_native_model_change_failures import _tunneled_runner
+    from zof_neutral.harness_plugins import harness_modules
+    from zof_neutral.runner import create_runner_app
+    from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from zof_neutral.runtime.harnesses._runner import _load_harness_app
+    from zof_neutral.server.routes._sessions.orchestration import _relay_runner_stream_once
+    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
 
     editor, peer = "first@example.test", "second@example.test"
     prompt = {"opinion": "Ask Zof what it thinks", "posted-change": "@Zof, check this"}.get(
@@ -739,10 +743,10 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
     read_calls = []
     decisions = []
     if scenario in {"denied", "declined", "approved"}:
+        from tests.server.routes.test_sessions_mcp_proxy_policy_retry import _FixedPolicyEngine
         from zof_neutral.policies.types import PolicyResult
         from zof_neutral.runner import pending_approvals
         from zof_neutral.spec.types import Phase, PolicyAction
-        from tests.server.routes.test_sessions_mcp_proxy_policy_retry import _FixedPolicyEngine
 
         class RoomPolicy(_FixedPolicyEngine):
             async def evaluate(self, ctx, *, read_only=False):
@@ -755,7 +759,8 @@ async def test_claude_sdk_advisory_diff_belongs_to_the_saved_editor(
             PolicyResult(action=decision, reason="Room policy refuses this review")
         )
         monkeypatch.setattr(
-            "zof_neutral.server.routes.sessions._build_policy_engine_from_spec", lambda *args: engine
+            "zof_neutral.server.routes.sessions._build_policy_engine_from_spec",
+            lambda *args: engine,
         )
 
         async def decide(**kwargs):

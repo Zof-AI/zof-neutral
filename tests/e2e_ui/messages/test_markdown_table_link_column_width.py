@@ -40,9 +40,7 @@ _SHORT_LINK_TEXT = "#3090"
 _DESCRIPTIVE_PR_TEXT = "Fix the rendering of markdown tables and code blocks on narrow screens"
 
 # Rendered as its own link text, and too long to fit one line in a cell.
-_LONG_URL = (
-    "https://github.com/Zof-AI/zof-neutral/pull/3350/files#diff-markdown-table-link-column"
-)
+_LONG_URL = "https://github.com/Zof-AI/zof-neutral/pull/3350/files#diff-markdown-table-link-column"
 
 
 def _row(num: str, title: str, author: str, waiting: str) -> str:

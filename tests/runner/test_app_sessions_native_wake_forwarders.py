@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.runner.helpers import NullServerClient
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
@@ -20,7 +21,6 @@ from zof_neutral.runner import app as runner_app_mod
 from zof_neutral.runner import subagent_work
 from zof_neutral.runner.resource_registry import SessionResourceRegistry
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-from tests.runner.helpers import NullServerClient
 
 
 @dataclass

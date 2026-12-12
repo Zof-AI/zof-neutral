@@ -22,8 +22,8 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.server.oidc import derive_code_challenge, generate_code_verifier
 from tests.e2e_ui.auth._oidc_server import OIDCServer, spawn_oidc_server
+from zof_neutral.server.oidc import derive_code_challenge, generate_code_verifier
 
 
 @pytest.fixture(

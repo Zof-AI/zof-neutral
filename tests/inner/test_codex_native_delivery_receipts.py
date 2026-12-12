@@ -13,6 +13,7 @@ import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
 import zof_neutral.inner.codex_native_executor as native_executor
+from tests.budgets import budget
 from zof_neutral.harnesses.codex_native.app_server import CodexAppServerClient, CodexParams
 from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
@@ -26,7 +27,6 @@ from zof_neutral.native.input_diagnostics import input_delivery_scope
 from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
 from zof_neutral.runtime.harnesses._scaffold import TurnContext
 from zof_neutral.server.schemas import CreateResponseRequest
-from tests.budgets import budget
 
 
 @pytest.mark.asyncio

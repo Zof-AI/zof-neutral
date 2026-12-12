@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 
+from tests.runtime.policies.conftest import make_fixed_policy
 from zof_neutral.policies.types import EvaluationContext
 from zof_neutral.runtime.policies import _await_elicitation
 from zof_neutral.runtime.policies.engine import PolicyEngine
@@ -31,7 +32,6 @@ from zof_neutral.spec.types import (
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.runtime.policies.conftest import make_fixed_policy
 
 
 class _Harness:

@@ -14,6 +14,10 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
+from tests._helpers.statements import recorded_statements
+from tests.server.test_factory_access import _app, _RecordingShares
+from tests.server.test_factory_lifecycle import FACTORY_TABLES, _PilotOnlyFlags
+from tests.server.test_project_access_provider import ALICE, BOB, _seed_session
 from zof_neutral.factory import project_settings
 from zof_neutral.factory import runtime as runtime_module
 from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
@@ -30,10 +34,6 @@ from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
 from zof_neutral.server.feature_flags import FeatureFlags
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.server.test_factory_access import _app, _RecordingShares
-from tests.server.test_factory_lifecycle import FACTORY_TABLES, _PilotOnlyFlags
-from tests.server.test_project_access_provider import ALICE, BOB, _seed_session
 
 AS_ALICE = {"X-Forwarded-Email": ALICE}
 AS_BOB = {"X-Forwarded-Email": BOB}
@@ -106,7 +106,8 @@ def _factory_routes(app: FastAPI) -> list[tuple[str, str]]:
     return sorted(
         (method, route.path)
         for route in app.routes
-        if isinstance(route, APIRoute) and route.endpoint.__module__.startswith("zof_neutral.factory")
+        if isinstance(route, APIRoute)
+        and route.endpoint.__module__.startswith("zof_neutral.factory")
         for method in route.methods
     )
 

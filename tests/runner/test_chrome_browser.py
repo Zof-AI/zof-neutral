@@ -11,6 +11,8 @@ from typing import Any
 import httpx
 import pytest
 
+from tests._helpers.chrome_browser import FakeChromeBrowserViewer as _FakeViewer
+from tests._helpers.polling import poll_until_async
 from zof_neutral.runner import chrome_browser
 from zof_neutral.runner.chrome_browser import (
     WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED,
@@ -40,8 +42,6 @@ from zof_neutral.runner.chrome_browser_state import (
     update_state,
     write_state,
 )
-from tests._helpers.chrome_browser import FakeChromeBrowserViewer as _FakeViewer
-from tests._helpers.polling import poll_until_async
 
 _PAGE = {"targetId": "page-1", "type": "page", "title": "Home", "url": "https://example.com/"}
 _HISTORY = {

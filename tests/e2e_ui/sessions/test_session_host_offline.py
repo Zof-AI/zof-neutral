@@ -12,9 +12,9 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.native_session import NativeHarness, create_native_session
 from tests._helpers.server_runner import server_runner
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 
 def _wait_until(predicate: Callable[[], bool], *, timeout: float = 30.0) -> None:
@@ -115,7 +115,9 @@ def test_offline_native_host_refuses_input_and_keeps_reconnect_action(
         assert stack.host is not None
         stack.host.kill()
         stack.host.wait(timeout=10.0)
-        _, survivors = reap_leaked_zof_neutral_processes(stack.runner_home / ".zof-neutral", timeout=2.0)
+        _, survivors = reap_leaked_zof_neutral_processes(
+            stack.runner_home / ".zof-neutral", timeout=2.0
+        )
         assert not survivors
         _wait_until(
             lambda: any(

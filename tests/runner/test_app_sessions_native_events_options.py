@@ -16,6 +16,16 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from tests.runner.conftest import (
+    _build_app_for_spec,
+    _drain_session_event_queue,
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+    _sse,
+)
+from tests.runner.helpers import NullServerClient
+from tests.runner.native_helpers import _harness_spec
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 from zof_neutral.harnesses.claude_native.bridge import (
     bridge_dir_for_bridge_id,
@@ -28,16 +38,6 @@ from zof_neutral.harnesses.qwen_native import bridge as qwen_native_bridge
 from zof_neutral.runner import create_runner_app, native_controls
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.terminals import TerminalRegistry
-from tests.runner.conftest import (
-    _build_app_for_spec,
-    _drain_session_event_queue,
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-    _sse,
-)
-from tests.runner.helpers import NullServerClient
-from tests.runner.native_helpers import _harness_spec
 
 
 @pytest.fixture(autouse=True)
@@ -625,8 +625,8 @@ async def test_events_compact_on_codex_native_types_settles_then_submits(
     import time as real_time
     from typing import Any as _Any
 
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     events: list[tuple[str, object]] = []
 
@@ -1088,8 +1088,8 @@ async def test_events_compact_on_cursor_native_503_dismisses_spinner_on_inject_f
     both the tmux ``RuntimeError`` and the tempfile ``OSError`` surfaces; the
     latter is unique to cursor's bracketed-paste path.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     monkeypatch.setattr(cursor_native_bridge, "_BRIDGE_ROOT", tmp_path / "cursor-bridge")
 
@@ -1384,8 +1384,8 @@ async def test_events_compact_on_qwen_native_503_dismisses_spinner_on_submit_fai
     exception the control does not publish itself (ValueError) yields exactly
     one failure event.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     def _fake_submit(bridge_dir: Any, *, content: str) -> None:
         del bridge_dir, content
@@ -1485,10 +1485,10 @@ async def _drive_opencode_native_compact(
     with_server: bool = True,
 ) -> tuple[httpx.Response, _FakeOpenCodeCompactClient]:
     """Create an opencode-native session and POST a ``compact`` control event."""
+    from tests.runner.helpers import make_test_terminal_instance
     from zof_neutral.harnesses.opencode_native import bridge as opencode_native_bridge
     from zof_neutral.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
     from zof_neutral.runner.app import _AUTO_OPENCODE_SERVERS, _session_event_queues_ref
-    from tests.runner.helpers import make_test_terminal_instance
 
     spec = _harness_spec("opencode-native")
 
@@ -1590,8 +1590,8 @@ async def test_events_clear_on_opencode_native_relaunches_fresh(
     tmp_path: Path,
 ) -> None:
     """``/clear`` relaunches OpenCode without resuming, forking, or seeding."""
-    from zof_neutral.runner import native_controls
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner import native_controls
 
     conv_id = "4f1c2b7e9d0a4c55b1e7a3c9d2f60a18"
     spec = AgentSpec(
@@ -1642,8 +1642,8 @@ async def test_events_clear_on_opencode_native_waits_for_an_idle_reap(
     The relaunch reuses the session's tool relay before it registers the new pane;
     interleaved with a reap, the reap would close the relay the new pane uses.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     conv_id = f"conv_{uuid.uuid4().hex[:12]}"
     terminal_registry = TerminalRegistry()
@@ -4831,9 +4831,9 @@ async def test_session_compact_tool_waits_for_native_turn_and_cleans_up(
     """
     from fastapi.responses import Response
 
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.runner import app as runner_app
     from zof_neutral.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
-    from tests._helpers.polling import poll_until_async
 
     compacted: list[str] = []
     controls: list[str] = []
@@ -5006,8 +5006,8 @@ async def test_terminal_typed_turn_after_stop_can_request_compaction(
     """Idle and running edges from the status watcher reopen admission after Stop."""
     from fastapi.responses import Response
 
-    from zof_neutral.runner import app as runner_app
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runner import app as runner_app
 
     monkeypatch.setattr(claude_native_bridge, "_BRIDGE_ROOT", tmp_path / "claude-bridge")
     monkeypatch.setattr(claude_native_bridge, "post_tools_changed", lambda *_a, **_k: None)
@@ -5084,8 +5084,8 @@ async def test_sdk_compaction_runs_after_the_requesting_turn(
     behind it still coalesce, and a shutdown during the turn withdraws the
     request without dispatching anything.
     """
-    from zof_neutral.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
 
     frames = [
         _sse({"type": "response.created", "response": {"id": "resp_compact"}}),
@@ -5600,9 +5600,9 @@ async def test_pending_sdk_request_follows_a_switch_to_native(
     The native control runs exactly once once the session settles; the
     claude-sdk control never posts a /compact.
     """
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.runner import app as runner_app
     from zof_neutral.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
-    from tests._helpers.polling import poll_until_async
 
     frames = [_sse({"type": "response.completed", "response": {"id": "resp"}})]
     resolve_content = runner_app._resolve_forwarded_message_content
@@ -5687,8 +5687,8 @@ async def test_sdk_control_failure_reports_one_event_and_keeps_gate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A claude-sdk control failing its turn start reports exactly one failure."""
-    from zof_neutral.runner import app as runner_app
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runner import app as runner_app
 
     build = runner_app.build_native_controls
 
@@ -5736,8 +5736,8 @@ async def test_stop_waits_for_a_dispatching_sdk_control_and_interrupts_its_turn(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Stop waits out a dispatching claude-sdk control, then interrupts its turn."""
-    from zof_neutral.runner import app as runner_app
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runner import app as runner_app
 
     build = runner_app.build_native_controls
     held, release = asyncio.Event(), asyncio.Event()

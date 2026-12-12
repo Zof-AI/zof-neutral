@@ -99,7 +99,10 @@ from zof_neutral.harness_startup_config import resolve_harness_path
 from zof_neutral.inner.codex_executor import CodexExecutor
 from zof_neutral.inner.datamodel import OSEnvSpec
 from zof_neutral.inner.executor import Executor
-from zof_neutral.inner.model_egress import UCODE_SIGNER_BINDING_ID, registered_model_provider_binding
+from zof_neutral.inner.model_egress import (
+    UCODE_SIGNER_BINDING_ID,
+    registered_model_provider_binding,
+)
 from zof_neutral.inner.model_signer import SignerLaunchConfig
 from zof_neutral.inner.os_env_serialization import resolve_harness_os_env
 from zof_neutral.runner.identity import runner_mcp_disabled_servers_active_harnesses

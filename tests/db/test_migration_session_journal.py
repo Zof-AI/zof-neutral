@@ -21,7 +21,9 @@ _HEADS = "session_journal_heads"
 
 
 def test_mysql_journal_content_is_bounded_bytes_the_store_encodes() -> None:
-    migration = import_module("zof_neutral.db.migrations.versions.5d872cd6632a_add_session_journal")
+    migration = import_module(
+        "zof_neutral.db.migrations.versions.5d872cd6632a_add_session_journal"
+    )
     dialect = mysql.dialect()
     output = StringIO()
     context = MigrationContext.configure(

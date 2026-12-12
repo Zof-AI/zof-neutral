@@ -1,4 +1,5 @@
-"""Unit tests for :class:`zof_neutral.harnesses.opencode_native.http_transport.OpenCodeHttpTransport`.
+"""Unit tests for
+:class:`zof_neutral.harnesses.opencode_native.http_transport.OpenCodeHttpTransport`.
 
 Covers the payload builder + every transport method over an injected fake
 ``OpenCodeClient`` (the documented ``client_factory`` test seam), so the

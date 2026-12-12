@@ -17,6 +17,12 @@ import httpx
 import pytest
 from connectrpc.code import Code
 
+from tests._helpers.connect_stream import connect_frame, end_of_stream_code
+from tests.host.test_workspace_methods import (
+    _PULL_REQUEST_OWNER_METHODS,
+    _PULL_REQUEST_OWNER_STREAMS,
+    _PULL_REQUEST_READS,
+)
 from zof_neutral import config
 from zof_neutral.api.workspace.v1alpha1 import workspace_pb2 as pb
 from zof_neutral.host.frames import HostWorkspaceCallFrame, PullRequestVouch
@@ -46,12 +52,6 @@ from zof_neutral.runner.pull_request_errors import (
 )
 from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
 from zof_neutral.workspace_fs import WorkspaceReader
-from tests._helpers.connect_stream import connect_frame, end_of_stream_code
-from tests.host.test_workspace_methods import (
-    _PULL_REQUEST_OWNER_METHODS,
-    _PULL_REQUEST_OWNER_STREAMS,
-    _PULL_REQUEST_READS,
-)
 
 _SESSION = "conv_prs"
 _PR = "https://github.com/example/app/pull/7"

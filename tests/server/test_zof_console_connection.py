@@ -7,10 +7,10 @@ from contextlib import contextmanager
 import httpx
 import pytest
 
-from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
-from zof_neutral.server.passwords import hash_password
 from tests.server.test_accounts import _build_accounts_app
 from tests.server.test_credential_store import _store
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.passwords import hash_password
 
 BASE = "/v1/connections/zof"
 ORIGIN = "https://console.example.test"
@@ -317,8 +317,8 @@ def test_azure_console_grant_survives_reopening_then_disconnects(
 ):
     import sqlalchemy as sa
 
-    from zof_neutral.server.zof_console_connection import build_zof_console_connection
     from tests.server.test_azure_cipher import KEY, MemoryKeyTransport
+    from zof_neutral.server.zof_console_connection import build_zof_console_connection
 
     key_service = MemoryKeyTransport()
     monkeypatch.setattr(
@@ -368,11 +368,11 @@ def test_backend_change_keeps_pending_grant_on_reconnect_and_disconnect(
 
     import sqlalchemy as sa
 
+    from tests.server.test_azure_cipher import KEY, SECOND, MemoryKeyTransport
     from zof_neutral.db.utils import get_or_create_engine
     from zof_neutral.stores.credential_store.azure_cipher import AzureKeyVaultSecretCipher
     from zof_neutral.stores.credential_store.secret_cipher import KmsSecretCipher
     from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
-    from tests.server.test_azure_cipher import KEY, SECOND, MemoryKeyTransport
 
     keys = MemoryKeyTransport()
     azure = CredentialStore(db_uri, AzureKeyVaultSecretCipher(KEY, transport=keys))
@@ -406,7 +406,10 @@ def test_backend_change_keeps_pending_grant_on_reconnect_and_disconnect(
 
 
 def test_operator_origin_and_cipher_required(monkeypatch, db_uri):
-    from zof_neutral.server.zof_console_connection import build_zof_console_connection, console_origin
+    from zof_neutral.server.zof_console_connection import (
+        build_zof_console_connection,
+        console_origin,
+    )
 
     monkeypatch.setenv("ZOF_CONSOLE_ORIGIN", ORIGIN)
     for key in (

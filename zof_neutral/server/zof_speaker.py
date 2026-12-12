@@ -53,7 +53,12 @@ from zof_neutral.stores.agent_store import AgentStore
 from zof_neutral.stores.conversation_store import PENDING_INPUT_RESPONSE_ID, ConversationStore
 from zof_neutral.stores.permission_store import PermissionStore
 from zof_neutral.zof import DIRECT_RESPONSE_PREFIX
-from zof_neutral.zof.copilot_client import ADVISORY_NOTICE, ZofCopilotError, chat_sync, load_settings
+from zof_neutral.zof.copilot_client import (
+    ADVISORY_NOTICE,
+    ZofCopilotError,
+    chat_sync,
+    load_settings,
+)
 from zof_neutral.zof.history import message_with_history
 
 # Locally concurrent sends queue in order. The durable claim fences other replicas.
@@ -71,7 +76,9 @@ async def _room_turn(store: ConversationStore, room: str) -> AsyncIterator[None]
         now = int(time.time())
         expiry = previous.partition(":")[0] if previous else ""
         if expiry.isascii() and expiry.isdigit() and len(expiry) <= 12 and int(expiry) > now:
-            raise ZofNeutralError("A Zof reply is in progress in this room", code=ErrorCode.CONFLICT)
+            raise ZofNeutralError(
+                "A Zof reply is in progress in this room", code=ErrorCode.CONFLICT
+            )
         claim = f"{now + 300}:{uuid4().hex}"
         try:
             if not await to_thread_joined(
@@ -115,7 +122,7 @@ def _tagged_agent(text: str) -> tuple[str, str] | None:
 def addressed_absent_agent(text: str, harness: str | None) -> str | None:
     """Name the native agent a message tags when that agent is not this room's agent.
 
-    A room runs one agent and upstream Zof Neutral has no per-message agent routing,
+    A room runs one agent and the upstream project has no per-message agent routing,
     so the room's agent would otherwise answer in the tagged agent's place.
     """
     agent = _tagged_agent(text)
@@ -297,7 +304,9 @@ async def answer_as_zof(
 
     async def recheck() -> None:
         if not await asyncio.to_thread(allowed):
-            raise ZofNeutralError("This Zof turn is no longer authorized", code=ErrorCode.FORBIDDEN)
+            raise ZofNeutralError(
+                "This Zof turn is no longer authorized", code=ErrorCode.FORBIDDEN
+            )
 
     async with _room_turn(store, room):
         await recheck()

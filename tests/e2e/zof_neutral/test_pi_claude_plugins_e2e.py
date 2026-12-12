@@ -125,11 +125,11 @@ def test_pi_gateway_loads_enabled_claude_plugins(
     else:
         import pexpect
 
+        from tests._helpers.terminal_screen import TerminalScreen
         from zof_neutral.harnesses.pi_native.credentials import (
             pi_native_provider_launch,
             resolve_pi_native_provider,
         )
-        from tests._helpers.terminal_screen import TerminalScreen
 
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(fake_home / ".claude"))
         monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "pi_claude_plugins")

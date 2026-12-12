@@ -13,7 +13,7 @@ from starlette.responses import JSONResponse
 
 from zof_neutral.db.account_authority import account_authority_scope
 from zof_neutral.db.db_models import workspace_scope
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.planes.api import (
     DELEGATED_ROLE_SESSION_PATH,
     PLANE_API_HEADER,

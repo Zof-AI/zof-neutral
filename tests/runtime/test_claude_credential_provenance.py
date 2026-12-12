@@ -13,6 +13,7 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
+from tests._helpers.providers import isolate_provider_resolution
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.inner import terminal as terminal_module
 from zof_neutral.inner.claude_model_access import ClaudeCredentialConfigurationError
@@ -22,7 +23,6 @@ from zof_neutral.inner.terminal import TerminalInstance
 from zof_neutral.runtime import workflow
 from zof_neutral.spec import load
 from zof_neutral.spec.types import AgentSpec, ApiKeyAuth, ExecutorSpec
-from tests._helpers.providers import isolate_provider_resolution
 
 
 @pytest.fixture

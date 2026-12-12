@@ -21,6 +21,9 @@ from typing import Any
 import psutil
 import pytest
 
+from tests._helpers.polling import poll_until_async
+from tests.host.test_chrome_browser_host import _FAKE_CHROME, _bridge, _new_host
+from tests.runner.test_chrome_browser import _FakeViewer
 from zof_neutral.host import chrome_profile_setup
 from zof_neutral.host.chrome_browser_host import ChromeBrowserHost, ChromeBrowserMode
 from zof_neutral.host.chrome_profile_setup import (
@@ -55,9 +58,6 @@ from zof_neutral.runner.chrome_browser_state import (
     read_state,
     update_state,
 )
-from tests._helpers.polling import poll_until_async
-from tests.host.test_chrome_browser_host import _FAKE_CHROME, _bridge, _new_host
-from tests.runner.test_chrome_browser import _FakeViewer
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="fake Chrome uses POSIX pipes")
 

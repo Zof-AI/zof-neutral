@@ -23,11 +23,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runner import azure_devops_client
-from zof_neutral.runner.azure_devops_client import AzureToken
-from zof_neutral.runner.git_providers import azure_devops as azure_devops_facet
-from zof_neutral.runner.git_providers.azure_devops import PULL_REQUESTS, AzureDevOpsPullRequests
-from zof_neutral.runner.session_prs import PullRequestRef
 from tests.budgets import budget
 from tests.runner.azure_devops_fixtures import (
     Handler,
@@ -35,6 +30,11 @@ from tests.runner.azure_devops_fixtures import (
     request_path,
     request_query,
 )
+from zof_neutral.runner import azure_devops_client
+from zof_neutral.runner.azure_devops_client import AzureToken
+from zof_neutral.runner.git_providers import azure_devops as azure_devops_facet
+from zof_neutral.runner.git_providers.azure_devops import PULL_REQUESTS, AzureDevOpsPullRequests
+from zof_neutral.runner.session_prs import PullRequestRef
 
 pytest_plugins = ["tests.runner.azure_devops_fixtures"]
 

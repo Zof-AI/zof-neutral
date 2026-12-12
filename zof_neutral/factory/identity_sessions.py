@@ -385,7 +385,9 @@ async def _start_identity_session(
         if factory._project_store is not None:
             current = factory._project_store.get(project.id, user_id=project.user_id)
             if current is None or current.config != project.config:
-                raise ZofNeutralError("The project settings changed; retry", code=ErrorCode.CONFLICT)
+                raise ZofNeutralError(
+                    "The project settings changed; retry", code=ErrorCode.CONFLICT
+                )
         _, agent = settings_for(identity)
         if (
             validated is None

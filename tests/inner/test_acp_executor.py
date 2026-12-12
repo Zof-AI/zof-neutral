@@ -874,18 +874,26 @@ def test_claimed_completion_frame_emits_no_spurious_parent_card() -> None:
     [
         ({"title": "sys_session_get_info", "rawInput": {}}, True),
         (
-            {"title": "Session info", "rawInput": {"tool": "mcp_zof_neutral_sys_session_get_info"}},
+            {
+                "title": "Session info",
+                "rawInput": {"tool": "mcp_zof_neutral_sys_session_get_info"},
+            },
             True,
         ),
         (
-            {"title": "Session info", "rawInput": {"tool": "mcp__zof-neutral__sys_session_get_info"}},
+            {
+                "title": "Session info",
+                "rawInput": {"tool": "mcp__zof-neutral__sys_session_get_info"},
+            },
             True,
         ),
         (
             {
                 "title": "zof-neutral: sys session get info",
                 "rawInput": {"session_id": ""},
-                "_meta": {"goose": {"toolCall": {"toolName": "zof_neutral__sys_session_get_info"}}},
+                "_meta": {
+                    "goose": {"toolCall": {"toolName": "zof_neutral__sys_session_get_info"}}
+                },
             },
             True,
         ),
@@ -2077,7 +2085,11 @@ async def test_end_to_end_against_fake_acp_agent(
 def test_mcp_to_acp_servers_flattens_env_to_array() -> None:
     """ACP wants env as [{name,value}], not a dict; command/args pass through."""
     out = _to_acp_mcp_servers(
-        {"mcpServers": {"zof-neutral": {"command": "/py", "args": ["-Im", "x"], "env": {"A": "1"}}}}
+        {
+            "mcpServers": {
+                "zof-neutral": {"command": "/py", "args": ["-Im", "x"], "env": {"A": "1"}}
+            }
+        }
     )
     assert out == [
         {

@@ -33,8 +33,8 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.session import bundle_files, post_session_bundle
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _READ_ONLY_HANDLER = "zof_neutral.policies.builtins.orchestration.read_only_os"
 _WORKTREE_GUARD_HANDLER = "zof_neutral.policies.builtins.orchestration.worktree_guard"
@@ -60,7 +60,10 @@ def _create_bare_session(http_client: httpx.Client) -> str:
     }
     bundle = bundle_files({f"{name}.yaml": yaml.dump(config).encode()})
     resp = post_session_bundle(
-        http_client.post, "/v1/sessions", bundle, headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN}
+        http_client.post,
+        "/v1/sessions",
+        bundle,
+        headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN},
     )
     assert resp.status_code in (200, 201), f"session create failed: {resp.text[:500]}"
     return str(resp.json()["session_id"])

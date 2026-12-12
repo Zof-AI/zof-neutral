@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from tests._helpers.native_bridge import write_dead_owner_marker
 from zof_neutral.harnesses.codex_egress import CertificateFailure
 from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
 from zof_neutral.harnesses.codex_native.bridge import (
@@ -55,7 +56,6 @@ from zof_neutral.harnesses.codex_native.bridge import (
     write_policy_hook_config,
 )
 from zof_neutral.process_logging import data_dir
-from tests._helpers.native_bridge import write_dead_owner_marker
 
 
 def test_codex_terminal_interactive_requires_thread_and_enabled_composer(
@@ -1500,7 +1500,9 @@ def test_prune_orphaned_bridge_dirs_keeps_live_and_unmarked_bridges(
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
     monkeypatch.setattr("zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
-    monkeypatch.setattr("zof_neutral.inner.terminal._process_alive", lambda pid: pid == os.getpid())
+    monkeypatch.setattr(
+        "zof_neutral.inner.terminal._process_alive", lambda pid: pid == os.getpid()
+    )
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
     expired_at = now - codex_native_bridge._ORPHAN_RETENTION_SECONDS - 1

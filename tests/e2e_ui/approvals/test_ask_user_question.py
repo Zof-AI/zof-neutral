@@ -329,13 +329,13 @@ def test_answered_question_survives_a_reload(
     Seeds the settled turn straight into the store rather than replaying a
     gated turn — a refresh reads history, so history is the whole input.
     """
+    from tests.e2e_ui.conftest import seed_committed_items
     from zof_neutral.entities import (
         FunctionCallData,
         FunctionCallOutputData,
         MessageData,
         NewConversationItem,
     )
-    from tests.e2e_ui.conftest import seed_committed_items
 
     base_url, session_id = seeded_session
     question = "Which option do you prefer?"

@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from fastapi import FastAPI
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral.db.db_models import workspace_scope
 from zof_neutral.runtime.agent_cache import AgentCache
 from zof_neutral.server.app import create_app
@@ -37,7 +38,6 @@ from zof_neutral.stores.scheduled_task_store import ScheduledTaskStore
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
     SqlAlchemyScheduledTaskStore,
 )
-from tests._helpers.polling import poll_until_async
 
 # Every test here creates RRULE tasks; the frozen clock keeps a stalled CI worker
 # from tripping the production elapsed-time search budget.

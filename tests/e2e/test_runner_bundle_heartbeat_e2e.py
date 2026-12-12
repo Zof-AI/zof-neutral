@@ -10,7 +10,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -19,6 +18,7 @@ from tests.e2e.conftest import (
     poll_session_until_terminal,
     send_user_message_to_session,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _REPO = Path(__file__).resolve().parents[2]
 _SERVER_BOOTSTRAP = """

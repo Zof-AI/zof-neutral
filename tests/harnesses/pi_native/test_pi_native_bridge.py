@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.harnesses.pi_native import bridge as pi_native_bridge
 from tests._helpers.native_bridge import write_dead_owner_marker
+from zof_neutral.harnesses.pi_native import bridge as pi_native_bridge
 
 
 def _inbox_files(bridge_dir: Path) -> list[str]:
@@ -427,7 +427,9 @@ def test_prepare_bridge_dir_writes_owner_pid_marker(
 
     from zof_neutral.harnesses.pi_native.bridge import prepare_bridge_dir
 
-    monkeypatch.setattr("zof_neutral.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native"
+    )
 
     bridge_dir = prepare_bridge_dir("conv_owner_marker")
 

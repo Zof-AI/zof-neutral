@@ -16,6 +16,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.server.helpers import create_test_agent
+from tests.server.integration.test_sessions_attribution import _bind_runner
+from tests.server.routes.test_projects_crud import ALICE, BOB, _as_user
+from tests.server.routes.test_projects_crud import multi_user_app as multi_user_app
+from tests.server.routes.test_projects_crud import multi_user_client as multi_user_client
 from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
 from zof_neutral.server.agent_session_scope import AgentSessionScope
 from zof_neutral.server.auth import LEVEL_OWNER
@@ -24,11 +29,6 @@ from zof_neutral.server.routes import _agent_origin
 from zof_neutral.stores.conversation_store import CREATED_BY_SESSION_LABEL_KEY
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.server.helpers import create_test_agent
-from tests.server.integration.test_sessions_attribution import _bind_runner
-from tests.server.routes.test_projects_crud import ALICE, BOB, _as_user
-from tests.server.routes.test_projects_crud import multi_user_app as multi_user_app
-from tests.server.routes.test_projects_crud import multi_user_client as multi_user_client
 
 _LIST = "/v1/sessions?kind=any&limit=100"
 
@@ -240,9 +240,9 @@ async def test_with_factory_on_an_agent_reaches_only_its_own_project_and_unfiled
 
     from unittest.mock import AsyncMock
 
+    from tests.server.integration.test_sessions_permissions import _end_stream_via_close
     from zof_neutral.runtime import session_stream
     from zof_neutral.server.routes.sessions import routes_events
-    from tests.server.integration.test_sessions_permissions import _end_stream_via_close
 
     with monkeypatch.context() as deletion:
         stop = AsyncMock()
@@ -465,7 +465,9 @@ async def test_inactive_or_unresolved_bound_sessions_do_not_widen_a_runners_scop
             raise AssertionError("the agent origin was resolved while Factory is off")
 
         monkeypatch.setattr(_agent_origin, "resolve_agent_origin", no_lookup)
-        monkeypatch.setattr("zof_neutral.server.agent_session_scope.resolve_agent_origin", no_lookup)
+        monkeypatch.setattr(
+            "zof_neutral.server.agent_session_scope.resolve_agent_origin", no_lookup
+        )
 
     target = alice["other_session"]
     original_title = store.get_conversation(target).title
@@ -636,11 +638,11 @@ async def test_a_capped_runner_confirmation_never_rebinds_or_restarts_a_relay(
 ) -> None:
     from unittest.mock import AsyncMock
 
+    from tests._helpers.statements import recorded_statements
+    from tests.server.helpers import register_test_runner
     from zof_neutral.db.db_models import SqlSessionPermission, SqlUser
     from zof_neutral.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
     from zof_neutral.server.routes.sessions import routes_core
-    from tests._helpers.statements import recorded_statements
-    from tests.server.helpers import register_test_runner
 
     app, client = multi_user_app, multi_user_client
     _set_factory(app, True)

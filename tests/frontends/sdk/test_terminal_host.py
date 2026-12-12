@@ -14,11 +14,11 @@ import sys
 from collections.abc import Iterable
 
 import pytest
+from prompt_toolkit.output import DummyOutput
+from rich.text import Text
 from zof_neutral_client import child_summary_busy
 from zof_neutral_ui_sdk.terminal._formatter import StreamingText
 from zof_neutral_ui_sdk.terminal._host import TerminalHost
-from prompt_toolkit.output import DummyOutput
-from rich.text import Text
 
 
 def _formatted_text_plain(fragments: Iterable[tuple[str, str]]) -> str:

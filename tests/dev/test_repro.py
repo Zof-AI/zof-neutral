@@ -39,7 +39,9 @@ def test_prepared_agent_does_not_dirty_repro_worktree(
     monkeypatch.setattr(
         repro,
         "_parse_args",
-        lambda: SimpleNamespace(bug_url="ZOF_NEUTRAL-1", server="https://example.test", public=False),
+        lambda: SimpleNamespace(
+            bug_url="ZOF_NEUTRAL-1", server="https://example.test", public=False
+        ),
     )
     monkeypatch.setattr(repro.subprocess, "run", run)
 

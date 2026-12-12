@@ -13,19 +13,6 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from zof_neutral.db.db_models import SqlProjectTicketEvent, current_workspace_id
-from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
-from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
-from zof_neutral.factory.stages import project_stages
-from zof_neutral.factory.ticket_store import NOTIFICATION_PENDING, EventActor
-from zof_neutral.factory.tools import FactoryTools
-from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from zof_neutral.server.feature_flags import resolve_feature_flags
-from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.server.routes.test_factory_board_reads import (
     ALICE,
@@ -39,6 +26,19 @@ from tests.server.routes.test_factory_board_reads import board as board
 from tests.server.routes.test_factory_identity_sessions import _agent_in
 from tests.server.routes.test_factory_identity_sessions import client_for as client_for
 from tests.server.test_factory_tools import _call
+from zof_neutral.db.db_models import SqlProjectTicketEvent, current_workspace_id
+from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
+from zof_neutral.factory.stages import project_stages
+from zof_neutral.factory.ticket_store import NOTIFICATION_PENDING, EventActor
+from zof_neutral.factory.tools import FactoryTools
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 BODY = {

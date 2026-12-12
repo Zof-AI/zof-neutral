@@ -25,10 +25,13 @@ import httpx
 import pytest
 from playwright.async_api import async_playwright, expect
 
-from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME, CODEX_NATIVE_AGENT_NAME
 from tests.e2e_ui.conftest import _find_free_port, configure_mock_llm, set_fallback_mock_llm
 from tests.e2e_ui.start_session._managed_replica_server import terminate
 from tests.e2e_ui.start_session.test_start_session import _run_in_fresh_loop
+from zof_neutral.native.native_coding_agents import (
+    CLAUDE_NATIVE_AGENT_NAME,
+    CODEX_NATIVE_AGENT_NAME,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _PROMPT = "Confirm this first managed message arrived once."

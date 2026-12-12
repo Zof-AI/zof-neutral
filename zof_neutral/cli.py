@@ -653,84 +653,12 @@ def _server_uvicorn_log_config(
 _CONFIG_HOME_ENV_VAR = "ZOF_NEUTRAL_CONFIG_HOME"
 _GLOBAL_CONFIG_PATH: Path = Path.home() / ".zof-neutral" / "config.yaml"
 
-# Per-user state directories before / after the zof-neutral-agents -> zof-neutral rename.
 # All per-user state (config, registered agents, auth tokens, the host daemon
 # pidfile, runner identity, native session state, logs) lives under
-# :data:`_STATE_DIR`; :func:`_migrate_legacy_state_dir` relocates the old
-# directory on first run. ``ZOF_NEUTRAL_DATA_DIR`` is the data-isolation override
-# a worktree / test sets; when present the user manages their own state and
-# migration is skipped.
+# :data:`_STATE_DIR`. ``ZOF_NEUTRAL_DATA_DIR`` is the data-isolation override a
+# worktree / test sets.
 _STATE_DIR: Path = Path.home() / ".zof-neutral"
-# Pre-rename state directories, newest first. The name evolved
-# ``~/.zof-neutral-agents`` -> ``~/.zof-neutral`` -> ``~/.zof-neutral``; migrate from the
-# newest legacy directory that still exists.
-_LEGACY_STATE_DIRS: tuple[Path, ...] = (
-    Path.home() / ".zof-neutral",
-    Path.home() / ".zof-neutral-agents",
-)
 _DATA_DIR_ENV_VAR = "ZOF_NEUTRAL_DATA_DIR"
-
-
-def _migrate_legacy_state_dir() -> None:
-    """
-    One-time relocation of a pre-rename state directory to ``~/.zof-neutral``.
-
-    Earlier releases stored all per-user state under ``~/.zof-neutral-agents`` and then
-    ``~/.zof-neutral`` as the name evolved. To avoid silently losing that state,
-    move the newest surviving legacy directory to ``~/.zof-neutral`` on first run,
-    but only when **all** of the following hold:
-
-    - the new ``~/.zof-neutral`` does not yet exist (never clobber new state),
-    - at least one directory in :data:`_LEGACY_STATE_DIRS` exists,
-    - neither :data:`_CONFIG_HOME_ENV_VAR` nor :data:`_DATA_DIR_ENV_VAR` is set
-      (an operator who redirects state elsewhere manages it themselves), and
-    - no live host daemon is running out of that legacy directory -- moving its
-      pidfile / socket dir out from under a running daemon would wedge it.
-
-    On failure the migration is skipped with a warning rather than crashing the
-    CLI; a fresh ``~/.zof-neutral`` is then created normally and the legacy
-    directory is left untouched for the user to migrate by hand. Idempotent:
-    once ``~/.zof-neutral`` exists this is a no-op.
-
-    :returns: ``None``.
-    """
-    if _STATE_DIR.exists():
-        return
-    if os.environ.get(_CONFIG_HOME_ENV_VAR) or os.environ.get(_DATA_DIR_ENV_VAR):
-        return
-    legacy_src = next((d for d in _LEGACY_STATE_DIRS if d.exists()), None)
-    if legacy_src is None:
-        return
-
-    # Guard: a daemon spawned by the old release may still be running with its
-    # pidfile + unix socket under the legacy dir. Relocating those would leave
-    # the daemon orphaned and the CLI unable to find it.
-    legacy_pid_file = legacy_src / "host.pid"
-    if legacy_pid_file.exists():
-        try:
-            first_line = legacy_pid_file.read_text(encoding="utf-8").strip().splitlines()[0]
-            legacy_pid = int(first_line)
-        except (ValueError, OSError, IndexError):
-            legacy_pid = None
-        if legacy_pid is not None and _pid_alive(legacy_pid):
-            click.echo(
-                f"Note: found pre-rename state at {legacy_src} but a host daemon "
-                f"is still running from it; skipping migration. Run `{cli_invocation()} stop` "
-                "and re-run to migrate, or move it manually to ~/.zof-neutral.",
-                err=True,
-            )
-            return
-
-    try:
-        shutil.move(str(legacy_src), str(_STATE_DIR))
-    except OSError as exc:
-        click.echo(
-            f"Note: could not migrate {legacy_src} to ~/.zof-neutral ({exc}); "
-            f"starting with fresh state. Your old data is untouched at {legacy_src}.",
-            err=True,
-        )
-        return
-    click.echo(f"Migrated per-user state from {legacy_src} to ~/.zof-neutral.", err=True)
 
 
 # Project-level config relative to cwd, analogous to .git/config.
@@ -2214,7 +2142,9 @@ def _start_cli_profile(
     microseconds = time.time_ns() // 1_000 % 1_000_000
     profile_dir = data_dir() / "profiles"
     profile_dir.mkdir(parents=True, exist_ok=True)
-    output_path = profile_dir / (f"zof-neutral-cli-{timestamp}-{microseconds:06d}-{os.getpid()}.prof")
+    output_path = profile_dir / (
+        f"zof-neutral-cli-{timestamp}-{microseconds:06d}-{os.getpid()}.prof"
+    )
     profiler = cProfile.Profile()
     profiler.enable()
     ctx.call_on_close(lambda: _finish_cli_profile(profiler, output_path))
@@ -2472,10 +2402,6 @@ def main() -> None:
     # can't encode the CLI's glyphs; harden the streams before any command
     # renders so the write degrades instead of aborting.
     ensure_stdio_survives_unencodable_output()
-
-    # Relocate pre-rename ~/.zof-neutral-agents state before anything reads ~/.zof-neutral
-    # (update-check cache, diagnostics logs, config). No-op once migrated.
-    _migrate_legacy_state_dir()
 
     argv, debug_logging, log_to_stderr = _extract_global_logging_flags(sys.argv[1:])
     if debug_logging:
@@ -5693,7 +5619,8 @@ def server_start() -> None:
     :returns: None.
     """
     click.echo(
-        f"zof-neutral: `server start` is deprecated; use `{cli_invocation()} server --background`.",
+        f"zof-neutral: `server start` is deprecated; use `{cli_invocation()} server "
+        f"--background`.",
         err=True,
     )
     _run_background_server()
@@ -6535,7 +6462,8 @@ def _upgrade_to_nightly(
                 "safely. Install the nightly manually:\n\n"
                 f"    uv pip install --force-reinstall '{manual}'\n"
                 "    # or, if you need extras:\n"
-                f"    uv pip install --force-reinstall '{manual}#egg=zof-neutral[your,extras,here]'"
+                f"    uv pip install --force-reinstall "
+                f"'{manual}#egg=zof-neutral[your,extras,here]'"
             )
             raise SystemExit(0)
 
@@ -6597,14 +6525,14 @@ def _upstream_upgrade_refusal(vcs_url: str | None, *, nightly: bool) -> str | No
     """Why ``upgrade`` must stop, or ``None`` for a Zof Neutral git install it may re-pull.
 
     Zof Neutral is not published as a package, so a registry install or the
-    nightly channel (upstream tags) would install upstream Zof Neutral.
+    nightly channel has nothing of ours to install.
     """
     if not nightly and vcs_url is not None and "github.com/zof-ai/zof-neutral" in vcs_url.lower():
         return None
     return (
         "This install isn't Zof Neutral from source, and Zof Neutral is not "
-        f"published as a package yet, so `{cli_invocation()} upgrade` would "
-        f"install upstream Zof Neutral. {_SOURCE_INSTALL_HINT}"
+        f"published as a package yet, so `{cli_invocation()} upgrade` can't "
+        f"update it. {_SOURCE_INSTALL_HINT}"
     )
 
 
@@ -7464,7 +7392,7 @@ def resume(
     #     ``"conv_abc123"``. None falls through to the picker.
     # :param server: Remote Zof Neutral server URL (optional in id mode;
     #     required in picker mode).
-    """Resume an Zof Neutral conversation, auto-dispatching by runtime.
+    """Resume a Zof Neutral conversation, auto-dispatching by runtime.
 
     \b
     With CONV_ID: looks up the conversation and dispatches to the
@@ -7882,7 +7810,9 @@ def _render_usage(report: dict[str, Any], limit: int) -> None:  # type: ignore[e
         # Dominant model first, so the biggest spend leads (cost desc).
         models = sorted((s.get("models") or {}).items(), key=lambda kv: kv[1], reverse=True)
         if len(models) <= 1:
-            model_cell = escape(str(models[0][0])) if models else "[zof_neutral.muted]—[/zof_neutral.muted]"
+            model_cell = (
+                escape(str(models[0][0])) if models else "[zof_neutral.muted]—[/zof_neutral.muted]"
+            )
             tbl.add_row(sid, model_cell, total)
         else:
             tbl.add_row(sid, "", total)
@@ -8577,10 +8507,12 @@ _DEFAULT_HARNESS_PROMPTS = {
         "Help the user with software engineering tasks."
     ),
     "codex": (
-        "You are Codex, running through Zof Neutral. Help the user with software engineering tasks."
+        "You are Codex, running through Zof Neutral. Help the user with software engineering "
+        "tasks."
     ),
     "cursor": (
-        "You are Cursor, running through Zof Neutral. Help the user with software engineering tasks."
+        "You are Cursor, running through Zof Neutral. Help the user with software engineering "
+        "tasks."
     ),
     "kimi": (
         "You are Kimi Code, running through Zof Neutral. "
@@ -8591,7 +8523,8 @@ _DEFAULT_HARNESS_PROMPTS = {
         "Help the user with software engineering tasks."
     ),
     "goose": (
-        "You are Goose, running through Zof Neutral. Help the user with software engineering tasks."
+        "You are Goose, running through Zof Neutral. Help the user with software engineering "
+        "tasks."
     ),
 }
 _DEFAULT_HARNESS_PROMPT = "You are a helpful coding agent running through Zof Neutral."
@@ -9167,7 +9100,8 @@ def _smart_routing_decision(*, server: str, harness: str) -> ArmedSession:
     )
     click.echo(
         armed.notice
-        or "zof-neutral: Smart Routing is on for this session; your first message picks the model.",
+        or "zof-neutral: Smart Routing is on for this session; "
+        "your first message picks the model.",
         err=True,
     )
     return armed
@@ -9777,7 +9711,7 @@ def run(
     debug_events: bool,
     register_host: bool,
 ) -> None:
-    """Start a session with an Zof Neutral agent.
+    """Start a session with a Zof Neutral agent.
 
     AGENT may be an agent YAML file or an agent directory. Without AGENT,
     pass ``--server`` to connect directly to a server, or pass
@@ -15103,7 +15037,10 @@ def login(server_url: str) -> None:
             poll_resp = _httpx.get(
                 poll_url,
                 params={"ticket": ticket},
-                headers={**_client_identity_headers(), "X-Zof-Neutral-Code-Verifier": code_verifier},
+                headers={
+                    **_client_identity_headers(),
+                    "X-Zof-Neutral-Code-Verifier": code_verifier,
+                },
                 timeout=10.0,
                 trust_env=_trust_env_for(server),
             )

@@ -118,7 +118,9 @@ def test_repl_overview_terminal_visibility(
         key=_MODEL,
     )
 
-    yaml_path = zof_neutral_repo_root / "tests" / "resources" / "examples" / "terminal_workers.yaml"
+    yaml_path = (
+        zof_neutral_repo_root / "tests" / "resources" / "examples" / "terminal_workers.yaml"
+    )
 
     child = spawn_zof_neutral_run(
         zof_neutral_python=zof_neutral_python,

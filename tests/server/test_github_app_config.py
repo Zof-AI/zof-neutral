@@ -18,13 +18,13 @@ from cryptography.hazmat.primitives.serialization import (
     PrivateFormat,
 )
 
+from tests.server.github_app_fixtures import make_config
 from zof_neutral.server.github_app import (
     GitHubAppConfig,
     GitHubAppError,
     build_authorize_url,
     token_set_from_payload,
 )
-from tests.server.github_app_fixtures import make_config
 
 
 def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:

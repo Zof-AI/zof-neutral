@@ -66,9 +66,9 @@ if TYPE_CHECKING:
 import click
 import httpx
 import yaml
-from zof_neutral_client._http import is_loopback_url
 from websockets.exceptions import ConnectionClosed, ConnectionClosedError, WebSocketException
 from websockets.frames import Close
+from zof_neutral_client._http import is_loopback_url
 
 from zof_neutral._runner_startup import RunnerStartupProgress, runner_startup_progress
 from zof_neutral._startup_events import record_startup_event
@@ -941,7 +941,10 @@ def claude_ambient_transport() -> ClaudeAmbientTransport:
     :returns: The effective transport settings across managed settings, user
         settings, and the process env.
     """
-    from zof_neutral.onboarding.ambient import read_claude_managed_settings, read_claude_user_settings
+    from zof_neutral.onboarding.ambient import (
+        read_claude_managed_settings,
+        read_claude_user_settings,
+    )
 
     user_settings = read_claude_user_settings() or {}
     layers: list[Mapping[str, object]] = []
@@ -1701,7 +1704,9 @@ def claude_tool_env_file() -> str:
         ``"/opt/zof_neutral/zof_neutral/resources/scripts/claude_tool_env.sh"``.
     """
     return str(
-        importlib.resources.files("zof_neutral.resources.scripts").joinpath(_CLAUDE_TOOL_ENV_SCRIPT)
+        importlib.resources.files("zof_neutral.resources.scripts").joinpath(
+            _CLAUDE_TOOL_ENV_SCRIPT
+        )
     )
 
 
@@ -4319,7 +4324,9 @@ def _run_with_local_server(
         _wait_for_server,
     )
 
-    startup_profiler = startup_profiler or StartupProfiler(name="zof-neutral claude", enabled=False)
+    startup_profiler = startup_profiler or StartupProfiler(
+        name="zof-neutral claude", enabled=False
+    )
     startup_profiler.mark("local server selecting port")
     port = _find_free_port()
     startup_profiler.mark("local server port selected", detail=f"port={port}")
@@ -4521,7 +4528,9 @@ async def _attach_direct_tmux(
     """
     from zof_neutral.terminals.ws_common import _check_pane_dead_definitive, _tmux_session_alive
 
-    startup_profiler = startup_profiler or StartupProfiler(name="zof-neutral claude", enabled=False)
+    startup_profiler = startup_profiler or StartupProfiler(
+        name="zof-neutral claude", enabled=False
+    )
     env = dict(os.environ)
     env.pop("TMUX", None)
     startup_profiler.mark("starting tmux attach subprocess", detail=f"target={tmux_target}")
@@ -4643,7 +4652,9 @@ async def _attach_with_transcript_forwarder(
         when the user detached from tmux (runner kept alive), else
         :attr:`_AttachOutcome.EXITED`.
     """
-    startup_profiler = startup_profiler or StartupProfiler(name="zof-neutral claude", enabled=False)
+    startup_profiler = startup_profiler or StartupProfiler(
+        name="zof-neutral claude", enabled=False
+    )
     # ``start_at_end`` covers both reattach (terminal still live,
     # transcript JSONL still growing) and cold resume (new terminal
     # but ``claude --resume <sid>`` reopens the prior transcript so
@@ -5275,7 +5286,9 @@ async def _prepare_claude_terminal_via_daemon(
     """
     from zof_neutral.harnesses.claude_native.bridge import bridge_dir_for_conversation_id
 
-    startup_profiler = startup_profiler or StartupProfiler(name="zof-neutral claude", enabled=False)
+    startup_profiler = startup_profiler or StartupProfiler(
+        name="zof-neutral claude", enabled=False
+    )
     persist_args = list(_strip_resume_from_claude_args(claude_args))
     timeout = httpx.Timeout(30.0, read=120.0)
     async with open_daemon_client(base_url, headers, host_id, timeout=timeout) as client:
@@ -5509,7 +5522,9 @@ def _run_with_remote_server(
     from zof_neutral.chat import _bundle_agent, _remote_headers, _server_auth
     from zof_neutral.host.identity import load_or_create_host_identity
 
-    startup_profiler = startup_profiler or StartupProfiler(name="zof-neutral claude", enabled=False)
+    startup_profiler = startup_profiler or StartupProfiler(
+        name="zof-neutral claude", enabled=False
+    )
     # This machine's host id keys the WebSocket attach handshake (and its
     # reconnects) to the replica holding the runner's tunnel. A browser WS can't
     # set request headers, but the CLI can, so this rides the header — the
@@ -5739,7 +5754,9 @@ async def _prepare_claude_terminal(
     :returns: Prepared terminal details.
     :raises click.ClickException: If any server operation fails.
     """
-    startup_profiler = startup_profiler or StartupProfiler(name="zof-neutral claude", enabled=False)
+    startup_profiler = startup_profiler or StartupProfiler(
+        name="zof-neutral claude", enabled=False
+    )
     timeout = httpx.Timeout(30.0, read=120.0)
     from zof_neutral.cli_auth import open_server_client
 

@@ -91,7 +91,9 @@ def test_numbered_output_recovers_across_stream_stages(
     def observe_stream(response: Response) -> None:
         if urlparse(response.url).path != f"/v1/sessions/{session_id}/stream":
             return
-        if response.status == 200 and (epoch := response.headers.get("x-zof-neutral-stream-epoch")):
+        if response.status == 200 and (
+            epoch := response.headers.get("x-zof-neutral-stream-epoch")
+        ):
             epochs.append(epoch)
 
     def transient_stream_failure(route: Route) -> None:

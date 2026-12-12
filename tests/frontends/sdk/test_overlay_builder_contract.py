@@ -39,9 +39,9 @@ import asyncio
 import io
 import re
 
-from zof_neutral_ui_sdk import Overlay, OverlayTarget, TerminalHost
 from rich.console import Console, Group
 from rich.text import Text
+from zof_neutral_ui_sdk import Overlay, OverlayTarget, TerminalHost
 
 
 def _render_via_pipeline(renderable: object, *, width: int = 60) -> str:

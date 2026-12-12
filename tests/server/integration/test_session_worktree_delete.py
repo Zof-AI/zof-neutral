@@ -19,6 +19,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.host.test_git_worktree import _branch_exists, _git
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.host.frames import (
     HostHelloFrame,
@@ -41,7 +42,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from zof_neutral.stores.host_store import HostStore
-from tests.host.test_git_worktree import _branch_exists, _git
 
 pytestmark = pytest.mark.asyncio
 

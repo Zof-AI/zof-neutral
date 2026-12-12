@@ -16,11 +16,11 @@ import pytest
 
 import zof_neutral.harnesses.claude_native.bridge as bridge
 import zof_neutral.harnesses.claude_native.forwarder as forwarder
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
 from zof_neutral.harnesses.claude_native.bridge import (
     record_hook_event,
 )
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
 
 from ._support import _start_recording_server
 
@@ -33,7 +33,9 @@ def test_observer_hook_stderr_is_logged_incrementally(
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
     stderr_path = bridge_dir / forwarder.OBSERVER_HOOK_STDERR_FILE
-    stderr_path.write_text("ModuleNotFoundError: No module named 'zof-neutral'\n", encoding="utf-8")
+    stderr_path.write_text(
+        "ModuleNotFoundError: No module named 'zof-neutral'\n", encoding="utf-8"
+    )
     caplog.set_level(logging.ERROR, logger=forwarder.__name__)
 
     offset = forwarder._log_new_observer_hook_stderr(

@@ -38,7 +38,7 @@ def _run_isolated(body: str) -> subprocess.CompletedProcess[str]:
 def _allowed(name: str) -> bool:
     return (
         name.partition(".")[0] in sys.stdlib_module_names
-        or name in {"zof-neutral", "zof_neutral._env_compat"}
+        or name == "zof_neutral"
         or name.startswith("zof_neutral.git_providers")
     )
 

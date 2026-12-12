@@ -21,6 +21,12 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from tests._helpers.polling import poll_until_async
+from tests._helpers.statements import recorded_statements
+from tests.budgets import budget
+from tests.server.helpers import create_test_agent, install_recording_runner
+from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
+from tests.server.test_factory_lifecycle import client_for as client_for
 from zof_neutral.db.account_authority import account_authority_scope, current_account_user
 from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 from zof_neutral.entities import MessageData, NewConversationItem
@@ -42,12 +48,6 @@ from zof_neutral.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests._helpers.polling import poll_until_async
-from tests._helpers.statements import recorded_statements
-from tests.budgets import budget
-from tests.server.helpers import create_test_agent, install_recording_runner
-from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
-from tests.server.test_factory_lifecycle import client_for as client_for
 
 RUNNER = "runner-1"
 
@@ -752,7 +752,9 @@ async def test_dropped_automatic_turn_gets_one_note_and_refused_notes_fail_visib
     sent: list[str] = []
     inputs.dispatch = refuse
     runner = _stub_runner(monkeypatch)
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     try:
         with recorded_statements(db_uri) as statements:
             assert await deliver_turn(

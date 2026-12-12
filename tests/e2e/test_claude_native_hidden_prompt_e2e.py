@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.polling import poll_until_async, wait_for_terminal_screen
 from zof_neutral.harnesses.claude_native import bridge
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
 from zof_neutral.inner.terminal import TerminalInstance
@@ -33,7 +34,6 @@ from zof_neutral.runner.resource_registry import (
     SessionResourceRegistry,
 )
 from zof_neutral.terminals import TerminalRegistry
-from tests._helpers.polling import poll_until_async, wait_for_terminal_screen
 
 _CLAUDE_BINARY = shutil.which("claude")
 

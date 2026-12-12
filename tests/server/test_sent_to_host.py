@@ -12,9 +12,9 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from tests.server.helpers import sent_to_host
 from zof_neutral.host.frames import HostHelloFrame
 from zof_neutral.server.host_registry import HostConnection, HostRegistry
-from tests.server.helpers import sent_to_host
 
 _HOST_ID = "a828988dc0b441fb8d04dad3761773b9"
 

@@ -267,13 +267,13 @@ async def test_connected_host_cannot_launch_after_reset_until_it_reconnects(setu
 
     from asgiref.testing import ApplicationCommunicator
 
-    from zof_neutral.errors import ZofNeutralError
     from tests.server.helpers import wait_for_tunnel_registration
     from tests.server.integration.test_host_tunnel_route import (
         _make_hello,
         _managed_scope,
         _websocket_scope,
     )
+    from zof_neutral.errors import ZofNeutralError
 
     admin, alice, stores, _ = setup_app
     session_id = (await asyncio.to_thread(create_session, alice)).json()["session_id"]
@@ -675,8 +675,8 @@ async def test_late_schedule_registration_stops_after_account_deletion(setup_app
 def test_account_deletion_prevents_future_persistent_dispatch(setup_app, monkeypatch):
     from unittest.mock import Mock
 
-    from zof_neutral.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
     from tests.server.scheduled.test_scheduler import FakeClock
+    from zof_neutral.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
 
     admin, alice, stores, _ = setup_app
     scheduler = admin.app.state.scheduled_task_scheduler
@@ -910,7 +910,9 @@ async def test_scheduled_dispatch_obeys_revocation_boundary(
         _make_connected_host_dispatch,
         _run_fire,
     )
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     admin, alice, stores, _ = setup_app
     created = create_session(alice)
@@ -1173,7 +1175,9 @@ def test_replacement_account_cannot_read_predecessor_tasks(setup_app):
     import uuid
 
     from zof_neutral.server.routes.scheduled_tasks import create_scheduled_tasks_router
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     admin, alice, stores, _ = setup_app
     tasks = SqlAlchemyScheduledTaskStore(stores["account_store"].storage_location)

@@ -52,7 +52,7 @@ Determine the number now so Step 3 and the maintainer handoff can use it:
   authoritative — prefer it over any search.
 - **Only if the API shows no synced attachment**, fall back to a title search —
   **not** the ZOF_NEUTRAL key. The mirror almost never contains the `ZOF_NEUTRAL-####` string
-  (it's the *same bug reworded*), so an ZOF_NEUTRAL-key search returns nothing and is not
+  (it's the *same bug reworded*), so a ZOF_NEUTRAL-key search returns nothing and is not
   evidence the mirror is absent. Search the ticket's distinctive phrase across
   **all** states, trying more than one phrasing:
   `gh issue list --repo <repo> --state all --search "<distinctive words from the title>"`.

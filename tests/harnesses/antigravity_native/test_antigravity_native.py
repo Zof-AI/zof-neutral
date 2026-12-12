@@ -53,7 +53,8 @@ def _stub_agy_binary(monkeypatch: pytest.MonkeyPatch) -> None:
     ``build_agy_launch`` uses ``agy_binary_path()`` as ``argv[0]`` unconditionally,
     and that raises ``RuntimeError`` when agy is absent from ``PATH`` — which is the
     case in CI. Patch the name at the site where ``build_agy_launch`` looks it up
-    (its own module), plus the re-export in :mod:`zof_neutral.harnesses.antigravity_native.main` used
+    (its own module), plus the re-export in :mod:`zof_neutral.harnesses.antigravity_native.main`
+    used
     by the direct-CLI launch path, so no test depends on agy being installed.
 
     This is autouse for the whole module; the real resolution / missing-agy

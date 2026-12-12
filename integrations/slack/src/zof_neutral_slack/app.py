@@ -18,12 +18,12 @@ from zof_neutral_slack.approvals import (
 from zof_neutral_slack.auth_manager import AuthManager, pack_user_key
 from zof_neutral_slack.config import ConfigError, load_settings
 from zof_neutral_slack.databricks_oauth import DatabricksOAuthClient
-from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 from zof_neutral_slack.service import SlackZofNeutralService
 from zof_neutral_slack.setup import SetupFlow
 from zof_neutral_slack.store import SQLiteStore
 from zof_neutral_slack.tokens import EncryptedTokenStore, InMemoryTokenStore, TokenStore
 from zof_neutral_slack.webauth import WebAuthServer
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
 
 async def run() -> None:

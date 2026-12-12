@@ -29,7 +29,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY
 from tests.e2e.routing._helpers import (
     arm_in,
     claude_bridge_dir,
@@ -54,6 +53,7 @@ from tests.e2e.routing.conftest import (
     trusted_workspace,
     unique_trivial_prompt,
 )
+from zof_neutral.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY
 
 # The suite's default per-test cap is 300s, which this CUJ's own waits can
 # legitimately exceed end to end (launch, a real turn, the spawn, the pane). The

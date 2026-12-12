@@ -20,6 +20,8 @@ import pytest
 from playwright.async_api import Route, async_playwright, expect
 
 import zof_neutral
+from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
+from tests._helpers.picker_routes import OWN_AGENTS
 from zof_neutral.host.frames import (
     HostCreateDirFrame,
     HostCreateDirResultFrame,
@@ -43,8 +45,6 @@ from zof_neutral.runner.transports.ws_tunnel.frames import (
     decode_frame,
     encode_frame,
 )
-from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
-from tests._helpers.picker_routes import OWN_AGENTS
 
 _AGENT_ID = "ag_claude_native_e2e"
 _HARNESS = "claude-native"

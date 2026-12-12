@@ -18,10 +18,10 @@ is exercised — not a re-implementation of it.
 from __future__ import annotations
 
 import pytest
+from rich.text import Text
 from zof_neutral_client._errors import InvalidInputError
 from zof_neutral_client._sessions import Session as SessionSnapshot
 from zof_neutral_ui_sdk import RichBlockFormatter
-from rich.text import Text
 
 from zof_neutral.repl._repl import _refresh_session_metadata, _SessionsChatReplAdapter
 

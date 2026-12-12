@@ -86,7 +86,8 @@ def recovery(db_uri: str, monkeypatch: pytest.MonkeyPatch) -> Any:
     launch_mock = AsyncMock(side_effect=launch)
     monkeypatch.setattr("zof_neutral.server.routes.sessions._launch_runner_on_host", launch_mock)
     monkeypatch.setattr(
-        "zof_neutral.server.routes.sessions._query_host_runner_status", AsyncMock(return_value="dead")
+        "zof_neutral.server.routes.sessions._query_host_runner_status",
+        AsyncMock(return_value="dead"),
     )
     publish_status = Mock()
     monkeypatch.setattr("zof_neutral.server.routes.sessions._publish_status", publish_status)
@@ -530,7 +531,9 @@ async def test_failed_session_keeps_its_original_interruption_time(
 ) -> None:
     interrupted_at = recovery.clock[0] - age
     recovery.store.set_labels(
-        recovery.conv.id, {"zof_neutral.last_task_error_code": error_code}, updated_at=interrupted_at
+        recovery.conv.id,
+        {"zof_neutral.last_task_error_code": error_code},
+        updated_at=interrupted_at,
     )
     recovery.store.set_session_live_status(recovery.conv.id, "failed")
     await recovery.service.recover(recovery.connection, [])

@@ -68,8 +68,8 @@ def _register_parent_with_writer(
     runner_id: str,
 ) -> str:
     """Register the orchestrator + writer sub-agent and bind a session to the runner."""
-    from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
     from tests.e2e.conftest import lookup_agent_id, register_inline_agent
+    from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
     with httpx.Client(base_url=base_url, timeout=30.0) as client:
         parent_name = register_inline_agent(

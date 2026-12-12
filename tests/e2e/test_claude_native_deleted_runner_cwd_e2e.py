@@ -24,12 +24,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.claude_native.bridge import (
-    BRIDGE_ID_LABEL_KEY,
-    bridge_dir_for_bridge_id,
-)
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
-from zof_neutral.terminals.program_status import ProgramStatusReader
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e._claude_host_support import (
     _send_user_message,
@@ -39,6 +33,12 @@ from tests.server.integration.mock_llm_server import (
     anthropic_sse_text_response,
     anthropic_sse_tool_call_response,
 )
+from zof_neutral.harnesses.claude_native.bridge import (
+    BRIDGE_ID_LABEL_KEY,
+    bridge_dir_for_bridge_id,
+)
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
+from zof_neutral.terminals.program_status import ProgramStatusReader
 
 pytestmark = [
     pytest.mark.skipif(

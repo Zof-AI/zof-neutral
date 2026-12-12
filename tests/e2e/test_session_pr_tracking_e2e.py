@@ -17,11 +17,11 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral.harnesses.claude_native import bridge
 from zof_neutral.native.tool_observer_hook import hook_settings
 from zof_neutral.runner.session_prs import SessionPrRegistry
 from zof_neutral.workspace_fs import WorkspaceReader
-from tests._helpers.polling import poll_until_async
 
 
 @pytest.mark.parametrize("harness", ["claude_native", "codex_native"])

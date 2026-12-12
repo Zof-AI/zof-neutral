@@ -9,10 +9,6 @@ from typing import Any
 
 import httpx
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
-from zof_neutral.harnesses.codex_native.bridge import (
-    read_bridge_state,
-)
 from tests.harnesses.codex_native.session._support import (
     _completed_event,
     _expected_delta_data,
@@ -20,6 +16,10 @@ from tests.harnesses.codex_native.session._support import (
     _forwarder_context,
     _plan_delta_event,
     _write_forwarder_bridge,
+)
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
+from zof_neutral.harnesses.codex_native.bridge import (
+    read_bridge_state,
 )
 
 

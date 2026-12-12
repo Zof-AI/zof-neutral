@@ -17,6 +17,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.harnesses.claude_native import bridge as claude_bridge
 from zof_neutral.harnesses.claude_native.bridge import (
     REQUEST_SESSION_ID_ENV_VAR,
@@ -36,7 +37,6 @@ from zof_neutral.inner.executor import (
     TurnComplete,
 )
 from zof_neutral.inner.native_attachments import attachment_cache_dir
-from tests.budgets import budget
 
 # Minimal valid 1x1 white PNG used for multimodal attachment tests.
 _TINY_PNG_B64 = (

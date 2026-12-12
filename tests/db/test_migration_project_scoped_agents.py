@@ -23,10 +23,10 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from zof_neutral.db.db_models import SqlAgent, Uuid16
-from zof_neutral.db.utils import clear_engine_cache, get_or_create_engine
 from tests._helpers.migrations import scratch_migration_engine
 from tests.db.test_migration_scheduled_tasks import _migrate_on_one_connection
+from zof_neutral.db.db_models import SqlAgent, Uuid16
+from zof_neutral.db.utils import clear_engine_cache, get_or_create_engine
 
 _PREVIOUS = "84d572255c16"
 _REVISION = "b6331f2646e7"

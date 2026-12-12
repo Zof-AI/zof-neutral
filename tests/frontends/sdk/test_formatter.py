@@ -6,6 +6,11 @@ import io
 import json
 
 import pytest
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.padding import Padding
+from rich.style import Style
+from rich.text import Text
 from zof_neutral_client._blocks import (
     BlockContext,
     CompactionBlock,
@@ -28,11 +33,6 @@ from zof_neutral_ui_sdk.terminal._formatter import (
     StreamReplace,
     _LeftHeading,
 )
-from rich.console import Console
-from rich.markdown import Markdown
-from rich.padding import Padding
-from rich.style import Style
-from rich.text import Text
 
 
 def test_format_response_start() -> None:

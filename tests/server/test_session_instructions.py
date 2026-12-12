@@ -14,6 +14,7 @@ import httpx
 import pytest
 from pydantic import create_model
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.entities import Conversation
 from zof_neutral.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
@@ -28,7 +29,6 @@ from zof_neutral.server.session_instructions import (
     register_session_instructions_provider,
     with_session_instructions,
 )
-from tests.server.helpers import create_test_agent
 
 
 class _Provider:
@@ -183,7 +183,9 @@ def _recording_runner(bodies: list[dict[str, Any]]) -> httpx.AsyncClient:
 async def _ensure_initialized(
     conv: Conversation, runner: httpx.AsyncClient, monkeypatch: Any
 ) -> None:
-    from zof_neutral.server.routes._sessions.orchestration import _ensure_runner_session_initialized
+    from zof_neutral.server.routes._sessions.orchestration import (
+        _ensure_runner_session_initialized,
+    )
 
     monkeypatch.setattr(
         "zof_neutral.server.routes.sessions._publish_runner_recovered_status", AsyncMock()

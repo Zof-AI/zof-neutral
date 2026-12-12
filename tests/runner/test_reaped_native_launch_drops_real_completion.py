@@ -19,10 +19,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
-from zof_neutral.inner.executor import NativeTurnAcceptance
-from zof_neutral.runner import create_runner_app, subagent_work
-from zof_neutral.runner.tool_dispatch import execute_tool
 from tests.runner.conftest import (
     _BlockingHarnessClient,
     _drain_session_event_queue,
@@ -32,6 +28,10 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.inner.executor import NativeTurnAcceptance
+from zof_neutral.runner import create_runner_app, subagent_work
+from zof_neutral.runner.tool_dispatch import execute_tool
 
 
 class _WakeRecordingServerClient(NullServerClient):

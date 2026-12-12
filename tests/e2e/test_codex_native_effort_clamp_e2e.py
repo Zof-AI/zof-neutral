@@ -47,12 +47,12 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests.e2e._native_resume_helpers import (
     cli_env,
-    zof_neutral_console_script,
     spawn_cli_background,
+    zof_neutral_console_script,
 )
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 # ``resume_test_server`` is provided by tests/e2e/conftest.py (the allow-list-
 # free server the CLI wrapper's self-spawned host daemon can register against).

@@ -51,14 +51,13 @@ def test_rendered_hint_names_the_wrapper() -> None:
 
 
 def test_zof_neutral_entry_point_resolves_to_cli_main() -> None:
-    # `zof-neutral` is the CLI name; `zof-neutral`/`zof-neutral` stay as back-compat aliases.
+    # `zof-neutral` is the only console script.
     import tomllib
     from pathlib import Path
 
     pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
     scripts = tomllib.loads(pyproject.read_text())["project"]["scripts"]
-    for name in ("zof-neutral", "zof-neutral", "zof-neutral"):
-        assert scripts[name] == "zof_neutral.cli:main"
+    assert scripts == {"zof-neutral": "zof_neutral.cli:main"}
 
 
 def test_version_and_help_name_zof_neutral() -> None:
@@ -73,5 +72,4 @@ def test_version_and_help_name_zof_neutral() -> None:
 def test_install_ledger_knows_the_zof_neutral_script() -> None:
     from zof_neutral.install_ledger import CONSOLE_SCRIPTS
 
-    assert CONSOLE_SCRIPTS[0] == "zof-neutral"
-    assert {"zof-neutral", "zof-neutral"} <= set(CONSOLE_SCRIPTS)
+    assert CONSOLE_SCRIPTS == ["zof-neutral"]

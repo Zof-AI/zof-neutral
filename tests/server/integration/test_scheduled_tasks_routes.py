@@ -29,9 +29,16 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
+from tests.budgets import budget
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.conftest import ControllableMockClient
+from tests.server.helpers import FakeSandboxLauncher
 from zof_neutral.automations_availability import AUTOMATIONS_HEADER
 from zof_neutral.db.utils import builtin_agent_id
-from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME, CODEX_NATIVE_AGENT_NAME
+from zof_neutral.native.native_coding_agents import (
+    CLAUDE_NATIVE_AGENT_NAME,
+    CODEX_NATIVE_AGENT_NAME,
+)
 from zof_neutral.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
@@ -66,10 +73,6 @@ from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectS
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
     SqlAlchemyScheduledTaskStore,
 )
-from tests.budgets import budget
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.conftest import ControllableMockClient
-from tests.server.helpers import FakeSandboxLauncher
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("frozen_recurrence_clock")]
 
@@ -304,7 +307,9 @@ async def test_schedule_validation_keeps_requests_responsive(
             return 0
         return 1
 
-    monkeypatch.setattr("zof_neutral.server.scheduled._bounded_rrule.thread_time", recurrence_clock)
+    monkeypatch.setattr(
+        "zof_neutral.server.scheduled._bounded_rrule.thread_time", recurrence_clock
+    )
     pending = asyncio.create_task(auth_client.request(method, url, json=body, headers=_headers()))
     try:
         assert await asyncio.to_thread(entered.wait, budget(2))
@@ -4495,9 +4500,9 @@ async def test_run_now_checks_external_owner_and_updates_timer(
 ) -> None:
     from sqlalchemy import update
 
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.db.db_models import SqlUser
     from zof_neutral.db.utils import get_or_create_engine
-    from tests._helpers.polling import poll_until_async
 
     engine = get_or_create_engine(db_uri)
     with engine.begin() as connection:
@@ -7618,7 +7623,9 @@ async def test_an_automation_its_store_cannot_share_is_reported_and_refused(
     # Sharing off is the reason given, as in the web app.
     auth_app.state.sharing_mode = lambda: SharingMode.OFF
     off = await _share(auth_client, legacy_id, "bob@example.com")
-    assert off.json()["error"]["message"] == "Sharing has been disabled for this Zof Neutral server."
+    assert (
+        off.json()["error"]["message"] == "Sharing has been disabled for this Zof Neutral server."
+    )
 
 
 async def test_owners_still_remove_grants_after_automations_v2_is_turned_off(
@@ -8535,10 +8542,10 @@ async def test_a_persons_message_ends_a_runs_pr_attribution_in_a_session_it_crea
     native terminal, but not for the terminal echoing the automation's prompt or
     a replayed transcript item.
     """
+    from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
     from zof_neutral.runtime import pending_inputs
     from zof_neutral.server.routes._sessions.helpers import _publish_status
     from zof_neutral.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
-    from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
 
     client = workflows_client
     task_id = await _create_task(client)
@@ -8585,13 +8592,13 @@ async def test_a_persons_message_waits_only_for_a_prompt_still_being_dispatched(
     ends: bool,
 ) -> None:
     """A pending stamp a failed settlement left behind doesn't keep the run's turn open."""
+    from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
     from zof_neutral.server.routes._sessions.helpers import _publish_status
     from zof_neutral.server.scheduled import run_reconciler
     from zof_neutral.stores.conversation_store import (
         SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX,
         SCHEDULED_TASK_RUN_LABEL_KEY,
     )
-    from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
 
     client = workflows_client
     task_id = await _create_task(client)

@@ -33,9 +33,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.models.codex_model_vocabulary import codex_spawn_model
-from zof_neutral.runner.subagent_routing import ROUTING_DECISION_LABEL_KEY
-from zof_neutral.runner.turn_routing import MARKER_FILE
 from tests.e2e.routing._helpers import (
     capture_pane,
     codex_bridge_dir,
@@ -59,6 +56,9 @@ from tests.e2e.routing.conftest import (
     trusted_workspace,
     unique_trivial_prompt,
 )
+from zof_neutral.models.codex_model_vocabulary import codex_spawn_model
+from zof_neutral.runner.subagent_routing import ROUTING_DECISION_LABEL_KEY
+from zof_neutral.runner.turn_routing import MARKER_FILE
 
 # The suite's default per-test cap is 300s; this CUJ's own waits (launch, a real
 # turn, the spawn or the replay) can legitimately exceed it end to end. The budget

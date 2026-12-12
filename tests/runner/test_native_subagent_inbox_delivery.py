@@ -23,10 +23,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from zof_neutral._wrapper_labels import WRAPPER_LABEL_KEY
-from zof_neutral.runner import app as runner_app
-from zof_neutral.runner import create_runner_app, subagent_work
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -36,6 +32,10 @@ from tests.runner.conftest import (
 
 # Reuse the proven runner-turn stubs from the sessions-native suite.
 from tests.runner.helpers import NullServerClient, accept_subagent_turn
+from zof_neutral._wrapper_labels import WRAPPER_LABEL_KEY
+from zof_neutral.runner import app as runner_app
+from zof_neutral.runner import create_runner_app, subagent_work
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 PARENT_SESSION_ID = "conv_parent_orchestrator"
 CHILD_SESSION_ID = "conv_child_reviewer"
@@ -1014,9 +1014,9 @@ async def test_recovered_child_continues_same_dispatch_before_delivering_result(
     """Parent initialization keeps the child pending; child init resumes its task once."""
     from unittest.mock import AsyncMock
 
+    from tests.runner.conftest import _sse
     from zof_neutral.entities import Conversation
     from zof_neutral.runner.session_init_protocol import build_runner_session_init_payload
-    from tests.runner.conftest import _sse
 
     monkeypatch.setattr(runner_app, "_launch_native_terminal", AsyncMock(return_value=True))
     monkeypatch.setattr(runner_app, "_resolve_native_spawn_env", AsyncMock(return_value={}))

@@ -606,7 +606,10 @@ class UnifiedAuthProvider(AuthProvider):
             handshake (both are ``HTTPConnection``).
         :returns: Authenticated user ID, or ``None`` (→ 401).
         """
-        from zof_neutral.db.account_authority import bind_account_authority, clear_account_authority
+        from zof_neutral.db.account_authority import (
+            bind_account_authority,
+            clear_account_authority,
+        )
         from zof_neutral.db.db_models import current_workspace_id
 
         clear_account_authority()

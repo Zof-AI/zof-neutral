@@ -419,8 +419,8 @@ def test_create_runner_app_defaults_to_per_session_workspace_true(
 @pytest.mark.anyio
 async def test_runner_auth_rejects_no_token() -> None:
     """Requests without an auth header are rejected with 401."""
-    from zof_neutral.runner.app import create_runner_app
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner.app import create_runner_app
 
     app = create_runner_app(
         auth_token="test-secret-token",
@@ -440,8 +440,8 @@ async def test_runner_auth_rejects_no_token() -> None:
 @pytest.mark.anyio
 async def test_runner_auth_rejects_wrong_token() -> None:
     """Requests with the wrong token are rejected with 401."""
-    from zof_neutral.runner.app import create_runner_app
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner.app import create_runner_app
 
     app = create_runner_app(
         auth_token="correct-token",
@@ -464,8 +464,8 @@ async def test_runner_auth_rejects_wrong_token() -> None:
 @pytest.mark.anyio
 async def test_runner_auth_accepts_correct_token() -> None:
     """Requests with the correct token pass through to the route."""
-    from zof_neutral.runner.app import create_runner_app
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner.app import create_runner_app
 
     app = create_runner_app(
         auth_token="correct-token",
@@ -490,8 +490,8 @@ async def test_runner_auth_accepts_correct_token() -> None:
 @pytest.mark.anyio
 async def test_runner_auth_health_exempt() -> None:
     """GET /health succeeds without any auth token."""
-    from zof_neutral.runner.app import create_runner_app
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner.app import create_runner_app
 
     app = create_runner_app(
         auth_token="some-secret",
@@ -511,8 +511,8 @@ async def test_runner_auth_health_exempt() -> None:
 @pytest.mark.anyio
 async def test_runner_no_auth_when_token_is_none() -> None:
     """When auth_token is None, no middleware is installed."""
-    from zof_neutral.runner.app import create_runner_app
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner.app import create_runner_app
 
     app = create_runner_app(
         auth_token=None,

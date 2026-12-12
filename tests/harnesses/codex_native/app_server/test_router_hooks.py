@@ -7,10 +7,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.harnesses.codex_native.app_server import (
-    trust_all_codex_hooks,
-    trust_codex_router_hooks,
-)
 from tests.harnesses.codex_native.app_server._support import (
     _CWD,
     _OUR_COMMAND,
@@ -19,6 +15,10 @@ from tests.harnesses.codex_native.app_server._support import (
     _FakeCodexClient,
     _hook,
     _test_app_server,
+)
+from zof_neutral.harnesses.codex_native.app_server import (
+    trust_all_codex_hooks,
+    trust_codex_router_hooks,
 )
 
 # --- Subagent-routing hook trust ---------------------------------------
@@ -235,4 +235,6 @@ async def test_policy_hook_command_runs_python_isolated() -> None:
     from zof_neutral.harnesses.codex_native.app_server import _codex_policy_hook_command
 
     command = _codex_policy_hook_command(Path("/b"), "/venv/bin/python")
-    assert "/venv/bin/python -I -m zof_neutral.harnesses.codex_native.hook evaluate-policy" in command
+    assert (
+        "/venv/bin/python -I -m zof_neutral.harnesses.codex_native.hook evaluate-policy" in command
+    )

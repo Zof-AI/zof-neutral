@@ -19,6 +19,7 @@ import pexpect
 import pyte
 import pytest
 
+from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
 from zof_neutral.harnesses.pi_native.credentials import (
     pi_native_provider_launch,
     resolve_pi_native_provider,
@@ -26,7 +27,6 @@ from zof_neutral.harnesses.pi_native.credentials import (
 from zof_neutral.models.model_catalog import ModelEntry
 from zof_neutral.models.model_metadata import ModelCapability, ModelMetadata, ModelWireAPI
 from zof_neutral.onboarding.providers import ModelInfo
-from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
 
 pytestmark = [
     pytest.mark.skipif(shutil.which("pi") is None, reason="requires the Pi CLI"),
@@ -235,7 +235,9 @@ def test_generic_provider_delivers_effort_through_native_tool_turn(
             "zof_neutral.models.model_catalog.fetch_databricks_model_service_entries",
             lambda *_, **__: [entry],
         )
-        monkeypatch.setattr("zof_neutral.models.model_catalog.catalog_model_entries", lambda *_: [])
+        monkeypatch.setattr(
+            "zof_neutral.models.model_catalog.catalog_model_entries", lambda *_: []
+        )
     monkeypatch.setattr(
         "zof_neutral.onboarding.providers.find_catalog_models",
         lambda _: [ModelInfo(name=model, provider="openai", supports_reasoning=True)],

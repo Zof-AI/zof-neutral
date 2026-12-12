@@ -36,23 +36,6 @@ import yaml
 from websockets.exceptions import ConnectionClosedError
 from websockets.frames import Close
 
-from zof_neutral._runner_startup import RunnerStartupProgress
-from zof_neutral._startup_profile import StartupProfiler
-from zof_neutral._terminal_picker_theme import PICKER_ACCENT, PICKER_MUTED
-from zof_neutral.harnesses.claude_native import main as claude_native
-from zof_neutral.inner.native_attachments import attachment_cache_dir
-from zof_neutral.models.databricks_model_discovery import DatabricksClaudeCatalog
-from zof_neutral.native import native_terminal
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
-from zof_neutral.runtime import tool_result_replay as trc
-from zof_neutral.runtime import workflow
-from zof_neutral.runtime.prompt import SIDE_REFERENCE_ONLY_INSTRUCTIONS, WORKSPACE_IMAGE_INSTRUCTION
-from zof_neutral.spec import load_zof_neutral_yaml
-from zof_neutral.telemetry.request_headers import client_user_agent
-from zof_neutral.terminals.ws_common import (
-    WS_CLOSE_TERMINAL_DETACHED,
-    WS_CLOSE_TERMINAL_NOT_FOUND,
-)
 from tests._helpers.managed_mcp import expand_entry_value
 from tests._image_fixtures import (
     _TINY_CMYK_JPEG_BASE64,
@@ -67,6 +50,26 @@ from tests._image_fixtures import (
     mcp_call_output as _mcp_call_output,
 )
 from tests.budgets import budget
+from zof_neutral._runner_startup import RunnerStartupProgress
+from zof_neutral._startup_profile import StartupProfiler
+from zof_neutral._terminal_picker_theme import PICKER_ACCENT, PICKER_MUTED
+from zof_neutral.harnesses.claude_native import main as claude_native
+from zof_neutral.inner.native_attachments import attachment_cache_dir
+from zof_neutral.models.databricks_model_discovery import DatabricksClaudeCatalog
+from zof_neutral.native import native_terminal
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
+from zof_neutral.runtime import tool_result_replay as trc
+from zof_neutral.runtime import workflow
+from zof_neutral.runtime.prompt import (
+    SIDE_REFERENCE_ONLY_INSTRUCTIONS,
+    WORKSPACE_IMAGE_INSTRUCTION,
+)
+from zof_neutral.spec import load_zof_neutral_yaml
+from zof_neutral.telemetry.request_headers import client_user_agent
+from zof_neutral.terminals.ws_common import (
+    WS_CLOSE_TERMINAL_DETACHED,
+    WS_CLOSE_TERMINAL_NOT_FOUND,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -266,7 +269,9 @@ def test_claude_terminal_request_omits_mcp_flags_under_managed_mcp_config(
 
     managed_file = tmp_path / "etc-claude-code" / "managed-mcp.json"
     managed_file.write_text(
-        json.dumps({"mcpServers": {"zof-neutral": claude_native_bridge.managed_mcp_relay_entry()}}),
+        json.dumps(
+            {"mcpServers": {"zof-neutral": claude_native_bridge.managed_mcp_relay_entry()}}
+        ),
         encoding="utf-8",
     )
     captured_warnings.clear()
@@ -289,7 +294,9 @@ _RELAY_ARGS = [
     ("entry", "configured"),
     [
         pytest.param(
-            {"command": "${ZOF_NEUTRAL_MCP_RELAY_PYTHON}", "args": _RELAY_ARGS}, True, id="documented"
+            {"command": "${ZOF_NEUTRAL_MCP_RELAY_PYTHON}", "args": _RELAY_ARGS},
+            True,
+            id="documented",
         ),
         pytest.param(
             {
@@ -316,7 +323,10 @@ _RELAY_ARGS = [
             id="prefix-only-in-env",
         ),
         pytest.param(
-            {"command": "/usr/bin/other", "args": ["--dir", "${ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR}"]},
+            {
+                "command": "/usr/bin/other",
+                "args": ["--dir", "${ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR}"],
+            },
             False,
             id="not-the-relay",
         ),
@@ -326,7 +336,9 @@ _RELAY_ARGS = [
             id="http",
         ),
         pytest.param(
-            {"command": "${ZOF_NEUTRAL_MCP_RELAY_PYTHON}", "args": "serve-mcp"}, False, id="bad-args"
+            {"command": "${ZOF_NEUTRAL_MCP_RELAY_PYTHON}", "args": "serve-mcp"},
+            False,
+            id="bad-args",
         ),
     ],
 )
@@ -6445,7 +6457,9 @@ async def test_resolve_cold_resume_args_replaces_existing_local_claude_transcrip
         args = await claude_native._resolve_cold_resume_args(client, "conv_abc")
 
     assert args == ("--resume", "claude-uuid-abc")
-    assert item_requests == 1, "cold resume must fetch Zof Neutral items even when local JSONL exists"
+    assert item_requests == 1, (
+        "cold resume must fetch Zof Neutral items even when local JSONL exists"
+    )
     records = [
         json.loads(line)
         for line in transcript_path.read_text(encoding="utf-8").splitlines()

@@ -75,9 +75,9 @@ Zof Neutral lets you:
   before risky actions, cap spend, or limit which tools an agent reaches.
   They apply to the whole server, one agent, or a single chat.
 
-Everything except the third eye comes from Zof Neutral; Zof Neutral builds rooms and Zof on top of it. How to use each part is below, after the [Quick start](#quick-start).
+Everything except the third eye comes from the open-source project Zof Neutral is built on; Zof Neutral adds rooms and Zof on top of it. How to use each part is below, after the [Quick start](#quick-start).
 
-Zof Neutral is built on [Zof Neutral](https://github.com/Zof-AI/zof-neutral). See [Credits and licence](#credits-and-licence).
+See [Credits and licence](#credits-and-licence) for where Zof Neutral comes from.
 
 ## Quick start
 
@@ -138,7 +138,7 @@ A room holds one coding agent today. Tag another agent, like `@claude` in a Code
 1. Open **Settings → Members → Invite member**. This makes a single-use link. Send it privately. Your teammate opens it and chooses a username and password. Sign-up is invite-only.
 2. In the room, choose **Share** and give them **Can edit**.
 
-A server on `localhost` is only reachable from your machine. To work with people elsewhere, run the server where they can reach it. The [Zof Neutral upstream guide](docs/zof-neutral-upstream.md) covers deploy options.
+A server on `localhost` is only reachable from your machine. To work with people elsewhere, run the server where they can reach it. [deploy/](deploy/) has the deploy options.
 
 ### 5. Ask Zof to check a commit
 
@@ -183,9 +183,6 @@ Replies from Claude Code, the Claude Agent SDK and Codex show their official log
 ## Start your first agent
 
 These commands use the `zof-neutral` CLI. From a source checkout (the [Quick start](#quick-start)), run each command with `uv run` in front, like `uv run zof-neutral claude`, or activate the environment once with `source .venv/bin/activate`.
-
-> [!NOTE]
-> `zof-neutral` and `zof-neutral` still work as aliases.
 
 > [!TIP]
 > On first run, Zof Neutral picks up model credentials already in your
@@ -397,9 +394,8 @@ To open it in the Zof Neutral desktop app instead, use `--open-in-desktop` or se
 `ZOF_NEUTRAL_HOST_OPEN_IN_DESKTOP=1`; it falls back to the browser if the app is
 not installed, too old to accept the request, or does not respond within five
 seconds. URLs with base paths or query/fragment selectors stay in the browser
-to preserve their destination. The desktop app is upstream Zof Neutral's
-([download for macOS](https://github.com/Zof-AI/zof-neutral#readme));
-Zof Neutral has no desktop app of its own.
+to preserve their destination. There is no packaged desktop app yet; build one
+from [web/electron](web/electron/README.md).
 
 ### Automations
 
@@ -548,28 +544,11 @@ Sign in to a workspace-hosted server with `zof-neutral login <workspace-url>/zof
 </details>
 
 <details>
-<summary>Install upstream Zof Neutral instead (without Zof)</summary>
-
-Upstream Zof Neutral has a one-line installer, a PyPI package and a Homebrew tap.
-**These install upstream Zof Neutral, not Zof Neutral:** you get no rooms with Zof
-and no `@Zof`. To run Zof Neutral, use the [Quick start](#quick-start).
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Zof-AI/zof-neutral/main/scripts/install_oss.sh | sh
-# or: uv tool install zof-neutral
-# or: brew install zof-ai/tap/zof-neutral
-```
-
-See the [Zof Neutral upstream guide](docs/zof-neutral-upstream.md) for its install options.
-
-</details>
-
-<details>
 <summary>Windows</summary>
 
 Zof Neutral is checked on macOS. On Windows, use WSL2.
 
-Upstream Zof Neutral also runs natively on Windows in a degraded mode: `zof-neutral
+Zof Neutral also runs natively on Windows in a degraded mode: `zof-neutral
 server`, the web UI, and the SDK-based harnesses (`zof-neutral run <agent.yaml>`
 with the claude-sdk / cursor / codex harnesses) work, with agents in a Windows
 **Job Object** for process-tree containment. What is **not** available natively:
@@ -593,8 +572,8 @@ uv sync --extra all --group dev
 pnpm install --frozen-lockfile --filter web
 ```
 
-Then restart the server and host. `zof-neutral upgrade` is for package installs of
-upstream Zof Neutral; on a source checkout use `git pull`. Silence Zof Neutral's
+Then restart the server and host. On a source checkout use `git pull`, not
+`zof-neutral upgrade`. Silence Zof Neutral's
 release notice with `ZOF_NEUTRAL_NO_UPDATE_CHECK=1`.
 
 </details>
@@ -659,8 +638,7 @@ Run the server somewhere with a stable URL and your sessions become reachable
 from anywhere, including your phone. The web UI is built for mobile, so you get
 the same chat, sub-agents, terminals, and files, in sync with your laptop.
 
-[`deploy/README.md`](deploy/README.md) is the full guide, kept from upstream
-Zof Neutral. One `docker compose up` runs the server on any host you have (a VPS,
+[`deploy/README.md`](deploy/README.md) is the full guide, kept from the upstream project. One `docker compose up` runs the server on any host you have (a VPS,
 a home server); **Render** and **Railway** deploy with one click; **Fly.io**,
 **Hugging Face Spaces**, **Modal**, **Cloudflare** (serverless, scale-to-zero),
 and **Databricks Apps** (backed by Lakebase Postgres and Unity Catalog Volumes)
@@ -671,10 +649,8 @@ laptop has to stay online. The guide also covers database options, sandbox
 setup and [branding/white-labeling](deploy/README.md#branding-white-labeling).
 
 > [!IMPORTANT]
-> The upstream deploys install upstream Zof Neutral, not Zof Neutral. The Docker
-> Compose file pulls `ghcr.io/zof-ai/zof-neutral-server` by default, and the
-> one-click buttons point at the upstream repository. To deploy Zof Neutral,
-> build this checkout: in `deploy/docker`, set `ZOF_NEUTRAL_IMAGE` to an image name
+> No Zof Neutral image is published yet, so the Docker Compose file's default
+> `ghcr.io/zof-ai/zof-neutral-server` image does not exist. Build this checkout: in `deploy/docker`, set `ZOF_NEUTRAL_IMAGE` to an image name
 > of your own and run `docker compose up --build`. Our Azure deploy with Zof's
 > settings is in [deploy/azure/README.md](deploy/azure/README.md).
 
@@ -847,7 +823,7 @@ OAuth. KMS limits serialized grants to 4096 bytes; use Vault for larger grants.
 
 ## Telemetry
 
-Zof Neutral sends no usage data to Zof Neutral. Its telemetry points only to
+Zof Neutral sends no usage data to the upstream project. Its telemetry points only to
 Zof, and it is currently off because no Zof collection service is running.
 To opt out for good, set `DO_NOT_TRACK=1` or `ZOF_NEUTRAL_DISABLE_TELEMETRY=true`,
 or put `telemetry: false` in `~/.zof-neutral/config.yaml`.
@@ -882,12 +858,10 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 
 - Open pull requests against `dev`, not `main`.
 - The team coordinates on the team board (private).
-- [CONTRIBUTING.md](CONTRIBUTING.md) explains setup, tests and checks. It comes from upstream Zof Neutral, so read its repository links as this repository.
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains setup, tests and checks.
 
 ## Credits and licence
 
-Zof Neutral is built on [Zof Neutral](https://github.com/Zof-AI/zof-neutral), the open-source meta-harness for AI agents. It is a modified version of Zof Neutral, imported at commit `e4e73c9`. Zof Neutral is not affiliated with or endorsed by the Zof Neutral project.
-
-The [Zof Neutral upstream guide](docs/zof-neutral-upstream.md) keeps Zof Neutral's README: install options, every supported agent, models, deploys, policies and writing your own agent.
+Zof Neutral is a modified version of an open-source meta-harness for AI agents, imported at commit `e4e73c9`. [NOTICE](NOTICE) names the original work and its copyright holders.
 
 Zof Neutral is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright and third-party notices.

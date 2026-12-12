@@ -21,9 +21,9 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.live_server import isolated_process_env
 from tests.e2e._harness_probes import skip_if_harness_cli_missing
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 _MODEL = "databricks-claude-sonnet-5-5"
 # claude-sdk boots a local server, runner and the Claude CLI; the observed run

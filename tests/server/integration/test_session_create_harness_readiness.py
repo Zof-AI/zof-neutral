@@ -198,7 +198,8 @@ async def test_top_level_create_rejects_unavailable_harness(
                 "bundle": (
                     "agent.tar.gz",
                     build_agent_bundle(
-                        "jcode-top", executor={"type": "zof-neutral", "config": {"harness": "jcode"}}
+                        "jcode-top",
+                        executor={"type": "zof-neutral", "config": {"harness": "jcode"}},
                     ),
                     "application/gzip",
                 )
@@ -274,7 +275,9 @@ async def test_loaded_parent_does_not_require_another_session_read(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from zof_neutral.server.routes._session_harness_readiness import validate_create_harness_readiness
+    from zof_neutral.server.routes._session_harness_readiness import (
+        validate_create_harness_readiness,
+    )
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.host_store import HostStore
 
@@ -317,7 +320,9 @@ async def test_nested_parent_readiness_has_bounded_reads(
     from unittest.mock import Mock
 
     from zof_neutral.errors import ZofNeutralError
-    from zof_neutral.server.routes._session_harness_readiness import validate_create_harness_readiness
+    from zof_neutral.server.routes._session_harness_readiness import (
+        validate_create_harness_readiness,
+    )
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.host_store import HostStore
 

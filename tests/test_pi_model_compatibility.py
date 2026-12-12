@@ -184,7 +184,9 @@ def test_generic_model_metadata_preserves_capability_and_limit_precedence(
         max_input_tokens=200_000,
         max_output_tokens=16_000,
     )
-    monkeypatch.setattr("zof_neutral.onboarding.providers.find_catalog_models", lambda _: [catalog])
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.find_catalog_models", lambda _: [catalog]
+    )
     entry = pi_generic_model_json_entry(
         catalog.name,
         configured_context_window=123_000 if configured_limits else None,

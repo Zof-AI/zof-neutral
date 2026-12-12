@@ -39,10 +39,10 @@ from websockets.exceptions import (
 from zof_neutral.cli_invocation import cli_invocation
 from zof_neutral.debug_logging import debug_event, runner_primary_session_id
 from zof_neutral.runner.identity import (
-    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     RUNNER_SIGN_IN_PENDING_WAIT_S,
     RUNNER_SLICE_KEY_ENV_VAR,
     RUNNER_TUNNEL_TOKEN_HEADER,
+    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     mark_sign_in_pending,
     touch_connect_marker,
 )
@@ -1666,7 +1666,11 @@ async def _send_hello(
         pass
 
     from zof_neutral.harnesses.codex_native.side_chat import CAP_SIDE_CHAT_SETTINGS
-    from zof_neutral.host.frames import CAP_CODEX_SIDE_CHAT_RESUME, CAP_MCP_REGISTRY, CAP_TCP_EGRESS
+    from zof_neutral.host.frames import (
+        CAP_CODEX_SIDE_CHAT_RESUME,
+        CAP_MCP_REGISTRY,
+        CAP_TCP_EGRESS,
+    )
     from zof_neutral.inner.native_attachments import (
         CAP_FILESYSTEM_ATTACHMENT_DELIVERY,
         CAP_FILESYSTEM_ATTACHMENTS,

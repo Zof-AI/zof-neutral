@@ -21,6 +21,11 @@ import httpx
 import pytest
 import yaml
 
+from tests._helpers.live_server import terminate_process
+from tests._helpers.server_runner import server_runner
+from tests._helpers.session import bundle_files, post_session_bundle, send_user_text
+from tests.e2e._harness_probes import cli_unavailable_reason
+from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
 from zof_neutral._wrapper_labels import (
     CLAUDE_NATIVE_WRAPPER_VALUE,
     PI_NATIVE_WRAPPER_VALUE,
@@ -30,11 +35,6 @@ from zof_neutral._wrapper_labels import (
 )
 from zof_neutral.harnesses.claude_native.main import _materialize_claude_agent_spec
 from zof_neutral.harnesses.pi_native.main import _materialize_pi_agent_spec
-from tests._helpers.live_server import terminate_process
-from tests._helpers.server_runner import server_runner
-from tests._helpers.session import bundle_files, post_session_bundle, send_user_text
-from tests.e2e._harness_probes import cli_unavailable_reason
-from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _MODEL = "claude-sonnet-4-5"

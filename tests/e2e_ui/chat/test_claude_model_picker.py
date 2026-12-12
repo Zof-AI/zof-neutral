@@ -15,16 +15,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from zof_neutral.harnesses.claude_native.bridge import (
-    BRIDGE_ID_LABEL_KEY,
-    bridge_dir_for_bridge_id,
-    read_claude_status_model,
-    read_transcript_path,
-)
-from zof_neutral.harnesses.claude_native.main import (
-    ClaudeNativeUcodeConfig,
-    claude_native_model_options,
-)
 from tests._helpers.host import isolated_host
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
@@ -47,6 +37,16 @@ from tests.e2e_ui.messages.test_native_claude_render_parity import (
     _wait_terminal_connected,
 )
 from tests.helpers.ui_configuration import validate_native_claude_mock_routing
+from zof_neutral.harnesses.claude_native.bridge import (
+    BRIDGE_ID_LABEL_KEY,
+    bridge_dir_for_bridge_id,
+    read_claude_status_model,
+    read_transcript_path,
+)
+from zof_neutral.harnesses.claude_native.main import (
+    ClaudeNativeUcodeConfig,
+    claude_native_model_options,
+)
 
 _EXPECTED_ROWS = [
     ("opus", "Opus 4.10"),

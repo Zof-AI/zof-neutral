@@ -9,8 +9,8 @@ from urllib.parse import unquote, urlsplit
 import httpx
 
 from zof_neutral.cli_auth import (
-    ZOF_NEUTRAL_SLICE_KEY_HEADER,
     UNKEYED_REQUEST_EXTENSION,
+    ZOF_NEUTRAL_SLICE_KEY_HEADER,
     databricks_request_headers,
 )
 from zof_neutral.factory.slack_manager_routing import route_manager_setup

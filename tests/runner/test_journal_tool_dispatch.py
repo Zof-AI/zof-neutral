@@ -15,6 +15,7 @@ import httpx
 import jsonschema
 import pytest
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral.entities.workflow_questions import workflow_elicitation_id
 from zof_neutral.runner import journal_tools, pending_approvals
 from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
@@ -35,7 +36,6 @@ from zof_neutral.spec.parser import parse_tool_groups
 from zof_neutral.spec.types import AgentSpec
 from zof_neutral.tools import ToolManager
 from zof_neutral.tools.builtins.journal import JOURNAL_TOOLS
-from tests._helpers.polling import poll_until_async
 
 SESSION = "4e92b5a0c0ee6db3f874f9c4a3f855a5"
 _ENTRY = {
@@ -235,7 +235,9 @@ async def test_an_older_server_without_the_journal_says_so(body: dict[str, objec
     async with _client(lambda request: httpx.Response(404, json=body)) as client:
         write = await _run(client, "sys_journal_write_note", {"body": "hi"})
         read = await _run(client, "sys_journal_read", {})
-    assert write["error"] == "sys_journal_write_note: this Zof Neutral server has no session journal"
+    assert (
+        write["error"] == "sys_journal_write_note: this Zof Neutral server has no session journal"
+    )
     assert read["error"] == "sys_journal_read: this Zof Neutral server has no session journal"
 
 
@@ -540,9 +542,9 @@ async def test_an_answer_after_the_call_returned_reaches_the_session_as_a_messag
     notice: str,
     reconnect: bool,
 ) -> None:
-    from zof_neutral.runner import create_runner_app
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner import create_runner_app
 
     monkeypatch.setattr(journal_tools, "_ANSWER_WAIT_IN_TURN_S", 0.2)
     elicitation_id = workflow_elicitation_id(SESSION, "tool:toolu_late")

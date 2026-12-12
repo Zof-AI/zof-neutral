@@ -362,7 +362,8 @@ def test_the_sdk_fallback_selects_by_host_when_no_profile(
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
     cmd = databricks_bearer_token_command("https://example.databricks.com/", None)
     assert (
-        "python3 -m zof_neutral.inner.databricks_token --host https://example.databricks.com" in cmd
+        "python3 -m zof_neutral.inner.databricks_token --host https://example.databricks.com"
+        in cmd
     )
 
 

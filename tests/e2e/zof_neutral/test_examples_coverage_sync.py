@@ -230,7 +230,7 @@ def test_every_agent_has_a_dedicated_test_file() -> None:
         or a test file points at a removed agent.
     """
     repo_root = Path(__file__).resolve().parents[3]
-    e2e_dir = repo_root / "tests" / "e2e" / "zof-neutral"
+    e2e_dir = repo_root / "tests" / "e2e" / "zof_neutral"
 
     # Agent roots. These MUST stay in lock-step with the resolution
     # order in ``_example_helpers.example_yaml_path`` (see the module

@@ -184,7 +184,9 @@ export default {
       const verdict = await evaluate("PHASE_TOOL_RESULT", event.tool, data)
       if (verdict.result === DENY) {
         const reason = verdict.reason || "denied"
-        event.result = { content: "[Zof Neutral policy withheld this tool result: " + reason + "]" }
+        event.result = {
+          content: "[Zof Neutral policy withheld this tool result: " + reason + "]",
+        }
       }
     })
   },

@@ -29,24 +29,24 @@ from typing import TYPE_CHECKING, Any, TypeAlias
 import click
 import httpx
 import yaml
+from rich.console import Console
 from zof_neutral_client import (
     AgentCatalogEntry as _AgentChoice,
 )
 from zof_neutral_client import (
-    ZofNeutralClient,
     RegisteredAgent,
     RegisteredAgentCatalog,
     SessionToolCallInfo,
     ToolCallable,
     ToolCallInfo,
     ToolHandler,
+    ZofNeutralClient,
 )
 from zof_neutral_client import (
     ZofNeutralError as ClientZofNeutralError,
 )
 from zof_neutral_client._http import is_loopback_url
 from zof_neutral_client._sessions import Session as SessionSnapshot
-from rich.console import Console
 
 from zof_neutral._runner_startup import runner_startup_progress
 from zof_neutral._wrapper_labels import (
@@ -973,7 +973,7 @@ class _DatabricksTokenAuth(httpx.Auth):
 
 def _keyed_wrong_replica_candidate(request: httpx.Request, response: httpx.Response) -> bool:
     # Only a 400 can be wrong_replica; reading other bodies would buffer streams.
-    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, UNKEYED_REQUEST_EXTENSION
+    from zof_neutral.cli_auth import UNKEYED_REQUEST_EXTENSION, ZOF_NEUTRAL_SLICE_KEY_HEADER
 
     return (
         response.status_code == 400
@@ -993,7 +993,7 @@ def _unkeyed(request: httpx.Request) -> httpx.Request:
 
     A host whose tunnels connected without a key is only reachable there.
     """
-    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, UNKEYED_REQUEST_EXTENSION
+    from zof_neutral.cli_auth import UNKEYED_REQUEST_EXTENSION, ZOF_NEUTRAL_SLICE_KEY_HEADER
 
     request.headers.pop(ZOF_NEUTRAL_SLICE_KEY_HEADER, None)
     request.extensions[UNKEYED_REQUEST_EXTENSION] = True

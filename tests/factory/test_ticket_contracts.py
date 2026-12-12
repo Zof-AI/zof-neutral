@@ -11,6 +11,13 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
+from tests._helpers.statements import recorded_statements
+from tests.server.conftest import _sqlite_db_template as _sqlite_db_template
+from tests.server.conftest import mock_llm as mock_llm
+from tests.server.conftest import runtime_init as runtime_init
+from tests.server.routes.test_factory_routes import AS_ALICE
+from tests.server.routes.test_factory_routes import server as server
+from tests.server.test_project_access_provider import ALICE
 from zof_neutral.db.db_models import (
     PROJECT_TICKET_EVENT_PAYLOAD_MAX_STORED_BYTES,
     SqlProjectTicket,
@@ -33,13 +40,6 @@ from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.project_store.access import DefaultProjectAccessProvider
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.server.conftest import _sqlite_db_template as _sqlite_db_template
-from tests.server.conftest import mock_llm as mock_llm
-from tests.server.conftest import runtime_init as runtime_init
-from tests.server.routes.test_factory_routes import AS_ALICE
-from tests.server.routes.test_factory_routes import server as server
-from tests.server.test_project_access_provider import ALICE
 
 ACTOR = EventActor(user_id=ALICE)
 
@@ -799,8 +799,8 @@ def test_ticket_cipher_failure_is_atomic(
     store: Any, project: str, monkeypatch: pytest.MonkeyPatch, caplog: Any
 ) -> None:
     """Decoder failures must not expose private text in logs, a critical privacy property."""
-    from zof_neutral.db import envelope
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db import envelope
 
     cipher = _BatchCipher()
     monkeypatch.setitem(envelope._ciphers, "factory", cipher)
@@ -1186,8 +1186,8 @@ async def test_views_never_read_private_role_instructions(
     service: Any, server: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, view: str
 ) -> None:
     """Guards the critical view privacy grid that must never read private role instructions."""
-    from zof_neutral.db import envelope
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db import envelope
 
     factory, owner = service
     cipher = _BatchCipher()
@@ -1481,9 +1481,9 @@ def test_failed_seals_leave_no_partial_writes(
     store: Any, project: str, monkeypatch: pytest.MonkeyPatch, operation: str
 ) -> None:
     """Guards critical rollback of all fields, events and batch members when the cipher fails."""
+    from tests.db.test_envelope import _BatchCipher
     from zof_neutral.db import envelope
     from zof_neutral.db.compression import decode
-    from tests.db.test_envelope import _BatchCipher
 
     class FaultCipher(_BatchCipher):
         armed = False
@@ -1653,7 +1653,9 @@ def test_card_agent_interpretation(
     """Guard approval, archive, heartbeat and error precedence below the live-access HTTP grid."""
     from zof_neutral.entities import Conversation
     from zof_neutral.factory.ticket_card_status import _agent
-    from zof_neutral.stores.conversation_store.activity_error import LATEST_ACTIVITY_ERROR_LABEL_KEY
+    from zof_neutral.stores.conversation_store.activity_error import (
+        LATEST_ACTIVITY_ERROR_LABEL_KEY,
+    )
 
     now = 2000000000
     session = Conversation(

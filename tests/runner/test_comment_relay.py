@@ -32,6 +32,14 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.debug_log_helpers import capture_debug_rows
+from tests.runner.conftest import (
+    _BlockingHarnessClient,
+    _FakeProcessManager,
+    _ScriptedHarnessClient,
+    _sse,
+)
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.entities.session_resources import (
     SessionResourceView,
     terminal_resource_id,
@@ -52,14 +60,6 @@ from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec, MCPServerConfig, ToolsConfig
 from zof_neutral.terminals import TerminalListEntry, TerminalRegistry
 from zof_neutral.terminals.pane_reaper import PaneRef
-from tests.debug_log_helpers import capture_debug_rows
-from tests.runner.conftest import (
-    _BlockingHarnessClient,
-    _FakeProcessManager,
-    _ScriptedHarnessClient,
-    _sse,
-)
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 # Matches ``_TOOL_RELAY_FILE`` in ``zof_neutral.harnesses.claude_native.bridge``.
 _TOOL_RELAY_FILE = "tool_relay.json"
@@ -1071,7 +1071,9 @@ async def test_relay_executor_routes_through_zof_neutral_in_zof_neutral_mode(
             f"AP /mcp request URL {mcp_call['url']!r} does not contain session_id {session_id!r}."
         )
         # The Zof Neutral response's text content must be parsed back to a dict.
-        assert result == {"items": []}, f"Expected parsed Zof Neutral response dict, got {result!r}."
+        assert result == {"items": []}, (
+            f"Expected parsed Zof Neutral response dict, got {result!r}."
+        )
 
         # A native request retains its cancellation generation through policy approval.
         entered, finish_policy = asyncio.Event(), asyncio.Event()
@@ -1160,7 +1162,9 @@ async def test_relay_policy_evaluate_proxies_to_server_client(
     from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-test", workspace=tmp_path)
     session_id = "conv_relay_test"
@@ -1227,7 +1231,9 @@ async def test_relay_policy_evaluate_rejects_wrong_token(
     from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-auth-test", workspace=tmp_path)
 
@@ -1278,7 +1284,9 @@ async def test_relay_policy_evaluate_surfaces_upstream_error_in_502_body(
     from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-error-test", workspace=tmp_path)
 
@@ -1336,7 +1344,9 @@ async def test_relay_policy_evaluate_truncates_long_upstream_error(
     from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-trunc-test", workspace=tmp_path)
 
@@ -1842,12 +1852,12 @@ async def test_native_relay_offers_no_os_tools(tmp_path: Path, harness_name: str
 async def test_ask_zof_cold_claude_native_relay_requires_a_causal_input_receipt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from zof_neutral.entities import Conversation
-    from zof_neutral.runner.session_init_protocol import build_runner_session_init_payload
-    from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL
     from tests._helpers.native_bridge import isolate_native_bridge_roots
     from tests._helpers.polling import poll_until_async
     from tests.runner.conftest import _build_app_for_spec
+    from zof_neutral.entities import Conversation
+    from zof_neutral.runner.session_init_protocol import build_runner_session_init_payload
+    from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL
 
     isolate_native_bridge_roots(tmp_path, monkeypatch)
     monkeypatch.setattr(bridge, "_TRUSTED_PARENT", tmp_path)
@@ -1877,7 +1887,8 @@ async def test_ask_zof_cold_claude_native_relay_requires_a_causal_input_receipt(
     assert envelope["snapshot"]["labels"] == {"example": "shared"}
     assert enabled == {**disabled, "session_init": {**envelope, "ask_zof_available": True}}
     spec = AgentSpec(
-        spec_version=1, executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"})
+        spec_version=1,
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"}),
     )
     app, _ = await _build_app_for_spec(spec)
     async with httpx.AsyncClient(
@@ -1900,8 +1911,8 @@ async def test_ask_zof_cold_claude_native_relay_requires_a_causal_input_receipt(
 async def test_ask_zof_native_bridge_binds_calls_to_the_active_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, harness_name: str
 ) -> None:
-    from zof_neutral.harnesses.codex_native import bridge as codex_bridge
     from tests._helpers.native_bridge import isolate_native_bridge_roots
+    from zof_neutral.harnesses.codex_native import bridge as codex_bridge
 
     isolate_native_bridge_roots(tmp_path, monkeypatch)
     monkeypatch.setattr(bridge, "_TRUSTED_PARENT", tmp_path)

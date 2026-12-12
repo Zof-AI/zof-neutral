@@ -925,7 +925,8 @@ def resolve_claude_model_access(
         Path.home() / ".zof-neutral/config.yaml",
         Path.home() / ".zof-neutral/secrets.json",
         Path(env.get("ZOF_NEUTRAL_CONFIG_HOME") or (Path.home() / ".zof-neutral")) / "config.yaml",
-        Path(env.get("ZOF_NEUTRAL_CONFIG_HOME") or (Path.home() / ".zof-neutral")) / "secrets.json",
+        Path(env.get("ZOF_NEUTRAL_CONFIG_HOME") or (Path.home() / ".zof-neutral"))
+        / "secrets.json",
         *source_paths,
     )
     if credential is not None:

@@ -45,8 +45,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.runner import create_runner_app
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -54,6 +52,8 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 PARENT_AGENT_ID = "ag_polly"
 CHILD_SESSION_ID = "conv_child_worker"

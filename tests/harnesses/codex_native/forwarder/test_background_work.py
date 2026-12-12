@@ -14,13 +14,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as fwd
-from zof_neutral.harnesses.codex_native.app_server import CodexAppServerResponseError
-from zof_neutral.harnesses.codex_native.bridge import (
-    CodexNativeBridgeState,
-    read_bridge_state,
-    write_bridge_state,
-)
 from tests.harnesses.codex_native.forwarder._support import (
     _background_work_post,
     _deliver_to_parent,
@@ -30,6 +23,13 @@ from tests.harnesses.codex_native.forwarder._support import (
     _terminal_tasks,
     _turn_completed,
     _turn_started,
+)
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.harnesses.codex_native.app_server import CodexAppServerResponseError
+from zof_neutral.harnesses.codex_native.bridge import (
+    CodexNativeBridgeState,
+    read_bridge_state,
+    write_bridge_state,
 )
 
 _EVENTS_URL = "/v1/sessions/conv_x/events"

@@ -150,7 +150,9 @@ def test_repl_overview_subagent_visibility(
         f"Do not answer inline. After the worker replies, relay its "
         f"message verbatim."
     )
-    yaml_path = zof_neutral_repo_root / "tests" / "resources" / "examples" / "coding_supervisor.yaml"
+    yaml_path = (
+        zof_neutral_repo_root / "tests" / "resources" / "examples" / "coding_supervisor.yaml"
+    )
 
     # Mock responses served FIFO from the shared ``key="default"`` queue to
     # whichever agent makes an LLM call. In practice the worker CLI runs for

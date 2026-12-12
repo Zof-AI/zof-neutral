@@ -29,8 +29,8 @@ import pytest
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from zof_neutral.harnesses.codex_native.app_server import CodexAppServerClient
 from tests._helpers.live_server import find_free_port
+from zof_neutral.harnesses.codex_native.app_server import CodexAppServerClient
 
 #: Seconds within which an RPC must settle once its connection is gone.
 #: Generous against CI jitter, tiny against the reported indefinite hang.

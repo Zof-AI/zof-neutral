@@ -40,7 +40,11 @@ from zof_neutral.server.schemas import (
 from zof_neutral.server.session_orchestration import require_named_source_private
 from zof_neutral.stores.conversation_store import ConversationStore
 from zof_neutral.stores.permission_store import PermissionStore
-from zof_neutral.stores.project_store import ProjectOrderPreference, ProjectStore, apply_project_order
+from zof_neutral.stores.project_store import (
+    ProjectOrderPreference,
+    ProjectStore,
+    apply_project_order,
+)
 
 _logger = logging.getLogger(__name__)
 _DEFAULT_PROJECT_PAGE = 50

@@ -15,7 +15,10 @@ from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.e2e.conftest import get_mock_requests
-from tests.e2e.zof_neutral._pi_mock_gateway import write_pi_gateway_config, write_pi_resource_bundle
+from tests.e2e.zof_neutral._pi_mock_gateway import (
+    write_pi_gateway_config,
+    write_pi_resource_bundle,
+)
 from tests.e2e.zof_neutral.conftest import configure_mock_llm, reset_mock_llm
 
 _EXT_MARKER = "ZOF_NEUTRAL_PI_BUNDLE_EXT_ACTIVE"

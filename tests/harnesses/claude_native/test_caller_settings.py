@@ -14,14 +14,14 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from tests._helpers.live_server import terminate_process
+from tests._helpers.polling import poll_until_async
 from zof_neutral.harnesses.claude_native import caller_settings as settings
 from zof_neutral.harnesses.claude_native import settings_validation as validation
 from zof_neutral.host.harness_startup import env_wrapper_launch
 from zof_neutral.inner.sandbox import SandboxPolicy
 from zof_neutral.inner.terminal import TerminalInstance
 from zof_neutral.terminals import program_status
-from tests._helpers.live_server import terminate_process
-from tests._helpers.polling import poll_until_async
 
 
 def _instance(tmp_path: Path, args: list[str], *, name: str = "terminal") -> TerminalInstance:

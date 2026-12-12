@@ -36,11 +36,11 @@ import httpx
 import psutil
 import pytest
 
+from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
+from tests.e2e.helpers import POLL_INTERVAL_S
 from zof_neutral.harnesses.antigravity_native import bridge as antigravity_bridge
 from zof_neutral.harnesses.antigravity_native.launch import agy_binary_path
 from zof_neutral.native.native_coding_agents import ANTIGRAVITY_NATIVE_AGENT_NAME
-from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
-from tests.e2e.helpers import POLL_INTERVAL_S
 
 try:
     _AGY_BIN: str | None = agy_binary_path()

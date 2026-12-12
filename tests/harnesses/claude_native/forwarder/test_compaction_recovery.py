@@ -11,14 +11,14 @@ import httpx
 import pytest
 
 import zof_neutral.harnesses.claude_native.forwarder as forwarder
+from tests.harnesses.claude_native.forwarder._support import (
+    _get_recorded_request,
+    _start_recording_server,
+)
 from zof_neutral.harnesses.claude_native.bridge import (
     ClaudeTranscriptItem,
     TranscriptReadResult,
     record_hook_event,
-)
-from tests.harnesses.claude_native.forwarder._support import (
-    _get_recorded_request,
-    _start_recording_server,
 )
 
 # ---------------------------------------------------------------------------
@@ -580,7 +580,8 @@ async def test_ambiguous_boundary_post_marks_persisted(tmp_path: Path) -> None:
 
     with (
         patch(
-            "zof_neutral.harnesses.claude_native.forwarder._persist_native_compaction_item", ambiguous
+            "zof_neutral.harnesses.claude_native.forwarder._persist_native_compaction_item",
+            ambiguous,
         ),
         patch(
             "zof_neutral.harnesses.claude_native.forwarder.post_may_have_been_delivered",
@@ -990,7 +991,9 @@ async def test_standalone_hook_persist_failure_holds_cursor_for_retry(
     # Poll 2 (retry): the same hook record is re-seen; the persist succeeds and
     # re-consumes the SAME seq (idempotent), marking exactly one boundary.
     ok = _persist_mock()
-    with patch("zof_neutral.harnesses.claude_native.forwarder._persist_native_compaction_item", ok):
+    with patch(
+        "zof_neutral.harnesses.claude_native.forwarder._persist_native_compaction_item", ok
+    ):
         after_ok = await _run_once(after_fail)
     assert ok.await_count == 1
     persisted = forwarder._read_compaction_state(bridge_dir)

@@ -15,6 +15,14 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.conftest import ControllableMockClient
+from tests.server.integration.test_scheduled_tasks_routes import (
+    _build_app,
+    _headers,
+    _make_user,
+    _serve,
+)
 from zof_neutral.db.db_models import SqlSessionJournalEntry
 from zof_neutral.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
@@ -32,14 +40,6 @@ from zof_neutral.stores.conversation_store import (
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.conftest import ControllableMockClient
-from tests.server.integration.test_scheduled_tasks_routes import (
-    _build_app,
-    _headers,
-    _make_user,
-    _serve,
-)
 
 pytestmark = pytest.mark.asyncio
 
@@ -912,8 +912,8 @@ async def test_a_workflow_question_marks_its_task_and_returns_the_answer(
 async def test_a_human_turn_after_a_continued_automation_restores_interactive_attribution(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch, settled: bool
 ) -> None:
-    from zof_neutral.server.routes._sessions.helpers import _publish_status
     from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
+    from zof_neutral.server.routes._sessions.helpers import _publish_status
 
     conversations = SqlAlchemyConversationStore(db_uri)
     session_id = _session(db_uri)
@@ -1262,10 +1262,10 @@ async def test_saving_a_workflow_names_the_sessions_plan_after_it(
 async def test_a_workflows_runs_list_the_sessions_that_ran_it(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.server import session_live_state
     from zof_neutral.server.routes._sessions.helpers import _publish_status
     from zof_neutral.stores.session_journal_store import SessionJournalStore
-    from tests._helpers.polling import poll_until_async
 
     steps = [
         {"id": "explore", "name": "Explore", "depends_on": []},
@@ -1475,8 +1475,8 @@ async def test_an_automations_runs_list_the_steps_of_their_latest_plans(
     monkeypatch: pytest.MonkeyPatch,
     supersede_at: str,
 ) -> None:
-    from zof_neutral.server.routes import sessions as sessions_mod
     from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
+    from zof_neutral.server.routes import sessions as sessions_mod
 
     tasks = SqlAlchemyScheduledTaskStore(db_uri)
     task = tasks.create(

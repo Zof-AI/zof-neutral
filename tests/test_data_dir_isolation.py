@@ -37,7 +37,9 @@ def test_pytest_does_not_inherit_debug_log_delivery_credentials() -> None:
             "https://123.zerobus.example.test/zerobus/v1/tables/catalog.schema.logs/insert"
         ),
     )
-    check = "from zof_neutral.debug_logging import config_from_env; assert config_from_env() is None"
+    check = (
+        "from zof_neutral.debug_logging import config_from_env; assert config_from_env() is None"
+    )
     result = subprocess.run(
         [
             sys.executable,

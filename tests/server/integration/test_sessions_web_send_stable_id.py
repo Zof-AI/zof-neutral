@@ -18,13 +18,13 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.entities import NewConversationItem
 from zof_neutral.entities.conversation import ConversationItem
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.routes._sessions.helpers import _stable_id_reuse_is_exact_retry
 from zof_neutral.server.routes.sessions import _build_new_item
 from zof_neutral.server.schemas import SessionEventInput
-from tests.server.helpers import create_test_agent
 
 _STABLE_ID = "0f" * 16  # 32 lowercase hex chars, the shape web clients mint
 _TEXT = "summarize the deploy status"
@@ -227,10 +227,6 @@ async def test_web_send_of_an_edited_body_under_a_persisted_stable_id_gets_a_fre
     app: FastAPI, db_uri: str, previous_turn: str
 ) -> None:
     """Real intake must execute edited sends despite an alias shared with an earlier turn."""
-    from zof_neutral.runner import create_runner_app
-    from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame
-    from zof_neutral.server.routes import sessions
-    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from tests._helpers.polling import poll_until_async
     from tests.runner.conftest import (
         _BlockingHarnessClient,
@@ -239,6 +235,10 @@ async def test_web_send_of_an_edited_body_under_a_persisted_stable_id_gets_a_fre
         _sse,
     )
     from tests.runner.test_routing import _FakeWebSocket
+    from zof_neutral.runner import create_runner_app
+    from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame
+    from zof_neutral.server.routes import sessions
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     class ExecutionHarness(_BlockingHarnessClient):
         def stream(self, method: str, url: str, *, json: dict[str, Any], timeout: Any) -> Any:

@@ -17,10 +17,10 @@ import pytest
 from packaging.version import Version
 
 import zof_neutral._platform as _platform
+from tests._helpers.polling import poll_until
 from zof_neutral.inner import _proc
 from zof_neutral.onboarding import harness_install as hi
 from zof_neutral.onboarding.provider_config import ANTHROPIC_FAMILY, GEMINI_FAMILY, OPENAI_FAMILY
-from tests._helpers.polling import poll_until
 
 # Captured before the autouse fixture forbids Popen, for the tests that need a
 # real installer process tree.

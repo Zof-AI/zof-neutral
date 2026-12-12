@@ -293,7 +293,7 @@ def test_package_lazy_exports_resolve_on_access() -> None:
             "assert 'zof_neutral.inner.executor' in sys.modules",
             "_ = zof_neutral.DatabricksExecutor  # optional: a class or None, never a raise",
             "assert zof_neutral.inner is not None",
-            "assert 'TurnComplete' in dir(zof-neutral)",
+            "assert 'TurnComplete' in dir(zof_neutral)",
         )
     )
     _heavy_imports_after(statements)  # the child's asserts are the test

@@ -202,9 +202,9 @@ def _resolve_top_package(filename: str) -> str | None:
 # Default first-party prefix. Frames whose top-level package equals this
 # or starts with ``<prefix>_`` are always shown (never collapsed), even
 # when installed under site-packages in a distributed wheel. Covers the
-# three core packages — ``zof-neutral``, ``zof_neutral_client``,
+# three core packages — ``zof_neutral``, ``zof_neutral_client``,
 # ``zof_neutral_ui_sdk`` — plus the ``zof_neutral_slack`` integration.
-_DEFAULT_FIRST_PARTY_PREFIXES = ("zof-neutral",)
+_DEFAULT_FIRST_PARTY_PREFIXES = ("zof_neutral",)
 
 
 def _is_first_party_pkg(pkg: str | None, prefixes: tuple[str, ...]) -> bool:
@@ -321,7 +321,7 @@ def format_traceback(
 
 def _title(name: str) -> str:
     """Capitalize the app name for sentence display (``zof-neutral`` → ``Zof Neutral``)."""
-    return name[:1].upper() + name[1:] if name else name
+    return " ".join(part[:1].upper() + part[1:] for part in name.split("-"))
 
 
 def render_crash_screen(

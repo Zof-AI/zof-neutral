@@ -795,7 +795,9 @@ def create_workflows_router(
         start = 0
         if after is not None:
             if after not in below:
-                raise ZofNeutralError("Invalid descendant runs cursor", code=ErrorCode.INVALID_INPUT)
+                raise ZofNeutralError(
+                    "Invalid descendant runs cursor", code=ErrorCode.INVALID_INPUT
+                )
             start = below.index(after) + 1
         page = below[start : start + limit]
         runs = _runs(journal, [first_runs[session_id] for session_id in page], user_id)

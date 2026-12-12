@@ -1195,7 +1195,7 @@ to add a few minutes per architecture (Apple-side processing). Verify the
 result with:
 
 ```bash
-spctl -a -vv dist/mac-arm64/ZofNeutral.app   # → "accepted, source=Notarized Developer ID"
+spctl -a -vv dist/mac-arm64/Zof Neutral.app   # → "accepted, source=Notarized Developer ID"
 codesign --verify --verbose=2 dist/Zof-Neutral-*-arm64.dmg
 xcrun stapler validate -v dist/Zof-Neutral-*-arm64.dmg
 ```

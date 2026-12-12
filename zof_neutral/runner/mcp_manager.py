@@ -336,7 +336,8 @@ class RunnerMcpManager:
                     data: object = resp.json()
                 except Exception as exc:  # noqa: BLE001
                     _logger.warning(
-                        "MCP elicitation callback: Zof Neutral server POST failed (%s) — declining",
+                        "MCP elicitation callback: Zof Neutral server POST failed (%s) — "
+                        "declining",
                         exc,
                         extra={"session_id": session_id},
                     )

@@ -20,7 +20,11 @@ from zof_neutral.db.utils import builtin_agent_id, generate_item_id
 from zof_neutral.db.workspace_cache import WorkspaceScopedCache
 from zof_neutral.entities import CompactionData, Conversation, NewConversationItem, parse_item_data
 from zof_neutral.errors import ErrorCode, ZofNeutralError
-from zof_neutral.host.frames import HostImportLocalByIdFrame, HostImportLocalFrame, encode_host_frame
+from zof_neutral.host.frames import (
+    HostImportLocalByIdFrame,
+    HostImportLocalFrame,
+    encode_host_frame,
+)
 from zof_neutral.native.native_coding_agents import native_coding_agent_for_harness
 from zof_neutral.server.agent_session_scope import agent_scope_enabled, require_session_scope
 from zof_neutral.server.auth import LEVEL_OWNER, AuthProvider

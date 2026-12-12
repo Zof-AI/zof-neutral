@@ -380,7 +380,8 @@ def test_uv_pip_install_and_use_package(
                             {
                                 "command": (
                                     "PYTHONPATH=./_sandbox_uv_cowsay python3 -c "
-                                    "\"import cowsay; cowsay.cow('hello from zof_neutral via uv')\""
+                                    "\"import cowsay; cowsay.cow('hello from zof_neutral via "
+                                    "uv')\""
                                 ),
                             }
                         ),

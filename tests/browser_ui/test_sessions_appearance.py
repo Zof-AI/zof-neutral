@@ -451,7 +451,9 @@ def test_appearance_reset_restores_defaults(page: Page, appearance_url: str) -> 
     # Fresh context: the defaults are applied and nothing is persisted yet.
     expect(font_size_input).to_have_value("14")
     expect(page.get_by_test_id("terminal-theme-auto")).to_have_attribute("aria-checked", "true")
-    stored_font_size = page.evaluate("() => window.localStorage.getItem('zof-neutral:ui-font-size')")
+    stored_font_size = page.evaluate(
+        "() => window.localStorage.getItem('zof-neutral:ui-font-size')"
+    )
     assert stored_font_size is None, "expected no persisted font size on a fresh load"
 
     # Change two unrelated appearance preferences away from their defaults.
@@ -463,7 +465,9 @@ def test_appearance_reset_restores_defaults(page: Page, appearance_url: str) -> 
 
     # Confirm both changes were persisted.
     assert page.evaluate("() => window.localStorage.getItem('zof-neutral:ui-font-size')") == "18"
-    assert page.evaluate("() => window.localStorage.getItem('zof-neutral:terminal-theme')") == "dark"
+    assert (
+        page.evaluate("() => window.localStorage.getItem('zof-neutral:terminal-theme')") == "dark"
+    )
 
     # Reset, confirming through the dialog.
     page.get_by_test_id("reset-appearance-button").click()

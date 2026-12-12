@@ -18,6 +18,16 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
+from tests.budgets import budget
+from tests.runner.conftest import (
+    _build_app_for_spec,
+    _drain_session_event_queue,
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+)
+from tests.runner.helpers import NullServerClient
+from tests.runner.native_helpers import _harness_spec
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 from zof_neutral.harnesses.claude_native.bridge import (
@@ -40,16 +50,6 @@ from zof_neutral.runner.resource_registry import (
 )
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.terminals import TerminalRegistry
-from tests.budgets import budget
-from tests.runner.conftest import (
-    _build_app_for_spec,
-    _drain_session_event_queue,
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-)
-from tests.runner.helpers import NullServerClient
-from tests.runner.native_helpers import _harness_spec
 
 
 class _EventRecordingServerClient(NullServerClient):
@@ -1278,7 +1278,9 @@ async def test_bound_opencode_switch_qualifies_the_literal_gateway_id(
     from zof_neutral.spec.types import ExecutorSpec
 
     update = Mock(return_value=True)
-    monkeypatch.setattr("zof_neutral.harnesses.opencode_native.bridge.update_model_override", update)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.opencode_native.bridge.update_model_override", update
+    )
     spec = AgentSpec(
         spec_version=1,
         name="bound-opencode",
@@ -1331,7 +1333,9 @@ async def test_opencode_model_switch_sets_model_on_live_session(
     conv_id = "c6d1e2f3a4b54c6d8e9f0a1b2c3d4e5f"
     monkeypatch.setattr(opencode_native_bridge, "_BRIDGE_ROOT", tmp_path)
     update = Mock(return_value=True)
-    monkeypatch.setattr("zof_neutral.harnesses.opencode_native.bridge.update_model_override", update)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.opencode_native.bridge.update_model_override", update
+    )
     monkeypatch.setattr(
         "zof_neutral.harnesses.opencode_native.bridge.read_bridge_state",
         lambda _dir: OpenCodeNativeBridgeState(
@@ -1915,11 +1919,12 @@ async def test_claude_native_model_options_use_session_launch_catalog(
     marked, both reads agree (the second is the session cache), and the
     launch-time config resolution is shared — the spec resolves once.
     """
-    from zof_neutral.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
+    from zof_neutral.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
 
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog",
+        REAL_CLAUDE_LAUNCH_CATALOG,
     )
     conv_id = "6a416804870ed618cc8908f5cebab937"
     claude_spec = _harness_spec("claude-native")
@@ -1967,7 +1972,9 @@ async def test_claude_native_model_options_use_session_launch_catalog(
             default_label="Opus 4.10",
         )
 
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe
+    )
 
     async def _fake_auto_create(
         session_id: str,
@@ -2043,12 +2050,13 @@ async def test_claude_native_model_options_refresh_the_bridge_vocabulary(
     and an authoritative empty catalog clears stale launch values instead
     of leaving them to spell switches the pane cannot make.
     """
+    from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
     from zof_neutral.harnesses.claude_native import bridge as claude_bridge
     from zof_neutral.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
-    from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog",
+        REAL_CLAUDE_LAUNCH_CATALOG,
     )
     conv_id = "7b527915981fe729dd9a19a6dfcbc048"
     claude_spec = _harness_spec("claude-native")
@@ -2070,7 +2078,9 @@ async def test_claude_native_model_options_refresh_the_bridge_vocabulary(
             disabled_models=frozenset(),
         )
 
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe
+    )
     recorded: list[tuple[Any, Any, Any, list[str]]] = []
 
     def _record(
@@ -2133,11 +2143,12 @@ async def test_claude_native_model_options_serves_probe_rows_after_pending(
     lifetime. The store's single-flight probe survives the inline wait
     expiring — the second read joins it instead of restarting it.
     """
-    from zof_neutral.harnesses.claude_native.main import ClaudeNativeUcodeConfig
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
+    from zof_neutral.harnesses.claude_native.main import ClaudeNativeUcodeConfig
 
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog",
+        REAL_CLAUDE_LAUNCH_CATALOG,
     )
 
     conv_id = "9c527915981fe729dd9a19a6dfcbca49"
@@ -2309,16 +2320,17 @@ async def test_claude_native_model_options_expire_and_reread_the_store(
     a runner restart: an expired entry re-reads the store instead of serving
     the rows it cached at first read, and a warm store costs no new probe.
     """
+    from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
     from zof_neutral.harnesses.claude_native.main import (
         ClaudeModelProbe,
         ClaudeNativeUcodeConfig,
         claude_catalog_fingerprint,
     )
     from zof_neutral.models import model_catalog_store
-    from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog",
+        REAL_CLAUDE_LAUNCH_CATALOG,
     )
     monkeypatch.setattr(
         "zof_neutral.runner.model_option_routes._CLAUDE_MODEL_OPTIONS_CACHE_TTL_S", 0.0
@@ -2352,7 +2364,9 @@ async def test_claude_native_model_options_expire_and_reread_the_store(
             default_label="Opus 4.10",
         )
 
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe
+    )
 
     async def _fake_auto_create(
         session_id: str,
@@ -2416,11 +2430,12 @@ async def test_claude_native_model_options_retire_when_a_launch_records_its_conf
     the config a launch resolved must retire rows listed under the previous
     one rather than serving them until the cache TTL passes.
     """
-    from zof_neutral.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
+    from zof_neutral.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
 
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog",
+        REAL_CLAUDE_LAUNCH_CATALOG,
     )
     conv_id = "9d2e3f4a5b6c47d8e9f0a1b2c3d4e5f6"
     claude_spec = _harness_spec("claude-native")
@@ -2447,7 +2462,9 @@ async def test_claude_native_model_options_retire_when_a_launch_records_its_conf
             default_label="Opus",
         )
 
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.main.probe_claude_model_options", _probe
+    )
     recorders: list[Any] = []
 
     async def _fake_auto_create(
@@ -3355,10 +3372,10 @@ async def test_events_interrupt_on_codex_native_before_its_thread_cancels_the_he
     turn, recorded in the session's own (here CLI-labelled) bridge, keeps its own
     status.
     """
+    from tests.runner.conftest import _BlockingHarnessClient, _sse
     from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
     from zof_neutral.runner import app as runner_app_module
     from zof_neutral.runner.app import _session_event_queues_ref
-    from tests.runner.conftest import _BlockingHarnessClient, _sse
 
     conv_id = "7a4e2c9b1d3f4e6a8c0b2d4f6a8c0e1b"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -4639,8 +4656,8 @@ async def test_events_stop_session_closes_terminal_and_publishes_deleted(
     stop handler must therefore close each of the session's terminals and
     publish ``session.resource.deleted`` so connected clients drop them.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     def _fake_kill(bridge_dir: Any, *, timeout_s: float) -> None:
         """Record nothing; the stub terminal needs no real tmux kill."""
@@ -4717,11 +4734,11 @@ async def test_terminal_exit_release_preserves_a_replacement(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, replacement: str | None
 ) -> None:
     """A queued exit cleanup owns its old runtime, even after a fast retry finishes."""
+    from tests._helpers.polling import poll_until_async
+    from tests.runner.helpers import make_test_terminal_instance
     from zof_neutral.runner import app as runner_app
     from zof_neutral.runner.app import _session_event_queues_ref
     from zof_neutral.runner.native import orchestration
-    from tests._helpers.polling import poll_until_async
-    from tests.runner.helpers import make_test_terminal_instance
 
     monkeypatch.setattr(runner_app, "_TERMINAL_EXIT_RELEASE_GRACE_S", 0.0)
     monkeypatch.setattr(runner_app, "_launch_native_terminal", AsyncMock(return_value=True))
@@ -4804,8 +4821,8 @@ async def test_required_terminal_exit_publishes_deleted_and_failed(
     :param caplog: Captures the attributed failure log row.
     """
     caplog.set_level(logging.ERROR, logger="zof_neutral.runner.app")
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     parent_id = uuid.uuid4().hex
     conv_id = uuid.uuid4().hex
@@ -4956,8 +4973,8 @@ async def test_required_terminal_exit_classifies_root_failure(tmp_path: Path) ->
 
     :param tmp_path: Temporary directory for fake terminal paths.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     conv_id = uuid.uuid4().hex
     terminal_registry = TerminalRegistry()
@@ -5046,8 +5063,8 @@ async def test_required_terminal_exit_while_idle_does_not_fail_session(tmp_path:
 
     :param tmp_path: Temporary directory for fake terminal paths.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     parent_id = uuid.uuid4().hex
     conv_id = uuid.uuid4().hex
@@ -5512,8 +5529,8 @@ async def test_external_idle_status_makes_required_terminal_exit_clean(tmp_path:
 
     :param tmp_path: Temporary directory for fake terminal paths.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     conv_id = uuid.uuid4().hex
     terminal_registry = TerminalRegistry()
@@ -6233,8 +6250,8 @@ async def test_events_stop_session_during_delivery_cancels_the_turn(
     The kill makes the waiting delivery fail with a terminal-exit error; that
     error is the stop's own effect, so the turn must not be published as failed.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.conftest import _BlockingHarnessClient, _sse
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     session_id = "5d1c3e9a0b7f4e21a6c8d2f0e4b9a7c1"
     pane_killed = asyncio.Event()

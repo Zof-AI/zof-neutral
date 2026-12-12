@@ -33,6 +33,10 @@ import pytest
 from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 
+from tests.budgets import Deadline, budget
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.helpers import create_test_agent
+from tests.server.helpers import websocket_scope as _websocket_scope
 from zof_neutral.cli_invocation import cli_invocation
 from zof_neutral.entities import Conversation, MessageData, NewConversationItem
 from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
@@ -73,10 +77,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 )
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HostStore
-from tests.budgets import Deadline, budget
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.helpers import create_test_agent
-from tests.server.helpers import websocket_scope as _websocket_scope
 
 pytestmark = pytest.mark.asyncio
 
@@ -175,9 +175,9 @@ async def test_host_notifications_survive_recovery_retirement(
     monkeypatch: pytest.MonkeyPatch,
     retirement: str,
 ) -> None:
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
     from zof_neutral.server.startup_inputs import ManagedStartupInputs
-    from tests._helpers.polling import poll_until_async
 
     app = _host_app(
         db_uri,
@@ -620,7 +620,11 @@ async def test_inline_launch_stamps_terminal_view_label_for_custom_native_harnes
 
     assert resp.status_code == 201, f"expected 201, got {resp.status_code}: {resp.text}"
     body = resp.json()
-    expected_labels = {"env": "test", "zof_neutral.ui": "terminal", "zof_neutral.client_surface": "cli"}
+    expected_labels = {
+        "env": "test",
+        "zof_neutral.ui": "terminal",
+        "zof_neutral.client_surface": "cli",
+    }
     assert body["labels"] == expected_labels
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.get_conversation(body["id"])
@@ -2467,9 +2471,9 @@ async def test_message_relaunch_resolves_runner_client_that_misses_after_connect
     Mutation check: resolve with a single lookup after the connect and the send
     fails 503 instead of reaching the runner.
     """
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.runtime import set_runner_client
     from zof_neutral.server.routes import sessions as sessions_module
-    from tests._helpers.polling import poll_until_async
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(sessions_module, "_RUNNER_CLIENT_RESOLVE_RETRY_S", 0.05)
@@ -5473,7 +5477,9 @@ async def _side_chat_with_exited_source_runner(
     comm = await _connect_host(app)
     agent = await create_test_agent(
         client,
-        executor=None if harness is None else {"type": "zof-neutral", "config": {"harness": harness}},
+        executor=None
+        if harness is None
+        else {"type": "zof-neutral", "config": {"harness": harness}},
     )
     responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
     created = await client.post(

@@ -425,7 +425,8 @@ def build_opencode_zof_neutral_mcp_server(
         + ``tool_relay.json``).
     :param python_executable: Python to run ``serve-mcp`` with; ``None`` uses the
         runner interpreter (has ``zof-neutral`` importable).
-    :returns: A one-entry ``mcp.servers`` map ``{"zof-neutral": {type:"local", codemode: False, …}}``.
+    :returns: A one-entry ``mcp.servers`` map ``{"zof-neutral": {type:"local", codemode: False,
+    …}}``.
     """
     from zof_neutral.harnesses.claude_native.bridge import (
         _TOOL_RELAY_POST_TIMEOUT_S,
@@ -1011,7 +1012,10 @@ def _configure_opencode_on_demand() -> None:
     """Run ``ucode configure --agents opencode`` for the connect profile, minting
     via the broker. Used when the background boot configure has not yet written
     opencode's config at launch time. Best-effort and quiet."""
-    from zof_neutral.host.databricks_credential import HOST_DATABRICKS_PROFILE, broker_token_command
+    from zof_neutral.host.databricks_credential import (
+        HOST_DATABRICKS_PROFILE,
+        broker_token_command,
+    )
     from zof_neutral.inner.databricks_executor import _read_databrickscfg_host
     from zof_neutral.onboarding.ucode_setup import (
         build_ucode_configure_command_for_profile,

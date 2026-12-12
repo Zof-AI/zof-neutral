@@ -30,7 +30,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from zof_neutral.db.db_models import ZofNeutralBase, SqlUser
+from zof_neutral.db.db_models import SqlUser, ZofNeutralBase
 from zof_neutral.db.query_context import current_query_name, query_name_scope
 from zof_neutral.db.utils import (
     _ITEM_TYPES,
@@ -755,7 +755,9 @@ class TestPooledConnectionReuse:
                 context.is_disconnect = True
 
         event.listen(engine, "handle_error", _treat_as_disconnect)
-        session_maker = make_named_managed_session_maker(engine, query_name_prefix="zof-neutral.test")
+        session_maker = make_named_managed_session_maker(
+            engine, query_name_prefix="zof-neutral.test"
+        )
 
         with pytest.raises(DBAPIError):
             with session_maker("disconnect") as session:

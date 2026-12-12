@@ -15,10 +15,10 @@ import pytest
 import respx
 from click.testing import CliRunner
 
+from tests._helpers.codex_rollout import CodexRollout, codex_message
 from zof_neutral.cli import _CLICK_SUBCOMMANDS, cli
 from zof_neutral.harnesses.opencode_native.app_server import OpenCodeCliNotFoundError
 from zof_neutral.harnesses.opencode_native.client import OpenCodeSession
-from tests._helpers.codex_rollout import CodexRollout, codex_message
 
 _BASE = "http://localhost:6767"
 
@@ -673,7 +673,9 @@ def test_import_command_all_harnesses_spans_sources() -> None:
 
     with (
         patch("zof_neutral.cli._resolve_attach_server", return_value=_BASE),
-        patch("zof_neutral.session_import.local.list_recent_sessions_across_harnesses", fake_across),
+        patch(
+            "zof_neutral.session_import.local.list_recent_sessions_across_harnesses", fake_across
+        ),
         patch("zof_neutral.session_import.local.load_local_session", fake_load),
     ):
         result = CliRunner().invoke(cli, ["import", "--harness", "all", "--last", "5"])

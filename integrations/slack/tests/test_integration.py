@@ -31,11 +31,11 @@ from fakes import (
 )
 from zof_neutral_slack.auth_manager import AuthManager
 from zof_neutral_slack.models import UserConfig
-from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 from zof_neutral_slack.service import SlackZofNeutralService
 from zof_neutral_slack.setup import SetupFlow
 from zof_neutral_slack.store import SQLiteStore
 from zof_neutral_slack.tokens import EncryptedTokenStore
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
 _SERVER = "http://zof-neutral.test"
 
@@ -88,7 +88,9 @@ async def _configure_managed_user(store: SQLiteStore, team_id: str, user_id: str
 _WAIT_TIMEOUT_S = 10.0
 
 
-async def _wait_for_turns(service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S) -> None:
+async def _wait_for_turns(
+    service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S
+) -> None:
     """Wait until the service's spawned turn tasks have finished.
 
     A turn runs as a background task; ``shutdown`` would CANCEL it, so tests that
@@ -212,7 +214,9 @@ async def test_app_mention_runs_full_turn_and_streams_answer(tmp_path: Path) -> 
     store = await _store(tmp_path)
     await _configure_user(store, "T1", "U1")
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:
@@ -255,7 +259,9 @@ async def test_managed_session_turn_never_posts_a_runner_launch(tmp_path: Path) 
     store = await _store(tmp_path)
     await _configure_managed_user(store, "T1", "U1")
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:
@@ -354,7 +360,9 @@ async def test_runner_unavailable_triggers_launch_and_retry(tmp_path: Path) -> N
         key, "conv_1", "t", owner_user_id="U1", host_id="h1", workspace="/home/bot/work"
     )
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:
@@ -390,7 +398,9 @@ async def test_host_unavailable_on_launch_shows_guidance(tmp_path: Path) -> None
     store = await _store(tmp_path)
     await _configure_user(store, "T1", "U1")
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:
@@ -437,7 +447,9 @@ async def test_harness_not_configured_surfaces_curated_message(tmp_path: Path) -
         key, "conv_1", "t", owner_user_id="U1", host_id="h1", workspace="/home/bot/work"
     )
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:
@@ -488,7 +500,9 @@ async def test_mid_stream_drop_reconnects_without_double_render(tmp_path: Path) 
         key, "conv_1", "t", owner_user_id="U1", host_id="h1", workspace="/home/bot/work"
     )
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:
@@ -541,7 +555,9 @@ async def test_no_delta_turn_recovers_committed_answer(tmp_path: Path) -> None:
         key, "conv_1", "t", owner_user_id="U1", host_id="h1", workspace="/home/bot/work"
     )
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:

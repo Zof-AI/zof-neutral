@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from tests._helpers.statements import recorded_statements
 from zof_neutral.entities import Conversation
 from zof_neutral.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
 from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
@@ -41,7 +42,6 @@ from zof_neutral.runner.session_init_protocol import (
 from zof_neutral.server import session_instructions
 from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
 
 #: The notice's bytes, so a change to its text is always a deliberate one.
 NOTICE_SHA256 = "9392da6fa8415c6908681aca54e97f700147aa7c84c9aa16f6e2b8cea3f8b245"

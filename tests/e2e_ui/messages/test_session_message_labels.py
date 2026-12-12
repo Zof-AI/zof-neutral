@@ -24,12 +24,12 @@ import pytest
 import yaml
 from playwright.sync_api import Locator, Page, expect
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e.conftest import isolated_mock_llm_server_url as isolated_mock_llm_server_url
 from tests.e2e_ui.conftest import configure_mock_llm, set_fallback_mock_llm
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _REPO = Path(__file__).resolve().parents[3]
 _TURN_TIMEOUT_MS = 120_000
@@ -93,8 +93,14 @@ def _hosted_stack(tmp_path: Path) -> Iterator[_HostedStack]:
         "ZOF_NEUTRAL_SKIP_ONBOARD": "1",
         "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
     }
-    web_ui = os.environ.get("ZOF_NEUTRAL_WEB_UI_DIST") or str(_REPO / "zof_neutral/server/static/web-ui")
-    server_env = {**env, "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": None, "ZOF_NEUTRAL_WEB_UI_DIST": web_ui}
+    web_ui = os.environ.get("ZOF_NEUTRAL_WEB_UI_DIST") or str(
+        _REPO / "zof_neutral/server/static/web-ui"
+    )
+    server_env = {
+        **env,
+        "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": None,
+        "ZOF_NEUTRAL_WEB_UI_DIST": web_ui,
+    }
     headers = {
         "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
         "x-zof-neutral-background-session-titles": "off",

@@ -39,8 +39,8 @@ import json
 import httpx
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests.server.helpers import build_agent_bundle, create_test_agent
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 pytestmark = pytest.mark.asyncio
 

@@ -381,7 +381,8 @@ def test_host_setup_hint_falls_back_for_unexpected_credential_error(monkeypatch,
         raise error
 
     monkeypatch.setattr(
-        "zof_neutral.harnesses.antigravity_native.credentials.resolve_antigravity_credentials", fail
+        "zof_neutral.harnesses.antigravity_native.credentials.resolve_antigravity_credentials",
+        fail,
     )
     hint = harness_setup_hint("antigravity-native")
     assert "private-error-marker" not in hint

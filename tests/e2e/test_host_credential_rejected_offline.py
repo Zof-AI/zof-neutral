@@ -32,7 +32,7 @@ _USER_HEADERS = {"X-Forwarded-Email": USER_EMAIL}
 
 @contextmanager
 def _edge_host(root: Path, edge: HostLoginWorkspace, host_id: str) -> Iterator[Host]:
-    """Run ``zof-neutral host`` against the edge with a PAT profile and a stored workspace login."""
+    """Run ``zof-neutral host`` on the edge with a PAT profile and a stored workspace login."""
     home = root / "home"
     edge.seed_login(home)
     # Loopback clients ignore SSL_CERT_FILE, so make the test CA certifi's bundle

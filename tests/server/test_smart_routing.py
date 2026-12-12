@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from tests.server.helpers import FakeCaps, FakeRoutingClient
 from zof_neutral.server.routing_backend import RoutingBackends
 from zof_neutral.server.smart_routing import (
     _AUTO_ROUTING_HARNESSES,
@@ -29,7 +30,6 @@ from zof_neutral.server.smart_routing import (
     route_session_harness,
     route_turn,
 )
-from tests.server.helpers import FakeCaps, FakeRoutingClient
 
 # ── Stubs ───────────────────────────────────────────────────────────
 
@@ -3081,7 +3081,9 @@ async def test_route_turn_never_offers_pi_a_model_its_gateway_bars() -> None:
             offered.update(available_models)
             return None
 
-    with patch("zof_neutral.runtime._globals._caps", new=FakeCaps(routing_client=_CapturingClient())):
+    with patch(
+        "zof_neutral.runtime._globals._caps", new=FakeCaps(routing_client=_CapturingClient())
+    ):
         await route_turn("pi", "hello")
     assert offered, "pi should still have candidates"
     for model in offered["pi"]:

@@ -30,12 +30,12 @@ import yaml
 
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.spec import load
+from zof_neutral.spec.types import AgentSpec
 from zof_neutral.spec.zof_neutral import (
     ZOF_NEUTRAL_EXECUTOR_TYPE,
     ZOF_NEUTRAL_TOOL_LANGUAGE,
     agent_def_to_agent_spec,
 )
-from zof_neutral.spec.types import AgentSpec
 
 if TYPE_CHECKING:
     from zof_neutral.inner.datamodel import AgentDef

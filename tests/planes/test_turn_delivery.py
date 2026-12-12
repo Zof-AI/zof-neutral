@@ -9,6 +9,11 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from tests._helpers.statements import recorded_statements
+from tests.planes._fixtures import assert_fixture_hashes, fixture_pairs
+from tests.server.conftest import mock_llm as mock_llm
+from tests.server.conftest import runtime_init as runtime_init
+from tests.server.test_factory_lifecycle import _app
 from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.planes.api import (
@@ -25,11 +30,6 @@ from zof_neutral.server.startup_inputs import ManagedStartupInputs
 from zof_neutral.stores.conversation_store import STUCK_NOTIFIED_LABEL_KEY, DeliveryClaim
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.planes._fixtures import assert_fixture_hashes, fixture_pairs
-from tests.server.conftest import mock_llm as mock_llm
-from tests.server.conftest import runtime_init as runtime_init
-from tests.server.test_factory_lifecycle import _app
 
 TOKEN = "plane-test-token"
 PROJECT = "a" * 32
@@ -892,9 +892,9 @@ async def test_a_cancelled_withdrawal_still_reports_each_committed_removal(
 
     import sqlalchemy as sa
 
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.db.db_models import SqlConversationItem
     from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
-    from tests._helpers.polling import poll_until_async
 
     dialect = sa.make_url(db_uri).get_backend_name()
     if dialect not in ("sqlite", "postgresql"):

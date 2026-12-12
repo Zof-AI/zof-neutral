@@ -30,9 +30,9 @@ from zof_neutral._platform import WINDOWS_ENV_PASSTHROUGH
 from zof_neutral.databricks_ai_gateway import CI_CONTEXT_ENV, ci_request_tags
 from zof_neutral.runner.identity import (
     EXECUTION_SOURCE_ENV_VAR,
-    ZOF_NEUTRAL_SESSION_ENV_VAR,
     RUNNER_AUTH_SECRET_ENV_VARS,
     RUNNER_SESSION_ENV_NAMES_ENV_VAR,
+    ZOF_NEUTRAL_SESSION_ENV_VAR,
 )
 
 # Desktop access requires an explicit grant outside the sandbox.

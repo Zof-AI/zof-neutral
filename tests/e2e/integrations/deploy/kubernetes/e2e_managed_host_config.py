@@ -174,7 +174,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--server", required=True, help="Zof Neutral server base URL")
     parser.add_argument("--agent-id", default=None, help="Agent to bind (default: first)")
-    parser.add_argument("--namespace", default="zof-neutral-sandboxes", help="Runner-Pod namespace")
+    parser.add_argument(
+        "--namespace", default="zof-neutral-sandboxes", help="Runner-Pod namespace"
+    )
     parser.add_argument(
         "--expect",
         action="append",

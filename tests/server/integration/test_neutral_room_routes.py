@@ -6,11 +6,11 @@ from uuid import uuid4
 
 import httpx
 
-from zof_neutral.server.auth import LEVEL_READ
-from zof_neutral.server.neutral_rooms import ZOF_NOT_CONNECTED, RoomAgent, RoomService
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import _shared_advisory_room
 from tests.server.integration.test_mcp_proxy import accounts_app as accounts_app
+from zof_neutral.server.auth import LEVEL_READ
+from zof_neutral.server.neutral_rooms import ZOF_NOT_CONNECTED, RoomAgent, RoomService
 
 
 def message(text):
@@ -46,7 +46,9 @@ async def test_people_add_tag_and_remove_agents_in_a_room(accounts_app, db_uri, 
 
     monkeypatch.setattr(RoomService, "_create_member", created)
     monkeypatch.setattr(RoomService, "_run", run)
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         sid, cookies, _ = await _shared_advisory_room(
             client, db_uri, "codex-native", [leila, theo, reader]
@@ -164,7 +166,9 @@ async def test_a_tagged_message_with_a_screenshot_goes_to_the_tagged_agent(
 
     monkeypatch.setattr(RoomService, "_create_member", created)
     monkeypatch.setattr(RoomService, "_run", run)
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     screenshot = {"type": "input_image", "file_id": "f" * 32, "filename": "failure.png"}
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         sid, cookies, _ = await _shared_advisory_room(client, db_uri, "claude-native", [leila])
@@ -212,7 +216,9 @@ async def test_at_zof_without_zof_is_answered_by_neutral_not_the_agent(
         native_inputs.append(request)
         return httpx.Response(202, json={"queued": True})
 
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         sid, cookies, _ = await _shared_advisory_room(client, db_uri, "claude-native", [leila])
         base = f"/v1/sessions/{sid}"

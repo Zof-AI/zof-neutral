@@ -454,7 +454,9 @@ FEATURE_DEFINITIONS: tuple[FeatureDefinition, ...] = (
     ),
     FeatureDefinition(
         feature=Feature.PROACTIVE_AGENT,
-        description="The proactive agent (Zof Neutral Advisor), which posts suggestions to the Inbox",
+        description=(
+            "The proactive agent (Zof Neutral Advisor), which posts suggestions to the Inbox"
+        ),
         owner="server",
         review_by_release="0.25.0",
         # Clients probe proactive_agent_available in GET /v1/info; the settings

@@ -11,10 +11,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from tests._helpers.codex_plugins import install_codex_plugin
 from zof_neutral.harnesses.codex_native import skill_discovery
 from zof_neutral.inner.codex_executor import populate_codex_skills_from_bundle
 from zof_neutral.spec.skill_sources import SkillSourceContext, resolve_harness_skills
-from tests._helpers.codex_plugins import install_codex_plugin
 
 
 @pytest.mark.parametrize(

@@ -11,7 +11,6 @@ import pytest
 import yaml
 from playwright.sync_api import Page, expect
 
-from zof_neutral.config import global_config_path
 from tests._helpers.live_server import terminate_process
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
@@ -21,6 +20,7 @@ from tests.e2e_ui.conftest import (
     _server_state,
     _temp_zof_neutral_mock_config,
 )
+from zof_neutral.config import global_config_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _ALLOWED_MODEL = "system.ai.gpt-5-6-sol"

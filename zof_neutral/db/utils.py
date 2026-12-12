@@ -433,7 +433,7 @@ def _translate_missing_driver_error(db_uri: str, exc: ModuleNotFoundError) -> Mo
         return exc
     install_commands = (
         "    uv tool install zof-neutral --with 'psycopg[binary]'   "
-        "# uv tool (e.g. `zof-neutral`/`zof-neutral` CLI)\n"
+        "# uv tool (e.g. the `zof-neutral` CLI)\n"
         "    pip install 'zof-neutral[postgres]'                    "
         "# the extra that bundles the driver\n"
         "    pip install 'psycopg[binary]'                       "

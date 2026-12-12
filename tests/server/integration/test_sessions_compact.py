@@ -28,8 +28,8 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runtime.compaction import CompactionResult
 from tests.server.helpers import create_test_agent
+from zof_neutral.runtime.compaction import CompactionResult
 
 pytestmark = pytest.mark.asyncio
 

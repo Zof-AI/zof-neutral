@@ -24,10 +24,10 @@ from pathlib import Path
 import respx
 from fakes import FakeZofNeutralServer, RecordingSlackClient, resolve_test_auth
 from zof_neutral_slack.models import UserConfig
-from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 from zof_neutral_slack.service import _MANAGED_SANDBOX_NOT_READY_TEXT, SlackZofNeutralService
 from zof_neutral_slack.store import SQLiteStore
 from zof_neutral_slack.text import GENERIC_FAILURE_TEXT
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
 _SERVER = "http://zof-neutral.test"
 
@@ -56,7 +56,9 @@ async def _configure_managed_user(store: SQLiteStore, team_id: str, user_id: str
     )
 
 
-async def _wait_for_turns(service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S) -> None:
+async def _wait_for_turns(
+    service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S
+) -> None:
     """Wait until the service's spawned turn tasks have finished (event-driven)."""
     tasks = list(service._turn_tasks)
     if not tasks:
@@ -89,7 +91,9 @@ async def test_managed_still_provisioning_surfaces_curated_notice(tmp_path: Path
     store = await _store(tmp_path)
     await _configure_managed_user(store, "T1", "U1")
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:

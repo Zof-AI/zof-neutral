@@ -23,6 +23,8 @@ from typing import Any
 import httpx
 import pytest
 
+from tests._helpers.pi_native import seed_pi_own_login_catalog
+from tests._helpers.polling import poll_until_async
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.runner.native.orchestration import (
     ResolvedSpec,
@@ -31,8 +33,6 @@ from zof_neutral.runner.native.orchestration import (
 )
 from zof_neutral.runner.resource_registry import SessionResourceRegistry
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-from tests._helpers.pi_native import seed_pi_own_login_catalog
-from tests._helpers.polling import poll_until_async
 
 
 def _spec(model: str | None) -> AgentSpec:

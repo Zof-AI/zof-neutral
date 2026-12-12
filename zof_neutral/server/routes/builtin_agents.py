@@ -348,7 +348,9 @@ def create_builtin_agents_router(
         try:
             bundle = artifact_store.get(agent.bundle_location)
         except KeyError:
-            raise ZofNeutralError("Agent bundle not found", code=ErrorCode.INTERNAL_ERROR) from None
+            raise ZofNeutralError(
+                "Agent bundle not found", code=ErrorCode.INTERNAL_ERROR
+            ) from None
         if len(bundle) > MAX_INSTALL_BUNDLE_BYTES:
             raise _too_large()
         if (
@@ -560,7 +562,9 @@ def create_builtin_agents_router(
         user_id = _require_user(request, auth_provider)
         require_user_agents()
         if artifact_store is None:
-            raise ZofNeutralError("artifact store is not configured", code=ErrorCode.INTERNAL_ERROR)
+            raise ZofNeutralError(
+                "artifact store is not configured", code=ErrorCode.INTERNAL_ERROR
+            )
         length = request.headers.get("content-length", "")
         if length.isdigit() and int(length) > MAX_INSTALL_BUNDLE_BYTES + _MULTIPART_OVERHEAD_BYTES:
             raise _too_large()

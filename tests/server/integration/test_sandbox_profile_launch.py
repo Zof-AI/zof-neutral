@@ -15,6 +15,21 @@ import pytest
 from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient, Response
 
+from tests._helpers.polling import poll_until_async
+from tests.server.helpers import (
+    HostStartInvocation,
+    register_test_runner,
+)
+from tests.server.integration._sandbox_profile_support import (
+    _OTHER_USER,
+    _OWNER,
+    _PROVIDER_CONFIG,
+    _PROVIDER_PROFILE,
+    _Env,
+    _Launcher,
+    _ProviderLauncher,
+)
+from tests.server.integration._sandbox_profile_support import env as env
 from zof_neutral.entities import MessageData, NewConversationItem
 from zof_neutral.host.frames import HostHelloFrame
 from zof_neutral.onboarding.sandboxes.profiles import (
@@ -35,21 +50,6 @@ from zof_neutral.server.scheduled.fire import (
 )
 from zof_neutral.server.scheduled.schedule import continued_sandbox_host_id
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from tests._helpers.polling import poll_until_async
-from tests.server.helpers import (
-    HostStartInvocation,
-    register_test_runner,
-)
-from tests.server.integration._sandbox_profile_support import (
-    _OTHER_USER,
-    _OWNER,
-    _PROVIDER_CONFIG,
-    _PROVIDER_PROFILE,
-    _Env,
-    _Launcher,
-    _ProviderLauncher,
-)
-from tests.server.integration._sandbox_profile_support import env as env
 
 pytestmark = pytest.mark.asyncio
 
@@ -2150,7 +2150,10 @@ async def test_profiled_rotation_init_failure_preserves_last_host_association(
 async def test_profiled_side_chat_init_failure_restores_runner(
     env: _Env, monkeypatch: pytest.MonkeyPatch, previous_runner: str | None
 ) -> None:
-    from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from zof_neutral.stores.conversation_store import (
+        SIDE_CHAT_LABEL_KEY,
+        SIDE_CHAT_SOURCE_LABEL_KEY,
+    )
 
     source_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     env.app.state.tunnel_registry = env.app.state.profile_test_tunnels
@@ -2185,7 +2188,10 @@ async def test_runner_rotation_init_failure_preserves_newer_binding(
     race_window: str,
     profiled_rotation: bool,
 ) -> None:
-    from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from zof_neutral.stores.conversation_store import (
+        SIDE_CHAT_LABEL_KEY,
+        SIDE_CHAT_SOURCE_LABEL_KEY,
+    )
 
     source_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     source = env.conversations.get_conversation(source_id)

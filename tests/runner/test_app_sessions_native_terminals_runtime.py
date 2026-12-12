@@ -21,6 +21,14 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
+from tests.budgets import budget
+from tests.runner.conftest import (
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+    _sse,
+)
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.harnesses.antigravity_native.bridge import (
     is_placeholder_conversation_id as bridge_mod_is_placeholder,
@@ -54,14 +62,6 @@ from zof_neutral.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.stores.conversation_store import CODEX_NATIVE_COLLABORATION_MODE_LABEL_KEY
 from zof_neutral.terminals import TerminalRegistry
-from tests.budgets import budget
-from tests.runner.conftest import (
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-    _sse,
-)
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 # Synthetic id of the session whose Codex bridge a rotated session shares.
 _ROTATED_BRIDGE_ID = "5f1c0a9e7b2d4c36a8e4d1f0b9a72c15"
@@ -2515,10 +2515,10 @@ async def test_claude_native_first_turn_not_blocked_by_cold_bridge_notify(
     outcome: str,
 ) -> None:
     """A cold bridge does not block dispatch, occupy a worker, or outlive cancellation."""
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.runner import app as runner_app_mod
     from zof_neutral.runner.slow_io import run_slow_io
     from zof_neutral.util.dedicated_executor import DedicatedExecutor
-    from tests._helpers.polling import poll_until_async
 
     notification_pool = DedicatedExecutor(max_workers=1, thread_name_prefix="test-bridge-notify")
     monkeypatch.setattr(runner_app_mod, "_BRIDGE_NOTIFICATIONS", notification_pool)
@@ -5450,9 +5450,9 @@ async def test_auto_create_codex_terminal_default_pin_requires_a_fresh_catalog(
     import time
 
     import zof_neutral.harnesses.codex_native.app_server as codex_app_mod
+    from tests.runner.conftest import REAL_CODEX_LAUNCH_CATALOG
     from zof_neutral.models import model_catalog_store
     from zof_neutral.runner import app as runner_app_mod
-    from tests.runner.conftest import REAL_CODEX_LAUNCH_CATALOG
 
     session_id = "83acdbadf84d4149b2a7d7441b6966aa"
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60936c"
@@ -5707,9 +5707,9 @@ async def test_auto_create_codex_terminal_accepts_gateway_spelled_override(
     not string equality — a raw membership test refuses a model this host serves.
     """
     import zof_neutral.harnesses.codex_native.app_server as codex_app_mod
+    from tests.runner.conftest import REAL_CODEX_LAUNCH_CATALOG
     from zof_neutral.models import model_catalog_store
     from zof_neutral.runner import app as runner_app_mod
-    from tests.runner.conftest import REAL_CODEX_LAUNCH_CATALOG
 
     session_id = "5b0c7e2a9d1f4c3b8e6a7d5f4c3b2a1e"
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60937f"

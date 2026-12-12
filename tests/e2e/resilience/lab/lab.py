@@ -1230,7 +1230,9 @@ class Lab:
                 "ZOF_NEUTRAL_RUNNER_WORKSPACE": str(self.workspace),
             }
         )
-        self._runner = self._spawn("runner", [sys.executable, "-m", "zof_neutral.runner._entry"], env)
+        self._runner = self._spawn(
+            "runner", [sys.executable, "-m", "zof_neutral.runner._entry"], env
+        )
         assert self.observer is not None
         observer, runner = self.observer, self._runner
 

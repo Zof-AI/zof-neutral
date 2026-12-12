@@ -4,7 +4,8 @@ Skipped unless ``ZOF_NEUTRAL_TEST_CHROME_BINARY`` names a Chrome or Chromium
 binary. Chrome runs headless on a throwaway profile under the test's temporary
 folder, never an everyday Chrome profile::
 
-    ZOF_NEUTRAL_TEST_CHROME_BINARY="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \\
+    ZOF_NEUTRAL_TEST_CHROME_BINARY="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    \\
         uv run --no-sync pytest tests/host/test_chrome_browser_real_chrome.py
 """
 
@@ -19,11 +20,11 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.chrome_browser import FakeChromeBrowserViewer
+from tests._helpers.polling import poll_until_async
 from zof_neutral.host.chrome_browser_host import ChromeBrowserHost
 from zof_neutral.runner.chrome_browser import bridge_chrome_browser_to_websocket
 from zof_neutral.runner.chrome_browser_state import read_state
-from tests._helpers.chrome_browser import FakeChromeBrowserViewer
-from tests._helpers.polling import poll_until_async
 
 _BINARY_ENV = "ZOF_NEUTRAL_TEST_CHROME_BINARY"
 _PAGE_TITLE = "Chrome browser smoke page"

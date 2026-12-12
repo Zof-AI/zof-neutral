@@ -356,11 +356,20 @@ def test_codex_app_server_command_is_separate_from_the_terminal_command(
             "codex-native": {
                 "command": "isaac",
                 "args": ["codex", "--"],
-                "app_server": {"command": "env", "args": ["MODE=zof-neutral", "isaac", "codex", "--"]},
+                "app_server": {
+                    "command": "env",
+                    "args": ["MODE=zof-neutral", "isaac", "codex", "--"],
+                },
             }
         }
     }
-    assert resolve_codex_app_server_command(cfg) == ("env", "MODE=zof-neutral", "isaac", "codex", "--")
+    assert resolve_codex_app_server_command(cfg) == (
+        "env",
+        "MODE=zof-neutral",
+        "isaac",
+        "codex",
+        "--",
+    )
     assert resolve_harness_command("codex-native", default="codex", cfg=cfg) == "/opt/codex"
     assert resolve_harness_args("codex-native", ("--remote", "ws://x"), cfg=cfg) == [
         "codex",

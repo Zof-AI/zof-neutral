@@ -8,6 +8,8 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
+from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
+from tests.runner.helpers import NullServerClient
 from zof_neutral.inference_config import inference_config_scope
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 from zof_neutral.inner.os_env_serialization import encode_os_env_spec
@@ -33,8 +35,6 @@ from zof_neutral.spec.types import (
     PhaseSelector,
     ProviderAuth,
 )
-from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
-from tests.runner.helpers import NullServerClient
 
 _START_ARGS = {"harness": "claude-sdk", "sandbox": {"type": "none"}}
 _SESSION_ID = "conv_start_policy"

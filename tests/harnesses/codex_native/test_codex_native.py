@@ -13709,7 +13709,9 @@ def test_resolve_native_codex_launch_connect_broker_managed_host(
     )
     monkeypatch.setattr(
         "zof_neutral.host.databricks_credential.broker_token_command",
-        lambda host, *a, **k: "python3 -m zof_neutral.host.databricks_credential token --coords /x",
+        lambda host, *a, **k: (
+            "python3 -m zof_neutral.host.databricks_credential token --coords /x"
+        ),
     )
     monkeypatch.setattr(
         codex_native_app_server,

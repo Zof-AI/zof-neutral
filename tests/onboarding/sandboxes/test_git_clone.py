@@ -5,9 +5,9 @@ import shlex
 import click
 import pytest
 
+from tests.onboarding.sandboxes.test_base import _RecordingLauncher
 from zof_neutral.onboarding.sandboxes.kubernetes import _render_workspace_prep_command
 from zof_neutral.onboarding.sandboxes.types import GitCloneOptions, RepoWorkspace
-from tests.onboarding.sandboxes.test_base import _RecordingLauncher
 
 
 @pytest.mark.parametrize(

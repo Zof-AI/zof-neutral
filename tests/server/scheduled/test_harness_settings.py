@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 import zof_neutral.runtime.agent_cache as agent_cache_module
+from tests._helpers.session import bundle_files
 from zof_neutral.entities.agent import Agent
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
@@ -26,7 +27,6 @@ from zof_neutral.server.scheduled.harness_settings import (
 )
 from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from zof_neutral.stores.conversation_store import CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY
-from tests._helpers.session import bundle_files
 
 _NULL_HINT = "JSON null (not the string 'null') for the agent default"
 

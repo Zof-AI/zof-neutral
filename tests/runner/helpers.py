@@ -29,7 +29,8 @@ def accept_subagent_turn(
 
 
 class NullServerClient:
-    """Minimal fake Zof Neutral server client for tests that do not exercise Zof Neutral interactions.
+    """Minimal fake Zof Neutral server client for tests that do not exercise Zof Neutral
+    interactions.
 
     Returns empty/204 responses to all requests so the runner's Zof Neutral calls
     (session fetch, label patch, history load, etc.) succeed silently.

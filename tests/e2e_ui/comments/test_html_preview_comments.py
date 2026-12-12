@@ -202,7 +202,9 @@ def test_html_comment_external_runtime_connects_under_strict_csp(
     """The emitted external bridge connects when inherited CSP blocks inline JS."""
     del built_spa
     assets = list(
-        (_REPO_ROOT / "zof_neutral/server/static/web-ui/assets").glob("htmlCommentBridgeRuntime-*.js")
+        (_REPO_ROOT / "zof_neutral/server/static/web-ui/assets").glob(
+            "htmlCommentBridgeRuntime-*.js"
+        )
     )
     assert len(assets) == 1, f"expected one emitted bridge asset, found {assets}"
 
@@ -276,10 +278,12 @@ def test_html_comment_external_runtime_connects_under_strict_csp(
     iframe_el = page.locator("#external-bridge-probe")
     expect(iframe_el).to_have_attribute("data-ready", "true", timeout=10_000)
     preview = page.frame_locator("#external-bridge-probe")
-    expect(preview.locator(f'script[src="{asset_url}"][data-zof-neutral-nonce="{nonce}"]')).to_have_count(
-        1
+    expect(
+        preview.locator(f'script[src="{asset_url}"][data-zof-neutral-nonce="{nonce}"]')
+    ).to_have_count(1)
+    canary_ran = preview.locator("body").evaluate(
+        "() => window.__zofNeutralCspInlineCanary === true"
     )
-    canary_ran = preview.locator("body").evaluate("() => window.__zofNeutralCspInlineCanary === true")
     assert not canary_ran, "inline canary ran; CSP did not reach the srcdoc frame"
 
 

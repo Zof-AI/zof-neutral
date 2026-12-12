@@ -13,6 +13,12 @@ try:
     import tomllib
 except ImportError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # type: ignore[no-redef]
+from tests.harnesses.codex_native.app_server._support import (
+    _PLAIN_TOOL_APPROVALS,
+    _disable_codex_startup_rpc,
+    _set_codex_version,
+    _test_app_server,
+)
 from zof_neutral.harnesses.codex_native.app_server import (
     _FRAMEWORK_APPROVED_TOOLS,
     _build_native_codex_app_server_argv,
@@ -20,12 +26,6 @@ from zof_neutral.harnesses.codex_native.app_server import (
 )
 from zof_neutral.inner.codex_executor import (
     _provider_codex_config_overrides,
-)
-from tests.harnesses.codex_native.app_server._support import (
-    _PLAIN_TOOL_APPROVALS,
-    _disable_codex_startup_rpc,
-    _set_codex_version,
-    _test_app_server,
 )
 
 _ROUTED_TOOL_APPROVALS = {

@@ -277,39 +277,22 @@ describe("localServerHealthy", () => {
 });
 
 describe("candidatePaths", () => {
-  it("probes both the zof-neutral name and the zof-neutral alias in each location", () => {
+  it("probes zof-neutral in each well-known folder, including ~/zof-neutral/.venv/bin", () => {
     const paths = candidatePaths();
-    // Every well-known dir contributes a `zof-neutral` and an `zof-neutral` entry.
     assert.ok(paths.some((p) => p.endsWith("/.local/bin/zof-neutral")));
-    assert.ok(paths.some((p) => p.endsWith("/.local/bin/zof-neutral")));
-    assert.ok(paths.includes("/opt/homebrew/bin/zof-neutral"));
     assert.ok(paths.includes("/opt/homebrew/bin/zof-neutral"));
     assert.ok(paths.includes("/usr/local/bin/zof-neutral"));
-  });
-
-  it("probes zof-neutral in every folder, including ~/zof-neutral/.venv/bin, before any alias", () => {
-    const paths = candidatePaths();
-    const lastZn = paths.findLastIndex((p) => p.endsWith("/zof-neutral"));
-    const firstAlias = paths.findIndex((p) => p.endsWith("/omnigent") || p.endsWith("/zof-neutral"));
-    assert.ok(lastZn !== -1 && firstAlias !== -1 && lastZn < firstAlias);
     assert.ok(paths.some((p) => p.endsWith("/zof-neutral/.venv/bin/zof-neutral")));
-  });
-
-  it("lists zof-neutral first, then the zof-neutral and zof-neutral aliases, within a dir", () => {
-    const paths = candidatePaths();
-    const zn = paths.indexOf("/opt/homebrew/bin/zof-neutral");
-    const og = paths.indexOf("/opt/homebrew/bin/zof-neutral");
-    const zofNeutral = paths.indexOf("/opt/homebrew/bin/zof-neutral");
-    assert.ok(zn !== -1 && og !== -1 && zof-neutral !== -1 && zn < og && og < zofNeutral);
+    assert.ok(paths.every((p) => p.endsWith("/zof-neutral")));
   });
 });
 
 describe("resolveCliPath", () => {
-  it("resolves the zof-neutral alias when only it is executable", () => {
+  it("resolves a candidate when only it is executable", () => {
     const got = resolveCliPath(null, {
       isExecutableFile: (p) => p === "/home/me/.local/bin/zof-neutral",
       whichZofNeutral: () => null,
-      candidatePaths: () => ["/home/me/.local/bin/zof-neutral", "/home/me/.local/bin/zof-neutral"],
+      candidatePaths: () => ["/opt/homebrew/bin/zof-neutral", "/home/me/.local/bin/zof-neutral"],
     });
     assert.deepEqual(got, { path: "/home/me/.local/bin/zof-neutral", source: "candidate" });
   });

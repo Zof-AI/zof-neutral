@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from tests._helpers.mcp_disabled_servers import isolate_claude_settings, write_mcp_inheritance
 from zof_neutral.config import global_config_path
 from zof_neutral.mcp_disabled_servers import (
     FILENAME,
@@ -18,7 +19,6 @@ from zof_neutral.mcp_disabled_servers import (
     is_disabled,
     set_disabled,
 )
-from tests._helpers.mcp_disabled_servers import isolate_claude_settings, write_mcp_inheritance
 
 
 @pytest.fixture(autouse=True)
@@ -243,7 +243,8 @@ def test_claude_loaded_anyway_reports_names_outside_strict_allowlist():
     write_mcp_inheritance({"inherit": False, "allow": ["kept"]})
     set_disabled(ServerKey("claude", "kept"), True)
     assert claude_loaded_anyway(
-        ["zof-neutral", "kept", "extra", "plugin:tools:notion", "extra"], active_harnesses=["claude"]
+        ["zof-neutral", "kept", "extra", "plugin:tools:notion", "extra"],
+        active_harnesses=["claude"],
     ) == ("kept", "extra", "plugin:tools:notion")
 
 

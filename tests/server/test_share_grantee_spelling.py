@@ -8,14 +8,14 @@ from __future__ import annotations
 
 import pytest
 
-from zof_neutral.errors import ErrorCode, ZofNeutralError
-from zof_neutral.server.auth import LEVEL_MANAGE, LEVEL_READ, RESERVED_USER_PUBLIC
-from zof_neutral.stores.permission_store import MAX_GRANTEE_ID_CHARS
 from tests.server.test_account_revocation import (  # noqa: F401
     _create_schedule,
     create_session,
     setup_app,
 )
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.server.auth import LEVEL_MANAGE, LEVEL_READ, RESERVED_USER_PUBLIC
+from zof_neutral.stores.permission_store import MAX_GRANTEE_ID_CHARS
 
 _GRANTEE_SPELLINGS = ["alice", "Alice", " alice "]
 

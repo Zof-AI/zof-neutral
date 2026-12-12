@@ -20,6 +20,7 @@ from threading import Event
 import pytest
 
 import zof_neutral.git_providers as provider_registry
+from tests.runner.git_provider_fixtures import register_provider
 from zof_neutral.git_providers import (
     FacetModules,
     Instances,
@@ -32,7 +33,6 @@ from zof_neutral.runner.git_providers import ShellPrOp, ShellSegment
 from zof_neutral.runner.git_providers.tool_output import pr_reference, result_objects
 from zof_neutral.runner.pr_observer import extract_prs, observe_tool_completion
 from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
-from tests.runner.git_provider_fixtures import register_provider
 
 SESSION = "conv_isolation"
 HOST = "git.example.test"
@@ -131,7 +131,9 @@ Install = Callable[..., Facet]
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """Use the built-in providers with no host settings, a fresh store, and no past failures."""
-    monkeypatch.setattr(provider_registry, "PROVIDER_MODULES", ("zof_neutral.git_providers.github",))
+    monkeypatch.setattr(
+        provider_registry, "PROVIDER_MODULES", ("zof_neutral.git_providers.github",)
+    )
     monkeypatch.setattr(provider_registry.importlib.metadata, "entry_points", lambda **_: ())
     for name in (
         "ZOF_NEUTRAL_GIT_PROVIDER_GITHUB_HOSTS",

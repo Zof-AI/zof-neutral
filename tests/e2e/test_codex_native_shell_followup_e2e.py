@@ -17,15 +17,15 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native.bridge import (
-    mark_shell_command_pending,
-    read_bridge_state,
-)
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import send_user_text
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
+from zof_neutral.harnesses.codex_native.bridge import (
+    mark_shell_command_pending,
+    read_bridge_state,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _MODEL = "gpt-5.4-mini"

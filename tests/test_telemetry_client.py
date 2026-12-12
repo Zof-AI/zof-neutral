@@ -126,7 +126,7 @@ def test_config_url_selects_staging_for_prereleases(
 def test_config_url_is_on_zof_for_prod_and_prereleases(
     monkeypatch: pytest.MonkeyPatch, version: str
 ) -> None:
-    """Usage data goes only to Zof, never to upstream Zof Neutral's telemetry hosts."""
+    """Usage data goes only to Zof, never to the upstream project's telemetry hosts."""
     from urllib.parse import urlsplit
 
     monkeypatch.delenv("ZOF_NEUTRAL_TELEMETRY_CONFIG_URL", raising=False)

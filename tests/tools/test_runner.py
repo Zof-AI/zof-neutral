@@ -10,8 +10,8 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
-from zof_neutral_client.tools import ToolState, tool
 from pydantic import BaseModel
+from zof_neutral_client.tools import ToolState, tool
 
 from zof_neutral.tools import _runner
 

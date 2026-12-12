@@ -6,11 +6,11 @@ import uuid
 
 import pytest
 
+from tests.stores.test_permission_store import _minimal_store
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.auth import LEVEL_READ
 from zof_neutral.stores.permission_store import PermissionStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.stores.test_permission_store import _minimal_store
 
 
 def _space() -> str:

@@ -15,7 +15,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.live_server import terminate_process
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -27,6 +26,7 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
 )
 from tests.e2e.zof_neutral._pi_mock_gateway import write_pi_gateway_config
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 _MODEL = "local-vllm-32k"
 _CONTEXT_LIMIT = 32_768

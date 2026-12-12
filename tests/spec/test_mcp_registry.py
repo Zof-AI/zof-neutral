@@ -9,8 +9,8 @@ from zof_neutral.errors import ZofNeutralError
 from zof_neutral.inner.loader import load_agent_def
 from zof_neutral.runner.mcp_manager import RunnerMcpManager
 from zof_neutral.spec import load
-from zof_neutral.spec.zof_neutral import agent_def_to_agent_spec, agent_spec_to_agent_def
 from zof_neutral.spec.parser import _parse_inline_mcp_servers, _parse_registry_mcp_server
+from zof_neutral.spec.zof_neutral import agent_def_to_agent_spec, agent_spec_to_agent_def
 
 
 def registry_spec(tmp_path):

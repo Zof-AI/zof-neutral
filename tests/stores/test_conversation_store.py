@@ -19,6 +19,7 @@ from sqlalchemy import event, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.utils import get_or_create_engine
 from zof_neutral.entities import (
     CompactionData,
@@ -53,7 +54,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 )
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests._helpers.statements import recorded_statements
 
 _SEARCHER = "searcher@example.com"
 
@@ -315,7 +315,10 @@ def test_fork_drops_sandbox_repo_label(
     sandbox would get the source's repo re-cloned into it on the first
     relaunch; the host id routes requests to the source's host, while the fork
     launches its own. The fork's own launch re-stamps whatever it resolves."""
-    from zof_neutral.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
+    from zof_neutral.server.managed_hosts import (
+        MANAGED_REPO_LABEL_KEY,
+        REQUESTED_HOST_ID_LABEL_KEY,
+    )
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(
@@ -663,7 +666,9 @@ def test_get_conversations_bulk(
 
     event.listen(conversation_store._conv_engine, "before_cursor_execute", capture)
     try:
-        projected = conversation_store.get_conversations([a.id, b.id], label_keys=("zof_neutral.ui",))
+        projected = conversation_store.get_conversations(
+            [a.id, b.id], label_keys=("zof_neutral.ui",)
+        )
     finally:
         event.remove(conversation_store._conv_engine, "before_cursor_execute", capture)
     assert projected[a.id].labels == {"zof_neutral.ui": "terminal"}
@@ -671,7 +676,9 @@ def test_get_conversations_bulk(
     assert len(queries) == 1
     statement, parameters = queries[0]
     assert "conversation_labels.key IN" in statement.replace('"', "").replace("`", "")
-    assert "zof_neutral.ui" in (parameters.values() if isinstance(parameters, dict) else parameters)
+    assert "zof_neutral.ui" in (
+        parameters.values() if isinstance(parameters, dict) else parameters
+    )
     if conversation_store._conv_engine.dialect.name == "sqlite":
         with conversation_store._conv_engine.connect() as connection:
             plan = str(
@@ -4330,7 +4337,11 @@ def test_runner_host_lookup_fails_closed_at_safety_budget(conversation_store, ro
     writes = []
 
     def capture(_conn, cursor, statement, _params, _context, _executemany):
-        if statement.lstrip().upper().startswith("UPDATE zof_neutral_conversation_metadata".upper()):
+        if (
+            statement.lstrip()
+            .upper()
+            .startswith("UPDATE zof_neutral_conversation_metadata".upper())
+        ):
             writes.append(cursor.rowcount)
 
     event.listen(conversation_store._engine, "after_cursor_execute", capture)
@@ -7574,7 +7585,10 @@ def test_fork_only_dropped_label_keys_match_sandbox_repo_constant() -> None:
     the first relaunch. Importing the real constant here makes that rename
     fail loudly at test time.
     """
-    from zof_neutral.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
+    from zof_neutral.server.managed_hosts import (
+        MANAGED_REPO_LABEL_KEY,
+        REQUESTED_HOST_ID_LABEL_KEY,
+    )
     from zof_neutral.stores.conversation_store import _FORK_ONLY_DROPPED_LABEL_KEYS
 
     assert MANAGED_REPO_LABEL_KEY in _FORK_ONLY_DROPPED_LABEL_KEYS
@@ -10864,7 +10878,9 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     assert [member.id for member in store.get_session_family(second.id)] == [first.id, second.id]
     assert store.get_conversation(second.id).labels[family_pinned_label_key(user_id)] == "345"
     later = store.create_conversation(
-        conversation_id="5" * 32, title="Follow-up", labels={"zof_neutral_project": "Other project"}
+        conversation_id="5" * 32,
+        title="Follow-up",
+        labels={"zof_neutral_project": "Other project"},
     )
     store.add_new_sibling(second.id, later.id, user_id=user_id)
     assert store.get_conversation(later.id).family_id == source.id

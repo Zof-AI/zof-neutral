@@ -20,8 +20,8 @@ from zof_neutral.harnesses.opencode_native.provider import (
     _strip_trailing_commas,
     build_opencode_config,
     build_opencode_mcp_block,
-    build_opencode_zof_neutral_mcp_server,
     build_opencode_provider_block,
+    build_opencode_zof_neutral_mcp_server,
     managed_connect_opencode_config,
     maybe_merge_user_provider_config,
     resolve_databricks_gateway,
@@ -61,7 +61,9 @@ def test_build_zof_neutral_mcp_server_points_serve_mcp_at_bridge_dir() -> None:
 
 
 def test_build_zof_neutral_mcp_server_honors_python_executable() -> None:
-    block = build_opencode_zof_neutral_mcp_server(Path("/tmp/b"), python_executable="/custom/python")
+    block = build_opencode_zof_neutral_mcp_server(
+        Path("/tmp/b"), python_executable="/custom/python"
+    )
     assert block["zof-neutral"]["command"][0] == "/custom/python"
 
 

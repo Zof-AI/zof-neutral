@@ -20,15 +20,6 @@ from pathlib import Path
 
 import httpx
 
-from zof_neutral.harness_capabilities import AuthModel, IntegrationMode
-from zof_neutral.harness_plugins import harness_capabilities
-from zof_neutral.host.daemon_launch import (
-    launch_or_reuse_daemon_runner,
-    wait_for_host_online,
-    wait_for_runner_online,
-)
-from zof_neutral.native.native_terminal import bind_session_runner
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import find_free_port
 from tests.e2e._harness_probes import cli_unavailable_reason
@@ -55,6 +46,15 @@ from tests.harness_bench.session_items import (
     item_type,
     reasoning_item_count,
 )
+from zof_neutral.harness_capabilities import AuthModel, IntegrationMode
+from zof_neutral.harness_plugins import harness_capabilities
+from zof_neutral.host.daemon_launch import (
+    launch_or_reuse_daemon_runner,
+    wait_for_host_online,
+    wait_for_runner_online,
+)
+from zof_neutral.native.native_terminal import bind_session_runner
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 # Timeouts are "clearly stuck" ceilings, not expected durations: provisioning is
 # local (server/runner/host/forwarder boot, no model call) and a healthy native
@@ -405,7 +405,13 @@ class NativeTuiDriver:
         # Keep the real HOME so the vendor login remains available.
         log = (self._tmp / "host-daemon.log").open("wb")
         return subprocess.Popen(
-            [runner_executable(), "-m", "zof_neutral.host._daemon_entry", "--server", self._base_url],
+            [
+                runner_executable(),
+                "-m",
+                "zof_neutral.host._daemon_entry",
+                "--server",
+                self._base_url,
+            ],
             env=apply_runner_env(base_env),
             cwd=compat_runner_cwd(),
             stdout=subprocess.DEVNULL,
@@ -624,7 +630,9 @@ class NativeTuiDriver:
 
         # Avoid satisfying the second probe from reused-session history.
         token = "deny" if deny else "allow"
-        prompt = self._vendor.tool_prompt.replace("zof-neutral-bench-ok", f"zof-neutral-bench-{token}")
+        prompt = self._vendor.tool_prompt.replace(
+            "zof-neutral-bench-ok", f"zof-neutral-bench-{token}"
+        )
 
         reader = threading.Thread(target=_read)
         try:

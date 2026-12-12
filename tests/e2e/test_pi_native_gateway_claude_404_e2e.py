@@ -73,6 +73,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests.e2e._harness_probes import cli_unavailable_reason
+from tests.e2e.helpers import POLL_INTERVAL_S
 from zof_neutral.harnesses.pi_native.credentials import (
     pi_native_provider_launch,
     resolve_pi_native_provider,
@@ -80,8 +82,6 @@ from zof_neutral.harnesses.pi_native.credentials import (
 from zof_neutral.harnesses.pi_native.main import pi_bridge_dir_for_session
 from zof_neutral.process_logging import data_dir
 from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
-from tests.e2e._harness_probes import cli_unavailable_reason
-from tests.e2e.helpers import POLL_INTERVAL_S
 
 # tests/e2e/<this file> -> parents[2] is the worktree root; threaded onto the
 # CLI + runner subprocess PYTHONPATH so they import THIS worktree's code.

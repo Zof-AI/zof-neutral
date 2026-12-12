@@ -187,9 +187,9 @@ describe("matchCandidate", () => {
   ]);
 
   it("requires every token to match some field and merges ranges per field", () => {
-    const match = matchCandidate(tokenizeQuery("login zof-neutral"), fields);
+    const match = matchCandidate(tokenizeQuery("login zof"), fields);
     expect(match?.ranges.label).toEqual([{ start: 4, end: 9 }]);
-    expect(match?.ranges.description).toEqual([{ start: 0, end: 4 }]);
+    expect(match?.ranges.description).toEqual([{ start: 0, end: 3 }]);
     expect(matchCandidate(tokenizeQuery("login nothing"), fields)).toBeNull();
   });
 

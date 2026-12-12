@@ -23,6 +23,8 @@ from typing import Any
 
 import pytest
 
+from tests.policies.builtins.helpers import tool_call_event as tc
+from tests.policies.builtins.helpers import tool_result_event as tr
 from zof_neutral.policies.builtins.risk_score import (
     DEFAULT_RISK_STATE_KEY,
     risk_score_policy,
@@ -34,8 +36,6 @@ from zof_neutral.policies.types import EvaluationContext
 from zof_neutral.runtime.policies.engine import PolicyEngine
 from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests.policies.builtins.helpers import tool_call_event as tc
-from tests.policies.builtins.helpers import tool_result_event as tr
 
 _HANDLER = "zof_neutral.policies.builtins.risk_score.risk_score_policy"
 

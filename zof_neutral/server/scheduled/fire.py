@@ -2653,7 +2653,9 @@ async def _copy_source_session_for_run(
             "no finished reply was found in the session this automation starts from",
             error_code="source_session_incompatible",
         )
-    from zof_neutral.server.routes.sessions.routes_core import _require_attachment_compatible_history
+    from zof_neutral.server.routes.sessions.routes_core import (
+        _require_attachment_compatible_history,
+    )
 
     try:
         # The source can gain attachments after Create; the run's agent must open them.

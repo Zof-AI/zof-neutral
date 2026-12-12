@@ -12,7 +12,10 @@ import pytest
 
 from tests.e2e._harness_probes import bwrap_namespace_unavailable_reason, cli_unavailable_reason
 from tests.e2e.conftest import get_mock_requests
-from tests.e2e.zof_neutral._pi_mock_gateway import write_pi_gateway_config, write_pi_resource_bundle
+from tests.e2e.zof_neutral._pi_mock_gateway import (
+    write_pi_gateway_config,
+    write_pi_resource_bundle,
+)
 from tests.e2e.zof_neutral.conftest import configure_mock_llm, set_fallback_mock_llm
 
 _PI_UNAVAILABLE = cli_unavailable_reason("pi")

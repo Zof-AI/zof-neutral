@@ -14,6 +14,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 
+from tests.runner.helpers import NullServerClient
 from zof_neutral.runner import create_runner_app
 from zof_neutral.runner.transports.ws_tunnel.frames import (
     HelloFrame,
@@ -29,7 +30,6 @@ from zof_neutral.runner.transports.ws_tunnel.registry import (
 )
 from zof_neutral.runner.transports.ws_tunnel.serve import dispatch_via_asgi
 from zof_neutral.runner.transports.ws_tunnel.transport import WSTunnelTransport
-from tests.runner.helpers import NullServerClient
 
 # ── Fake WebSocket pair ──────────────────────────────────
 

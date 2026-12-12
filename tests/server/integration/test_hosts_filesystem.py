@@ -24,6 +24,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
+from tests.server.helpers import websocket_scope as _websocket_scope
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.host.frames import (
     HostHelloFrame,
@@ -44,7 +45,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from zof_neutral.stores.host_store import HostStore
-from tests.server.helpers import websocket_scope as _websocket_scope
 
 # Interim: any test using the ``fs_setup`` mock host tunnel can flake
 # with a 409 "host is offline" under parallel CI load (mock-WS starved
@@ -375,7 +375,9 @@ async def test_host_skills_requires_connected_host(
     status: int,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("zof_neutral.server.routes._host_launch._deployment_is_sharded", lambda: True)
+    monkeypatch.setattr(
+        "zof_neutral.server.routes._host_launch._deployment_is_sharded", lambda: True
+    )
     app, registry, host_store, _conv_store = fs_app
     if host_state != "missing":
         host_store.upsert_on_connect(_HOST_ID, "test-host", "local")

@@ -72,8 +72,8 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.harnesses.pi_native.bridge import enqueue_user_message
 from tests.e2e._harness_probes import cli_unavailable_reason
+from zof_neutral.harnesses.pi_native.bridge import enqueue_user_message
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 

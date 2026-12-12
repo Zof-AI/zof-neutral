@@ -150,7 +150,9 @@ def test_budget_evidence_keeps_recent_structure_within_ascii_bound(
         assert [item["item_index"] for item in request["items"]] == item_indices
         assert all(item["role"] == "developer" for item in request["items"])
         assert all(item["type"] == "function_call_output" for item in request["items"])
-        assert all(item["name"] == "mcp__zof-neutral.sys_session_send" for item in request["items"])
+        assert all(
+            item["name"] == "mcp__zof-neutral.sys_session_send" for item in request["items"]
+        )
 
 
 @pytest.mark.parametrize(

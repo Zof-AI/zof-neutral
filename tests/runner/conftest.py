@@ -14,6 +14,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.runner.helpers import NullServerClient
 from zof_neutral.harnesses.claude_native import main as claude_native
 from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
 from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
@@ -23,7 +24,6 @@ from zof_neutral.runner import native as _runner_native
 from zof_neutral.runner.mcp_manager import McpSchemasResult
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec, MCPServerConfig
 from zof_neutral.terminals import TerminalRegistry
-from tests.runner.helpers import NullServerClient
 
 # The real store-backed catalog resolver, captured before the autouse fixture
 # below stubs it: a test that exercises the catalog path re-patches the module
@@ -91,7 +91,9 @@ def _isolated_model_catalog_store(
     async def _no_catalog(*_args: Any, **_kwargs: Any) -> None:
         return None
 
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.main.claude_launch_catalog", _no_catalog)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", _no_catalog
+    )
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.main.claude_reprobed_launch_catalog", _no_catalog
     )

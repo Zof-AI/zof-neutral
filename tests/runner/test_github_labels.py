@@ -11,10 +11,10 @@ import httpx
 import pytest
 
 import zof_neutral.git_providers.github as github_provider
+from tests.runner.helpers import NullServerClient
 from zof_neutral.runner import create_runner_app, pr_resource
 from zof_neutral.runner import github_resource as github
 from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
-from tests.runner.helpers import NullServerClient
 
 PR_URL = "https://github.com/acme/widgets/pull/17"
 ENTERPRISE_PR_URL = "https://ghe.example.com/acme/widgets/pull/17"

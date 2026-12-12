@@ -28,7 +28,7 @@ from zof_neutral.entities.conversation import (
     SlashCommandData,
     StartupInputOptions,
 )
-from zof_neutral.errors import ErrorCode, ZofNeutralError, StaleCursorError
+from zof_neutral.errors import ErrorCode, StaleCursorError, ZofNeutralError
 from zof_neutral.inner._subprocess_lifecycle import await_joined, to_thread_joined
 from zof_neutral.runtime import pending_inputs
 from zof_neutral.server.feature_flags import Feature, factory_may_be_enabled, resolve_feature_flags

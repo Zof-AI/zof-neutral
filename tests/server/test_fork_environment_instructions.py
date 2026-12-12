@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.server.test_factory_instructions import _app_without_factory, _init_body, _launch_text
 from zof_neutral.entities import Conversation
 from zof_neutral.runner import session_instructions as runner_instructions
 from zof_neutral.runner.session_init_protocol import (
@@ -27,7 +28,6 @@ from zof_neutral.stores.conversation_store import (
 )
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
-from tests.server.test_factory_instructions import _app_without_factory, _init_body, _launch_text
 
 
 def _hosts(db_uri: str) -> dict[str, str]:
@@ -191,7 +191,9 @@ async def test_the_server_sends_the_guidance_to_a_fork_s_native_launch(
     async def no_memory(*_args: object, workspace: object = None) -> str:
         return ""
 
-    monkeypatch.setattr("zof_neutral.runner.native.orchestration.memory_startup_guidance", no_memory)
+    monkeypatch.setattr(
+        "zof_neutral.runner.native.orchestration.memory_startup_guidance", no_memory
+    )
     monkeypatch.setattr(runner_instructions, "_latest", {})
     # The initializer needs the agent and runner a bound session has.
     moved, in_place = (

@@ -21,7 +21,6 @@ import pytest
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
 
-from zof_neutral.runner.identity import token_bound_runner_id
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import isolated_process_env, terminate_process
 from tests.e2e_ui.chat._databricks_gemini_gateway_mock import (
@@ -33,6 +32,7 @@ from tests.e2e_ui.conftest import (
     _HEALTH_TIMEOUT_S,
     _create_bundled_session,
 )
+from zof_neutral.runner.identity import token_bound_runner_id
 
 MODEL = "databricks-gemini-3-8-flash"
 PROFILE = "zof-neutral-gemini-codex-surface"

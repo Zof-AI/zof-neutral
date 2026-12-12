@@ -28,10 +28,10 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.runtime import _globals as runtime_globals
 from zof_neutral.server.routing_backend import RoutingBackends
 from zof_neutral.server.smart_routing import ExternalRoutingClient
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 

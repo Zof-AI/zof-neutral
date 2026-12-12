@@ -19,6 +19,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests.native_hook_helpers import make_failing_client, make_verdict_client
 from zof_neutral._platform import stable_user_id
 from zof_neutral.harnesses.claude_native import hook as claude_native_hook
 from zof_neutral.harnesses.claude_native.bridge import (
@@ -38,7 +39,6 @@ from zof_neutral.harnesses.claude_native.bridge import (
 from zof_neutral.native import native_policy_hook, policy_allow_cache
 from zof_neutral.native.elicitation_reattach import PRE_RESOLVED_ELICITATION_TTL_S
 from zof_neutral.telemetry.request_headers import client_user_agent
-from tests.native_hook_helpers import make_failing_client, make_verdict_client
 
 
 @pytest.fixture(autouse=True)
@@ -174,7 +174,9 @@ def test_session_start_hook_emits_conversation_url_system_message(
     pointer back to the Zof Neutral conversation.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir(
         "conv_abc",
         bridge_id="bridge_shared",
@@ -221,7 +223,9 @@ def test_session_start_hook_maps_workspace_hosted_server_to_ui_mount(
     from zof_neutral.cli_auth import store_databricks_auth
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         "zof_neutral.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
@@ -389,7 +393,9 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FakeHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -510,7 +516,9 @@ def test_clear_session_start_hook_stops_when_the_unfiled_retry_fails(
         httpx, "Client", lambda **kwargs: real_client(transport=transport, **kwargs)
     )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_old", bridge_id="bridge_shared", workspace=tmp_path)
     build_hook_settings(bridge_dir, ap_server_url="http://127.0.0.1:8787")
 
@@ -642,7 +650,9 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FakeHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -767,7 +777,9 @@ def test_session_rotation_honours_ambient_proxy_for_a_remote_server(
         def patch(self, url: str, *, json: dict[str, object]) -> httpx.Response:
             return httpx.Response(200, json={"id": "patched"}, request=httpx.Request("PATCH", url))
 
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _Client)
     bridge_dir = prepare_bridge_dir("conv_old", bridge_id="bridge_shared", workspace=tmp_path)
     build_hook_settings(
@@ -833,7 +845,9 @@ def test_resume_session_start_without_branch_marker_does_not_fork(
             del args
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FailingHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -905,7 +919,10 @@ def test_non_session_start_hook_does_not_emit_conversation_url_context(
     [
         {"Authorization": "Bearer xyz"},
         # The launching CLI's httpx snapshot lowercases its User-Agent.
-        {"Authorization": "Bearer xyz", "user-agent": "zof-neutral-cli/0.22.0 python-httpx/0.28.1"},
+        {
+            "Authorization": "Bearer xyz",
+            "user-agent": "zof-neutral-cli/0.22.0 python-httpx/0.28.1",
+        },
     ],
     ids=["title-case-only", "persisted-lowercase-user-agent"],
 )
@@ -979,7 +996,9 @@ def test_permission_request_hook_posts_to_active_session_from_bridge_config(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FakeHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -1012,7 +1031,8 @@ def test_permission_request_hook_posts_to_active_session_from_bridge_config(
     # id the server uses to re-park the prompt across severed polls.
     assert {k: v for k, v in sent.items() if k != "_zof_neutral_elicitation_id"} == payload
     assert re.fullmatch(r"elicit_claude_[0-9a-f]{32}", sent["_zof_neutral_elicitation_id"]), (
-        f"re-attach id outside the claude-hook namespace: {sent.get('_zof_neutral_elicitation_id')!r}"
+        f"re-attach id outside the claude-hook namespace: "
+        f"{sent.get('_zof_neutral_elicitation_id')!r}"
     )
     # Exactly one User-Agent, the hook process's own, whatever casing was persisted.
     assert posted["headers"] == {"Authorization": "Bearer xyz", "User-Agent": client_user_agent()}
@@ -1161,7 +1181,9 @@ def test_permission_request_hook_retries_transport_cut_with_same_id(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FlakyHttpxClient)
     # Zero backoff keeps the retry loop instant in tests; production
     # waits between attempts.
@@ -1254,7 +1276,9 @@ def test_permission_request_hook_does_not_retry_rejections(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _RejectingHttpxClient)
     monkeypatch.setattr(claude_native_hook, "_PERMISSION_RETRY_INITIAL_BACKOFF_S", 0.0)
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_reject")
@@ -1288,7 +1312,9 @@ def test_permission_request_hook_moves_unforwarded_question_to_chat_text(
     and the web UI shows only a spinning tool call nobody can answer.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     windows: list[object] = []
 
     def _no_verdict(*_args: object, **kwargs: object) -> httpx.Response | None:
@@ -1331,7 +1357,9 @@ def test_permission_request_hook_leaves_other_unforwarded_tools_to_the_terminal(
     still approve.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     windows: list[object] = []
 
     def _no_verdict(*_args: object, **kwargs: object) -> httpx.Response | None:
@@ -1392,7 +1420,9 @@ def _run_scripted_permission_hook(
     :returns: The scripted client class, whose ``.calls`` holds attempt times.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_outage")
     payload = {"hook_event_name": "PermissionRequest", "tool_name": tool_name, "tool_input": {}}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -1417,7 +1447,9 @@ def test_parked_permission_prompt_takes_the_runner_refreshed_token(
     would lose the approval answer.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_lapse")
     payload = {"hook_event_name": "PermissionRequest", "tool_name": "Read", "tool_input": {}}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -1473,7 +1505,9 @@ def test_parked_permission_prompt_without_a_runner_refresh_mints_its_own_token(
     header snapshot refreshed, so it must keep renewing the way it always has.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_cli_lapse")
     payload = {"hook_event_name": "PermissionRequest", "tool_name": "Read", "tool_input": {}}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -1546,7 +1580,9 @@ def test_permission_hook_reauth_takes_only_a_matching_unsent_snapshot(
 ) -> None:
     """The runner's snapshot renews only a hook that started from it, for its own server."""
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_unsent")
     monkeypatch.setattr(
         native_policy_hook,
@@ -1747,7 +1783,9 @@ def test_build_hook_settings_registers_policy_hooks_when_zof_neutral_server_url_
     behind a different condition than ``ap_server_url``.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir(
         "conv_abc",
         bridge_id="bridge_test",
@@ -1834,7 +1872,9 @@ def test_build_hook_settings_registers_message_display_hook(
     or pointed at something heavier.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
 
     # No ap_server_url: streaming must still be registered.
@@ -1864,7 +1904,9 @@ def test_build_hook_settings_omits_policy_hooks_without_zof_neutral_server_url(
     the hooks would cause no-op subprocesses on every tool call.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir(
         "conv_abc",
         bridge_id="bridge_test",
@@ -1973,7 +2015,9 @@ def test_evaluate_policy_pre_tool_use_converts_and_returns_deny(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_FakeHttpxClient)
     )
@@ -2036,7 +2080,9 @@ def test_evaluate_policy_answer_for_a_switched_session_opens_no_window(
     already belongs to the new one.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2076,7 +2122,9 @@ def test_evaluate_policy_no_policy_allow_lets_installed_command_answer_in_shell(
     would fail closed with deny output instead of exiting silently.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2148,7 +2196,9 @@ def test_evaluate_policy_stamps_live_model_from_context_json(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_FakeHttpxClient)
     )
@@ -2240,7 +2290,9 @@ def test_evaluate_policy_post_tool_use_converts_and_returns_context(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_FakeHttpxClient)
     )
@@ -2332,7 +2384,9 @@ def test_evaluate_policy_pre_tool_use_fails_closed_when_verdict_unavailable(
     CLOSED (deny) instead of "no opinion" — the bypass reported in #536.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(make_failing_client(mode))
     )
@@ -2369,7 +2423,9 @@ def test_evaluate_policy_user_prompt_submit_fails_closed_on_error(
     blocked request proceed. The output must be ``decision: "block"``.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2405,7 +2461,9 @@ def test_evaluate_policy_post_tool_use_fails_open_on_error(
     Mirroring the runner-side ``FAIL_CLOSED_PHASES``.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2443,7 +2501,9 @@ def test_build_hook_settings_omits_apikeyhelper_when_none(
     assignment would also corrupt the existing key/gateway/local flows.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
 
     assert "apiKeyHelper" not in build_hook_settings(bridge_dir, api_key_helper=None)
@@ -2457,7 +2517,9 @@ def test_build_hook_settings_merges_model_overrides_next_to_apikeyhelper(
 ) -> None:
     """Canonical-to-served rewrites land next to ``apiKeyHelper``."""
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
     overrides = {"claude-opus-4-8": "databricks-claude-opus-4-8"}
 
@@ -2477,7 +2539,9 @@ def test_build_hook_settings_omits_model_overrides_when_empty(
 ) -> None:
     """An empty map leaves Claude Code as it behaves today."""
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
 
     assert "modelOverrides" not in build_hook_settings(bridge_dir)
@@ -2537,7 +2601,9 @@ def test_evaluate_policy_retries_transient_server_errors_and_succeeds(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     # Sleep is a no-op so retries are instant.
     monkeypatch.setattr(native_policy_hook.time, "sleep", lambda _: None)
     monkeypatch.setattr(
@@ -2603,7 +2669,9 @@ def test_evaluate_policy_reauths_on_expired_token_instead_of_failing_closed(
             return httpx.Response(200, text='{"result":"POLICY_ACTION_ALLOW"}', request=req)
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_RedirectThenOkClient)
     )
@@ -2676,7 +2744,9 @@ def test_evaluate_policy_reauths_on_403_invalid_token(
             return httpx.Response(200, text='{"result":"POLICY_ACTION_ALLOW"}', request=req)
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_ForbiddenThenOkClient)
     )
@@ -2749,7 +2819,9 @@ def test_evaluate_policy_fails_closed_when_reauth_unavailable(
             )
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_RedirectClient)
     )
@@ -3260,7 +3332,8 @@ def test_reattach_holds_the_approval_wait_marker_until_the_wait_ends(
     the pane returns to normal idle accounting instead of lingering.
     """
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT", tmp_path / "approval-waits"
+        "zof_neutral.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT",
+        tmp_path / "approval-waits",
     )
     session_id = "conv_marked"
     marker = approval_wait_marker_path(session_id)
@@ -3319,12 +3392,15 @@ def test_reattach_marker_stays_fresh_through_an_unsevered_held_poll(
     idle reaper killed the parked pane an hour later. Real clock, scaled TTL.
     """
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT", tmp_path / "approval-waits"
+        "zof_neutral.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT",
+        tmp_path / "approval-waits",
     )
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge.APPROVAL_WAIT_MARKER_REFRESH_S", 0.05
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge.APPROVAL_WAIT_MARKER_TTL_S", 0.5)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge.APPROVAL_WAIT_MARKER_TTL_S", 0.5
+    )
     session_id = "conv_direct"
     marker = approval_wait_marker_path(session_id)
     marker.parent.mkdir(parents=True)
@@ -4038,7 +4114,9 @@ def test_build_hook_settings_registers_the_route_turn_hook(
     from zof_neutral.runner.turn_routing import HARNESS_HOOK_TIMEOUT_S
 
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_rt", workspace=tmp_path)
 
     settings = build_hook_settings(bridge_dir, turn_routing=True)
@@ -4071,7 +4149,10 @@ def test_route_turn_ignores_a_marker_another_session_left_in_the_dir(
     therefore stopped every later conversation in the pane from routing its
     first message.
     """
-    from zof_neutral.runner.turn_routing import turn_routing_marker_session, write_turn_routing_marker
+    from zof_neutral.runner.turn_routing import (
+        turn_routing_marker_session,
+        write_turn_routing_marker,
+    )
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -4105,7 +4186,9 @@ def test_build_hook_settings_omits_the_route_turn_hook_when_routing_is_off(
     the request-phase policy gate stay on ``UserPromptSubmit`` either way.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_off", bridge_id="bridge_off", workspace=tmp_path)
 
     settings = build_hook_settings(bridge_dir, ap_server_url="http://127.0.0.1:8787")
@@ -4135,7 +4218,10 @@ def test_route_turn_follows_a_clear_rotation_onto_the_new_session(
     conversation. The bridge's active session is the live source, exactly as
     the permission hook reads it.
     """
-    from zof_neutral.runner.turn_routing import turn_routing_marker_session, write_turn_routing_marker
+    from zof_neutral.runner.turn_routing import (
+        turn_routing_marker_session,
+        write_turn_routing_marker,
+    )
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir, session_id="conv_active")

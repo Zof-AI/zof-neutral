@@ -15,11 +15,11 @@ from typing import Any
 import psutil
 import pytest
 
+from tests._helpers.polling import poll_until_async
+from tests._helpers.providers import isolate_provider_resolution
 from zof_neutral.harnesses.claude_native import main as claude_native
 from zof_neutral.inner import _proc
 from zof_neutral.models import model_catalog_store
-from tests._helpers.polling import poll_until_async
-from tests._helpers.providers import isolate_provider_resolution
 
 
 @pytest.mark.parametrize(

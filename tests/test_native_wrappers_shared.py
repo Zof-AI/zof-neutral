@@ -322,7 +322,9 @@ def test_resolve_session_id_runs_the_picker(
 
     identity = SimpleNamespace(host_id=host_id, name="laptop") if host_id else None
     monkeypatch.setattr("zof_neutral_client.ZofNeutralClient", _Client)
-    monkeypatch.setattr("zof_neutral.host.identity.load_host_identity_if_present", lambda: identity)
+    monkeypatch.setattr(
+        "zof_neutral.host.identity.load_host_identity_if_present", lambda: identity
+    )
     monkeypatch.setattr(
         "zof_neutral.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk", fake_picker
     )
@@ -936,7 +938,8 @@ def test_remote_connection_failure_names_the_server(
     monkeypatch.setattr(w.module, f"_prepare_{w.key}_terminal_via_daemon", unreachable)
 
     with pytest.raises(
-        click.ClickException, match=r"Could not reach the zof-neutral server at http://server\.test"
+        click.ClickException,
+        match=r"Could not reach the zof-neutral server at http://server\.test",
     ):
         _run_remote(w)
 

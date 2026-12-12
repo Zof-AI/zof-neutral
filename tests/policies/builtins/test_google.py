@@ -22,6 +22,8 @@ from typing import Any
 
 import pytest
 
+from tests.policies.builtins.helpers import tool_call_event as tc
+from tests.policies.builtins.helpers import tool_result_event as tr
 from zof_neutral.policies.builtins.google import (
     CREATED_DRAFTS_STATE_KEY,
     CREATED_FILES_STATE_KEY,
@@ -35,8 +37,6 @@ from zof_neutral.policies.types import EvaluationContext
 from zof_neutral.runtime.policies.engine import PolicyEngine
 from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests.policies.builtins.helpers import tool_call_event as tc
-from tests.policies.builtins.helpers import tool_result_event as tr
 
 _DRIVE_HANDLER = "zof_neutral.policies.builtins.google.gdrive_policy"
 _GMAIL_HANDLER = "zof_neutral.policies.builtins.google.gmail_policy"

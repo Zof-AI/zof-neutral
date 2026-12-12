@@ -56,8 +56,8 @@ from pathlib import Path
 
 import httpx
 
-from zof_neutral.entities.session_resources import terminal_resource_id
 from tests.e2e.helpers import POLL_INTERVAL_S
+from zof_neutral.entities.session_resources import terminal_resource_id
 
 # Worktree root: tests/e2e/<this file> -> parents[2]. Threaded onto the CLI
 # and server subprocesses' PYTHONPATH so they import THIS worktree's code

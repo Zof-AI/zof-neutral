@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
-from zof_neutral.inner.executor import ExecutorError, TurnComplete
 from tests._helpers.live_server import reserve_port
 from tests._helpers.polling import poll_until
 from tests.e2e.conftest import configure_mock_llm
+from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+from zof_neutral.inner.executor import ExecutorError, TurnComplete
 
 pytestmark = pytest.mark.skipif(shutil.which("claude") is None, reason="needs the claude CLI")
 
@@ -117,7 +117,9 @@ async def test_turn_after_hung_mcp_reconnect_is_not_held_by_the_cli(
     monkeypatch.setenv("MCP_TIMEOUT", str(_CLI_MCP_TIMEOUT_MS))
     # The CLI sandbox can't see an editable checkout outside the workspace; it isn't under test.
     monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX", "1")
-    monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._MCP_RECONNECT_TIMEOUT_SECONDS", 2.0)
+    monkeypatch.setattr(
+        "zof_neutral.inner.claude_sdk_executor._MCP_RECONNECT_TIMEOUT_SECONDS", 2.0
+    )
 
     with _HangsAfterSignIn() as alpha, _HangsAfterSignIn() as beta:
         gates = [alpha, beta]

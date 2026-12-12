@@ -19,6 +19,18 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
+from tests._helpers.polling import poll_until_async
+from tests._helpers.statements import recorded_statements
+from tests.budgets import budget
+from tests.server.helpers import create_test_agent
+from tests.server.integration.test_host_tunnel_route import (
+    _connect_route as connect_host,
+)
+from tests.server.integration.test_host_tunnel_route import _send_hello_and_wait
+from tests.server.integration.test_runner_tunnel_route import (
+    _connect_route as connect_runner,
+)
+from tests.server.integration.test_runner_tunnel_route import _send_hello
 from zof_neutral.db import beta_factory_models, db_models
 from zof_neutral.factory.notifications import FactoryNotifications
 from zof_neutral.runner import create_runner_app
@@ -36,18 +48,6 @@ from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from tests._helpers.polling import poll_until_async
-from tests._helpers.statements import recorded_statements
-from tests.budgets import budget
-from tests.server.helpers import create_test_agent
-from tests.server.integration.test_host_tunnel_route import (
-    _connect_route as connect_host,
-)
-from tests.server.integration.test_host_tunnel_route import _send_hello_and_wait
-from tests.server.integration.test_runner_tunnel_route import (
-    _connect_route as connect_runner,
-)
-from tests.server.integration.test_runner_tunnel_route import _send_hello
 
 # These existing idle loops are an accepted fixed cost per process, including their waits.
 _ALLOWED_FACTORY_TASKS = frozenset(

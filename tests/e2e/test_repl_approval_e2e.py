@@ -47,13 +47,13 @@ from typing import Any, TextIO
 import httpx
 import pytest
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests.e2e._native_resume_helpers import poll_for_pending_elicitation
 from tests.e2e.conftest import (
     configure_mock_llm,
     get_mock_requests,
     reset_mock_llm,
 )
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 pexpect = pytest.importorskip("pexpect")
 

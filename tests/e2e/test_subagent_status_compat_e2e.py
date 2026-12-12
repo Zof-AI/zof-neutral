@@ -20,8 +20,8 @@ import httpx
 import pytest
 from packaging.version import Version
 
-from zof_neutral.harnesses.claude_native import forwarder
 from tests.e2e.conftest import create_runner_bound_session, register_inline_agent
+from zof_neutral.harnesses.claude_native import forwarder
 
 
 @pytest.mark.parametrize("character,encoded_bytes", [("x", 1), ("\x00", 6), ("€", 3)])

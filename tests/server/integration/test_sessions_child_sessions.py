@@ -33,6 +33,15 @@ import pytest
 import yaml
 from fastapi import FastAPI
 
+from tests.server.helpers import build_agent_bundle, create_test_agent, register_test_runner
+from tests.server.integration.test_session_worktree_create import (
+    _HOST_ID,
+    _SOURCE_REPO,
+    RegisterHost,
+)
+from tests.server.integration.test_session_worktree_create import (
+    register_worktree_host as register_worktree_host,
+)
 from zof_neutral.entities import Conversation
 from zof_neutral.entities.conversation import MessageData, NewConversationItem
 from zof_neutral.host.frames import CAP_CODEX_SIDE_CHAT_RESUME, HostHelloFrame
@@ -45,15 +54,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
-from tests.server.helpers import build_agent_bundle, create_test_agent, register_test_runner
-from tests.server.integration.test_session_worktree_create import (
-    _HOST_ID,
-    _SOURCE_REPO,
-    RegisterHost,
-)
-from tests.server.integration.test_session_worktree_create import (
-    register_worktree_host as register_worktree_host,
-)
 
 pytestmark = pytest.mark.asyncio
 
@@ -1051,8 +1051,8 @@ async def test_child_status_edge_fans_out_to_parent_stream(
     :param client: The test HTTP client.
     :param db_uri: Per-test SQLite database URI.
     """
-    from zof_neutral.runtime import session_stream
     from tests.server.helpers import start_session_stream_collector
+    from zof_neutral.runtime import session_stream
 
     session = await _create_parent_session(client)
     conv_store = SqlAlchemyConversationStore(db_uri)
@@ -3300,8 +3300,8 @@ async def test_child_sessions_descendants_breaks_timestamp_ties_like_a_walk(
     Failure means the SDK's ``child_sessions_tree(limit=...)`` selects a
     different sub-agent once it switches to ``descendants=true``.
     """
-    from zof_neutral_client._sessions import _limit_children_per_parent
     from sqlalchemy import update
+    from zof_neutral_client._sessions import _limit_children_per_parent
 
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlConversation
 

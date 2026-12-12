@@ -13,6 +13,11 @@ from typing import Any, cast
 import httpx
 import pytest
 
+from tests._helpers.connect_stream import connect_frame
+from tests._helpers.polling import poll_until_async
+from tests.host.test_workspace_git_runner import _repository
+from tests.host.test_workspace_snapshot_comparison import _changes, snapshots_on
+from tests.host.test_workspace_stream_cancel import _Tunnel
 from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     CapturePhase,
     CaptureProblem,
@@ -35,11 +40,6 @@ from zof_neutral.host.workspace_service import (
 from zof_neutral.host.workspace_tokens import mint_token
 from zof_neutral.server.workspace_api import HostTarget, HostWorkspaceService, PullRequestRoute
 from zof_neutral.workspace_fs import WorkspaceReader
-from tests._helpers.connect_stream import connect_frame
-from tests._helpers.polling import poll_until_async
-from tests.host.test_workspace_git_runner import _repository
-from tests.host.test_workspace_snapshot_comparison import _changes, snapshots_on
-from tests.host.test_workspace_stream_cancel import _Tunnel
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="stores use POSIX locks")
 

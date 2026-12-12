@@ -25,7 +25,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import (
@@ -35,6 +34,7 @@ from tests._helpers.session import (
     send_user_text,
 )
 from tests.e2e.conftest import configure_mock_llm
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _REPO = Path(__file__).resolve().parents[2]
 _MODEL = "mock-stop-stale-running"

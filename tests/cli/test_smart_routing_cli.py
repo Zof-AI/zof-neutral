@@ -597,7 +597,8 @@ def test_an_explicit_model_survives_arming(
     captured: dict[str, Any] = {}
     monkeypatch.setattr("zof_neutral.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "zof_neutral.harnesses.codex_native.main.run_codex_native", lambda **kw: captured.update(kw)
+        "zof_neutral.harnesses.codex_native.main.run_codex_native",
+        lambda **kw: captured.update(kw),
     )
 
     result = CliRunner().invoke(cli, ["codex", "--smart-routing", "--model", "gpt-5.4"])
@@ -617,7 +618,8 @@ def test_a_subcommand_falls_back_to_a_fresh_session(
     captured: dict[str, Any] = {}
     monkeypatch.setattr("zof_neutral.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.run_claude_native", lambda **kw: captured.update(kw)
+        "zof_neutral.harnesses.claude_native.main.run_claude_native",
+        lambda **kw: captured.update(kw),
     )
 
     result = CliRunner().invoke(cli, ["claude", "--smart-routing"])
@@ -648,7 +650,8 @@ def test_a_create_rejected_for_a_non_routing_reason_says_so_and_still_launches(
     captured: dict[str, Any] = {}
     monkeypatch.setattr("zof_neutral.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.run_claude_native", lambda **kw: captured.update(kw)
+        "zof_neutral.harnesses.claude_native.main.run_claude_native",
+        lambda **kw: captured.update(kw),
     )
 
     result = CliRunner().invoke(cli, ["claude", "--smart-routing"])
@@ -735,7 +738,9 @@ def test_smart_routing_entry_points_error_on_an_ungatewayed_harness(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.main.run_claude_native", _must_not_launch
     )
-    monkeypatch.setattr("zof_neutral.harnesses.codex_native.main.run_codex_native", _must_not_launch)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.codex_native.main.run_codex_native", _must_not_launch
+    )
 
     result = CliRunner().invoke(cli, args)
 

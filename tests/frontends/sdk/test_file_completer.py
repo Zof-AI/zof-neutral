@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 import pathlib
 
+from prompt_toolkit.completion import CompleteEvent
+from prompt_toolkit.document import Document
 from zof_neutral_ui_sdk.terminal._completer import (
     FileMentionCompleter,
     _find_at_mention,
@@ -21,8 +23,6 @@ from zof_neutral_ui_sdk.terminal._completer import (
     strip_at_mentions,
 )
 from zof_neutral_ui_sdk.terminal._host import PendingAttachment
-from prompt_toolkit.completion import CompleteEvent
-from prompt_toolkit.document import Document
 
 # ---------------------------------------------------------------------------
 # _find_at_mention

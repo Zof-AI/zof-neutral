@@ -320,9 +320,11 @@ async def test_superseded_terminal_edge_keeps_completion_once(
     identified: bool,
     other_turn: bool,
 ) -> None:
-    from zof_neutral.server import session_live_state
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.routes.test_subagent_status import _flush_live_state
+    from zof_neutral.server import session_live_state
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     driver = status_driver
     driver.response_id = "completed-turn" if identified else None

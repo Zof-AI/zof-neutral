@@ -25,6 +25,9 @@ from typing import Any
 import httpx
 import pytest
 
+from tests._helpers.session import bundle_files
+from tests.budgets import budget
+from tests.runner.helpers import make_test_terminal_instance
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.inner.datamodel import (
     HostWritePathSpec,
@@ -98,9 +101,6 @@ from zof_neutral.runner.transports.ws_tunnel.serve import (
 from zof_neutral.spec.tar_utils import ExtractionError
 from zof_neutral.spec.types import AgentSpec
 from zof_neutral.util import event_loop_watchdog as watchdog
-from tests._helpers.session import bundle_files
-from tests.budgets import budget
-from tests.runner.helpers import make_test_terminal_instance
 
 # Force-load the MCP streamable-http client before any test monkeypatches
 # httpx.AsyncClient: the MCP SDK evaluates `httpx.AsyncClient | None` eagerly at
@@ -741,7 +741,9 @@ def test_create_app_reuses_a_resolved_no_credential_result(
     monkeypatch.setattr(
         entry_mod, "_make_auth_token_factory", lambda: resolutions.append(1) or None
     )
-    monkeypatch.setattr("zof_neutral.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
+    monkeypatch.setattr(
+        "zof_neutral.runner.identity.get_stable_runner_id", lambda: "runner-test-id"
+    )
 
     entry_mod.create_app(auth_token_factory=None, auth_resolved=auth_resolved)
 
@@ -769,7 +771,9 @@ async def test_tunnel_boot_hands_its_auth_resolution_to_create_app(
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda: None)
     monkeypatch.setattr(entry_mod, "_runner_tunnel_binding_token_from_env", lambda: None)
     monkeypatch.setattr(entry_mod, "_runner_parent_pid_from_env", lambda: None)
-    monkeypatch.setattr("zof_neutral.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
+    monkeypatch.setattr(
+        "zof_neutral.runner.identity.get_stable_runner_id", lambda: "runner-test-id"
+    )
     monkeypatch.setattr(entry_mod, "create_app", _capture_create_app)
 
     with pytest.raises(_Stop):
@@ -998,7 +1002,9 @@ def test_managed_mint_factory_declines_at_request_time_and_auth_sends_bare(
             "refused", request=request, response=httpx.Response(status_code, request=request)
         )
 
-    monkeypatch.setattr("zof_neutral.runner._entry._mint_managed_owner_token", _boot_blip_then_refuse)
+    monkeypatch.setattr(
+        "zof_neutral.runner._entry._mint_managed_owner_token", _boot_blip_then_refuse
+    )
 
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
     assert factory is not None  # boot blip is transient → installed
@@ -2163,7 +2169,9 @@ def test_create_app_native_pane_idle_windows_follow_runner_config(
         "zof_neutral.runtime.harnesses.process_manager.HarnessProcessManager", _FakeProcessManager
     )
     monkeypatch.setattr(entry_mod.httpx, "AsyncClient", _TrackingAsyncClient)
-    monkeypatch.setattr("zof_neutral.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
+    monkeypatch.setattr(
+        "zof_neutral.runner.identity.get_stable_runner_id", lambda: "runner-test-id"
+    )
 
     app = entry_mod.create_app(auth_resolved=True)
     reaper = app.state.native_pane_reaper
@@ -4386,9 +4394,9 @@ def test_runner_global_cleanup_ownership_is_explicit(
 
 @pytest.mark.asyncio
 async def test_runner_hides_scheduled_task_tools_only_when_server_turns_automations_off(tmp_path):
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.automations_availability import AUTOMATIONS_HEADER
     from zof_neutral.tools.manager import ToolManager
-    from tests.server.helpers import build_agent_bundle
 
     bundle = build_agent_bundle("automations-agent")
     # "1" is on; no header is an older server, which keeps the tools.
@@ -4424,9 +4432,9 @@ async def test_runner_hides_scheduled_task_tools_only_when_server_turns_automati
 
 @pytest.mark.asyncio
 async def test_runner_keeps_user_inbox_tools_only_when_the_server_turns_them_on(tmp_path):
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.automations_availability import USER_INBOX_HEADER
     from zof_neutral.tools.manager import ToolManager
-    from tests.server.helpers import build_agent_bundle
 
     # The group is on by default, so a plain agent gets the tools where offered.
     bundle = build_agent_bundle("inbox-agent")
@@ -4463,9 +4471,9 @@ async def test_runner_keeps_user_inbox_tools_only_when_the_server_turns_them_on(
 
 @pytest.mark.asyncio
 async def test_runner_offers_memory_tools_only_when_the_server_says_memory_is_available(tmp_path):
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.memory_availability import MEMORY_HEADER, MEMORY_SEARCH_HEADER
     from zof_neutral.tools.manager import ToolManager
-    from tests.server.helpers import build_agent_bundle
 
     bundle = build_agent_bundle("memory-agent")
     # "1" is on; "0" and no header (an older server, with no /v1/memory) are off.
@@ -4515,13 +4523,13 @@ async def test_runner_offers_memory_tools_only_when_the_server_says_memory_is_av
 async def test_runner_selection_changes_without_rewriting_cached_bundle(tmp_path):
     import json
 
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.mcp_selection import (
         FACTORY_MCP_SELECTION,
         FACTORY_MCP_SERVICE,
         MCP_SELECTION_HEADER,
         MCP_SELECTION_PREFIX,
     )
-    from tests.server.helpers import build_agent_bundle
 
     bundle = build_agent_bundle("selected-agent")
     labels = [

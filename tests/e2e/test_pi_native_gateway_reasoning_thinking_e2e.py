@@ -248,7 +248,9 @@ def stop_local_server(env: dict[str, str]) -> None:
     zof_neutral = Path(sys.executable).parent / "zof-neutral"
     if zof_neutral.exists():
         with contextlib.suppress(Exception):
-            subprocess.run([str(zof_neutral), "server", "stop"], env=env, capture_output=True, timeout=60)
+            subprocess.run(
+                [str(zof_neutral), "server", "stop"], env=env, capture_output=True, timeout=60
+            )
 
 
 class PiTui:
@@ -332,7 +334,9 @@ def read_footer_thinking(tui: PiTui, model: str, *, settle: float = 8.0) -> str 
         try:
             tui._pump()
         except pexpect.EOF:
-            pytest.fail(f"zof-neutral pi exited while reading the footer for {model}:\n{tui.text()}")
+            pytest.fail(
+                f"zof-neutral pi exited while reading the footer for {model}:\n{tui.text()}"
+            )
         level = footer_thinking_level(tui.text(), model)
         if level is not None:
             return level
@@ -358,7 +362,8 @@ def test_pi_native_gateway_reasoning_models_offer_thinking_levels(pi_home: Path)
     """GPT and Gemini gateway models must enable thinking like Claude does."""
     env = cli_env(pi_home)
     dump_dir = (
-        Path(os.environ.get("ZOF_NEUTRAL_E2E_RECORD_DIR") or pi_home.parent) / "pi-thinking-screens"
+        Path(os.environ.get("ZOF_NEUTRAL_E2E_RECORD_DIR") or pi_home.parent)
+        / "pi-thinking-screens"
     )
     dump_dir.mkdir(parents=True, exist_ok=True)
 

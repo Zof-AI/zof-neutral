@@ -26,6 +26,10 @@ import pytest
 
 import zof_neutral.inner.terminal as terminal_mod
 import zof_neutral.util.tmux_compat as tmux_compat
+from tests._helpers.egress_ca import prepare_isolated_egress_ca
+from tests._helpers.live_server import terminate_process
+from tests._helpers.polling import poll_until
+from tests._helpers.stdio_jsonrpc import read_json_line
 from zof_neutral.errors import ErrorCategory, ErrorImpact, classify_exception
 from zof_neutral.harnesses.diagnostics import sanitize_diagnostic_text
 from zof_neutral.inner.claude_model_access import ClaudeModelAccess
@@ -52,10 +56,6 @@ from zof_neutral.inner.terminal_lifecycle import (
 from zof_neutral.native import owner_claim
 from zof_neutral.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
 from zof_neutral.runner.resource_registry import trim_terminal_output
-from tests._helpers.egress_ca import prepare_isolated_egress_ca
-from tests._helpers.live_server import terminate_process
-from tests._helpers.polling import poll_until
-from tests._helpers.stdio_jsonrpc import read_json_line
 
 
 @dataclass

@@ -15,8 +15,8 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import token_bound_runner_id
 from tests.e2e.conftest import find_free_port
+from zof_neutral.runner.identity import token_bound_runner_id
 
 _REPO = Path(__file__).resolve().parents[2]
 _PINNED_MODEL = "gpt-4o-mini"

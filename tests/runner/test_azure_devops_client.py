@@ -19,6 +19,12 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.runner.azure_devops_fixtures import (
+    RecordingTransport,
+    assert_only_dev_azure_com,
+    request_path,
+    request_query,
+)
 from zof_neutral.runner import azure_devops_client
 from zof_neutral.runner.azure_devops_client import (
     AzureDevOpsClient,
@@ -28,12 +34,6 @@ from zof_neutral.runner.azure_devops_client import (
     resolve_token,
 )
 from zof_neutral.util.tls import client_ssl_context
-from tests.runner.azure_devops_fixtures import (
-    RecordingTransport,
-    assert_only_dev_azure_com,
-    request_path,
-    request_query,
-)
 
 pytest_plugins = ["tests.runner.azure_devops_fixtures"]
 

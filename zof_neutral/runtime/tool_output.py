@@ -25,7 +25,9 @@ def cap_tool_output(output: str, *, max_bytes: int | None = None) -> str:
     omitted = len(encoded) - max_bytes
     # Drop a partial trailing multibyte char left by slicing on a byte boundary.
     kept = encoded[:max_bytes].decode("utf-8", errors="ignore")
-    return f"{kept}\n\n[output truncated by zof-neutral: {omitted} of {len(encoded)} bytes omitted]"
+    return (
+        f"{kept}\n\n[output truncated by zof-neutral: {omitted} of {len(encoded)} bytes omitted]"
+    )
 
 
 def _cap_image_envelope(output: str, max_bytes: int) -> str:

@@ -3156,7 +3156,9 @@ def create_runner_app(
         envelope = parse_runner_session_init_envelope(body)
         if envelope is None:
             if os.environ.get("ZOF_NEUTRAL_INFERENCE_CONFIG"):
-                from zof_neutral.runner.session_init_protocol import validate_runner_inference_config
+                from zof_neutral.runner.session_init_protocol import (
+                    validate_runner_inference_config,
+                )
 
                 validate_runner_inference_config(None)
             return await _load_legacy_session_init_context()
@@ -7683,7 +7685,9 @@ def create_runner_app(
             # background path pre-composes).
             _instr_body = body
             if dispatch is None:
-                with contextlib.suppress(ZofNeutralError, httpx.HTTPError, RuntimeError, ValueError):
+                with contextlib.suppress(
+                    ZofNeutralError, httpx.HTTPError, RuntimeError, ValueError
+                ):
                     _instr_entry_ds = (
                         selected_spec_entry
                         if selected_spec_entry is not None
@@ -11113,7 +11117,10 @@ def _build_spawn_env_from_spec(
         return None
 
     if env is not None:
-        from zof_neutral.inner.agent_env import desktop_session_passthrough, strip_desktop_session_env
+        from zof_neutral.inner.agent_env import (
+            desktop_session_passthrough,
+            strip_desktop_session_env,
+        )
 
         env = strip_desktop_session_env(env)
         env.update(desktop_session_passthrough(effective_spec.os_env))

@@ -24,6 +24,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from tests.e2e.routing._mock_router import MockRouter, serve_mock_router
+from tests.server.helpers import FakeCaps, FakeRoutingClient
 from zof_neutral.server.routing_backend import RoutingBackends, routing_sources, select_router
 from zof_neutral.server.smart_routing import (
     ExternalRoutingClient,
@@ -32,8 +34,6 @@ from zof_neutral.server.smart_routing import (
     route_session_harness,
     route_turn,
 )
-from tests.e2e.routing._mock_router import MockRouter, serve_mock_router
-from tests.server.helpers import FakeCaps, FakeRoutingClient
 
 OPUS = "databricks-claude-opus-4-8"
 SONNET = "databricks-claude-sonnet-5"

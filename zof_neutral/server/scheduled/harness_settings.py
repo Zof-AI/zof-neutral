@@ -149,7 +149,9 @@ async def role_source_launch_options(
         return None
     require_role_labels(source.labels)
     if agent is None:
-        raise ZofNeutralError("The role's automation agent is missing", code=ErrorCode.INVALID_INPUT)
+        raise ZofNeutralError(
+            "The role's automation agent is missing", code=ErrorCode.INVALID_INPUT
+        )
     await asyncio.to_thread(
         require_cached_agent_keeps_approval,
         agent_cache,

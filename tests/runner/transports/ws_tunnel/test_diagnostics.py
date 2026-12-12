@@ -9,6 +9,7 @@ from typing import cast
 
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.runner.transports.ws_tunnel import diagnostics as diagnostics_module
 from zof_neutral.runner.transports.ws_tunnel.diagnostics import (
     OutboundFrame,
@@ -16,7 +17,6 @@ from zof_neutral.runner.transports.ws_tunnel.diagnostics import (
     TunnelDiagnostics,
     silence_source,
 )
-from tests.budgets import budget
 
 
 @dataclass

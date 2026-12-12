@@ -57,7 +57,9 @@ def test_gateway_attribution_names_the_creating_interface(
 def test_gateway_attribution_ignores_an_inherited_surface(monkeypatch: pytest.MonkeyPatch) -> None:
     """A shell inside a web session must not label the CLI it launches as web."""
     monkeypatch.setenv("ZOF_NEUTRAL_CLIENT_SURFACE", "web")
-    assert gateway_attribution_headers("codex")["Databricks-Custom-Client-Surfaces"] == "zof-neutral"
+    assert (
+        gateway_attribution_headers("codex")["Databricks-Custom-Client-Surfaces"] == "zof-neutral"
+    )
 
 
 def test_header_pairs_keep_repeated_headers_and_replace_attribution() -> None:
@@ -94,7 +96,7 @@ def test_explicit_surface_replaces_stale_launch_identity(
 ) -> None:
     original = {
         "databricks-custom-client-surfaces": (
-            " ZOF_NEUTRAL , zof-neutral, zof-neutral-cli, zof-neutral-web, ug, inner"
+            " ZOF-NEUTRAL , zof-neutral, zof-neutral-cli, zof-neutral-web, ug, inner"
         ),
         "X-Trace": "keep",
     }
@@ -385,8 +387,12 @@ def test_ci_gateway_url_rejects_other_destinations(url: str) -> None:
         ci_gateway_base_url(url, "anthropic")
 
 
-@pytest.mark.parametrize(("via_ug", "surfaces"), [(False, "zof-neutral"), (True, "zof-neutral, ug")])
-def test_gateway_attribution_headers_name_zof_neutral_outermost(via_ug: bool, surfaces: str) -> None:
+@pytest.mark.parametrize(
+    ("via_ug", "surfaces"), [(False, "zof-neutral"), (True, "zof-neutral, ug")]
+)
+def test_gateway_attribution_headers_name_zof_neutral_outermost(
+    via_ug: bool, surfaces: str
+) -> None:
     assert gateway_attribution_headers("codex", via_ug=via_ug) == {
         "Databricks-Custom-Coding-Agent": "codex",
         "Databricks-Custom-Client-Surfaces": surfaces,

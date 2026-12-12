@@ -984,7 +984,8 @@ def review_comments(review: str, *, head_sha: str, run_id: str, run_url: str) ->
         )
         title = (
             '## <img src="https://raw.githubusercontent.com/Zof-AI/zof-neutral/main/'
-            'docs/images/zof-neutral-logo.svg" alt="" height="20" valign="middle" /> Polly AI Review'
+            'docs/images/zof-neutral-logo.svg" alt="" height="20" valign="middle" /> Polly AI '
+            "Review"
         )
         note = ""
         if count > 1:

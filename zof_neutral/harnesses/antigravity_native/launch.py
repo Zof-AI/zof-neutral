@@ -116,7 +116,9 @@ def resolve_native_antigravity_launch(
     Configured Gemini providers take precedence over legacy keys and ambient
     credentials. With no API key, agy retains its existing OAuth/ADC behavior.
     """
-    from zof_neutral.harnesses.antigravity_native.credentials import resolve_antigravity_credentials
+    from zof_neutral.harnesses.antigravity_native.credentials import (
+        resolve_antigravity_credentials,
+    )
 
     try:
         credentials = resolve_antigravity_credentials()

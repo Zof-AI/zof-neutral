@@ -754,11 +754,11 @@ def test_format_call_result_non_text_content() -> None:
 def test_format_call_result_malformed_image_keeps_valid_neighbor(
     data: str, mime_type: str, is_error: bool
 ) -> None:
+    from tests._image_fixtures import _TINY_PNG_BASE64
     from zof_neutral.runtime.mcp_tool_result import (
         decode_mcp_image_result,
         mcp_response_from_tool_result,
     )
-    from tests._image_fixtures import _TINY_PNG_BASE64
 
     valid = ImageContent(type="image", data=_TINY_PNG_BASE64, mimeType="image/png")
     malformed = ImageContent(type="image", data=data, mimeType=mime_type)

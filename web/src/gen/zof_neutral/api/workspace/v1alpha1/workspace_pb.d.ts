@@ -27,19 +27,19 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 export declare const file_zof_neutral_api_workspace_v1alpha1_workspace: GenFile;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetCapabilitiesRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetCapabilitiesRequest
  */
 export declare type GetCapabilitiesRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetCapabilitiesRequest"> & {
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetCapabilitiesRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetCapabilitiesRequest.
  * Use `create(GetCapabilitiesRequestSchema)` to create a new message.
  */
 export declare const GetCapabilitiesRequestSchema: GenMessage<GetCapabilitiesRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetCapabilitiesResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetCapabilitiesResponse
  */
 export declare type GetCapabilitiesResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetCapabilitiesResponse"> & {
   /**
@@ -53,13 +53,13 @@ export declare type GetCapabilitiesResponse = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetCapabilitiesResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetCapabilitiesResponse.
  * Use `create(GetCapabilitiesResponseSchema)` to create a new message.
  */
 export declare const GetCapabilitiesResponseSchema: GenMessage<GetCapabilitiesResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListDirectoryRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListDirectoryRequest
  */
 export declare type ListDirectoryRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListDirectoryRequest"> & {
   /**
@@ -104,17 +104,17 @@ export declare type ListDirectoryRequest = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListDirectoryRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListDirectoryRequest.
  * Use `create(ListDirectoryRequestSchema)` to create a new message.
  */
 export declare const ListDirectoryRequestSchema: GenMessage<ListDirectoryRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListDirectoryResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListDirectoryResponse
  */
 export declare type ListDirectoryResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListDirectoryResponse"> & {
   /**
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.Entry entries = 1;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.Entry entries = 1;
    */
   entries: Entry[];
 
@@ -127,13 +127,13 @@ export declare type ListDirectoryResponse = Message<"zof_neutral.api.workspace.v
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListDirectoryResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListDirectoryResponse.
  * Use `create(ListDirectoryResponseSchema)` to create a new message.
  */
 export declare const ListDirectoryResponseSchema: GenMessage<ListDirectoryResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.Entry
+ * @generated from message zof_neutral.api.workspace.v1alpha1.Entry
  */
 export declare type Entry = Message<"zof_neutral.api.workspace.v1alpha1.Entry"> & {
   /**
@@ -153,7 +153,7 @@ export declare type Entry = Message<"zof_neutral.api.workspace.v1alpha1.Entry"> 
   /**
    * A symlink reports the type of its target.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.EntryType type = 3;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.EntryType type = 3;
    */
   type: EntryType;
 
@@ -195,13 +195,13 @@ export declare type Entry = Message<"zof_neutral.api.workspace.v1alpha1.Entry"> 
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.Entry.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.Entry.
  * Use `create(EntrySchema)` to create a new message.
  */
 export declare const EntrySchema: GenMessage<Entry>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadFileRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadFileRequest
  */
 export declare type ReadFileRequest = Message<"zof_neutral.api.workspace.v1alpha1.ReadFileRequest"> & {
   /**
@@ -221,19 +221,19 @@ export declare type ReadFileRequest = Message<"zof_neutral.api.workspace.v1alpha
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadFileRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadFileRequest.
  * Use `create(ReadFileRequestSchema)` to create a new message.
  */
 export declare const ReadFileRequestSchema: GenMessage<ReadFileRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadFileResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadFileResponse
  */
 export declare type ReadFileResponse = Message<"zof_neutral.api.workspace.v1alpha1.ReadFileResponse"> & {
   /**
    * Set on the first message only.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.FileMetadata metadata = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.FileMetadata metadata = 1;
    */
   metadata?: FileMetadata | undefined;
 
@@ -246,13 +246,13 @@ export declare type ReadFileResponse = Message<"zof_neutral.api.workspace.v1alph
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadFileResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadFileResponse.
  * Use `create(ReadFileResponseSchema)` to create a new message.
  */
 export declare const ReadFileResponseSchema: GenMessage<ReadFileResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.FileMetadata
+ * @generated from message zof_neutral.api.workspace.v1alpha1.FileMetadata
  */
 export declare type FileMetadata = Message<"zof_neutral.api.workspace.v1alpha1.FileMetadata"> & {
   /**
@@ -273,7 +273,7 @@ export declare type FileMetadata = Message<"zof_neutral.api.workspace.v1alpha1.F
   /**
    * Decided from all delivered bytes.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ContentEncoding encoding = 3;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ContentEncoding encoding = 3;
    */
   encoding: ContentEncoding;
 
@@ -293,13 +293,13 @@ export declare type FileMetadata = Message<"zof_neutral.api.workspace.v1alpha1.F
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.FileMetadata.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.FileMetadata.
  * Use `create(FileMetadataSchema)` to create a new message.
  */
 export declare const FileMetadataSchema: GenMessage<FileMetadata>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.StatPathRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.StatPathRequest
  */
 export declare type StatPathRequest = Message<"zof_neutral.api.workspace.v1alpha1.StatPathRequest"> & {
   /**
@@ -311,29 +311,29 @@ export declare type StatPathRequest = Message<"zof_neutral.api.workspace.v1alpha
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.StatPathRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.StatPathRequest.
  * Use `create(StatPathRequestSchema)` to create a new message.
  */
 export declare const StatPathRequestSchema: GenMessage<StatPathRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.StatPathResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.StatPathResponse
  */
 export declare type StatPathResponse = Message<"zof_neutral.api.workspace.v1alpha1.StatPathResponse"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.Entry entry = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.Entry entry = 1;
    */
   entry?: Entry | undefined;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.StatPathResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.StatPathResponse.
  * Use `create(StatPathResponseSchema)` to create a new message.
  */
 export declare const StatPathResponseSchema: GenMessage<StatPathResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchFilesRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchFilesRequest
  */
 export declare type SearchFilesRequest = Message<"zof_neutral.api.workspace.v1alpha1.SearchFilesRequest"> & {
   /**
@@ -346,7 +346,7 @@ export declare type SearchFilesRequest = Message<"zof_neutral.api.workspace.v1al
   query: string;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.FileSearchMode mode = 2;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.FileSearchMode mode = 2;
    */
   mode: FileSearchMode;
 
@@ -408,13 +408,13 @@ export declare type SearchFilesRequest = Message<"zof_neutral.api.workspace.v1al
   retryUntracked: boolean;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.FileSearchSource source = 11;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.FileSearchSource source = 11;
    */
   source: FileSearchSource;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchFilesRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchFilesRequest.
  * Use `create(SearchFilesRequestSchema)` to create a new message.
  */
 export declare const SearchFilesRequestSchema: GenMessage<SearchFilesRequest>;
@@ -423,11 +423,11 @@ export declare const SearchFilesRequestSchema: GenMessage<SearchFilesRequest>;
  * One match. The entry's path is relative to the request's `path`, and is
  * what the query matched against.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.FileSearchResult
+ * @generated from message zof_neutral.api.workspace.v1alpha1.FileSearchResult
  */
 export declare type FileSearchResult = Message<"zof_neutral.api.workspace.v1alpha1.FileSearchResult"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.Entry entry = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.Entry entry = 1;
    */
   entry?: Entry | undefined;
 
@@ -448,7 +448,7 @@ export declare type FileSearchResult = Message<"zof_neutral.api.workspace.v1alph
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.FileSearchResult.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.FileSearchResult.
  * Use `create(FileSearchResultSchema)` to create a new message.
  */
 export declare const FileSearchResultSchema: GenMessage<FileSearchResult>;
@@ -456,11 +456,11 @@ export declare const FileSearchResultSchema: GenMessage<FileSearchResult>;
 /**
  * The statuses describe the file list the results came from.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchFilesResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchFilesResponse
  */
 export declare type SearchFilesResponse = Message<"zof_neutral.api.workspace.v1alpha1.SearchFilesResponse"> & {
   /**
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.FileSearchResult results = 1;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.FileSearchResult results = 1;
    */
   results: FileSearchResult[];
 
@@ -505,19 +505,19 @@ export declare type SearchFilesResponse = Message<"zof_neutral.api.workspace.v1a
    * The list the host searched. FILE_SEARCH_SOURCE_WORKING_TREE outside a
    * repository, where it walks the disk. Unset from a host that predates it.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.FileSearchSource source = 7;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.FileSearchSource source = 7;
    */
   source: FileSearchSource;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchFilesResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchFilesResponse.
  * Use `create(SearchFilesResponseSchema)` to create a new message.
  */
 export declare const SearchFilesResponseSchema: GenMessage<SearchFilesResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchTextRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchTextRequest
  */
 export declare type SearchTextRequest = Message<"zof_neutral.api.workspace.v1alpha1.SearchTextRequest"> & {
   /**
@@ -586,7 +586,7 @@ export declare type SearchTextRequest = Message<"zof_neutral.api.workspace.v1alp
   excludeDirectories: string[];
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.SearchOrder order = 11;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.SearchOrder order = 11;
    */
   order: SearchOrder;
 
@@ -601,13 +601,13 @@ export declare type SearchTextRequest = Message<"zof_neutral.api.workspace.v1alp
    * What changed directories are measured against; unspecified means the
    * last commit.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ComparisonKind changed_against = 13;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ComparisonKind changed_against = 13;
    */
   changedAgainst: ComparisonKind;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchTextRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchTextRequest.
  * Use `create(SearchTextRequestSchema)` to create a new message.
  */
 export declare const SearchTextRequestSchema: GenMessage<SearchTextRequest>;
@@ -616,7 +616,7 @@ export declare const SearchTextRequestSchema: GenMessage<SearchTextRequest>;
  * One matching line, for its first match, as the REST content search reports
  * it. Column and offsets count UTF-16 code units.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.TextSearchMatch
+ * @generated from message zof_neutral.api.workspace.v1alpha1.TextSearchMatch
  */
 export declare type TextSearchMatch = Message<"zof_neutral.api.workspace.v1alpha1.TextSearchMatch"> & {
   /**
@@ -662,7 +662,7 @@ export declare type TextSearchMatch = Message<"zof_neutral.api.workspace.v1alpha
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.TextSearchMatch.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.TextSearchMatch.
  * Use `create(TextSearchMatchSchema)` to create a new message.
  */
 export declare const TextSearchMatchSchema: GenMessage<TextSearchMatch>;
@@ -671,11 +671,11 @@ export declare const TextSearchMatchSchema: GenMessage<TextSearchMatch>;
  * Matches arrive in batches; concatenate every response's `matches`. The
  * last response has `done` set and carries the search's status.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchTextResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchTextResponse
  */
 export declare type SearchTextResponse = Message<"zof_neutral.api.workspace.v1alpha1.SearchTextResponse"> & {
   /**
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.TextSearchMatch matches = 1;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.TextSearchMatch matches = 1;
    */
   matches: TextSearchMatch[];
 
@@ -701,7 +701,7 @@ export declare type SearchTextResponse = Message<"zof_neutral.api.workspace.v1al
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchTextResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchTextResponse.
  * Use `create(SearchTextResponseSchema)` to create a new message.
  */
 export declare const SearchTextResponseSchema: GenMessage<SearchTextResponse>;
@@ -709,13 +709,13 @@ export declare const SearchTextResponseSchema: GenMessage<SearchTextResponse>;
 /**
  * What to compare.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.Comparison
+ * @generated from message zof_neutral.api.workspace.v1alpha1.Comparison
  */
 export declare type Comparison = Message<"zof_neutral.api.workspace.v1alpha1.Comparison"> & {
   /**
    * Unspecified means COMPARISON_KIND_LAST_COMMIT.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ComparisonKind kind = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ComparisonKind kind = 1;
    */
   kind: ComparisonKind;
 
@@ -736,7 +736,7 @@ export declare type Comparison = Message<"zof_neutral.api.workspace.v1alpha1.Com
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.Comparison.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.Comparison.
  * Use `create(ComparisonSchema)` to create a new message.
  */
 export declare const ComparisonSchema: GenMessage<Comparison>;
@@ -744,11 +744,11 @@ export declare const ComparisonSchema: GenMessage<Comparison>;
 /**
  * Why no comparison could be made.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.ComparisonUnavailable
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ComparisonUnavailable
  */
 export declare type ComparisonUnavailable = Message<"zof_neutral.api.workspace.v1alpha1.ComparisonUnavailable"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ComparisonProblem problem = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ComparisonProblem problem = 1;
    */
   problem: ComparisonProblem;
 
@@ -773,13 +773,13 @@ export declare type ComparisonUnavailable = Message<"zof_neutral.api.workspace.v
   detail: string;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ComparisonField field = 5;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ComparisonField field = 5;
    */
   field: ComparisonField;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ComparisonUnavailable.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ComparisonUnavailable.
  * Use `create(ComparisonUnavailableSchema)` to create a new message.
  */
 export declare const ComparisonUnavailableSchema: GenMessage<ComparisonUnavailable>;
@@ -787,11 +787,11 @@ export declare const ComparisonUnavailableSchema: GenMessage<ComparisonUnavailab
 /**
  * A resolved comparison. Commits are full object names.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.WorkingCopyBase
+ * @generated from message zof_neutral.api.workspace.v1alpha1.WorkingCopyBase
  */
 export declare type WorkingCopyBase = Message<"zof_neutral.api.workspace.v1alpha1.WorkingCopyBase"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ComparisonKind kind = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ComparisonKind kind = 1;
    */
   kind: ComparisonKind;
 
@@ -820,7 +820,7 @@ export declare type WorkingCopyBase = Message<"zof_neutral.api.workspace.v1alpha
   /**
    * Set when no comparison could be made; the other fields are then empty.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ComparisonUnavailable unavailable = 6;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ComparisonUnavailable unavailable = 6;
    */
   unavailable?: ComparisonUnavailable | undefined;
 
@@ -854,13 +854,13 @@ export declare type WorkingCopyBase = Message<"zof_neutral.api.workspace.v1alpha
    * from. Its files' contents come from `ChangedFile.committed` blobs, read
    * with ReadBaseFile at `snapshot.commit`; the working tree isn't read.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.WorkingCopySnapshot snapshot = 11;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.WorkingCopySnapshot snapshot = 11;
    */
   snapshot?: WorkingCopySnapshot | undefined;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.WorkingCopyBase.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.WorkingCopyBase.
  * Use `create(WorkingCopyBaseSchema)` to create a new message.
  */
 export declare const WorkingCopyBaseSchema: GenMessage<WorkingCopyBase>;
@@ -870,7 +870,7 @@ export declare const WorkingCopyBaseSchema: GenMessage<WorkingCopyBase>;
  * child holding the uncommitted work, untracked files included. Captured in
  * the background; a request never waits for one.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.WorkingCopySnapshot
+ * @generated from message zof_neutral.api.workspace.v1alpha1.WorkingCopySnapshot
  */
 export declare type WorkingCopySnapshot = Message<"zof_neutral.api.workspace.v1alpha1.WorkingCopySnapshot"> & {
   /**
@@ -905,13 +905,13 @@ export declare type WorkingCopySnapshot = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.WorkingCopySnapshot.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.WorkingCopySnapshot.
  * Use `create(WorkingCopySnapshotSchema)` to create a new message.
  */
 export declare const WorkingCopySnapshotSchema: GenMessage<WorkingCopySnapshot>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.CaptureWorkingCopyRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.CaptureWorkingCopyRequest
  */
 export declare type CaptureWorkingCopyRequest = Message<"zof_neutral.api.workspace.v1alpha1.CaptureWorkingCopyRequest"> & {
   /**
@@ -925,13 +925,13 @@ export declare type CaptureWorkingCopyRequest = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.CaptureWorkingCopyRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.CaptureWorkingCopyRequest.
  * Use `create(CaptureWorkingCopyRequestSchema)` to create a new message.
  */
 export declare const CaptureWorkingCopyRequestSchema: GenMessage<CaptureWorkingCopyRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.CaptureWorkingCopyResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.CaptureWorkingCopyResponse
  */
 export declare type CaptureWorkingCopyResponse = Message<"zof_neutral.api.workspace.v1alpha1.CaptureWorkingCopyResponse"> & {
   /**
@@ -942,7 +942,7 @@ export declare type CaptureWorkingCopyResponse = Message<"zof_neutral.api.worksp
   captureId: string;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.CapturePhase phase = 2;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.CapturePhase phase = 2;
    */
   phase: CapturePhase;
 
@@ -965,14 +965,14 @@ export declare type CaptureWorkingCopyResponse = Message<"zof_neutral.api.worksp
    * seconds ago without checking it again, so if HEAD moved or its store was
    * removed since, the next listing reads as pending and captures again.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.WorkingCopySnapshot snapshot = 5;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.WorkingCopySnapshot snapshot = 5;
    */
   snapshot?: WorkingCopySnapshot | undefined;
 
   /**
    * On FAILED: why.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.CaptureProblem problem = 6;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.CaptureProblem problem = 6;
    */
   problem: CaptureProblem;
 
@@ -1001,17 +1001,17 @@ export declare type CaptureWorkingCopyResponse = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.CaptureWorkingCopyResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.CaptureWorkingCopyResponse.
  * Use `create(CaptureWorkingCopyResponseSchema)` to create a new message.
  */
 export declare const CaptureWorkingCopyResponseSchema: GenMessage<CaptureWorkingCopyResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseRequest
  */
 export declare type ResolveWorkingCopyBaseRequest = Message<"zof_neutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseRequest"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.Comparison comparison = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.Comparison comparison = 1;
    */
   comparison?: Comparison | undefined;
 
@@ -1030,29 +1030,29 @@ export declare type ResolveWorkingCopyBaseRequest = Message<"zof_neutral.api.wor
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseRequest.
  * Use `create(ResolveWorkingCopyBaseRequestSchema)` to create a new message.
  */
 export declare const ResolveWorkingCopyBaseRequestSchema: GenMessage<ResolveWorkingCopyBaseRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseResponse
  */
 export declare type ResolveWorkingCopyBaseResponse = Message<"zof_neutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseResponse"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.WorkingCopyBase base = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.WorkingCopyBase base = 1;
    */
   base?: WorkingCopyBase | undefined;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ResolveWorkingCopyBaseResponse.
  * Use `create(ResolveWorkingCopyBaseResponseSchema)` to create a new message.
  */
 export declare const ResolveWorkingCopyBaseResponseSchema: GenMessage<ResolveWorkingCopyBaseResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ChangedFile
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ChangedFile
  */
 export declare type ChangedFile = Message<"zof_neutral.api.workspace.v1alpha1.ChangedFile"> & {
   /**
@@ -1063,17 +1063,17 @@ export declare type ChangedFile = Message<"zof_neutral.api.workspace.v1alpha1.Ch
   path: string;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ChangeStatus status = 2;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ChangeStatus status = 2;
    */
   status: ChangeStatus;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.GitEntryKind base_kind = 3;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.GitEntryKind base_kind = 3;
    */
   baseKind: GitEntryKind;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.GitEntryKind working_kind = 4;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.GitEntryKind working_kind = 4;
    */
   workingKind: GitEntryKind;
 
@@ -1105,14 +1105,14 @@ export declare type ChangedFile = Message<"zof_neutral.api.workspace.v1alpha1.Ch
   binary: boolean;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ChangedFileProblem problem = 10;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ChangedFileProblem problem = 10;
    */
   problem: ChangedFileProblem;
 
   /**
    * Absent when there is no working file (deleted).
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.WorkingFileMetadata working = 11;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.WorkingFileMetadata working = 11;
    */
   working?: WorkingFileMetadata | undefined;
 
@@ -1121,19 +1121,19 @@ export declare type ChangedFile = Message<"zof_neutral.api.workspace.v1alpha1.Ch
    * that commit. Absent when the head is the working copy, or the file was
    * deleted.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.CommittedFile committed = 12;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.CommittedFile committed = 12;
    */
   committed?: CommittedFile | undefined;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ChangedFile.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ChangedFile.
  * Use `create(ChangedFileSchema)` to create a new message.
  */
 export declare const ChangedFileSchema: GenMessage<ChangedFile>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.CommittedFile
+ * @generated from message zof_neutral.api.workspace.v1alpha1.CommittedFile
  */
 export declare type CommittedFile = Message<"zof_neutral.api.workspace.v1alpha1.CommittedFile"> & {
   /**
@@ -1148,7 +1148,7 @@ export declare type CommittedFile = Message<"zof_neutral.api.workspace.v1alpha1.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.CommittedFile.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.CommittedFile.
  * Use `create(CommittedFileSchema)` to create a new message.
  */
 export declare const CommittedFileSchema: GenMessage<CommittedFile>;
@@ -1157,7 +1157,7 @@ export declare const CommittedFileSchema: GenMessage<CommittedFile>;
  * A working file's own metadata at listing time, by lstat: a symlink's, not
  * its target's. Any field changing means the file changed since the listing.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.WorkingFileMetadata
+ * @generated from message zof_neutral.api.workspace.v1alpha1.WorkingFileMetadata
  */
 export declare type WorkingFileMetadata = Message<"zof_neutral.api.workspace.v1alpha1.WorkingFileMetadata"> & {
   /**
@@ -1187,17 +1187,17 @@ export declare type WorkingFileMetadata = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.WorkingFileMetadata.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.WorkingFileMetadata.
  * Use `create(WorkingFileMetadataSchema)` to create a new message.
  */
 export declare const WorkingFileMetadataSchema: GenMessage<WorkingFileMetadata>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListWorkingCopyChangesRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListWorkingCopyChangesRequest
  */
 export declare type ListWorkingCopyChangesRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListWorkingCopyChangesRequest"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.Comparison comparison = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.Comparison comparison = 1;
    */
   comparison?: Comparison | undefined;
 
@@ -1229,13 +1229,13 @@ export declare type ListWorkingCopyChangesRequest = Message<"zof_neutral.api.wor
    * With `from_snapshot`: how to answer when the snapshot holds an untracked
    * repository under the folder.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.NestedRepositoryHandling nested_repositories = 4;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.NestedRepositoryHandling nested_repositories = 4;
    */
   nestedRepositories: NestedRepositoryHandling;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListWorkingCopyChangesRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListWorkingCopyChangesRequest.
  * Use `create(ListWorkingCopyChangesRequestSchema)` to create a new message.
  */
 export declare const ListWorkingCopyChangesRequestSchema: GenMessage<ListWorkingCopyChangesRequest>;
@@ -1243,16 +1243,16 @@ export declare const ListWorkingCopyChangesRequestSchema: GenMessage<ListWorking
 /**
  * Files sorted by path, by byte value; at most 10,000.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListWorkingCopyChangesResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListWorkingCopyChangesResponse
  */
 export declare type ListWorkingCopyChangesResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListWorkingCopyChangesResponse"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.WorkingCopyBase base = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.WorkingCopyBase base = 1;
    */
   base?: WorkingCopyBase | undefined;
 
   /**
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.ChangedFile files = 2;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.ChangedFile files = 2;
    */
   files: ChangedFile[];
 
@@ -1265,7 +1265,7 @@ export declare type ListWorkingCopyChangesResponse = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListWorkingCopyChangesResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListWorkingCopyChangesResponse.
  * Use `create(ListWorkingCopyChangesResponseSchema)` to create a new message.
  */
 export declare const ListWorkingCopyChangesResponseSchema: GenMessage<ListWorkingCopyChangesResponse>;
@@ -1274,7 +1274,7 @@ export declare const ListWorkingCopyChangesResponseSchema: GenMessage<ListWorkin
  * A file's content at `commit`, if its tree entry there is the blob `object`.
  * FAILED_PRECONDITION when it isn't; NOT_FOUND when the clone lacks the blob.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadBaseFileRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadBaseFileRequest
  */
 export declare type ReadBaseFileRequest = Message<"zof_neutral.api.workspace.v1alpha1.ReadBaseFileRequest"> & {
   /**
@@ -1319,7 +1319,7 @@ export declare type ReadBaseFileRequest = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadBaseFileRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadBaseFileRequest.
  * Use `create(ReadBaseFileRequestSchema)` to create a new message.
  */
 export declare const ReadBaseFileRequestSchema: GenMessage<ReadBaseFileRequest>;
@@ -1327,13 +1327,13 @@ export declare const ReadBaseFileRequestSchema: GenMessage<ReadBaseFileRequest>;
 /**
  * As ReadFileResponse: metadata first, then the bytes in order.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadBaseFileResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadBaseFileResponse
  */
 export declare type ReadBaseFileResponse = Message<"zof_neutral.api.workspace.v1alpha1.ReadBaseFileResponse"> & {
   /**
    * Set on the first message only.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.FileMetadata metadata = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.FileMetadata metadata = 1;
    */
   metadata?: FileMetadata | undefined;
 
@@ -1346,7 +1346,7 @@ export declare type ReadBaseFileResponse = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadBaseFileResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadBaseFileResponse.
  * Use `create(ReadBaseFileResponseSchema)` to create a new message.
  */
 export declare const ReadBaseFileResponseSchema: GenMessage<ReadBaseFileResponse>;
@@ -1354,7 +1354,7 @@ export declare const ReadBaseFileResponseSchema: GenMessage<ReadBaseFileResponse
 /**
  * FAILED_PRECONDITION when the path isn't a symlink.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadLinkTextRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadLinkTextRequest
  */
 export declare type ReadLinkTextRequest = Message<"zof_neutral.api.workspace.v1alpha1.ReadLinkTextRequest"> & {
   /**
@@ -1364,13 +1364,13 @@ export declare type ReadLinkTextRequest = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadLinkTextRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadLinkTextRequest.
  * Use `create(ReadLinkTextRequestSchema)` to create a new message.
  */
 export declare const ReadLinkTextRequestSchema: GenMessage<ReadLinkTextRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadLinkTextResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadLinkTextResponse
  */
 export declare type ReadLinkTextResponse = Message<"zof_neutral.api.workspace.v1alpha1.ReadLinkTextResponse"> & {
   /**
@@ -1382,13 +1382,13 @@ export declare type ReadLinkTextResponse = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadLinkTextResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadLinkTextResponse.
  * Use `create(ReadLinkTextResponseSchema)` to create a new message.
  */
 export declare const ReadLinkTextResponseSchema: GenMessage<ReadLinkTextResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListRepositoryRefsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListRepositoryRefsRequest
  */
 export declare type ListRepositoryRefsRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListRepositoryRefsRequest"> & {
   /**
@@ -1406,7 +1406,7 @@ export declare type ListRepositoryRefsRequest = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListRepositoryRefsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListRepositoryRefsRequest.
  * Use `create(ListRepositoryRefsRequestSchema)` to create a new message.
  */
 export declare const ListRepositoryRefsRequestSchema: GenMessage<ListRepositoryRefsRequest>;
@@ -1414,7 +1414,7 @@ export declare const ListRepositoryRefsRequestSchema: GenMessage<ListRepositoryR
 /**
  * Short branch and tag names, local branches first. At most 1,000.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListRepositoryRefsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListRepositoryRefsResponse
  */
 export declare type ListRepositoryRefsResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListRepositoryRefsResponse"> & {
   /**
@@ -1436,13 +1436,13 @@ export declare type ListRepositoryRefsResponse = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListRepositoryRefsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListRepositoryRefsResponse.
  * Use `create(ListRepositoryRefsResponseSchema)` to create a new message.
  */
 export declare const ListRepositoryRefsResponseSchema: GenMessage<ListRepositoryRefsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListBranchCommitsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListBranchCommitsRequest
  */
 export declare type ListBranchCommitsRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListBranchCommitsRequest"> & {
   /**
@@ -1484,13 +1484,13 @@ export declare type ListBranchCommitsRequest = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListBranchCommitsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListBranchCommitsRequest.
  * Use `create(ListBranchCommitsRequestSchema)` to create a new message.
  */
 export declare const ListBranchCommitsRequestSchema: GenMessage<ListBranchCommitsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.BranchCommit
+ * @generated from message zof_neutral.api.workspace.v1alpha1.BranchCommit
  */
 export declare type BranchCommit = Message<"zof_neutral.api.workspace.v1alpha1.BranchCommit"> & {
   /**
@@ -1535,7 +1535,7 @@ export declare type BranchCommit = Message<"zof_neutral.api.workspace.v1alpha1.B
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.BranchCommit.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.BranchCommit.
  * Use `create(BranchCommitSchema)` to create a new message.
  */
 export declare const BranchCommitSchema: GenMessage<BranchCommit>;
@@ -1543,19 +1543,19 @@ export declare const BranchCommitSchema: GenMessage<BranchCommit>;
 /**
  * At most 200 commits, newest first. Feature "branch_commits".
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListBranchCommitsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListBranchCommitsResponse
  */
 export declare type ListBranchCommitsResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListBranchCommitsResponse"> & {
   /**
    * The comparison of the base with HEAD, as for COMPARISON_KIND_REVISIONS;
    * `unavailable` says why no commits could be listed.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.WorkingCopyBase base = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.WorkingCopyBase base = 1;
    */
   base?: WorkingCopyBase | undefined;
 
   /**
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.BranchCommit commits = 2;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.BranchCommit commits = 2;
    */
   commits: BranchCommit[];
 
@@ -1569,25 +1569,25 @@ export declare type ListBranchCommitsResponse = Message<"zof_neutral.api.workspa
    * host with the feature "comparison.working_copy_snapshot". Listed only
    * when the request has `include_working_copy` and its head is HEAD.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.WorkingCopySnapshot working_copy = 4;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.WorkingCopySnapshot working_copy = 4;
    */
   workingCopy?: WorkingCopySnapshot | undefined;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListBranchCommitsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListBranchCommitsResponse.
  * Use `create(ListBranchCommitsResponseSchema)` to create a new message.
  */
 export declare const ListBranchCommitsResponseSchema: GenMessage<ListBranchCommitsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ResolveRepositoryContextRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ResolveRepositoryContextRequest
  */
 export declare type ResolveRepositoryContextRequest = Message<"zof_neutral.api.workspace.v1alpha1.ResolveRepositoryContextRequest"> & {
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ResolveRepositoryContextRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ResolveRepositoryContextRequest.
  * Use `create(ResolveRepositoryContextRequestSchema)` to create a new message.
  */
 export declare const ResolveRepositoryContextRequestSchema: GenMessage<ResolveRepositoryContextRequest>;
@@ -1595,7 +1595,7 @@ export declare const ResolveRepositoryContextRequestSchema: GenMessage<ResolveRe
 /**
  * A remote, as the host, owner and repository its URL names.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.RepositoryRemote
+ * @generated from message zof_neutral.api.workspace.v1alpha1.RepositoryRemote
  */
 export declare type RepositoryRemote = Message<"zof_neutral.api.workspace.v1alpha1.RepositoryRemote"> & {
   /**
@@ -1620,13 +1620,13 @@ export declare type RepositoryRemote = Message<"zof_neutral.api.workspace.v1alph
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.RepositoryRemote.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.RepositoryRemote.
  * Use `create(RepositoryRemoteSchema)` to create a new message.
  */
 export declare const RepositoryRemoteSchema: GenMessage<RepositoryRemote>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.PushTarget
+ * @generated from message zof_neutral.api.workspace.v1alpha1.PushTarget
  */
 export declare type PushTarget = Message<"zof_neutral.api.workspace.v1alpha1.PushTarget"> & {
   /**
@@ -1668,17 +1668,17 @@ export declare type PushTarget = Message<"zof_neutral.api.workspace.v1alpha1.Pus
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.PushTarget.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.PushTarget.
  * Use `create(PushTargetSchema)` to create a new message.
  */
 export declare const PushTargetSchema: GenMessage<PushTarget>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ResolveRepositoryContextResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ResolveRepositoryContextResponse
  */
 export declare type ResolveRepositoryContextResponse = Message<"zof_neutral.api.workspace.v1alpha1.ResolveRepositoryContextResponse"> & {
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.RepositoryContextProblem problem = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.RepositoryContextProblem problem = 1;
    */
   problem: RepositoryContextProblem;
 
@@ -1699,12 +1699,12 @@ export declare type ResolveRepositoryContextResponse = Message<"zof_neutral.api.
   /**
    * Absent when the branch doesn't push, or not unambiguously.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.PushTarget push = 4;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.PushTarget push = 4;
    */
   push?: PushTarget | undefined;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.PushUnresolved push_unresolved = 5;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.PushUnresolved push_unresolved = 5;
    */
   pushUnresolved: PushUnresolved;
 
@@ -1719,7 +1719,7 @@ export declare type ResolveRepositoryContextResponse = Message<"zof_neutral.api.
   /**
    * At most 8; remotes whose URL isn't supported are counted, not listed.
    *
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.RepositoryRemote remotes = 7;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.RepositoryRemote remotes = 7;
    */
   remotes: RepositoryRemote[];
 
@@ -1744,13 +1744,13 @@ export declare type ResolveRepositoryContextResponse = Message<"zof_neutral.api.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ResolveRepositoryContextResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ResolveRepositoryContextResponse.
  * Use `create(ResolveRepositoryContextResponseSchema)` to create a new message.
  */
 export declare const ResolveRepositoryContextResponseSchema: GenMessage<ResolveRepositoryContextResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestRequest
  */
 export declare type GetPullRequestRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestRequest"> & {
   /**
@@ -1760,13 +1760,13 @@ export declare type GetPullRequestRequest = Message<"zof_neutral.api.workspace.v
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestRequest.
  * Use `create(GetPullRequestRequestSchema)` to create a new message.
  */
 export declare const GetPullRequestRequestSchema: GenMessage<GetPullRequestRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestResponse
  */
 export declare type GetPullRequestResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestResponse"> & {
   /**
@@ -1776,13 +1776,13 @@ export declare type GetPullRequestResponse = Message<"zof_neutral.api.workspace.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestResponse.
  * Use `create(GetPullRequestResponseSchema)` to create a new message.
  */
 export declare const GetPullRequestResponseSchema: GenMessage<GetPullRequestResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListPullRequestFilesRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListPullRequestFilesRequest
  */
 export declare type ListPullRequestFilesRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListPullRequestFilesRequest"> & {
   /**
@@ -1804,13 +1804,13 @@ export declare type ListPullRequestFilesRequest = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListPullRequestFilesRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListPullRequestFilesRequest.
  * Use `create(ListPullRequestFilesRequestSchema)` to create a new message.
  */
 export declare const ListPullRequestFilesRequestSchema: GenMessage<ListPullRequestFilesRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListPullRequestFilesResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListPullRequestFilesResponse
  */
 export declare type ListPullRequestFilesResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListPullRequestFilesResponse"> & {
   /**
@@ -1820,13 +1820,13 @@ export declare type ListPullRequestFilesResponse = Message<"zof_neutral.api.work
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListPullRequestFilesResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListPullRequestFilesResponse.
  * Use `create(ListPullRequestFilesResponseSchema)` to create a new message.
  */
 export declare const ListPullRequestFilesResponseSchema: GenMessage<ListPullRequestFilesResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestDiffRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestDiffRequest
  */
 export declare type GetPullRequestDiffRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestDiffRequest"> & {
   /**
@@ -1867,13 +1867,13 @@ export declare type GetPullRequestDiffRequest = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestDiffRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestDiffRequest.
  * Use `create(GetPullRequestDiffRequestSchema)` to create a new message.
  */
 export declare const GetPullRequestDiffRequestSchema: GenMessage<GetPullRequestDiffRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestDiffResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestDiffResponse
  */
 export declare type GetPullRequestDiffResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestDiffResponse"> & {
   /**
@@ -1883,13 +1883,13 @@ export declare type GetPullRequestDiffResponse = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestDiffResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestDiffResponse.
  * Use `create(GetPullRequestDiffResponseSchema)` to create a new message.
  */
 export declare const GetPullRequestDiffResponseSchema: GenMessage<GetPullRequestDiffResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListPullRequestCommitsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListPullRequestCommitsRequest
  */
 export declare type ListPullRequestCommitsRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListPullRequestCommitsRequest"> & {
   /**
@@ -1904,13 +1904,13 @@ export declare type ListPullRequestCommitsRequest = Message<"zof_neutral.api.wor
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListPullRequestCommitsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListPullRequestCommitsRequest.
  * Use `create(ListPullRequestCommitsRequestSchema)` to create a new message.
  */
 export declare const ListPullRequestCommitsRequestSchema: GenMessage<ListPullRequestCommitsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListPullRequestCommitsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListPullRequestCommitsResponse
  */
 export declare type ListPullRequestCommitsResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListPullRequestCommitsResponse"> & {
   /**
@@ -1920,13 +1920,13 @@ export declare type ListPullRequestCommitsResponse = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListPullRequestCommitsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListPullRequestCommitsResponse.
  * Use `create(ListPullRequestCommitsResponseSchema)` to create a new message.
  */
 export declare const ListPullRequestCommitsResponseSchema: GenMessage<ListPullRequestCommitsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetCommitDiffRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetCommitDiffRequest
  */
 export declare type GetCommitDiffRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetCommitDiffRequest"> & {
   /**
@@ -1941,13 +1941,13 @@ export declare type GetCommitDiffRequest = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetCommitDiffRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetCommitDiffRequest.
  * Use `create(GetCommitDiffRequestSchema)` to create a new message.
  */
 export declare const GetCommitDiffRequestSchema: GenMessage<GetCommitDiffRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetCommitDiffResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetCommitDiffResponse
  */
 export declare type GetCommitDiffResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetCommitDiffResponse"> & {
   /**
@@ -1957,13 +1957,13 @@ export declare type GetCommitDiffResponse = Message<"zof_neutral.api.workspace.v
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetCommitDiffResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetCommitDiffResponse.
  * Use `create(GetCommitDiffResponseSchema)` to create a new message.
  */
 export declare const GetCommitDiffResponseSchema: GenMessage<GetCommitDiffResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ComparePullRequestRangeRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ComparePullRequestRangeRequest
  */
 export declare type ComparePullRequestRangeRequest = Message<"zof_neutral.api.workspace.v1alpha1.ComparePullRequestRangeRequest"> & {
   /**
@@ -1985,13 +1985,13 @@ export declare type ComparePullRequestRangeRequest = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ComparePullRequestRangeRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ComparePullRequestRangeRequest.
  * Use `create(ComparePullRequestRangeRequestSchema)` to create a new message.
  */
 export declare const ComparePullRequestRangeRequestSchema: GenMessage<ComparePullRequestRangeRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ComparePullRequestRangeResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ComparePullRequestRangeResponse
  */
 export declare type ComparePullRequestRangeResponse = Message<"zof_neutral.api.workspace.v1alpha1.ComparePullRequestRangeResponse"> & {
   /**
@@ -2001,13 +2001,13 @@ export declare type ComparePullRequestRangeResponse = Message<"zof_neutral.api.w
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ComparePullRequestRangeResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ComparePullRequestRangeResponse.
  * Use `create(ComparePullRequestRangeResponseSchema)` to create a new message.
  */
 export declare const ComparePullRequestRangeResponseSchema: GenMessage<ComparePullRequestRangeResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListReviewThreadsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListReviewThreadsRequest
  */
 export declare type ListReviewThreadsRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListReviewThreadsRequest"> & {
   /**
@@ -2032,13 +2032,13 @@ export declare type ListReviewThreadsRequest = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListReviewThreadsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListReviewThreadsRequest.
  * Use `create(ListReviewThreadsRequestSchema)` to create a new message.
  */
 export declare const ListReviewThreadsRequestSchema: GenMessage<ListReviewThreadsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListReviewThreadsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListReviewThreadsResponse
  */
 export declare type ListReviewThreadsResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListReviewThreadsResponse"> & {
   /**
@@ -2048,13 +2048,13 @@ export declare type ListReviewThreadsResponse = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListReviewThreadsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListReviewThreadsResponse.
  * Use `create(ListReviewThreadsResponseSchema)` to create a new message.
  */
 export declare const ListReviewThreadsResponseSchema: GenMessage<ListReviewThreadsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListReviewThreadCommentsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListReviewThreadCommentsRequest
  */
 export declare type ListReviewThreadCommentsRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListReviewThreadCommentsRequest"> & {
   /**
@@ -2074,13 +2074,13 @@ export declare type ListReviewThreadCommentsRequest = Message<"zof_neutral.api.w
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListReviewThreadCommentsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListReviewThreadCommentsRequest.
  * Use `create(ListReviewThreadCommentsRequestSchema)` to create a new message.
  */
 export declare const ListReviewThreadCommentsRequestSchema: GenMessage<ListReviewThreadCommentsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListReviewThreadCommentsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListReviewThreadCommentsResponse
  */
 export declare type ListReviewThreadCommentsResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListReviewThreadCommentsResponse"> & {
   /**
@@ -2090,13 +2090,13 @@ export declare type ListReviewThreadCommentsResponse = Message<"zof_neutral.api.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListReviewThreadCommentsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListReviewThreadCommentsResponse.
  * Use `create(ListReviewThreadCommentsResponseSchema)` to create a new message.
  */
 export declare const ListReviewThreadCommentsResponseSchema: GenMessage<ListReviewThreadCommentsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListLabelsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListLabelsRequest
  */
 export declare type ListLabelsRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListLabelsRequest"> & {
   /**
@@ -2115,13 +2115,13 @@ export declare type ListLabelsRequest = Message<"zof_neutral.api.workspace.v1alp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListLabelsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListLabelsRequest.
  * Use `create(ListLabelsRequestSchema)` to create a new message.
  */
 export declare const ListLabelsRequestSchema: GenMessage<ListLabelsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListLabelsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListLabelsResponse
  */
 export declare type ListLabelsResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListLabelsResponse"> & {
   /**
@@ -2131,13 +2131,13 @@ export declare type ListLabelsResponse = Message<"zof_neutral.api.workspace.v1al
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListLabelsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListLabelsResponse.
  * Use `create(ListLabelsResponseSchema)` to create a new message.
  */
 export declare const ListLabelsResponseSchema: GenMessage<ListLabelsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListReviewerCandidatesRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListReviewerCandidatesRequest
  */
 export declare type ListReviewerCandidatesRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListReviewerCandidatesRequest"> & {
   /**
@@ -2147,13 +2147,13 @@ export declare type ListReviewerCandidatesRequest = Message<"zof_neutral.api.wor
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListReviewerCandidatesRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListReviewerCandidatesRequest.
  * Use `create(ListReviewerCandidatesRequestSchema)` to create a new message.
  */
 export declare const ListReviewerCandidatesRequestSchema: GenMessage<ListReviewerCandidatesRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListReviewerCandidatesResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListReviewerCandidatesResponse
  */
 export declare type ListReviewerCandidatesResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListReviewerCandidatesResponse"> & {
   /**
@@ -2163,13 +2163,13 @@ export declare type ListReviewerCandidatesResponse = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListReviewerCandidatesResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListReviewerCandidatesResponse.
  * Use `create(ListReviewerCandidatesResponseSchema)` to create a new message.
  */
 export declare const ListReviewerCandidatesResponseSchema: GenMessage<ListReviewerCandidatesResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetMergeOptionsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetMergeOptionsRequest
  */
 export declare type GetMergeOptionsRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetMergeOptionsRequest"> & {
   /**
@@ -2179,13 +2179,13 @@ export declare type GetMergeOptionsRequest = Message<"zof_neutral.api.workspace.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetMergeOptionsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetMergeOptionsRequest.
  * Use `create(GetMergeOptionsRequestSchema)` to create a new message.
  */
 export declare const GetMergeOptionsRequestSchema: GenMessage<GetMergeOptionsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetMergeOptionsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetMergeOptionsResponse
  */
 export declare type GetMergeOptionsResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetMergeOptionsResponse"> & {
   /**
@@ -2195,13 +2195,13 @@ export declare type GetMergeOptionsResponse = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetMergeOptionsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetMergeOptionsResponse.
  * Use `create(GetMergeOptionsResponseSchema)` to create a new message.
  */
 export declare const GetMergeOptionsResponseSchema: GenMessage<GetMergeOptionsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.CreateCommentRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.CreateCommentRequest
  */
 export declare type CreateCommentRequest = Message<"zof_neutral.api.workspace.v1alpha1.CreateCommentRequest"> & {
   /**
@@ -2218,13 +2218,13 @@ export declare type CreateCommentRequest = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.CreateCommentRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.CreateCommentRequest.
  * Use `create(CreateCommentRequestSchema)` to create a new message.
  */
 export declare const CreateCommentRequestSchema: GenMessage<CreateCommentRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.CreateCommentResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.CreateCommentResponse
  */
 export declare type CreateCommentResponse = Message<"zof_neutral.api.workspace.v1alpha1.CreateCommentResponse"> & {
   /**
@@ -2234,13 +2234,13 @@ export declare type CreateCommentResponse = Message<"zof_neutral.api.workspace.v
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.CreateCommentResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.CreateCommentResponse.
  * Use `create(CreateCommentResponseSchema)` to create a new message.
  */
 export declare const CreateCommentResponseSchema: GenMessage<CreateCommentResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReviewThreadAnchor
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReviewThreadAnchor
  */
 export declare type ReviewThreadAnchor = Message<"zof_neutral.api.workspace.v1alpha1.ReviewThreadAnchor"> & {
   /**
@@ -2281,13 +2281,13 @@ export declare type ReviewThreadAnchor = Message<"zof_neutral.api.workspace.v1al
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReviewThreadAnchor.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReviewThreadAnchor.
  * Use `create(ReviewThreadAnchorSchema)` to create a new message.
  */
 export declare const ReviewThreadAnchorSchema: GenMessage<ReviewThreadAnchor>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.CreateReviewThreadRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.CreateReviewThreadRequest
  */
 export declare type CreateReviewThreadRequest = Message<"zof_neutral.api.workspace.v1alpha1.CreateReviewThreadRequest"> & {
   /**
@@ -2301,19 +2301,19 @@ export declare type CreateReviewThreadRequest = Message<"zof_neutral.api.workspa
   body: string;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ReviewThreadAnchor anchor = 3;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ReviewThreadAnchor anchor = 3;
    */
   anchor?: ReviewThreadAnchor | undefined;
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.CreateReviewThreadRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.CreateReviewThreadRequest.
  * Use `create(CreateReviewThreadRequestSchema)` to create a new message.
  */
 export declare const CreateReviewThreadRequestSchema: GenMessage<CreateReviewThreadRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.CreateReviewThreadResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.CreateReviewThreadResponse
  */
 export declare type CreateReviewThreadResponse = Message<"zof_neutral.api.workspace.v1alpha1.CreateReviewThreadResponse"> & {
   /**
@@ -2323,13 +2323,13 @@ export declare type CreateReviewThreadResponse = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.CreateReviewThreadResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.CreateReviewThreadResponse.
  * Use `create(CreateReviewThreadResponseSchema)` to create a new message.
  */
 export declare const CreateReviewThreadResponseSchema: GenMessage<CreateReviewThreadResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReplyToReviewThreadRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReplyToReviewThreadRequest
  */
 export declare type ReplyToReviewThreadRequest = Message<"zof_neutral.api.workspace.v1alpha1.ReplyToReviewThreadRequest"> & {
   /**
@@ -2349,13 +2349,13 @@ export declare type ReplyToReviewThreadRequest = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReplyToReviewThreadRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReplyToReviewThreadRequest.
  * Use `create(ReplyToReviewThreadRequestSchema)` to create a new message.
  */
 export declare const ReplyToReviewThreadRequestSchema: GenMessage<ReplyToReviewThreadRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReplyToReviewThreadResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReplyToReviewThreadResponse
  */
 export declare type ReplyToReviewThreadResponse = Message<"zof_neutral.api.workspace.v1alpha1.ReplyToReviewThreadResponse"> & {
   /**
@@ -2365,13 +2365,13 @@ export declare type ReplyToReviewThreadResponse = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReplyToReviewThreadResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReplyToReviewThreadResponse.
  * Use `create(ReplyToReviewThreadResponseSchema)` to create a new message.
  */
 export declare const ReplyToReviewThreadResponseSchema: GenMessage<ReplyToReviewThreadResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdatePullRequestDetailsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdatePullRequestDetailsRequest
  */
 export declare type UpdatePullRequestDetailsRequest = Message<"zof_neutral.api.workspace.v1alpha1.UpdatePullRequestDetailsRequest"> & {
   /**
@@ -2393,13 +2393,13 @@ export declare type UpdatePullRequestDetailsRequest = Message<"zof_neutral.api.w
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdatePullRequestDetailsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdatePullRequestDetailsRequest.
  * Use `create(UpdatePullRequestDetailsRequestSchema)` to create a new message.
  */
 export declare const UpdatePullRequestDetailsRequestSchema: GenMessage<UpdatePullRequestDetailsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdatePullRequestDetailsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdatePullRequestDetailsResponse
  */
 export declare type UpdatePullRequestDetailsResponse = Message<"zof_neutral.api.workspace.v1alpha1.UpdatePullRequestDetailsResponse"> & {
   /**
@@ -2409,13 +2409,13 @@ export declare type UpdatePullRequestDetailsResponse = Message<"zof_neutral.api.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdatePullRequestDetailsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdatePullRequestDetailsResponse.
  * Use `create(UpdatePullRequestDetailsResponseSchema)` to create a new message.
  */
 export declare const UpdatePullRequestDetailsResponseSchema: GenMessage<UpdatePullRequestDetailsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdateLabelsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdateLabelsRequest
  */
 export declare type UpdateLabelsRequest = Message<"zof_neutral.api.workspace.v1alpha1.UpdateLabelsRequest"> & {
   /**
@@ -2435,13 +2435,13 @@ export declare type UpdateLabelsRequest = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdateLabelsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdateLabelsRequest.
  * Use `create(UpdateLabelsRequestSchema)` to create a new message.
  */
 export declare const UpdateLabelsRequestSchema: GenMessage<UpdateLabelsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdateLabelsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdateLabelsResponse
  */
 export declare type UpdateLabelsResponse = Message<"zof_neutral.api.workspace.v1alpha1.UpdateLabelsResponse"> & {
   /**
@@ -2451,13 +2451,13 @@ export declare type UpdateLabelsResponse = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdateLabelsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdateLabelsResponse.
  * Use `create(UpdateLabelsResponseSchema)` to create a new message.
  */
 export declare const UpdateLabelsResponseSchema: GenMessage<UpdateLabelsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.Reviewer
+ * @generated from message zof_neutral.api.workspace.v1alpha1.Reviewer
  */
 export declare type Reviewer = Message<"zof_neutral.api.workspace.v1alpha1.Reviewer"> & {
   /**
@@ -2474,13 +2474,13 @@ export declare type Reviewer = Message<"zof_neutral.api.workspace.v1alpha1.Revie
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.Reviewer.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.Reviewer.
  * Use `create(ReviewerSchema)` to create a new message.
  */
 export declare const ReviewerSchema: GenMessage<Reviewer>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdateReviewersRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdateReviewersRequest
  */
 export declare type UpdateReviewersRequest = Message<"zof_neutral.api.workspace.v1alpha1.UpdateReviewersRequest"> & {
   /**
@@ -2489,24 +2489,24 @@ export declare type UpdateReviewersRequest = Message<"zof_neutral.api.workspace.
   prUrl: string;
 
   /**
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.Reviewer add = 2;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.Reviewer add = 2;
    */
   add: Reviewer[];
 
   /**
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.Reviewer remove = 3;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.Reviewer remove = 3;
    */
   remove: Reviewer[];
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdateReviewersRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdateReviewersRequest.
  * Use `create(UpdateReviewersRequestSchema)` to create a new message.
  */
 export declare const UpdateReviewersRequestSchema: GenMessage<UpdateReviewersRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdateReviewersResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdateReviewersResponse
  */
 export declare type UpdateReviewersResponse = Message<"zof_neutral.api.workspace.v1alpha1.UpdateReviewersResponse"> & {
   /**
@@ -2516,13 +2516,13 @@ export declare type UpdateReviewersResponse = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdateReviewersResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdateReviewersResponse.
  * Use `create(UpdateReviewersResponseSchema)` to create a new message.
  */
 export declare const UpdateReviewersResponseSchema: GenMessage<UpdateReviewersResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetPullRequestAccountRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetPullRequestAccountRequest
  */
 export declare type SetPullRequestAccountRequest = Message<"zof_neutral.api.workspace.v1alpha1.SetPullRequestAccountRequest"> & {
   /**
@@ -2549,13 +2549,13 @@ export declare type SetPullRequestAccountRequest = Message<"zof_neutral.api.work
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetPullRequestAccountRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetPullRequestAccountRequest.
  * Use `create(SetPullRequestAccountRequestSchema)` to create a new message.
  */
 export declare const SetPullRequestAccountRequestSchema: GenMessage<SetPullRequestAccountRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetPullRequestAccountResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetPullRequestAccountResponse
  */
 export declare type SetPullRequestAccountResponse = Message<"zof_neutral.api.workspace.v1alpha1.SetPullRequestAccountResponse"> & {
   /**
@@ -2565,13 +2565,13 @@ export declare type SetPullRequestAccountResponse = Message<"zof_neutral.api.wor
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetPullRequestAccountResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetPullRequestAccountResponse.
  * Use `create(SetPullRequestAccountResponseSchema)` to create a new message.
  */
 export declare const SetPullRequestAccountResponseSchema: GenMessage<SetPullRequestAccountResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.MergePullRequestRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.MergePullRequestRequest
  */
 export declare type MergePullRequestRequest = Message<"zof_neutral.api.workspace.v1alpha1.MergePullRequestRequest"> & {
   /**
@@ -2595,13 +2595,13 @@ export declare type MergePullRequestRequest = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.MergePullRequestRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.MergePullRequestRequest.
  * Use `create(MergePullRequestRequestSchema)` to create a new message.
  */
 export declare const MergePullRequestRequestSchema: GenMessage<MergePullRequestRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.MergePullRequestResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.MergePullRequestResponse
  */
 export declare type MergePullRequestResponse = Message<"zof_neutral.api.workspace.v1alpha1.MergePullRequestResponse"> & {
   /**
@@ -2611,13 +2611,13 @@ export declare type MergePullRequestResponse = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.MergePullRequestResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.MergePullRequestResponse.
  * Use `create(MergePullRequestResponseSchema)` to create a new message.
  */
 export declare const MergePullRequestResponseSchema: GenMessage<MergePullRequestResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.MergePullRequestAsAccountRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.MergePullRequestAsAccountRequest
  */
 export declare type MergePullRequestAsAccountRequest = Message<"zof_neutral.api.workspace.v1alpha1.MergePullRequestAsAccountRequest"> & {
   /**
@@ -2644,13 +2644,13 @@ export declare type MergePullRequestAsAccountRequest = Message<"zof_neutral.api.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.MergePullRequestAsAccountRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.MergePullRequestAsAccountRequest.
  * Use `create(MergePullRequestAsAccountRequestSchema)` to create a new message.
  */
 export declare const MergePullRequestAsAccountRequestSchema: GenMessage<MergePullRequestAsAccountRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.MergePullRequestAsAccountResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.MergePullRequestAsAccountResponse
  */
 export declare type MergePullRequestAsAccountResponse = Message<"zof_neutral.api.workspace.v1alpha1.MergePullRequestAsAccountResponse"> & {
   /**
@@ -2660,13 +2660,13 @@ export declare type MergePullRequestAsAccountResponse = Message<"zof_neutral.api
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.MergePullRequestAsAccountResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.MergePullRequestAsAccountResponse.
  * Use `create(MergePullRequestAsAccountResponseSchema)` to create a new message.
  */
 export declare const MergePullRequestAsAccountResponseSchema: GenMessage<MergePullRequestAsAccountResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DisableAutoMergeRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DisableAutoMergeRequest
  */
 export declare type DisableAutoMergeRequest = Message<"zof_neutral.api.workspace.v1alpha1.DisableAutoMergeRequest"> & {
   /**
@@ -2676,13 +2676,13 @@ export declare type DisableAutoMergeRequest = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DisableAutoMergeRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DisableAutoMergeRequest.
  * Use `create(DisableAutoMergeRequestSchema)` to create a new message.
  */
 export declare const DisableAutoMergeRequestSchema: GenMessage<DisableAutoMergeRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DisableAutoMergeResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DisableAutoMergeResponse
  */
 export declare type DisableAutoMergeResponse = Message<"zof_neutral.api.workspace.v1alpha1.DisableAutoMergeResponse"> & {
   /**
@@ -2692,13 +2692,13 @@ export declare type DisableAutoMergeResponse = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DisableAutoMergeResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DisableAutoMergeResponse.
  * Use `create(DisableAutoMergeResponseSchema)` to create a new message.
  */
 export declare const DisableAutoMergeResponseSchema: GenMessage<DisableAutoMergeResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestListStatsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestListStatsRequest
  */
 export declare type GetPullRequestListStatsRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestListStatsRequest"> & {
   /**
@@ -2708,13 +2708,13 @@ export declare type GetPullRequestListStatsRequest = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestListStatsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestListStatsRequest.
  * Use `create(GetPullRequestListStatsRequestSchema)` to create a new message.
  */
 export declare const GetPullRequestListStatsRequestSchema: GenMessage<GetPullRequestListStatsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestListStatsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestListStatsResponse
  */
 export declare type GetPullRequestListStatsResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestListStatsResponse"> & {
   /**
@@ -2724,13 +2724,13 @@ export declare type GetPullRequestListStatsResponse = Message<"zof_neutral.api.w
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestListStatsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestListStatsResponse.
  * Use `create(GetPullRequestListStatsResponseSchema)` to create a new message.
  */
 export declare const GetPullRequestListStatsResponseSchema: GenMessage<GetPullRequestListStatsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.LookupPullRequestRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.LookupPullRequestRequest
  */
 export declare type LookupPullRequestRequest = Message<"zof_neutral.api.workspace.v1alpha1.LookupPullRequestRequest"> & {
   /**
@@ -2740,13 +2740,13 @@ export declare type LookupPullRequestRequest = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.LookupPullRequestRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.LookupPullRequestRequest.
  * Use `create(LookupPullRequestRequestSchema)` to create a new message.
  */
 export declare const LookupPullRequestRequestSchema: GenMessage<LookupPullRequestRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.LookupPullRequestResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.LookupPullRequestResponse
  */
 export declare type LookupPullRequestResponse = Message<"zof_neutral.api.workspace.v1alpha1.LookupPullRequestResponse"> & {
   /**
@@ -2756,13 +2756,13 @@ export declare type LookupPullRequestResponse = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.LookupPullRequestResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.LookupPullRequestResponse.
  * Use `create(LookupPullRequestResponseSchema)` to create a new message.
  */
 export declare const LookupPullRequestResponseSchema: GenMessage<LookupPullRequestResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListBranchPullRequestsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListBranchPullRequestsRequest
  */
 export declare type ListBranchPullRequestsRequest = Message<"zof_neutral.api.workspace.v1alpha1.ListBranchPullRequestsRequest"> & {
   /**
@@ -2774,13 +2774,13 @@ export declare type ListBranchPullRequestsRequest = Message<"zof_neutral.api.wor
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListBranchPullRequestsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListBranchPullRequestsRequest.
  * Use `create(ListBranchPullRequestsRequestSchema)` to create a new message.
  */
 export declare const ListBranchPullRequestsRequestSchema: GenMessage<ListBranchPullRequestsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ListBranchPullRequestsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ListBranchPullRequestsResponse
  */
 export declare type ListBranchPullRequestsResponse = Message<"zof_neutral.api.workspace.v1alpha1.ListBranchPullRequestsResponse"> & {
   /**
@@ -2790,13 +2790,13 @@ export declare type ListBranchPullRequestsResponse = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ListBranchPullRequestsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ListBranchPullRequestsResponse.
  * Use `create(ListBranchPullRequestsResponseSchema)` to create a new message.
  */
 export declare const ListBranchPullRequestsResponseSchema: GenMessage<ListBranchPullRequestsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchReviewersRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchReviewersRequest
  */
 export declare type SearchReviewersRequest = Message<"zof_neutral.api.workspace.v1alpha1.SearchReviewersRequest"> & {
   /**
@@ -2818,13 +2818,13 @@ export declare type SearchReviewersRequest = Message<"zof_neutral.api.workspace.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchReviewersRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchReviewersRequest.
  * Use `create(SearchReviewersRequestSchema)` to create a new message.
  */
 export declare const SearchReviewersRequestSchema: GenMessage<SearchReviewersRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchReviewersResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchReviewersResponse
  */
 export declare type SearchReviewersResponse = Message<"zof_neutral.api.workspace.v1alpha1.SearchReviewersResponse"> & {
   /**
@@ -2834,13 +2834,13 @@ export declare type SearchReviewersResponse = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchReviewersResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchReviewersResponse.
  * Use `create(SearchReviewersResponseSchema)` to create a new message.
  */
 export declare const SearchReviewersResponseSchema: GenMessage<SearchReviewersResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchCompletionsRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchCompletionsRequest
  */
 export declare type SearchCompletionsRequest = Message<"zof_neutral.api.workspace.v1alpha1.SearchCompletionsRequest"> & {
   /**
@@ -2849,7 +2849,7 @@ export declare type SearchCompletionsRequest = Message<"zof_neutral.api.workspac
   prUrl: string;
 
   /**
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.CompletionKind kind = 2;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.CompletionKind kind = 2;
    */
   kind: CompletionKind;
 
@@ -2860,13 +2860,13 @@ export declare type SearchCompletionsRequest = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchCompletionsRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchCompletionsRequest.
  * Use `create(SearchCompletionsRequestSchema)` to create a new message.
  */
 export declare const SearchCompletionsRequestSchema: GenMessage<SearchCompletionsRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SearchCompletionsResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SearchCompletionsResponse
  */
 export declare type SearchCompletionsResponse = Message<"zof_neutral.api.workspace.v1alpha1.SearchCompletionsResponse"> & {
   /**
@@ -2876,13 +2876,13 @@ export declare type SearchCompletionsResponse = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SearchCompletionsResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SearchCompletionsResponse.
  * Use `create(SearchCompletionsResponseSchema)` to create a new message.
  */
 export declare const SearchCompletionsResponseSchema: GenMessage<SearchCompletionsResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UploadAttachmentRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UploadAttachmentRequest
  */
 export declare type UploadAttachmentRequest = Message<"zof_neutral.api.workspace.v1alpha1.UploadAttachmentRequest"> & {
   /**
@@ -2904,13 +2904,13 @@ export declare type UploadAttachmentRequest = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UploadAttachmentRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UploadAttachmentRequest.
  * Use `create(UploadAttachmentRequestSchema)` to create a new message.
  */
 export declare const UploadAttachmentRequestSchema: GenMessage<UploadAttachmentRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UploadAttachmentResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UploadAttachmentResponse
  */
 export declare type UploadAttachmentResponse = Message<"zof_neutral.api.workspace.v1alpha1.UploadAttachmentResponse"> & {
   /**
@@ -2920,13 +2920,13 @@ export declare type UploadAttachmentResponse = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UploadAttachmentResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UploadAttachmentResponse.
  * Use `create(UploadAttachmentResponseSchema)` to create a new message.
  */
 export declare const UploadAttachmentResponseSchema: GenMessage<UploadAttachmentResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SubmitReviewRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SubmitReviewRequest
  */
 export declare type SubmitReviewRequest = Message<"zof_neutral.api.workspace.v1alpha1.SubmitReviewRequest"> & {
   /**
@@ -2955,13 +2955,13 @@ export declare type SubmitReviewRequest = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SubmitReviewRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SubmitReviewRequest.
  * Use `create(SubmitReviewRequestSchema)` to create a new message.
  */
 export declare const SubmitReviewRequestSchema: GenMessage<SubmitReviewRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SubmitReviewResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SubmitReviewResponse
  */
 export declare type SubmitReviewResponse = Message<"zof_neutral.api.workspace.v1alpha1.SubmitReviewResponse"> & {
   /**
@@ -2971,13 +2971,13 @@ export declare type SubmitReviewResponse = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SubmitReviewResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SubmitReviewResponse.
  * Use `create(SubmitReviewResponseSchema)` to create a new message.
  */
 export declare const SubmitReviewResponseSchema: GenMessage<SubmitReviewResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SubmitReviewVerdictRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SubmitReviewVerdictRequest
  */
 export declare type SubmitReviewVerdictRequest = Message<"zof_neutral.api.workspace.v1alpha1.SubmitReviewVerdictRequest"> & {
   /**
@@ -3004,13 +3004,13 @@ export declare type SubmitReviewVerdictRequest = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SubmitReviewVerdictRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SubmitReviewVerdictRequest.
  * Use `create(SubmitReviewVerdictRequestSchema)` to create a new message.
  */
 export declare const SubmitReviewVerdictRequestSchema: GenMessage<SubmitReviewVerdictRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SubmitReviewVerdictResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SubmitReviewVerdictResponse
  */
 export declare type SubmitReviewVerdictResponse = Message<"zof_neutral.api.workspace.v1alpha1.SubmitReviewVerdictResponse"> & {
   /**
@@ -3020,13 +3020,13 @@ export declare type SubmitReviewVerdictResponse = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SubmitReviewVerdictResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SubmitReviewVerdictResponse.
  * Use `create(SubmitReviewVerdictResponseSchema)` to create a new message.
  */
 export declare const SubmitReviewVerdictResponseSchema: GenMessage<SubmitReviewVerdictResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPendingReviewRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPendingReviewRequest
  */
 export declare type GetPendingReviewRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetPendingReviewRequest"> & {
   /**
@@ -3036,13 +3036,13 @@ export declare type GetPendingReviewRequest = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPendingReviewRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPendingReviewRequest.
  * Use `create(GetPendingReviewRequestSchema)` to create a new message.
  */
 export declare const GetPendingReviewRequestSchema: GenMessage<GetPendingReviewRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPendingReviewResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPendingReviewResponse
  */
 export declare type GetPendingReviewResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetPendingReviewResponse"> & {
   /**
@@ -3052,13 +3052,13 @@ export declare type GetPendingReviewResponse = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPendingReviewResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPendingReviewResponse.
  * Use `create(GetPendingReviewResponseSchema)` to create a new message.
  */
 export declare const GetPendingReviewResponseSchema: GenMessage<GetPendingReviewResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.StartPendingReviewRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.StartPendingReviewRequest
  */
 export declare type StartPendingReviewRequest = Message<"zof_neutral.api.workspace.v1alpha1.StartPendingReviewRequest"> & {
   /**
@@ -3073,13 +3073,13 @@ export declare type StartPendingReviewRequest = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.StartPendingReviewRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.StartPendingReviewRequest.
  * Use `create(StartPendingReviewRequestSchema)` to create a new message.
  */
 export declare const StartPendingReviewRequestSchema: GenMessage<StartPendingReviewRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.StartPendingReviewResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.StartPendingReviewResponse
  */
 export declare type StartPendingReviewResponse = Message<"zof_neutral.api.workspace.v1alpha1.StartPendingReviewResponse"> & {
   /**
@@ -3089,13 +3089,13 @@ export declare type StartPendingReviewResponse = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.StartPendingReviewResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.StartPendingReviewResponse.
  * Use `create(StartPendingReviewResponseSchema)` to create a new message.
  */
 export declare const StartPendingReviewResponseSchema: GenMessage<StartPendingReviewResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.AddPendingReviewCommentRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.AddPendingReviewCommentRequest
  */
 export declare type AddPendingReviewCommentRequest = Message<"zof_neutral.api.workspace.v1alpha1.AddPendingReviewCommentRequest"> & {
   /**
@@ -3111,7 +3111,7 @@ export declare type AddPendingReviewCommentRequest = Message<"zof_neutral.api.wo
   /**
    * The lines a new conversation is on; unset for a reply.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.ReviewThreadAnchor anchor = 3;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.ReviewThreadAnchor anchor = 3;
    */
   anchor?: ReviewThreadAnchor | undefined;
 
@@ -3139,13 +3139,13 @@ export declare type AddPendingReviewCommentRequest = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.AddPendingReviewCommentRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.AddPendingReviewCommentRequest.
  * Use `create(AddPendingReviewCommentRequestSchema)` to create a new message.
  */
 export declare const AddPendingReviewCommentRequestSchema: GenMessage<AddPendingReviewCommentRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.AddPendingReviewCommentResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.AddPendingReviewCommentResponse
  */
 export declare type AddPendingReviewCommentResponse = Message<"zof_neutral.api.workspace.v1alpha1.AddPendingReviewCommentResponse"> & {
   /**
@@ -3155,13 +3155,13 @@ export declare type AddPendingReviewCommentResponse = Message<"zof_neutral.api.w
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.AddPendingReviewCommentResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.AddPendingReviewCommentResponse.
  * Use `create(AddPendingReviewCommentResponseSchema)` to create a new message.
  */
 export declare const AddPendingReviewCommentResponseSchema: GenMessage<AddPendingReviewCommentResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdatePendingReviewCommentRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdatePendingReviewCommentRequest
  */
 export declare type UpdatePendingReviewCommentRequest = Message<"zof_neutral.api.workspace.v1alpha1.UpdatePendingReviewCommentRequest"> & {
   /**
@@ -3197,13 +3197,13 @@ export declare type UpdatePendingReviewCommentRequest = Message<"zof_neutral.api
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdatePendingReviewCommentRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdatePendingReviewCommentRequest.
  * Use `create(UpdatePendingReviewCommentRequestSchema)` to create a new message.
  */
 export declare const UpdatePendingReviewCommentRequestSchema: GenMessage<UpdatePendingReviewCommentRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.UpdatePendingReviewCommentResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.UpdatePendingReviewCommentResponse
  */
 export declare type UpdatePendingReviewCommentResponse = Message<"zof_neutral.api.workspace.v1alpha1.UpdatePendingReviewCommentResponse"> & {
   /**
@@ -3213,13 +3213,13 @@ export declare type UpdatePendingReviewCommentResponse = Message<"zof_neutral.ap
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.UpdatePendingReviewCommentResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.UpdatePendingReviewCommentResponse.
  * Use `create(UpdatePendingReviewCommentResponseSchema)` to create a new message.
  */
 export declare const UpdatePendingReviewCommentResponseSchema: GenMessage<UpdatePendingReviewCommentResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DeletePendingReviewCommentRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DeletePendingReviewCommentRequest
  */
 export declare type DeletePendingReviewCommentRequest = Message<"zof_neutral.api.workspace.v1alpha1.DeletePendingReviewCommentRequest"> & {
   /**
@@ -3243,13 +3243,13 @@ export declare type DeletePendingReviewCommentRequest = Message<"zof_neutral.api
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DeletePendingReviewCommentRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DeletePendingReviewCommentRequest.
  * Use `create(DeletePendingReviewCommentRequestSchema)` to create a new message.
  */
 export declare const DeletePendingReviewCommentRequestSchema: GenMessage<DeletePendingReviewCommentRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DeletePendingReviewCommentResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DeletePendingReviewCommentResponse
  */
 export declare type DeletePendingReviewCommentResponse = Message<"zof_neutral.api.workspace.v1alpha1.DeletePendingReviewCommentResponse"> & {
   /**
@@ -3259,13 +3259,13 @@ export declare type DeletePendingReviewCommentResponse = Message<"zof_neutral.ap
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DeletePendingReviewCommentResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DeletePendingReviewCommentResponse.
  * Use `create(DeletePendingReviewCommentResponseSchema)` to create a new message.
  */
 export declare const DeletePendingReviewCommentResponseSchema: GenMessage<DeletePendingReviewCommentResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SubmitPendingReviewRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SubmitPendingReviewRequest
  */
 export declare type SubmitPendingReviewRequest = Message<"zof_neutral.api.workspace.v1alpha1.SubmitPendingReviewRequest"> & {
   /**
@@ -3299,13 +3299,13 @@ export declare type SubmitPendingReviewRequest = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SubmitPendingReviewRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SubmitPendingReviewRequest.
  * Use `create(SubmitPendingReviewRequestSchema)` to create a new message.
  */
 export declare const SubmitPendingReviewRequestSchema: GenMessage<SubmitPendingReviewRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SubmitPendingReviewResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SubmitPendingReviewResponse
  */
 export declare type SubmitPendingReviewResponse = Message<"zof_neutral.api.workspace.v1alpha1.SubmitPendingReviewResponse"> & {
   /**
@@ -3315,13 +3315,13 @@ export declare type SubmitPendingReviewResponse = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SubmitPendingReviewResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SubmitPendingReviewResponse.
  * Use `create(SubmitPendingReviewResponseSchema)` to create a new message.
  */
 export declare const SubmitPendingReviewResponseSchema: GenMessage<SubmitPendingReviewResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DiscardPendingReviewRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DiscardPendingReviewRequest
  */
 export declare type DiscardPendingReviewRequest = Message<"zof_neutral.api.workspace.v1alpha1.DiscardPendingReviewRequest"> & {
   /**
@@ -3338,13 +3338,13 @@ export declare type DiscardPendingReviewRequest = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DiscardPendingReviewRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DiscardPendingReviewRequest.
  * Use `create(DiscardPendingReviewRequestSchema)` to create a new message.
  */
 export declare const DiscardPendingReviewRequestSchema: GenMessage<DiscardPendingReviewRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DiscardPendingReviewResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DiscardPendingReviewResponse
  */
 export declare type DiscardPendingReviewResponse = Message<"zof_neutral.api.workspace.v1alpha1.DiscardPendingReviewResponse"> & {
   /**
@@ -3354,13 +3354,13 @@ export declare type DiscardPendingReviewResponse = Message<"zof_neutral.api.work
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DiscardPendingReviewResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DiscardPendingReviewResponse.
  * Use `create(DiscardPendingReviewResponseSchema)` to create a new message.
  */
 export declare const DiscardPendingReviewResponseSchema: GenMessage<DiscardPendingReviewResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetPullRequestStateRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetPullRequestStateRequest
  */
 export declare type SetPullRequestStateRequest = Message<"zof_neutral.api.workspace.v1alpha1.SetPullRequestStateRequest"> & {
   /**
@@ -3377,13 +3377,13 @@ export declare type SetPullRequestStateRequest = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetPullRequestStateRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetPullRequestStateRequest.
  * Use `create(SetPullRequestStateRequestSchema)` to create a new message.
  */
 export declare const SetPullRequestStateRequestSchema: GenMessage<SetPullRequestStateRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetPullRequestStateResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetPullRequestStateResponse
  */
 export declare type SetPullRequestStateResponse = Message<"zof_neutral.api.workspace.v1alpha1.SetPullRequestStateResponse"> & {
   /**
@@ -3393,13 +3393,13 @@ export declare type SetPullRequestStateResponse = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetPullRequestStateResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetPullRequestStateResponse.
  * Use `create(SetPullRequestStateResponseSchema)` to create a new message.
  */
 export declare const SetPullRequestStateResponseSchema: GenMessage<SetPullRequestStateResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetPullRequestDraftRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetPullRequestDraftRequest
  */
 export declare type SetPullRequestDraftRequest = Message<"zof_neutral.api.workspace.v1alpha1.SetPullRequestDraftRequest"> & {
   /**
@@ -3416,13 +3416,13 @@ export declare type SetPullRequestDraftRequest = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetPullRequestDraftRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetPullRequestDraftRequest.
  * Use `create(SetPullRequestDraftRequestSchema)` to create a new message.
  */
 export declare const SetPullRequestDraftRequestSchema: GenMessage<SetPullRequestDraftRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetPullRequestDraftResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetPullRequestDraftResponse
  */
 export declare type SetPullRequestDraftResponse = Message<"zof_neutral.api.workspace.v1alpha1.SetPullRequestDraftResponse"> & {
   /**
@@ -3432,7 +3432,7 @@ export declare type SetPullRequestDraftResponse = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetPullRequestDraftResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetPullRequestDraftResponse.
  * Use `create(SetPullRequestDraftResponseSchema)` to create a new message.
  */
 export declare const SetPullRequestDraftResponseSchema: GenMessage<SetPullRequestDraftResponse>;
@@ -3440,7 +3440,7 @@ export declare const SetPullRequestDraftResponseSchema: GenMessage<SetPullReques
 /**
  * One pull request in an auto-merge batch, with the head the user saw.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.PullRequestAutoMerge
+ * @generated from message zof_neutral.api.workspace.v1alpha1.PullRequestAutoMerge
  */
 export declare type PullRequestAutoMerge = Message<"zof_neutral.api.workspace.v1alpha1.PullRequestAutoMerge"> & {
   /**
@@ -3462,31 +3462,31 @@ export declare type PullRequestAutoMerge = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.PullRequestAutoMerge.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.PullRequestAutoMerge.
  * Use `create(PullRequestAutoMergeSchema)` to create a new message.
  */
 export declare const PullRequestAutoMergeSchema: GenMessage<PullRequestAutoMerge>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.EnableAutoMergeRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.EnableAutoMergeRequest
  */
 export declare type EnableAutoMergeRequest = Message<"zof_neutral.api.workspace.v1alpha1.EnableAutoMergeRequest"> & {
   /**
    * 1 to 20 pull requests the session links, each named once.
    *
-   * @generated from field: repeated zofNeutral.api.workspace.v1alpha1.PullRequestAutoMerge pull_requests = 1;
+   * @generated from field: repeated zof_neutral.api.workspace.v1alpha1.PullRequestAutoMerge pull_requests = 1;
    */
   pullRequests: PullRequestAutoMerge[];
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.EnableAutoMergeRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.EnableAutoMergeRequest.
  * Use `create(EnableAutoMergeRequestSchema)` to create a new message.
  */
 export declare const EnableAutoMergeRequestSchema: GenMessage<EnableAutoMergeRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.EnableAutoMergeResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.EnableAutoMergeResponse
  */
 export declare type EnableAutoMergeResponse = Message<"zof_neutral.api.workspace.v1alpha1.EnableAutoMergeResponse"> & {
   /**
@@ -3500,13 +3500,13 @@ export declare type EnableAutoMergeResponse = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.EnableAutoMergeResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.EnableAutoMergeResponse.
  * Use `create(EnableAutoMergeResponseSchema)` to create a new message.
  */
 export declare const EnableAutoMergeResponseSchema: GenMessage<EnableAutoMergeResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.EnqueuePullRequestRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.EnqueuePullRequestRequest
  */
 export declare type EnqueuePullRequestRequest = Message<"zof_neutral.api.workspace.v1alpha1.EnqueuePullRequestRequest"> & {
   /**
@@ -3521,13 +3521,13 @@ export declare type EnqueuePullRequestRequest = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.EnqueuePullRequestRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.EnqueuePullRequestRequest.
  * Use `create(EnqueuePullRequestRequestSchema)` to create a new message.
  */
 export declare const EnqueuePullRequestRequestSchema: GenMessage<EnqueuePullRequestRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.EnqueuePullRequestResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.EnqueuePullRequestResponse
  */
 export declare type EnqueuePullRequestResponse = Message<"zof_neutral.api.workspace.v1alpha1.EnqueuePullRequestResponse"> & {
   /**
@@ -3537,13 +3537,13 @@ export declare type EnqueuePullRequestResponse = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.EnqueuePullRequestResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.EnqueuePullRequestResponse.
  * Use `create(EnqueuePullRequestResponseSchema)` to create a new message.
  */
 export declare const EnqueuePullRequestResponseSchema: GenMessage<EnqueuePullRequestResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DequeuePullRequestRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DequeuePullRequestRequest
  */
 export declare type DequeuePullRequestRequest = Message<"zof_neutral.api.workspace.v1alpha1.DequeuePullRequestRequest"> & {
   /**
@@ -3553,13 +3553,13 @@ export declare type DequeuePullRequestRequest = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DequeuePullRequestRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DequeuePullRequestRequest.
  * Use `create(DequeuePullRequestRequestSchema)` to create a new message.
  */
 export declare const DequeuePullRequestRequestSchema: GenMessage<DequeuePullRequestRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DequeuePullRequestResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DequeuePullRequestResponse
  */
 export declare type DequeuePullRequestResponse = Message<"zof_neutral.api.workspace.v1alpha1.DequeuePullRequestResponse"> & {
   /**
@@ -3569,13 +3569,13 @@ export declare type DequeuePullRequestResponse = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DequeuePullRequestResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DequeuePullRequestResponse.
  * Use `create(DequeuePullRequestResponseSchema)` to create a new message.
  */
 export declare const DequeuePullRequestResponseSchema: GenMessage<DequeuePullRequestResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetMergeQueueRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetMergeQueueRequest
  */
 export declare type GetMergeQueueRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetMergeQueueRequest"> & {
   /**
@@ -3585,13 +3585,13 @@ export declare type GetMergeQueueRequest = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetMergeQueueRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetMergeQueueRequest.
  * Use `create(GetMergeQueueRequestSchema)` to create a new message.
  */
 export declare const GetMergeQueueRequestSchema: GenMessage<GetMergeQueueRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetMergeQueueResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetMergeQueueResponse
  */
 export declare type GetMergeQueueResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetMergeQueueResponse"> & {
   /**
@@ -3601,13 +3601,13 @@ export declare type GetMergeQueueResponse = Message<"zof_neutral.api.workspace.v
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetMergeQueueResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetMergeQueueResponse.
  * Use `create(GetMergeQueueResponseSchema)` to create a new message.
  */
 export declare const GetMergeQueueResponseSchema: GenMessage<GetMergeQueueResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetReviewThreadResolvedRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetReviewThreadResolvedRequest
  */
 export declare type SetReviewThreadResolvedRequest = Message<"zof_neutral.api.workspace.v1alpha1.SetReviewThreadResolvedRequest"> & {
   /**
@@ -3627,13 +3627,13 @@ export declare type SetReviewThreadResolvedRequest = Message<"zof_neutral.api.wo
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetReviewThreadResolvedRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetReviewThreadResolvedRequest.
  * Use `create(SetReviewThreadResolvedRequestSchema)` to create a new message.
  */
 export declare const SetReviewThreadResolvedRequestSchema: GenMessage<SetReviewThreadResolvedRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SetReviewThreadResolvedResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SetReviewThreadResolvedResponse
  */
 export declare type SetReviewThreadResolvedResponse = Message<"zof_neutral.api.workspace.v1alpha1.SetReviewThreadResolvedResponse"> & {
   /**
@@ -3643,13 +3643,13 @@ export declare type SetReviewThreadResolvedResponse = Message<"zof_neutral.api.w
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SetReviewThreadResolvedResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SetReviewThreadResolvedResponse.
  * Use `create(SetReviewThreadResolvedResponseSchema)` to create a new message.
  */
 export declare const SetReviewThreadResolvedResponseSchema: GenMessage<SetReviewThreadResolvedResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.EditCommentRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.EditCommentRequest
  */
 export declare type EditCommentRequest = Message<"zof_neutral.api.workspace.v1alpha1.EditCommentRequest"> & {
   /**
@@ -3683,13 +3683,13 @@ export declare type EditCommentRequest = Message<"zof_neutral.api.workspace.v1al
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.EditCommentRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.EditCommentRequest.
  * Use `create(EditCommentRequestSchema)` to create a new message.
  */
 export declare const EditCommentRequestSchema: GenMessage<EditCommentRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.EditCommentResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.EditCommentResponse
  */
 export declare type EditCommentResponse = Message<"zof_neutral.api.workspace.v1alpha1.EditCommentResponse"> & {
   /**
@@ -3699,13 +3699,13 @@ export declare type EditCommentResponse = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.EditCommentResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.EditCommentResponse.
  * Use `create(EditCommentResponseSchema)` to create a new message.
  */
 export declare const EditCommentResponseSchema: GenMessage<EditCommentResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DeleteCommentRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DeleteCommentRequest
  */
 export declare type DeleteCommentRequest = Message<"zof_neutral.api.workspace.v1alpha1.DeleteCommentRequest"> & {
   /**
@@ -3727,13 +3727,13 @@ export declare type DeleteCommentRequest = Message<"zof_neutral.api.workspace.v1
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DeleteCommentRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DeleteCommentRequest.
  * Use `create(DeleteCommentRequestSchema)` to create a new message.
  */
 export declare const DeleteCommentRequestSchema: GenMessage<DeleteCommentRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.DeleteCommentResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.DeleteCommentResponse
  */
 export declare type DeleteCommentResponse = Message<"zof_neutral.api.workspace.v1alpha1.DeleteCommentResponse"> & {
   /**
@@ -3743,13 +3743,13 @@ export declare type DeleteCommentResponse = Message<"zof_neutral.api.workspace.v
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.DeleteCommentResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.DeleteCommentResponse.
  * Use `create(DeleteCommentResponseSchema)` to create a new message.
  */
 export declare const DeleteCommentResponseSchema: GenMessage<DeleteCommentResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.AddReactionRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.AddReactionRequest
  */
 export declare type AddReactionRequest = Message<"zof_neutral.api.workspace.v1alpha1.AddReactionRequest"> & {
   /**
@@ -3778,13 +3778,13 @@ export declare type AddReactionRequest = Message<"zof_neutral.api.workspace.v1al
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.AddReactionRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.AddReactionRequest.
  * Use `create(AddReactionRequestSchema)` to create a new message.
  */
 export declare const AddReactionRequestSchema: GenMessage<AddReactionRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.AddReactionResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.AddReactionResponse
  */
 export declare type AddReactionResponse = Message<"zof_neutral.api.workspace.v1alpha1.AddReactionResponse"> & {
   /**
@@ -3794,13 +3794,13 @@ export declare type AddReactionResponse = Message<"zof_neutral.api.workspace.v1a
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.AddReactionResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.AddReactionResponse.
  * Use `create(AddReactionResponseSchema)` to create a new message.
  */
 export declare const AddReactionResponseSchema: GenMessage<AddReactionResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.RemoveReactionRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.RemoveReactionRequest
  */
 export declare type RemoveReactionRequest = Message<"zof_neutral.api.workspace.v1alpha1.RemoveReactionRequest"> & {
   /**
@@ -3825,13 +3825,13 @@ export declare type RemoveReactionRequest = Message<"zof_neutral.api.workspace.v
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.RemoveReactionRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.RemoveReactionRequest.
  * Use `create(RemoveReactionRequestSchema)` to create a new message.
  */
 export declare const RemoveReactionRequestSchema: GenMessage<RemoveReactionRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.RemoveReactionResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.RemoveReactionResponse
  */
 export declare type RemoveReactionResponse = Message<"zof_neutral.api.workspace.v1alpha1.RemoveReactionResponse"> & {
   /**
@@ -3841,13 +3841,13 @@ export declare type RemoveReactionResponse = Message<"zof_neutral.api.workspace.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.RemoveReactionResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.RemoveReactionResponse.
  * Use `create(RemoveReactionResponseSchema)` to create a new message.
  */
 export declare const RemoveReactionResponseSchema: GenMessage<RemoveReactionResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestStackRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestStackRequest
  */
 export declare type GetPullRequestStackRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestStackRequest"> & {
   /**
@@ -3857,13 +3857,13 @@ export declare type GetPullRequestStackRequest = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestStackRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestStackRequest.
  * Use `create(GetPullRequestStackRequestSchema)` to create a new message.
  */
 export declare const GetPullRequestStackRequestSchema: GenMessage<GetPullRequestStackRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestStackResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestStackResponse
  */
 export declare type GetPullRequestStackResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestStackResponse"> & {
   /**
@@ -3873,13 +3873,13 @@ export declare type GetPullRequestStackResponse = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestStackResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestStackResponse.
  * Use `create(GetPullRequestStackResponseSchema)` to create a new message.
  */
 export declare const GetPullRequestStackResponseSchema: GenMessage<GetPullRequestStackResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestNativeStackRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestNativeStackRequest
  */
 export declare type GetPullRequestNativeStackRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestNativeStackRequest"> & {
   /**
@@ -3889,13 +3889,13 @@ export declare type GetPullRequestNativeStackRequest = Message<"zof_neutral.api.
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestNativeStackRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestNativeStackRequest.
  * Use `create(GetPullRequestNativeStackRequestSchema)` to create a new message.
  */
 export declare const GetPullRequestNativeStackRequestSchema: GenMessage<GetPullRequestNativeStackRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetPullRequestNativeStackResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetPullRequestNativeStackResponse
  */
 export declare type GetPullRequestNativeStackResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetPullRequestNativeStackResponse"> & {
   /**
@@ -3905,13 +3905,13 @@ export declare type GetPullRequestNativeStackResponse = Message<"zof_neutral.api
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetPullRequestNativeStackResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetPullRequestNativeStackResponse.
  * Use `create(GetPullRequestNativeStackResponseSchema)` to create a new message.
  */
 export declare const GetPullRequestNativeStackResponseSchema: GenMessage<GetPullRequestNativeStackResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadPullRequestImageRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadPullRequestImageRequest
  */
 export declare type ReadPullRequestImageRequest = Message<"zof_neutral.api.workspace.v1alpha1.ReadPullRequestImageRequest"> & {
   /**
@@ -3928,13 +3928,13 @@ export declare type ReadPullRequestImageRequest = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadPullRequestImageRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadPullRequestImageRequest.
  * Use `create(ReadPullRequestImageRequestSchema)` to create a new message.
  */
 export declare const ReadPullRequestImageRequestSchema: GenMessage<ReadPullRequestImageRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetMergeReadinessRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetMergeReadinessRequest
  */
 export declare type GetMergeReadinessRequest = Message<"zof_neutral.api.workspace.v1alpha1.GetMergeReadinessRequest"> & {
   /**
@@ -3949,13 +3949,13 @@ export declare type GetMergeReadinessRequest = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetMergeReadinessRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetMergeReadinessRequest.
  * Use `create(GetMergeReadinessRequestSchema)` to create a new message.
  */
 export declare const GetMergeReadinessRequestSchema: GenMessage<GetMergeReadinessRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.GetMergeReadinessResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.GetMergeReadinessResponse
  */
 export declare type GetMergeReadinessResponse = Message<"zof_neutral.api.workspace.v1alpha1.GetMergeReadinessResponse"> & {
   /**
@@ -3965,13 +3965,13 @@ export declare type GetMergeReadinessResponse = Message<"zof_neutral.api.workspa
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.GetMergeReadinessResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.GetMergeReadinessResponse.
  * Use `create(GetMergeReadinessResponseSchema)` to create a new message.
  */
 export declare const GetMergeReadinessResponseSchema: GenMessage<GetMergeReadinessResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.PreviewReviewerPingRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.PreviewReviewerPingRequest
  */
 export declare type PreviewReviewerPingRequest = Message<"zof_neutral.api.workspace.v1alpha1.PreviewReviewerPingRequest"> & {
   /**
@@ -3986,13 +3986,13 @@ export declare type PreviewReviewerPingRequest = Message<"zof_neutral.api.worksp
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.PreviewReviewerPingRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.PreviewReviewerPingRequest.
  * Use `create(PreviewReviewerPingRequestSchema)` to create a new message.
  */
 export declare const PreviewReviewerPingRequestSchema: GenMessage<PreviewReviewerPingRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.PreviewReviewerPingResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.PreviewReviewerPingResponse
  */
 export declare type PreviewReviewerPingResponse = Message<"zof_neutral.api.workspace.v1alpha1.PreviewReviewerPingResponse"> & {
   /**
@@ -4002,13 +4002,13 @@ export declare type PreviewReviewerPingResponse = Message<"zof_neutral.api.works
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.PreviewReviewerPingResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.PreviewReviewerPingResponse.
  * Use `create(PreviewReviewerPingResponseSchema)` to create a new message.
  */
 export declare const PreviewReviewerPingResponseSchema: GenMessage<PreviewReviewerPingResponse>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SendReviewerPingRequest
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SendReviewerPingRequest
  */
 export declare type SendReviewerPingRequest = Message<"zof_neutral.api.workspace.v1alpha1.SendReviewerPingRequest"> & {
   /**
@@ -4023,13 +4023,13 @@ export declare type SendReviewerPingRequest = Message<"zof_neutral.api.workspace
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SendReviewerPingRequest.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SendReviewerPingRequest.
  * Use `create(SendReviewerPingRequestSchema)` to create a new message.
  */
 export declare const SendReviewerPingRequestSchema: GenMessage<SendReviewerPingRequest>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.SendReviewerPingResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.SendReviewerPingResponse
  */
 export declare type SendReviewerPingResponse = Message<"zof_neutral.api.workspace.v1alpha1.SendReviewerPingResponse"> & {
   /**
@@ -4039,7 +4039,7 @@ export declare type SendReviewerPingResponse = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.SendReviewerPingResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.SendReviewerPingResponse.
  * Use `create(SendReviewerPingResponseSchema)` to create a new message.
  */
 export declare const SendReviewerPingResponseSchema: GenMessage<SendReviewerPingResponse>;
@@ -4047,7 +4047,7 @@ export declare const SendReviewerPingResponseSchema: GenMessage<SendReviewerPing
 /**
  * The first message of a ReadPullRequestImage stream.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.PullRequestImageMetadata
+ * @generated from message zof_neutral.api.workspace.v1alpha1.PullRequestImageMetadata
  */
 export declare type PullRequestImageMetadata = Message<"zof_neutral.api.workspace.v1alpha1.PullRequestImageMetadata"> & {
   /**
@@ -4062,19 +4062,19 @@ export declare type PullRequestImageMetadata = Message<"zof_neutral.api.workspac
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.PullRequestImageMetadata.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.PullRequestImageMetadata.
  * Use `create(PullRequestImageMetadataSchema)` to create a new message.
  */
 export declare const PullRequestImageMetadataSchema: GenMessage<PullRequestImageMetadata>;
 
 /**
- * @generated from message zofNeutral.api.workspace.v1alpha1.ReadPullRequestImageResponse
+ * @generated from message zof_neutral.api.workspace.v1alpha1.ReadPullRequestImageResponse
  */
 export declare type ReadPullRequestImageResponse = Message<"zof_neutral.api.workspace.v1alpha1.ReadPullRequestImageResponse"> & {
   /**
    * Set on the first message only.
    *
-   * @generated from field: zofNeutral.api.workspace.v1alpha1.PullRequestImageMetadata metadata = 1;
+   * @generated from field: zof_neutral.api.workspace.v1alpha1.PullRequestImageMetadata metadata = 1;
    */
   metadata?: PullRequestImageMetadata | undefined;
 
@@ -4087,7 +4087,7 @@ export declare type ReadPullRequestImageResponse = Message<"zof_neutral.api.work
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.ReadPullRequestImageResponse.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.ReadPullRequestImageResponse.
  * Use `create(ReadPullRequestImageResponseSchema)` to create a new message.
  */
 export declare const ReadPullRequestImageResponseSchema: GenMessage<ReadPullRequestImageResponse>;
@@ -4095,7 +4095,7 @@ export declare const ReadPullRequestImageResponseSchema: GenMessage<ReadPullRequ
 /**
  * Attached to a refused pull request call's error: why it was refused, for a client to act on.
  *
- * @generated from message zofNeutral.api.workspace.v1alpha1.PullRequestFailure
+ * @generated from message zof_neutral.api.workspace.v1alpha1.PullRequestFailure
  */
 export declare type PullRequestFailure = Message<"zof_neutral.api.workspace.v1alpha1.PullRequestFailure"> & {
   /**
@@ -4109,13 +4109,13 @@ export declare type PullRequestFailure = Message<"zof_neutral.api.workspace.v1al
 };
 
 /**
- * Describes the message zofNeutral.api.workspace.v1alpha1.PullRequestFailure.
+ * Describes the message zof_neutral.api.workspace.v1alpha1.PullRequestFailure.
  * Use `create(PullRequestFailureSchema)` to create a new message.
  */
 export declare const PullRequestFailureSchema: GenMessage<PullRequestFailure>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.EntryType
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.EntryType
  */
 export enum EntryType {
   /**
@@ -4135,12 +4135,12 @@ export enum EntryType {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.EntryType.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.EntryType.
  */
 export declare const EntryTypeSchema: GenEnum<EntryType>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.ContentEncoding
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.ContentEncoding
  */
 export enum ContentEncoding {
   /**
@@ -4164,12 +4164,12 @@ export enum ContentEncoding {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.ContentEncoding.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.ContentEncoding.
  */
 export declare const ContentEncodingSchema: GenEnum<ContentEncoding>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.FileSearchMode
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.FileSearchMode
  */
 export enum FileSearchMode {
   /**
@@ -4199,7 +4199,7 @@ export enum FileSearchMode {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.FileSearchMode.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.FileSearchMode.
  */
 export declare const FileSearchModeSchema: GenEnum<FileSearchMode>;
 
@@ -4207,7 +4207,7 @@ export declare const FileSearchModeSchema: GenEnum<FileSearchMode>;
  * Which list of files a SearchFiles request searches in a Git repository.
  * Outside a repository the host walks the disk whichever is asked.
  *
- * @generated from enum zofNeutral.api.workspace.v1alpha1.FileSearchSource
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.FileSearchSource
  */
 export enum FileSearchSource {
   /**
@@ -4238,12 +4238,12 @@ export enum FileSearchSource {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.FileSearchSource.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.FileSearchSource.
  */
 export declare const FileSearchSourceSchema: GenEnum<FileSearchSource>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.SearchOrder
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.SearchOrder
  */
 export enum SearchOrder {
   /**
@@ -4271,12 +4271,12 @@ export enum SearchOrder {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.SearchOrder.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.SearchOrder.
  */
 export declare const SearchOrderSchema: GenEnum<SearchOrder>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.ComparisonKind
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.ComparisonKind
  */
 export enum ComparisonKind {
   /**
@@ -4309,12 +4309,12 @@ export enum ComparisonKind {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.ComparisonKind.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.ComparisonKind.
  */
 export declare const ComparisonKindSchema: GenEnum<ComparisonKind>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.ComparisonProblem
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.ComparisonProblem
  */
 export enum ComparisonProblem {
   /**
@@ -4410,14 +4410,14 @@ export enum ComparisonProblem {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.ComparisonProblem.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.ComparisonProblem.
  */
 export declare const ComparisonProblemSchema: GenEnum<ComparisonProblem>;
 
 /**
  * Which requested revision a problem is about.
  *
- * @generated from enum zofNeutral.api.workspace.v1alpha1.ComparisonField
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.ComparisonField
  */
 export enum ComparisonField {
   /**
@@ -4444,12 +4444,12 @@ export enum ComparisonField {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.ComparisonField.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.ComparisonField.
  */
 export declare const ComparisonFieldSchema: GenEnum<ComparisonField>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.CapturePhase
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.CapturePhase
  */
 export enum CapturePhase {
   /**
@@ -4498,12 +4498,12 @@ export enum CapturePhase {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.CapturePhase.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.CapturePhase.
  */
 export declare const CapturePhaseSchema: GenEnum<CapturePhase>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.CaptureProblem
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.CaptureProblem
  */
 export enum CaptureProblem {
   /**
@@ -4544,12 +4544,12 @@ export enum CaptureProblem {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.CaptureProblem.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.CaptureProblem.
  */
 export declare const CaptureProblemSchema: GenEnum<CaptureProblem>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.ChangeStatus
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.ChangeStatus
  */
 export enum ChangeStatus {
   /**
@@ -4584,12 +4584,12 @@ export enum ChangeStatus {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.ChangeStatus.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.ChangeStatus.
  */
 export declare const ChangeStatusSchema: GenEnum<ChangeStatus>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.GitEntryKind
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.GitEntryKind
  */
 export enum GitEntryKind {
   /**
@@ -4616,12 +4616,12 @@ export enum GitEntryKind {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.GitEntryKind.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.GitEntryKind.
  */
 export declare const GitEntryKindSchema: GenEnum<GitEntryKind>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.ChangedFileProblem
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.ChangedFileProblem
  */
 export enum ChangedFileProblem {
   /**
@@ -4647,14 +4647,14 @@ export enum ChangedFileProblem {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.ChangedFileProblem.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.ChangedFileProblem.
  */
 export declare const ChangedFileProblemSchema: GenEnum<ChangedFileProblem>;
 
 /**
  * How a snapshot listing answers for an untracked repository under the folder.
  *
- * @generated from enum zofNeutral.api.workspace.v1alpha1.NestedRepositoryHandling
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.NestedRepositoryHandling
  */
 export enum NestedRepositoryHandling {
   /**
@@ -4681,12 +4681,12 @@ export enum NestedRepositoryHandling {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.NestedRepositoryHandling.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.NestedRepositoryHandling.
  */
 export declare const NestedRepositoryHandlingSchema: GenEnum<NestedRepositoryHandling>;
 
 /**
- * @generated from enum zofNeutral.api.workspace.v1alpha1.RepositoryContextProblem
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.RepositoryContextProblem
  */
 export enum RepositoryContextProblem {
   /**
@@ -4733,14 +4733,14 @@ export enum RepositoryContextProblem {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.RepositoryContextProblem.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.RepositoryContextProblem.
  */
 export declare const RepositoryContextProblemSchema: GenEnum<RepositoryContextProblem>;
 
 /**
  * Why a branch that may push somewhere has no push target.
  *
- * @generated from enum zofNeutral.api.workspace.v1alpha1.PushUnresolved
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.PushUnresolved
  */
 export enum PushUnresolved {
   /**
@@ -4773,14 +4773,14 @@ export enum PushUnresolved {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.PushUnresolved.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.PushUnresolved.
  */
 export declare const PushUnresolvedSchema: GenEnum<PushUnresolved>;
 
 /**
  * What an editor completion searches for.
  *
- * @generated from enum zofNeutral.api.workspace.v1alpha1.CompletionKind
+ * @generated from enum zof_neutral.api.workspace.v1alpha1.CompletionKind
  */
 export enum CompletionKind {
   /**
@@ -4804,18 +4804,18 @@ export enum CompletionKind {
 }
 
 /**
- * Describes the enum zofNeutral.api.workspace.v1alpha1.CompletionKind.
+ * Describes the enum zof_neutral.api.workspace.v1alpha1.CompletionKind.
  */
 export declare const CompletionKindSchema: GenEnum<CompletionKind>;
 
 /**
- * @generated from service zofNeutral.api.workspace.v1alpha1.WorkspaceService
+ * @generated from service zof_neutral.api.workspace.v1alpha1.WorkspaceService
  */
 export declare const WorkspaceService: GenService<{
   /**
    * Lists what this server supports, so clients can skip what it lacks.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetCapabilities
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetCapabilities
    */
   getCapabilities: {
     methodKind: "unary";
@@ -4825,7 +4825,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Lists one directory's entries in name order.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListDirectory
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListDirectory
    */
   listDirectory: {
     methodKind: "unary";
@@ -4835,7 +4835,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Streams a file: metadata first, then its bytes in order.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ReadFile
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ReadFile
    */
   readFile: {
     methodKind: "server_streaming";
@@ -4845,7 +4845,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Describes one path, as ListDirectory describes its entries.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.StatPath
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.StatPath
    */
   statPath: {
     methodKind: "unary";
@@ -4856,7 +4856,7 @@ export declare const WorkspaceService: GenService<{
    * Finds files by path: ranked fuzzy matches for Go to File, or the REST
    * file search's case-insensitive substring matches.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SearchFiles
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SearchFiles
    */
   searchFiles: {
     methodKind: "unary";
@@ -4866,7 +4866,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Streams the lines of workspace files that match a query, in batches.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SearchText
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SearchText
    */
   searchText: {
     methodKind: "server_streaming";
@@ -4876,7 +4876,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Resolves a comparison's base and head commits.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ResolveWorkingCopyBase
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ResolveWorkingCopyBase
    */
   resolveWorkingCopyBase: {
     methodKind: "unary";
@@ -4886,7 +4886,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Lists the files a comparison changes.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListWorkingCopyChanges
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListWorkingCopyChanges
    */
   listWorkingCopyChanges: {
     methodKind: "unary";
@@ -4896,7 +4896,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Streams a file's content at a commit, as ReadFile streams a working file.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ReadBaseFile
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ReadBaseFile
    */
   readBaseFile: {
     methodKind: "server_streaming";
@@ -4910,7 +4910,7 @@ export declare const WorkspaceService: GenService<{
    * Feature "comparison.working_copy_snapshot"; a host lists the method only
    * with snapshots on.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.CaptureWorkingCopy
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.CaptureWorkingCopy
    */
   captureWorkingCopy: {
     methodKind: "server_streaming";
@@ -4920,7 +4920,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Reads a symlink's own text, without following it.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ReadLinkText
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ReadLinkText
    */
   readLinkText: {
     methodKind: "unary";
@@ -4930,7 +4930,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Lists branch and tag names to offer as a comparison's base or head.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListRepositoryRefs
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListRepositoryRefs
    */
   listRepositoryRefs: {
     methodKind: "unary";
@@ -4941,7 +4941,7 @@ export declare const WorkspaceService: GenService<{
    * Lists the commits a head (HEAD by default) has beyond its merge base with a
    * base, newest first.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListBranchCommits
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListBranchCommits
    */
   listBranchCommits: {
     methodKind: "unary";
@@ -4953,7 +4953,7 @@ export declare const WorkspaceService: GenService<{
    * client can find the branch's pull request. Configuration values and remote
    * URLs never appear in the answer.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ResolveRepositoryContext
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ResolveRepositoryContext
    */
   resolveRepositoryContext: {
     methodKind: "unary";
@@ -4964,7 +4964,7 @@ export declare const WorkspaceService: GenService<{
    * The pull request's overview, checks, reviews, labels and merge state. Only
    * the session's owner may call it, since it lists the host account's identities.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequest
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequest
    */
   getPullRequest: {
     methodKind: "unary";
@@ -4974,7 +4974,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The files the pull request changes.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListPullRequestFiles
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListPullRequestFiles
    */
   listPullRequestFiles: {
     methodKind: "unary";
@@ -4984,7 +4984,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The pull request's whole diff, or one file's, optionally at a pinned revision.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestDiff
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestDiff
    */
   getPullRequestDiff: {
     methodKind: "unary";
@@ -4994,7 +4994,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The pull request's commits.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListPullRequestCommits
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListPullRequestCommits
    */
   listPullRequestCommits: {
     methodKind: "unary";
@@ -5004,7 +5004,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * One of the pull request's commits, as a diff.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetCommitDiff
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetCommitDiff
    */
   getCommitDiff: {
     methodKind: "unary";
@@ -5014,7 +5014,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The diff between an earlier head of the pull request and its head.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ComparePullRequestRange
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ComparePullRequestRange
    */
   comparePullRequestRange: {
     methodKind: "unary";
@@ -5024,7 +5024,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The pull request's review threads, a page at a time.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListReviewThreads
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListReviewThreads
    */
   listReviewThreads: {
     methodKind: "unary";
@@ -5034,7 +5034,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * One review thread's comments, a page at a time.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListReviewThreadComments
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListReviewThreadComments
    */
   listReviewThreadComments: {
     methodKind: "unary";
@@ -5044,7 +5044,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The labels the pull request's repository offers, or those matching `text`.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListLabels
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListLabels
    */
   listLabels: {
     methodKind: "unary";
@@ -5054,7 +5054,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The people and teams who can be asked to review.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListReviewerCandidates
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListReviewerCandidates
    */
   listReviewerCandidates: {
     methodKind: "unary";
@@ -5064,7 +5064,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The merge methods allowed, and the pull request's auto-merge state.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetMergeOptions
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetMergeOptions
    */
   getMergeOptions: {
     methodKind: "unary";
@@ -5074,7 +5074,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Posts a comment on the pull request.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.CreateComment
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.CreateComment
    */
   createComment: {
     methodKind: "unary";
@@ -5084,7 +5084,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Starts a review thread on a line or range of the diff.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.CreateReviewThread
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.CreateReviewThread
    */
   createReviewThread: {
     methodKind: "unary";
@@ -5094,7 +5094,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Replies in a review thread.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ReplyToReviewThread
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ReplyToReviewThread
    */
   replyToReviewThread: {
     methodKind: "unary";
@@ -5104,7 +5104,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Changes the pull request's title or description.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.UpdatePullRequestDetails
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.UpdatePullRequestDetails
    */
   updatePullRequestDetails: {
     methodKind: "unary";
@@ -5114,7 +5114,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Adds and removes labels.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.UpdateLabels
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.UpdateLabels
    */
   updateLabels: {
     methodKind: "unary";
@@ -5124,7 +5124,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Requests and removes reviewers.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.UpdateReviewers
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.UpdateReviewers
    */
   updateReviewers: {
     methodKind: "unary";
@@ -5134,7 +5134,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Chooses the code-host account the pull request uses, saved for its repository.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SetPullRequestAccount
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SetPullRequestAccount
    */
   setPullRequestAccount: {
     methodKind: "unary";
@@ -5144,7 +5144,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Merges the pull request, only while its head is still the expected commit.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.MergePullRequest
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.MergePullRequest
    */
   mergePullRequest: {
     methodKind: "unary";
@@ -5154,7 +5154,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Merges like MergePullRequest, as a chosen account, which becomes the pull request's account.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.MergePullRequestAsAccount
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.MergePullRequestAsAccount
    */
   mergePullRequestAsAccount: {
     methodKind: "unary";
@@ -5164,7 +5164,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Turns off the pull request's auto-merge.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.DisableAutoMerge
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.DisableAutoMerge
    */
   disableAutoMerge: {
     methodKind: "unary";
@@ -5175,7 +5175,7 @@ export declare const WorkspaceService: GenService<{
    * Adds a draft comment on a line or range, or a draft reply in a review conversation, to the
    * viewer's pending review; it must already exist, so start one with StartPendingReview.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.AddPendingReviewComment
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.AddPendingReviewComment
    */
   addPendingReviewComment: {
     methodKind: "unary";
@@ -5185,7 +5185,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Adds the session user's reaction to a comment.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.AddReaction
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.AddReaction
    */
   addReaction: {
     methodKind: "unary";
@@ -5195,7 +5195,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Deletes a comment.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.DeleteComment
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.DeleteComment
    */
   deleteComment: {
     methodKind: "unary";
@@ -5205,7 +5205,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Deletes a draft comment from the viewer's pending review.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.DeletePendingReviewComment
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.DeletePendingReviewComment
    */
   deletePendingReviewComment: {
     methodKind: "unary";
@@ -5215,7 +5215,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Removes the pull request from its merge queue.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.DequeuePullRequest
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.DequeuePullRequest
    */
   dequeuePullRequest: {
     methodKind: "unary";
@@ -5225,7 +5225,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Deletes the pending review and its draft comments.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.DiscardPendingReview
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.DiscardPendingReview
    */
   discardPendingReview: {
     methodKind: "unary";
@@ -5235,7 +5235,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Changes a comment's text, only while it still reads as the client last saw it.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.EditComment
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.EditComment
    */
   editComment: {
     methodKind: "unary";
@@ -5245,7 +5245,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Turns on auto-merge for each pull request, each only while its head is the one the user saw.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.EnableAutoMerge
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.EnableAutoMerge
    */
   enableAutoMerge: {
     methodKind: "unary";
@@ -5255,7 +5255,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Adds the pull request to its base branch's merge queue, at the head the user saw.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.EnqueuePullRequest
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.EnqueuePullRequest
    */
   enqueuePullRequest: {
     methodKind: "unary";
@@ -5265,7 +5265,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The pull request's merge queue membership and position.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetMergeQueue
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetMergeQueue
    */
   getMergeQueue: {
     methodKind: "unary";
@@ -5275,7 +5275,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The merge-readiness checks an installed insights provider reports for a head.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetMergeReadiness
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetMergeReadiness
    */
   getMergeReadiness: {
     methodKind: "unary";
@@ -5285,7 +5285,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The session's pending review, its head and its draft comments.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetPendingReview
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetPendingReview
    */
   getPendingReview: {
     methodKind: "unary";
@@ -5295,7 +5295,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Diff size, update time, state and checks for list rows, for the session's owner.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestListStats
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestListStats
    */
   getPullRequestListStats: {
     methodKind: "unary";
@@ -5305,7 +5305,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The pull requests in the same stack as this one, found through their branches.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestStack
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestStack
    */
   getPullRequestStack: {
     methodKind: "unary";
@@ -5315,7 +5315,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * GitHub's own record of the stack this pull request is in, where its host has stacks.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestNativeStack
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.GetPullRequestNativeStack
    */
   getPullRequestNativeStack: {
     methodKind: "unary";
@@ -5325,7 +5325,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * The pull requests for a branch of the workspace's own repository.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ListBranchPullRequests
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ListBranchPullRequests
    */
   listBranchPullRequests: {
     methodKind: "unary";
@@ -5335,7 +5335,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * One pull request's title and state by its URL, for the session's owner.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.LookupPullRequest
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.LookupPullRequest
    */
   lookupPullRequest: {
     methodKind: "unary";
@@ -5345,7 +5345,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Previews a reviewer ping, and returns the single-use token that sends it.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.PreviewReviewerPing
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.PreviewReviewerPing
    */
   previewReviewerPing: {
     methodKind: "unary";
@@ -5359,7 +5359,7 @@ export declare const WorkspaceService: GenService<{
    * system resolver gives up. A client may keep an image in memory, keyed by
    * `(pr_url, image_url)`, for as long as the page that shows it stays open.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.ReadPullRequestImage
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.ReadPullRequestImage
    */
   readPullRequestImage: {
     methodKind: "server_streaming";
@@ -5369,7 +5369,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Removes the session user's reaction from a comment.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.RemoveReaction
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.RemoveReaction
    */
   removeReaction: {
     methodKind: "unary";
@@ -5379,7 +5379,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * An editor's @ and # completions: people (the session's owner only) or the repository's PRs.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SearchCompletions
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SearchCompletions
    */
   searchCompletions: {
     methodKind: "unary";
@@ -5389,7 +5389,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * People and teams who can review the pull request, matching `text`, for the session's owner.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SearchReviewers
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SearchReviewers
    */
   searchReviewers: {
     methodKind: "unary";
@@ -5399,7 +5399,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Sends a previewed reviewer ping. Each preview token works once, for a short time.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SendReviewerPing
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SendReviewerPing
    */
   sendReviewerPing: {
     methodKind: "unary";
@@ -5409,7 +5409,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Marks the pull request ready for review, or back to draft.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SetPullRequestDraft
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SetPullRequestDraft
    */
   setPullRequestDraft: {
     methodKind: "unary";
@@ -5419,7 +5419,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Closes or reopens the pull request.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SetPullRequestState
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SetPullRequestState
    */
   setPullRequestState: {
     methodKind: "unary";
@@ -5429,7 +5429,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Resolves or reopens a review conversation.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SetReviewThreadResolved
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SetReviewThreadResolved
    */
   setReviewThreadResolved: {
     methodKind: "unary";
@@ -5439,7 +5439,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Starts a pending review on the head the user saw.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.StartPendingReview
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.StartPendingReview
    */
   startPendingReview: {
     methodKind: "unary";
@@ -5449,7 +5449,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Submits the pending review with its verdict, only while its head is the commit the user saw.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SubmitPendingReview
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SubmitPendingReview
    */
   submitPendingReview: {
     methodKind: "unary";
@@ -5460,7 +5460,7 @@ export declare const WorkspaceService: GenService<{
    * Submits a comment-only review on the head the user saw. APPROVE and
    * REQUEST_CHANGES are refused by the server before they reach the host.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SubmitReview
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SubmitReview
    */
   submitReview: {
     methodKind: "unary";
@@ -5470,7 +5470,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Approves or requests changes on the head the user saw, in one review.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.SubmitReviewVerdict
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.SubmitReviewVerdict
    */
   submitReviewVerdict: {
     methodKind: "unary";
@@ -5480,7 +5480,7 @@ export declare const WorkspaceService: GenService<{
   /**
    * Changes a draft comment in the viewer's pending review, only while its text is as last read.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.UpdatePendingReviewComment
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.UpdatePendingReviewComment
    */
   updatePendingReviewComment: {
     methodKind: "unary";
@@ -5491,7 +5491,7 @@ export declare const WorkspaceService: GenService<{
    * Uploads a file to link from a comment, up to 70 MiB. Send it with the binary protobuf
    * encoding: JSON's base64 makes the body a third larger, past the request limit.
    *
-   * @generated from rpc zofNeutral.api.workspace.v1alpha1.WorkspaceService.UploadAttachment
+   * @generated from rpc zof_neutral.api.workspace.v1alpha1.WorkspaceService.UploadAttachment
    */
   uploadAttachment: {
     methodKind: "unary";

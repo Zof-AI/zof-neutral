@@ -16,7 +16,9 @@ from sqlalchemy import create_engine
 
 from zof_neutral.db.db_models import ConversationBase
 
-_SCRIPT = Path(__file__).resolve().parents[2] / "dev/zof_neutral_dev/fixtures/seed_sidebar_metadata.py"
+_SCRIPT = (
+    Path(__file__).resolve().parents[2] / "dev/zof_neutral_dev/fixtures/seed_sidebar_metadata.py"
+)
 _REPO_0 = "zof_neutral.sandbox.repo.0"
 _REPO_1 = "zof_neutral.sandbox.repo.1"
 
@@ -104,9 +106,7 @@ def test_leaves_every_other_session_untouched(tmp_path: Path) -> None:
     # LAYOUT gives the first and third sessions a repo.
     assert after[fixtures[0]][1] == [(_REPO_0, "https://github.com/Zof-AI/zof-neutral#main")]
     assert after[fixtures[1]][1] == []
-    assert after[fixtures[2]][1] == [
-        (_REPO_0, "https://github.com/Zof-AI/web-ui#fix/sidebar")
-    ]
+    assert after[fixtures[2]][1] == [(_REPO_0, "https://github.com/Zof-AI/web-ui#fix/sidebar")]
 
 
 def test_keeps_a_label_the_session_already_has(tmp_path: Path) -> None:

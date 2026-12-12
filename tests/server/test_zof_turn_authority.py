@@ -3,6 +3,7 @@
 import pytest
 from fastapi import Request
 
+from tests.server.test_accounts import _build_accounts_app
 from zof_neutral.db.account_authority import account_authority_scope
 from zof_neutral.entities.conversation import MessageData, NewConversationItem
 from zof_neutral.errors import ZofNeutralError
@@ -15,7 +16,6 @@ from zof_neutral.server.zof_turn import finish_zof_turn, register_zof_turn, requ
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.zof.human_input import browser_chat_actor
-from tests.server.test_accounts import _build_accounts_app
 
 
 @pytest.fixture
@@ -108,8 +108,8 @@ async def test_browser_issuance_and_queue_require_current_room_authority(
 
 
 async def test_session_reads_never_forward_private_advisory_grants(client, db_uri):
-    from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL
     from tests.server.helpers import create_test_agent
+    from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL
 
     store = SqlAlchemyConversationStore(db_uri)
     room = (await create_test_agent(client))["_session_id"]

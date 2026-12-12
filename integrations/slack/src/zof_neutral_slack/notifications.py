@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit, urlunsplit
 
 from zof_neutral_slack.models import ThreadKey
-from zof_neutral_slack.zof_neutral import OutputFile
 from zof_neutral_slack.text import GENERIC_FAILURE_TEXT, truncate_for_slack
+from zof_neutral_slack.zof_neutral import OutputFile
 
 if TYPE_CHECKING:
     from zof_neutral_slack.streaming import SlackClientProtocol

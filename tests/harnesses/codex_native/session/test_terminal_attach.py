@@ -11,13 +11,13 @@ import click
 import httpx
 import pytest
 
+from tests.harnesses.codex_native.session._support import (
+    _FakeCodexAppServerClient,
+)
 from zof_neutral.harnesses.codex_native import main as codex_native
 from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     write_bridge_state,
-)
-from tests.harnesses.codex_native.session._support import (
-    _FakeCodexAppServerClient,
 )
 
 

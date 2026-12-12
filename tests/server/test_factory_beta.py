@@ -12,6 +12,8 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
+from tests.server.helpers import create_test_session
+from tests.server.test_factory_tools_and_hooks import TOKEN, _rpc
 from zof_neutral.db.account_authority import account_authority_scope, current_account_user
 from zof_neutral.factory.beta import (
     hooks,
@@ -34,8 +36,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyCon
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.server.helpers import create_test_session
-from tests.server.test_factory_tools_and_hooks import TOKEN, _rpc
 
 ALICE, BOB = "alice@example.com", "bob@example.com"
 KPI_DEFINITION = {
@@ -390,8 +390,8 @@ async def test_turn_end_usage_follows_the_background_gate_after_startup(
     # Guards late enablement, user-context isolation and closed-callback SQL budgets.
     import sqlalchemy as sa
 
-    from zof_neutral.factory.beta import usage
     from tests._helpers.statements import recorded_statements
+    from zof_neutral.factory.beta import usage
 
     class PilotFlags(FeatureFlags):
         def enabled(self, feature: Feature) -> bool:
@@ -542,11 +542,11 @@ async def test_role_working_state_survives_a_session_replacement(make: Any, lead
 )
 async def test_working_state_guidance_limits_and_gates(make: Any, case: str) -> None:
     # The real-store grid guards clipping, closed-gate budgets and startup text during outages.
+    from tests._helpers.statements import recorded_statements
     from zof_neutral.factory.beta.memory import WORKING_STATE_GUIDANCE_BYTES
     from zof_neutral.factory.beta.tools import BetaToolProvider
     from zof_neutral.factory.instructions import FactoryInstructionsProvider
     from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-    from tests._helpers.statements import recorded_statements
 
     app, _, project_id, session_id = await make("factory", opted_in=True)
     factory = app.state.factory

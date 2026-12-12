@@ -247,7 +247,8 @@ def test_daemon_startup_preserves_runtime_identity_and_workspace(
     probe_env = {
         name: value
         for name, value in env.items()
-        if name in {"PATH", "SYSTEMROOT", "WINDIR", "ZOF_NEUTRAL_CONFIG_HOME", "ZOF_NEUTRAL_DATA_DIR"}
+        if name
+        in {"PATH", "SYSTEMROOT", "WINDIR", "ZOF_NEUTRAL_CONFIG_HOME", "ZOF_NEUTRAL_DATA_DIR"}
     }
     probe_env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path))
     probe = textwrap.dedent("""\

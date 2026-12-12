@@ -23,8 +23,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from zof_neutral.runner import create_runner_app
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
 
 # ── Fixtures ─────────────────────────────────────────────
 

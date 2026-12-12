@@ -27,8 +27,8 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.server import presence
 from tests.server.helpers import start_session_stream_collector
+from zof_neutral.server import presence
 
 pytestmark = pytest.mark.asyncio
 

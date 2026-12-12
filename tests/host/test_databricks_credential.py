@@ -15,9 +15,9 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests._helpers.polling import poll_until
 from zof_neutral.host import databricks_credential as dc
 from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR
-from tests._helpers.polling import poll_until
 
 
 class _Resp:
@@ -165,7 +165,9 @@ def test_sidecar_records_broker_coords_privately(
     if failure == "replace":
         monkeypatch.setattr(dc.os, "replace", fail_replace)
     monkeypatch.setenv(HOST_TOKEN_ENV_VAR, "replacement-host-tok")
-    assert dc.configure_host_databricks("https://zof-neutral.example", "host-1") is (failure is None)
+    assert dc.configure_host_databricks("https://zof-neutral.example", "host-1") is (
+        failure is None
+    )
     capsys.readouterr()
     read_helper()
 

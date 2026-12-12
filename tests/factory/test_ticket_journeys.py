@@ -13,12 +13,6 @@ import sqlalchemy as sa
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from zof_neutral.factory import ticket_store, tickets
-from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from zof_neutral.server import github_pr_status
-from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from zof_neutral.server.feature_flags import resolve_feature_flags
-
 # Reuse the existing ASGI server fixtures.
 from tests._helpers.statements import recorded_statements
 from tests._helpers.websocket import receive_json_before
@@ -36,6 +30,11 @@ from tests.server.routes.test_factory_routes import (
 )
 from tests.server.routes.test_factory_routes import server as server
 from tests.server.test_project_access_provider import ALICE, BOB
+from zof_neutral.factory import ticket_store, tickets
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from zof_neutral.server import github_pr_status
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.server.feature_flags import resolve_feature_flags
 
 FINAL = (
     "The login page now works for people on slow connections. The fix preserves their "
@@ -1086,13 +1085,13 @@ async def test_list_card_status_preserves_session_privacy(
     expect_respond: bool,
 ) -> None:
     """Guards four-session truncation, independent access and Respond against the panel rules."""
+    from tests.server.test_project_access_provider import _seed_session
     from zof_neutral.db.db_models import SqlProjectTicketSession
     from zof_neutral.db.utils import now_epoch
     from zof_neutral.factory.ticket_store import EventActor
     from zof_neutral.server.auth import SharingMode
     from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from tests.server.test_project_access_provider import _seed_session
 
     sessions = SqlAlchemyConversationStore(db_uri)
     now = now_epoch()
@@ -1261,13 +1260,13 @@ async def test_list_card_query_budget_is_constant(
     board: Any, db_uri: str, count: int, access_mode: str
 ) -> None:
     """Guards the cold permission and page-size query budget on the actual list route."""
+    from tests._helpers.statements import recorded_statements
+    from tests.server.test_project_access_provider import AGENT_ID, _seed_session
     from zof_neutral.db.utils import now_epoch
     from zof_neutral.factory.ticket_store import EventActor
     from zof_neutral.server.auth import LEVEL_OWNER, SharingMode
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from tests._helpers.statements import recorded_statements
-    from tests.server.test_project_access_provider import AGENT_ID, _seed_session
 
     _seed_session(db_uri, ALICE)
     _share(db_uri, board.project, LEVEL_READ)
@@ -1345,12 +1344,12 @@ async def test_list_card_session_facts_follow_live_read_access(
     board: Any, db_uri: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Guards activity disclosure as grants, sharing restrictions and session scope change."""
+    from tests.server.test_project_access_provider import AGENT_ID, _seed_session
     from zof_neutral.db.db_models import SqlConversation
     from zof_neutral.db.utils import get_or_create_engine, now_epoch
     from zof_neutral.server.auth import LEVEL_OWNER, RESERVED_USER_PUBLIC, SharingMode
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from tests.server.test_project_access_provider import AGENT_ID, _seed_session
 
     _seed_session(db_uri, ALICE)
     _share(db_uri, board.project, LEVEL_READ)
@@ -1387,7 +1386,9 @@ async def test_list_card_session_facts_follow_live_read_access(
         assert listed["card_status"]["agents"][0]["state"] == expected
     sessions.set_pending_elicitation_count(session.id, 0)
     sessions.set_session_live_status(session.id, "running")
-    sessions.set_labels(session.id, {"zof_neutral.latest_activity_error": ""}, updated_at=now - 3600)
+    sessions.set_labels(
+        session.id, {"zof_neutral.latest_activity_error": ""}, updated_at=now - 3600
+    )
     sessions.touch_runner_liveness(["facts-runner"], now_epoch())
     unknown = {
         "session_id": session.id,
@@ -1558,10 +1559,10 @@ async def test_linked_status_dispatch_keeps_public_gitlab_reads_isolated(
     import httpx
     import respx
 
+    from tests.server.test_github_store import SecretBox
     from zof_neutral.connections.github import GithubConnectionStore
     from zof_neutral.factory import gitlab_status
     from zof_neutral.server.github_app import GitHubTokenSet
-    from tests.server.test_github_store import SecretBox
 
     gitlab_status._cache.clear()
     board.app.state.github_store = GithubConnectionStore(db_uri, SecretBox("test-key"))
@@ -1761,8 +1762,8 @@ async def test_board_action_filters_page_and_count_the_same_asks(
     from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     if encrypted:
-        from zof_neutral.db import envelope
         from tests.db.test_envelope import _BatchCipher
+        from zof_neutral.db import envelope
 
         monkeypatch.setitem(envelope._ciphers, "factory", _BatchCipher())
     call = board.request
@@ -2041,9 +2042,9 @@ async def test_pinned_result_read_grid(
     board: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, server: Any, case: str, state: str
 ) -> None:
     """Guards encrypted lifecycle selection, privacy and fixed query cost across real routes."""
+    from tests.db.test_envelope import _BatchCipher
     from zof_neutral.db import envelope
     from zof_neutral.db.db_models import SqlProjectTicket, SqlProjectTicketEvent
-    from tests.db.test_envelope import _BatchCipher
 
     cipher = _BatchCipher()
     monkeypatch.setitem(envelope._ciphers, "factory", cipher)

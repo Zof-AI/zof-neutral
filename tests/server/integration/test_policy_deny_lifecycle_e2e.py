@@ -20,10 +20,10 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
-from zof_neutral.policies.registry import load_registry
 from tests.server.conftest import ControllableMockClient
 from tests.server.helpers import create_session_for_agent as _create_session
 from tests.server.helpers import create_test_agent
+from zof_neutral.policies.registry import load_registry
 
 pytestmark = pytest.mark.asyncio
 

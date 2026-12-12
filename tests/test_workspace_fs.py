@@ -18,7 +18,11 @@ from pathlib import Path
 import pytest
 
 from zof_neutral import workspace_fs
-from zof_neutral.workspace_fs import WorkspaceReader, WorkspaceReaderError, read_repository_branches
+from zof_neutral.workspace_fs import (
+    WorkspaceReader,
+    WorkspaceReaderError,
+    read_repository_branches,
+)
 
 
 def _git_env() -> dict[str, str]:

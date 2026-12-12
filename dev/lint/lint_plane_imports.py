@@ -8,7 +8,8 @@ from pathlib import Path
 
 RULE_NAME = "plane-import-contract"
 HINT = (
-    "Use zof_neutral.planes for cross-plane operations. Remove stale exemptions; do not add new ones."
+    "Use zof_neutral.planes for cross-plane operations. "
+    "Remove stale exemptions; do not add new ones."
 )
 
 # Each exception names its owning area and why the existing crossing remains.

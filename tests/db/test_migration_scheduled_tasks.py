@@ -34,10 +34,10 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from zof_neutral.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
 from zof_neutral.db.db_models import (
     ConversationBase,
-    ZofNeutralBase,
     SqlScheduledTask,
     SqlScheduledTaskRun,
     SqlScheduledTaskShare,
+    ZofNeutralBase,
 )
 from zof_neutral.db.utils import (
     _build_alembic_config,
@@ -64,7 +64,9 @@ _SMART_ROUTING_REVISION = "5ab01aaca219"
 _TIMER_KIND_REVISION = "bf30d7cbda61"
 _RUN_SETTINGS_PREVIOUS = "3fd40a1aedd8"
 _RUN_SETTINGS_REVISION = "130b0e8d0e13"
-_TIMER_KIND_MIGRATION = "zof_neutral.db.migrations.versions.bf30d7cbda61_allow_scheduled_task_timers"
+_TIMER_KIND_MIGRATION = (
+    "zof_neutral.db.migrations.versions.bf30d7cbda61_allow_scheduled_task_timers"
+)
 _WORKFLOW_ID_REVISION = "47d3e8fc3e25"
 _NOTIFICATIONS_REVISION = "8e1a06fad781"
 _SCHEMA_PATHS = [

@@ -20,10 +20,10 @@ from zof_neutral_slack.events import (
     ElicitationQuestion,
     ElicitationRequest,
     HostType,
-    ZofNeutralError,
     OutputFile,
     SessionActivity,
     SessionInfo,
+    ZofNeutralError,
     _extract_list,
     _extract_runner_id,
     _extract_session_id,
@@ -53,9 +53,6 @@ __all__ = [
     "HarnessNotConfiguredError",
     "HostType",
     "HostUnavailableError",
-    "ZofNeutralClient",
-    "ZofNeutralClientPool",
-    "ZofNeutralError",
     "OutputFile",
     "RunnerUnavailableError",
     "ServerUnreachableError",
@@ -63,6 +60,9 @@ __all__ = [
     "SessionInfo",
     "StreamInterruptedError",
     "ValidatedServer",
+    "ZofNeutralClient",
+    "ZofNeutralClientPool",
+    "ZofNeutralError",
     "extract_assistant_text",
     "extract_delta",
     "extract_elicitation_request",
@@ -432,7 +432,9 @@ class ZofNeutralClient:
             return None, None
         enabled = info.get("managed_sandboxes_enabled") is True
         provider = info.get("sandbox_provider")
-        self._logger.debug("Zof Neutral managed sandboxes enabled=%s provider=%s", enabled, provider)
+        self._logger.debug(
+            "Zof Neutral managed sandboxes enabled=%s provider=%s", enabled, provider
+        )
         return enabled, provider if isinstance(provider, str) and provider else None
 
     async def create_session(
@@ -615,7 +617,8 @@ class ZofNeutralClient:
                 return
             if asyncio.get_running_loop().time() >= deadline:
                 raise HostUnavailableError(
-                    f"Timed out waiting for launched Zof Neutral runner to come online: {runner_id}"
+                    f"Timed out waiting for launched Zof Neutral runner to come online: "
+                    f"{runner_id}"
                 )
             await asyncio.sleep(1)
 

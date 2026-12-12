@@ -24,8 +24,15 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import update
 
+from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
+from tests.runner.helpers import NullServerClient
+from tests.server.helpers import create_test_agent, install_recording_runner
 from zof_neutral.db.db_models import SqlConversation
-from zof_neutral.db.utils import generate_agent_id, get_or_create_engine, make_managed_session_maker
+from zof_neutral.db.utils import (
+    generate_agent_id,
+    get_or_create_engine,
+    make_managed_session_maker,
+)
 from zof_neutral.entities import USER_SESSION_TITLE_MAX_CHARS, Conversation
 from zof_neutral.entities.pagination import PagedList
 from zof_neutral.harnesses.opencode_native.app_server import OpenCodeNativeServer
@@ -38,9 +45,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from zof_neutral.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
-from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
-from tests.runner.helpers import NullServerClient
-from tests.server.helpers import create_test_agent, install_recording_runner
 
 
 @pytest_asyncio.fixture()
@@ -165,7 +169,9 @@ async def test_native_clear_replacement_keeps_creating_surface(
 
     # The hook copies the old labels and posts from the runner's environment.
     body = clear_replacement_create_body(old, agent_id=agent["id"], labels=dict(old["labels"]))
-    runner_ua = {"User-Agent": client_user_agent().replace("zof-neutral-cli/", "zof-neutral-runner/")}
+    runner_ua = {
+        "User-Agent": client_user_agent().replace("zof-neutral-cli/", "zof-neutral-runner/")
+    }
     response = await client.post("/v1/sessions", json=body, headers=runner_ua)
     assert response.status_code == 201, response.text
     replacement = store.get_conversation(response.json()["id"])
@@ -198,7 +204,9 @@ async def test_internal_fork_keeps_source_surface(
     assert source.labels[CLIENT_SURFACE_LABEL_KEY] == source_surface
     del client.headers["X-Zof-Neutral-Client"]
 
-    runner_ua = {"User-Agent": client_user_agent().replace("zof-neutral-cli/", "zof-neutral-runner/")}
+    runner_ua = {
+        "User-Agent": client_user_agent().replace("zof-neutral-cli/", "zof-neutral-runner/")
+    }
     fork = await client.post(f"/v1/sessions/{source_id}/fork", json={}, headers=runner_ua)
     assert fork.status_code == 201, fork.text
     fork_row = store.get_conversation(fork.json()["id"])
@@ -230,7 +238,10 @@ MAIN_GATEWAY_BY_REQUEST_SHAPE = [
     ("curl/7.68.0", "zof-neutral-web"),
     ("node", "zof-neutral-web"),
     ("Bun/1.3.11", "zof-neutral-web"),
-    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/124.0 Safari/537.36", "zof-neutral-web"),
+    (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/124.0 Safari/537.36",
+        "zof-neutral-web",
+    ),
     ("Mozilla/5.0 (Macintosh) Electron/31.0.0", "zof-neutral-desktop"),
 ]
 
@@ -254,7 +265,10 @@ async def test_session_gateway_name_matches_main_per_request_shape(
     Also holds when the session's label reaches a runner that predates the sdk and
     slack surfaces, so a mixed-version deployment keeps main's attribution.
     """
-    from zof_neutral.databricks_ai_gateway import CLIENT_SURFACES_HEADER, gateway_attribution_headers
+    from zof_neutral.databricks_ai_gateway import (
+        CLIENT_SURFACES_HEADER,
+        gateway_attribution_headers,
+    )
 
     store = SqlAlchemyConversationStore(db_uri)
     agent = await create_test_agent(client, name="gateway-shape")
@@ -1644,11 +1658,11 @@ async def test_session_created_muted_is_muted_for_its_creator_alone(
     create_from: str,
 ) -> None:
     """Both create routes accept the mute a PATCH accepts, and scope it the same way."""
+    from tests._helpers.session import post_session_bundle
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.server.auth import LEVEL_READ
     from zof_neutral.stores.conversation_store import muted_label_key
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from tests._helpers.session import post_session_bundle
-    from tests.server.helpers import build_agent_bundle
 
     labels = {"zof_neutral.muted": "1", "team": "integrations"}
     created = await post_session_bundle(

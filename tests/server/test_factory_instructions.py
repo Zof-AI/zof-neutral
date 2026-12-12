@@ -16,6 +16,10 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
+from tests._helpers.statements import recorded_statements
+from tests.server.test_factory_feature_gate import _AllowlistFlags
+from tests.server.test_factory_lifecycle import FACTORY_TABLES, _app
+from tests.server.test_session_instructions import _initializer, _recording_runner
 from zof_neutral.entities import Conversation
 from zof_neutral.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
 from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
@@ -48,10 +52,6 @@ from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.server.test_factory_feature_gate import _AllowlistFlags
-from tests.server.test_factory_lifecycle import FACTORY_TABLES, _app
-from tests.server.test_session_instructions import _initializer, _recording_runner
 
 # The helper section that role and Lead guidance ends with at the default limit.
 DEFAULT_HELPERS = helper_limit_section(DEFAULT_MAX_CONCURRENT_HELPERS)
@@ -127,7 +127,9 @@ async def test_the_server_registers_the_provider_for_its_lifetime(
     async def no_memory(*_args: object, workspace: object = None) -> str:
         return ""
 
-    monkeypatch.setattr("zof_neutral.runner.native.orchestration.memory_startup_guidance", no_memory)
+    monkeypatch.setattr(
+        "zof_neutral.runner.native.orchestration.memory_startup_guidance", no_memory
+    )
     monkeypatch.setattr(runner_instructions, "_latest", {})
     owner_id = "pilot@example.com" if server == "allowlisted-owner" else None
     conversation = _reviewer_session(db_uri, owner_id=owner_id)

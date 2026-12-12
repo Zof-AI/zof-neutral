@@ -246,7 +246,10 @@ def test_mcp_elicitation_delivers_user_selected_answer_not_schema_default(
     from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
     resp = post_session_bundle(
-        http_client.post, "/v1/sessions", bundle, headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN}
+        http_client.post,
+        "/v1/sessions",
+        bundle,
+        headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN},
     )
     if resp.status_code not in (200, 201, 409):
         pytest.fail(f"Agent registration failed: {resp.status_code} {resp.text[:500]}")

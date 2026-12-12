@@ -14,9 +14,9 @@ import httpx
 import pytest
 
 import zof_neutral.harnesses.opencode_native.forwarder as fwd_mod
+from tests.opencode_v2_fixtures import events_of_type, load_events, load_messages
 from zof_neutral.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeEvent
 from zof_neutral.harnesses.opencode_native.permissions import evaluate_elicitation_id
-from tests.opencode_v2_fixtures import events_of_type, load_events, load_messages
 
 _SESSION = "ses_1"
 # The captured turn's own OpenCode session id.
@@ -585,7 +585,11 @@ async def test_tool_names_pass_through_unchanged() -> None:
     server, opencode = _RecordingServerClient(), _FakeOpenCodeClient()
     fwd = _forwarder(server, opencode)
     await fwd.handle_event(_step_started("msg_1"))
-    for call_id, name in (("c1", "edit"), ("c2", "subagent"), ("c3", "zof_neutral_sys_session_list")):
+    for call_id, name in (
+        ("c1", "edit"),
+        ("c2", "subagent"),
+        ("c3", "zof_neutral_sys_session_list"),
+    ):
         await fwd.handle_event(
             _event("session.tool.input.started", assistantMessageID="msg_1", id=call_id, name=name)
         )

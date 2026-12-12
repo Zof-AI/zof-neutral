@@ -28,7 +28,9 @@ from tests.e2e.zof_neutral.test_host_ctrl_c_stop_server import (
         pytest.param([], {}, "http://127.0.0.1:{port}", id="default-opens"),
         pytest.param(["--no-open"], {}, None, id="flag-suppresses"),
         pytest.param([], {"ZOF_NEUTRAL_HOST_NO_OPEN": "1"}, None, id="env-suppresses"),
-        pytest.param(["--open-in-desktop"], {}, "zof-neutral://127.0.0.1:{port}/", id="flag-desktop"),
+        pytest.param(
+            ["--open-in-desktop"], {}, "zof-neutral://127.0.0.1:{port}/", id="flag-desktop"
+        ),
         pytest.param(
             [],
             {"ZOF_NEUTRAL_HOST_OPEN_IN_DESKTOP": "1"},

@@ -9,6 +9,7 @@ from threading import Event
 
 import pytest
 
+from tests.spaces.grant_store import SpaceGrantStore
 from zof_neutral.db.account_authority import account_authority_scope
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server import accounts_store as accounts_module
@@ -22,7 +23,6 @@ from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermi
 from zof_neutral.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from zof_neutral.stores.workflow_store import WorkflowStore
-from tests.spaces.grant_store import SpaceGrantStore
 
 
 def test_account_generation_survives_delete_and_rejects_old_writes(db_uri: str) -> None:
@@ -293,9 +293,9 @@ def test_failed_session_revocation_rolls_back_password_and_work(db_uri: str) -> 
 
 
 def test_username_reuse_does_not_inherit_connections_projects_or_spending(db_uri: str) -> None:
+    from tests.server.test_credential_store import _store
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-    from tests.server.test_credential_store import _store
 
     accounts = SqlAlchemyAccountStore(db_uri)
     projects = SqlAlchemyProjectStore(db_uri)
@@ -2076,8 +2076,8 @@ def test_a_username_registered_again_cannot_reach_a_copy_of_the_old_accounts_spa
 def test_a_name_registered_again_is_not_the_author_of_the_old_accounts_comments_or_actions(
     db_uri: str, tmp_path, monkeypatch
 ) -> None:
-    from zof_neutral.spaces.service import SpaceError
     from tests.spaces.test_space_service import publish_actions_board
+    from zof_neutral.spaces.service import SpaceError
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SpaceGrantStore(db_uri)

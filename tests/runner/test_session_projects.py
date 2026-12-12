@@ -606,7 +606,10 @@ async def test_label_only_promotion_reuses_a_concurrent_promotion_found_on_a_lat
     patched = [(r.url.path, json.loads(r.content)) for r in requests if r.method == "PATCH"]
     assert patched == [
         (f"/v1/projects/{PROJECT_ID}", {"config": {"icon": "🧪"}}),
-        (f"/v1/sessions/{PARENT}", {"project_id": PROJECT_ID, "labels": {"zof_neutral_project": ""}}),
+        (
+            f"/v1/sessions/{PARENT}",
+            {"project_id": PROJECT_ID, "labels": {"zof_neutral_project": ""}},
+        ),
     ]
 
 

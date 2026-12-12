@@ -55,7 +55,9 @@ def _zof_neutral_repo_root() -> Path:
     # the parent check below will (correctly) miss and we raise.
     candidates.append(Path(__file__).resolve().parents[1])
     for candidate in candidates:
-        if (candidate / "sdks" / "python-client").is_dir() and (candidate / "zof_neutral").is_dir():
+        if (candidate / "sdks" / "python-client").is_dir() and (
+            candidate / "zof_neutral"
+        ).is_dir():
             return candidate
     raise click.ClickException(
         "Could not locate the zof-neutral repo root from "
@@ -163,7 +165,7 @@ def _print_ready_banner(provider: str, sandbox_id: str, server_url: str) -> None
 @click.group("sandbox")
 def sandbox() -> None:
     """
-    Run an Zof Neutral host inside a remote sandbox.
+    Run a Zof Neutral host inside a remote sandbox.
 
     \b
     Subcommands:

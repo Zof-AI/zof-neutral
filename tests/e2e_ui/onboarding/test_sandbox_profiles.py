@@ -18,8 +18,8 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.live_server import isolated_local_server
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.fixture
@@ -37,7 +37,9 @@ def sandbox_profile_server(
     )
     with isolated_local_server(
         tmp_path / "server",
-        env={"ZOF_NEUTRAL_FEATURES": "sandbox_profiles" if getattr(request, "param", True) else ""},
+        env={
+            "ZOF_NEUTRAL_FEATURES": "sandbox_profiles" if getattr(request, "param", True) else ""
+        },
         extra_args=["--config", str(config)],
         cwd=tmp_path,
     ) as server:

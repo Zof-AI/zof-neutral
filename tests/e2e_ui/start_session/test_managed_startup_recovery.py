@@ -70,7 +70,9 @@ async def _drive_no_prompt(rig: ManagedReplicas) -> None:
         assert not _events(rows, session_id), "no message may be needed to start the runner"
         # Startup is over once the runner is bound, so later reads skip it.
         await _poll(
-            client, rig.b + path, lambda body: "zof_neutral.startup" not in (body.get("labels") or {})
+            client,
+            rig.b + path,
+            lambda body: "zof_neutral.startup" not in (body.get("labels") or {}),
         )
 
 

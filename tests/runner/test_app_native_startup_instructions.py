@@ -81,7 +81,9 @@ def memory_guidance(monkeypatch: pytest.MonkeyPatch) -> list[tuple[object, ...]]
         calls.append((*args, workspace))
         return "MEMORY GUIDANCE"
 
-    monkeypatch.setattr("zof_neutral.runner.native.orchestration.memory_startup_guidance", _guidance)
+    monkeypatch.setattr(
+        "zof_neutral.runner.native.orchestration.memory_startup_guidance", _guidance
+    )
     return calls
 
 
@@ -312,7 +314,9 @@ async def test_startup_instructions_without_memory_are_unchanged(
     async def _no_memory(*_args: object, workspace: object = None) -> None:
         return None
 
-    monkeypatch.setattr("zof_neutral.runner.native.orchestration.memory_startup_guidance", _no_memory)
+    monkeypatch.setattr(
+        "zof_neutral.runner.native.orchestration.memory_startup_guidance", _no_memory
+    )
     spec = _spec(instructions)
 
     assert await _native_startup_instructions(

@@ -32,7 +32,6 @@ from pathlib import Path
 
 import pexpect
 
-from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests.e2e.zof_neutral.test_host_ctrl_c_stop_server import (
     _BOOT_TIMEOUT,
     _EXIT_TIMEOUT,
@@ -46,6 +45,7 @@ from tests.e2e.zof_neutral.test_host_ctrl_c_stop_server import (
     _server_healthy,
     _spawn_connect,
 )
+from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 
 try:
     import fcntl
@@ -412,7 +412,9 @@ def test_background_daemon_self_terminates_when_record_reassigned(
     """
     home = tmp_path / "home"
     env = _lifecycle_env(mock_credentials_env, home)
-    _run_background_lifecycle_test(zof_neutral_python, zof_neutral_repo_root, env, home, "reassign")
+    _run_background_lifecycle_test(
+        zof_neutral_python, zof_neutral_repo_root, env, home, "reassign"
+    )
 
 
 def test_background_spawn_reuses_daemon_when_flock_held(

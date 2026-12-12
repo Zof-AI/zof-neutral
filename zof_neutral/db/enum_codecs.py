@@ -299,12 +299,16 @@ def decode_comment_status(code: int) -> str:
 
 def encode_session_live_status(name: str) -> int:
     """Encode a ``zof_neutral_conversation_metadata.live_status`` name to its int code."""
-    return _encode(SESSION_LIVE_STATUS, name, field="zof_neutral_conversation_metadata.live_status")
+    return _encode(
+        SESSION_LIVE_STATUS, name, field="zof_neutral_conversation_metadata.live_status"
+    )
 
 
 def decode_session_live_status(code: int) -> str:
     """Decode a ``zof_neutral_conversation_metadata.live_status`` int code to its name."""
-    return _decode(SESSION_LIVE_STATUS, code, field="zof_neutral_conversation_metadata.live_status")
+    return _decode(
+        SESSION_LIVE_STATUS, code, field="zof_neutral_conversation_metadata.live_status"
+    )
 
 
 def encode_account_token_kind(name: str) -> int:

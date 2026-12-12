@@ -49,6 +49,7 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
+from tests.server.conftest import ControllableMockClient
 from zof_neutral.policies.types import EvaluationContext
 from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from zof_neutral.runtime.agent_cache import AgentCache
@@ -62,7 +63,6 @@ from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-from tests.server.conftest import ControllableMockClient
 
 pytestmark = pytest.mark.asyncio
 

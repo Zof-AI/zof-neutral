@@ -16,6 +16,12 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 
+from tests.server.helpers import (
+    FakeCaps,
+    FakeRoutingClient,
+    create_test_agent,
+    echo_runner_client,
+)
 from zof_neutral.runner import subagent_routing
 from zof_neutral.runner.subagent_routing import (
     AUTO_HARNESS_LABEL_KEY,
@@ -26,12 +32,6 @@ from zof_neutral.server.routes._sessions.common import get_server_host_registry
 from zof_neutral.server.schemas import SessionEventInput
 from zof_neutral.server.smart_routing import RoutingResult
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests.server.helpers import (
-    FakeCaps,
-    FakeRoutingClient,
-    create_test_agent,
-    echo_runner_client,
-)
 
 ROUTED_MODEL = "system.ai.claude-opus-4-8"
 LLM_PICKED_MODEL = "system.ai.claude-sonnet-4-6"
@@ -947,7 +947,9 @@ async def test_named_worker_child_of_an_auto_parent_stays_on_its_own_harness(
             "type": "zof-neutral",
             "config": {"harness": "claude-sdk", "smart_routing_harness": "auto"},
         },
-        sub_agents=[{"name": "pi", "executor": {"type": "zof-neutral", "config": {"harness": "pi"}}}],
+        sub_agents=[
+            {"name": "pi", "executor": {"type": "zof-neutral", "config": {"harness": "pi"}}}
+        ],
     )
     parent = await client.post(
         "/v1/sessions",

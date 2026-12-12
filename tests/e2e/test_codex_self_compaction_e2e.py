@@ -14,13 +14,13 @@ import httpx
 import pytest
 
 from dev.repro_env.runtime import write_model_config
-from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests._helpers.mock_llm import advertised_tool_names, captured_tool_result
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, send_user_text
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
+from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 
 _REPO = Path(__file__).resolve().parents[2]
 _MODEL = "gpt-4o"

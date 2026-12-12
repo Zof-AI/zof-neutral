@@ -34,8 +34,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner
@@ -43,6 +41,8 @@ from tests.e2e.conftest import isolated_mock_llm_server_url as isolated_mock_llm
 from tests.e2e.conftest import release_mock_gate
 from tests.e2e_ui.chat.test_side_chat_entrypoints import _ASSISTANT, _items, _start_side_chat
 from tests.e2e_ui.conftest import configure_mock_llm, reset_mock_llm, set_fallback_mock_llm
+from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _REPO = Path(__file__).resolve().parents[3]
 _MODEL = "claude-sonnet-4-20250514"

@@ -17,7 +17,11 @@ from zof_neutral_slack.approvals import (
     resolved_card_blocks,
     route_elicitation_click,
 )
-from zof_neutral_slack.zof_neutral import ElicitationOption, ElicitationQuestion, ElicitationRequest
+from zof_neutral_slack.zof_neutral import (
+    ElicitationOption,
+    ElicitationQuestion,
+    ElicitationRequest,
+)
 
 # Thread owner used across click tests; the value carried on every control is
 # "<owner> <session_id> <elicitation_id>" so a non-owner click can be rejected.
@@ -171,7 +175,10 @@ def test_form_card_renders_inputs_per_question() -> None:
         for b in blocks
         if isinstance(b.get("block_id"), str) and b["block_id"].startswith("zof_neutral_q::")
     }
-    assert inputs == {"zof_neutral_q::store": "radio_buttons", "zof_neutral_q::langs": "checkboxes"}
+    assert inputs == {
+        "zof_neutral_q::store": "radio_buttons",
+        "zof_neutral_q::langs": "checkboxes",
+    }
     # A Submit carrying the resolve target.
     actions = next(b for b in blocks if b["type"] == "actions")
     submit = next(e for e in actions["elements"] if e["action_id"] == ACTION_FORM_SUBMIT)

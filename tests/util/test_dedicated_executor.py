@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from zof_neutral.util.dedicated_executor import DedicatedExecutor
 from tests.budgets import budget
+from zof_neutral.util.dedicated_executor import DedicatedExecutor
 
 request_id: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="unset")
 

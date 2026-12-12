@@ -26,8 +26,8 @@ from websockets.frames import Close
 from websockets.http11 import Response
 
 from zof_neutral.runner.identity import (
-    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     RUNNER_TUNNEL_TOKEN_HEADER,
+    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
 )
 from zof_neutral.runner.transports.ws_tunnel import serve as serve_module
 from zof_neutral.runner.transports.ws_tunnel.diagnostics import TunnelDiagnostics
@@ -552,7 +552,10 @@ async def test_serve_tunnel_waits_for_a_pending_sign_in_then_connects(
     tmp_path,
 ) -> None:
     """A never-connected runner polls a pending sign-in instead of upgrading without a token."""
-    from zof_neutral.runner.identity import RUNNER_CONNECT_MARKER_ENV_VAR, sign_in_pending_marker_path
+    from zof_neutral.runner.identity import (
+        RUNNER_CONNECT_MARKER_ENV_VAR,
+        sign_in_pending_marker_path,
+    )
 
     marker = tmp_path / "runner.connected"
     monkeypatch.setenv(RUNNER_CONNECT_MARKER_ENV_VAR, str(marker))
@@ -3951,7 +3954,10 @@ async def test_application_silence_preserves_connection_owned_requests(
 
 @pytest.mark.asyncio
 async def test_pending_sign_in_cancellation_clears_launch_marker(tmp_path, monkeypatch) -> None:
-    from zof_neutral.runner.identity import RUNNER_CONNECT_MARKER_ENV_VAR, sign_in_pending_marker_path
+    from zof_neutral.runner.identity import (
+        RUNNER_CONNECT_MARKER_ENV_VAR,
+        sign_in_pending_marker_path,
+    )
 
     marker = tmp_path / "runner.connected"
     monkeypatch.setenv(RUNNER_CONNECT_MARKER_ENV_VAR, str(marker))

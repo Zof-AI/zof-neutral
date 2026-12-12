@@ -48,10 +48,6 @@ from typing import Protocol
 import httpx
 import pytest
 
-from zof_neutral.stores.conversation_store import (
-    FORK_CARRY_HISTORY_LABEL_KEY,
-    FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY,
-)
 from tests.e2e._claude_host_support import (
     _host_daemon,
     _launch_runner,
@@ -84,6 +80,10 @@ from tests.e2e.test_host_codex_native_e2e import (
 )
 from tests.e2e.test_host_codex_native_e2e import (
     _poll_for_assistant_marker as _poll_codex_marker,
+)
+from zof_neutral.stores.conversation_store import (
+    FORK_CARRY_HISTORY_LABEL_KEY,
+    FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY,
 )
 
 # Opt-in only: the codex→claude test drives BOTH native CLIs in one test

@@ -44,7 +44,11 @@ import httpx
 import pytest
 
 from zof_neutral.acp_cli_harnesses import ACP_CLI_HARNESSES
-from zof_neutral.native.owner_claim import current_pid_namespace, read_owner_claim, write_owner_claim
+from zof_neutral.native.owner_claim import (
+    current_pid_namespace,
+    read_owner_claim,
+    write_owner_claim,
+)
 from zof_neutral.runtime.harnesses import _HARNESS_MODULES
 from zof_neutral.runtime.harnesses.paths import resolve_harness_tmp_parent
 from zof_neutral.runtime.harnesses.process_manager import (
@@ -2379,8 +2383,8 @@ async def test_slow_owner_claim_preserves_loop_progress_and_spawn_ownership(
     outcome: str,
 ) -> None:
     """Slow spawn preparation keeps the loop live and drains before shutdown."""
-    from zof_neutral.runtime.harnesses import process_manager as pm_mod
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.runtime.harnesses import process_manager as pm_mod
 
     await manager.start()
     loop = asyncio.get_running_loop()

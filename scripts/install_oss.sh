@@ -77,11 +77,11 @@ init_style() {
 print_banner() {
   use_terminal_ui || return 0
   printf '\n'
-  printf '%s  ⠀⠀⠀⢠⣿⡄⠀⠀⠀   ██████╗ ███╗   ███╗███╗   ██╗██╗ ██████╗ ███████╗███╗   ██╗████████╗%s\n' "$MAGENTA" "$RESET"
-  printf '%s  ⢴⣶⣶⠉⣿⠉⣶⣶⡦  ██╔═══██╗████╗ ████║████╗  ██║██║██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝%s\n' "$MAGENTA" "$RESET"
-  printf '%s  ⠀⠙⣿⣶⣿⣶⣿⠋⠀  ██║   ██║██╔████╔██║██╔██╗ ██║██║██║  ███╗█████╗  ██╔██╗ ██║   ██║%s\n' "$MAGENTA" "$RESET"
-  printf '%s  ⠀⢠⣿⡿⠿⢿⣿⡄⠀  ╚██████╔╝██║ ╚═╝ ██║██║ ╚████║██║╚██████╔╝███████╗██║ ╚████║   ██║%s\n' "$MAGENTA" "$RESET"
-  printf '%s  ⠀⠈⠁⠀⠀⠀⠈⠁⠀   ╚═════╝ ╚═╝     ╚═╝╚═╝  ╚═══╝╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝%s\n' "$MAGENTA" "$RESET"
+  printf '%s  ⠀⠀⠀⢠⣿⡄⠀⠀⠀  ███████╗ ██████╗ ███████╗  ███╗   ██╗███████╗██╗   ██╗████████╗██████╗  █████╗ ██╗%s\n' "$MAGENTA" "$RESET"
+  printf '%s  ⢴⣶⣶⠉⣿⠉⣶⣶⡦  ╚══███╔╝██╔═══██╗██╔════╝  ████╗  ██║██╔════╝██║   ██║╚══██╔══╝██╔══██╗██╔══██╗██║%s\n' "$MAGENTA" "$RESET"
+  printf '%s  ⠀⠙⣿⣶⣿⣶⣿⠋⠀    ███╔╝ ██║   ██║█████╗    ██╔██╗ ██║█████╗  ██║   ██║   ██║   ██████╔╝███████║██║%s\n' "$MAGENTA" "$RESET"
+  printf '%s  ⠀⢠⣿⡿⠿⢿⣿⡄⠀  ███████╗╚██████╔╝██║       ██║ ╚████║███████╗╚██████╔╝   ██║   ██║  ██║██║  ██║███████╗%s\n' "$MAGENTA" "$RESET"
+  printf '%s  ⠀⠈⠁⠀⠀⠀⠈⠁⠀  ╚══════╝ ╚═════╝ ╚═╝       ╚═╝  ╚═══╝╚══════╝ ╚═════╝    ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝%s\n' "$MAGENTA" "$RESET"
   printf '%s  all your agents, one cli%s\n\n' "$DIM" "$RESET"
 }
 
@@ -538,7 +538,7 @@ install_zof_neutral() {
     step "Installing Zof Neutral${extras_suffix:+ $extras_suffix} (Python $PYTHON_VERSION)"
   fi
   # --reinstall replaces existing hard-linked packages with private copies.
-  # -q hides uv's executable summary (the package also ships an `zof-neutral` alias).
+  # -q hides uv's executable summary (the package also ships a `zof-neutral` alias).
   run_with_spinner "uv tool install" uv tool install --force --reinstall -q --link-mode copy --python "$(python_request)" "$target"
 }
 

@@ -21,6 +21,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests._helpers.polling import poll_until_async
+from tests.runner.helpers import NullServerClient
 from zof_neutral.runner import create_runner_app, pending_approvals
 from zof_neutral.runner._entry import _run_inactivity_monitor
 from zof_neutral.runner.app import (
@@ -29,8 +31,6 @@ from zof_neutral.runner.app import (
     register_timer,
     unregister_timer,
 )
-from tests._helpers.polling import poll_until_async
-from tests.runner.helpers import NullServerClient
 
 _HUMAN_WAIT_HOLD_ENV = "ZOF_NEUTRAL_RUNNER_HUMAN_WAIT_HOLD_S"
 
@@ -342,13 +342,13 @@ async def _native_app_with_session(conv_id: str, harness: str = "pi-native") -> 
     :param harness: Executor harness the spec declares, e.g. ``"pi-native"``.
     :returns: Fresh FastAPI runner app.
     """
-    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
     from tests.runner.conftest import (
         _FakeProcessManager,
         _ScriptedHarnessClient,
         _spec_resolver_returning,
         _sse,
     )
+    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
     spec = AgentSpec(
         spec_version=1,
@@ -467,13 +467,13 @@ async def _claude_native_pane_app(
     :param conv_id: Session id, e.g. ``"conv_native"``.
     :returns: The app and the pane's terminal instance.
     """
+    from tests.runner.conftest import _runner_client, _spec_resolver_returning
+    from tests.runner.helpers import make_test_terminal_instance
     from zof_neutral.harnesses.claude_native import bridge
     from zof_neutral.runner.native import NativeLaunchContext
     from zof_neutral.runner.resource_registry import CLAUDE_NATIVE_TERMINAL_ROLE
     from zof_neutral.spec.types import AgentSpec, ExecutorSpec
     from zof_neutral.terminals import TerminalRegistry
-    from tests.runner.conftest import _runner_client, _spec_resolver_returning
-    from tests.runner.helpers import make_test_terminal_instance
 
     terminals = TerminalRegistry()
     instance = make_test_terminal_instance("claude", "main", tmp_path)
@@ -656,8 +656,8 @@ async def test_a_check_on_another_thread_cannot_change_a_dialog_hold(
     """
     import threading
 
-    from zof_neutral.runner import app as runner_app
     from tests.runner.conftest import _runner_client
+    from zof_neutral.runner import app as runner_app
 
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "60")
     clock = _AdvanceableClock()
@@ -791,12 +791,12 @@ async def test_terminal_only_native_work_idle_accounting(
     settle: str | None,
 ) -> None:
     """Terminal ensure can own live work before any harness initialization or web turn."""
+    from tests.runner.conftest import _runner_client, _spec_resolver_returning
+    from tests.runner.helpers import make_test_terminal_instance
     from zof_neutral.runner.native import NativeLaunchContext
     from zof_neutral.runner.resource_registry import CLAUDE_NATIVE_TERMINAL_ROLE
     from zof_neutral.spec.types import AgentSpec, ExecutorSpec
     from zof_neutral.terminals import TerminalRegistry
-    from tests.runner.conftest import _runner_client, _spec_resolver_returning
-    from tests.runner.helpers import make_test_terminal_instance
 
     conv_id = "conv_terminal_only"
     terminals = TerminalRegistry()
@@ -978,8 +978,8 @@ async def test_only_pane_inferred_status_is_marked_inferred(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from zof_neutral.runner.app import _session_event_queues_ref
     from tests.runner.conftest import _runner_client
+    from zof_neutral.runner.app import _session_event_queues_ref
 
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "60")
     clock = _AdvanceableClock()
@@ -1029,12 +1029,12 @@ async def test_pane_inference_is_scoped_to_the_server_connection(
     inferred edge still queued is dropped until the new server accepts them,
     either in an init envelope or when its relay reopens the session stream.
     """
+    from tests.runner.conftest import _runner_client
     from zof_neutral.entities import Conversation
     from zof_neutral.runner.session_init_protocol import (
         SESSION_INIT_PAYLOAD_KEY,
         build_runner_session_init_payload,
     )
-    from tests.runner.conftest import _runner_client
 
     def envelope_init(session_id: str) -> dict[str, object]:
         conversation = Conversation(
@@ -1123,13 +1123,13 @@ async def test_input_only_failure_support_is_scoped_to_the_server_connection(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
+    from tests.runner.conftest import _runner_client
     from zof_neutral.entities import Conversation
     from zof_neutral.runner import app as runner_app
     from zof_neutral.runner.session_init_protocol import (
         SESSION_INIT_PAYLOAD_KEY,
         build_runner_session_init_payload,
     )
-    from tests.runner.conftest import _runner_client
 
     def envelope_init(session_id: str, *, advertise: bool) -> dict[str, object]:
         conversation = Conversation(
@@ -1211,8 +1211,8 @@ async def test_input_only_failure_support_is_scoped_to_the_server_connection(
 @pytest.mark.asyncio
 async def test_required_native_terminal_exit_releases_idle_pin() -> None:
     """A required terminal that dies after delivery cannot leave the runner pinned."""
-    from zof_neutral.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
     from tests.runner.conftest import _runner_client
+    from zof_neutral.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
 
     conv_id = "conv_native_exit"
     app = await _native_app_with_session(conv_id)

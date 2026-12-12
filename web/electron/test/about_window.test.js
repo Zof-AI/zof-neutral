@@ -187,7 +187,7 @@ describe("resolveAppIconDataUrl", () => {
         createFromPath: () => fakeImage("fallback"),
       },
       platform: "darwin",
-      executablePath: "/Applications/ZofNeutral.app/Contents/MacOS/ZofNeutral",
+      executablePath: "/Applications/Zof Neutral.app/Contents/MacOS/ZofNeutral",
       fallbackIconPath: "/app/icons/icon.png",
     });
 
@@ -203,7 +203,7 @@ describe("resolveAppIconDataUrl", () => {
         createFromPath: () => fakeImage("fallback"),
       },
       platform: "darwin",
-      executablePath: "/Applications/ZofNeutral.app/Contents/MacOS/ZofNeutral",
+      executablePath: "/Applications/Zof Neutral.app/Contents/MacOS/ZofNeutral",
       fallbackIconPath: "/app/icons/icon.png",
     });
 

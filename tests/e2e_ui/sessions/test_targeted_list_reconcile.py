@@ -106,7 +106,9 @@ def test_session_changes_refetch_only_the_folders_they_touch(
         # A move refetches the folder it left and the one it joined, not the third.
         moved = members[a][1]
         folder_fetches.clear()
-        patch_session(base_url, moved, project_id=project_ids[b], labels={"zof_neutral_project": ""})
+        patch_session(
+            base_url, moved, project_id=project_ids[b], labels={"zof_neutral_project": ""}
+        )
         expect(_folder_link(page, b, moved)).to_be_visible(timeout=15_000)
         expect(_folder_link(page, a, moved)).to_have_count(0)
         page.wait_for_timeout(SETTLE_MS)

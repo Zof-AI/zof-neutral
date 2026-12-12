@@ -50,7 +50,13 @@ from zof_neutral.models.model_resolver import ModelResolutionError, ModelResolut
 from zof_neutral.onboarding.ambient import DetectedProvider
 from zof_neutral.onboarding.providers import ModelInfo
 from zof_neutral.runtime.credentials.databricks import WorkspaceCreds
-from zof_neutral.spec.types import AgentSpec, ApiKeyAuth, DatabricksAuth, ExecutorSpec, ProviderAuth
+from zof_neutral.spec.types import (
+    AgentSpec,
+    ApiKeyAuth,
+    DatabricksAuth,
+    ExecutorSpec,
+    ProviderAuth,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -1813,7 +1819,11 @@ def test_codex_login_catalog_follows_the_child_launch_env(
             id="claude-probe-command",
         ),
         pytest.param(
-            "claude-sdk", {}, {"ZOF_NEUTRAL_CLAUDE_LAUNCHER": "wrapper"}, False, id="claude-launcher"
+            "claude-sdk",
+            {},
+            {"ZOF_NEUTRAL_CLAUDE_LAUNCHER": "wrapper"},
+            False,
+            id="claude-launcher",
         ),
         pytest.param(
             "codex", {"codex": {"command": "OTHER/codex"}}, {}, False, id="codex-sdk-command"
@@ -2498,7 +2508,9 @@ def test_bundled_catalog_entries_normalize_capabilities_context_and_cost(
             output_price=6.0,
         ),
     ]
-    monkeypatch.setattr("zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models
+    )
 
     entries = catalog_model_entries("provider")
 
@@ -2533,7 +2545,9 @@ def test_resolve_catalog_model_uses_intent_and_configured_precedence(
             output_price=30.0,
         ),
     ]
-    monkeypatch.setattr("zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models
+    )
 
     powerful = resolve_catalog_model("provider", intent=ModelIntent.POWERFUL)
     configured = resolve_catalog_model(
@@ -2558,7 +2572,9 @@ def test_resolve_catalog_default_preserves_provider_policy(
         ModelInfo(name="gpt-general", provider="gateway", mode="chat"),
         ModelInfo(name="claude-general", provider="gateway", mode="chat"),
     ]
-    monkeypatch.setattr("zof_neutral.onboarding.providers.get_chat_models", lambda provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda provider: models
+    )
 
     resolution = resolve_catalog_model("gateway", family="openai")
 
@@ -2603,7 +2619,9 @@ def test_resolve_databricks_default_requires_gateway_routable_id(
         ModelInfo(name="databricks-claude-general", provider="databricks", mode="chat"),
         ModelInfo(name="databricks-gpt-general", provider="databricks", mode="chat"),
     ]
-    monkeypatch.setattr("zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models
+    )
 
     resolution = resolve_catalog_model("databricks", family=family)
 
@@ -3294,7 +3312,9 @@ def test_acp_provider_resolution_failure_does_not_become_empty_catalog(
     def fail_resolution(*_args: object, **_kwargs: object) -> None:
         raise failure
 
-    monkeypatch.setattr("zof_neutral.runtime.workflow._resolve_provider_for_build", fail_resolution)
+    monkeypatch.setattr(
+        "zof_neutral.runtime.workflow._resolve_provider_for_build", fail_resolution
+    )
     spec = _worker_spec("acp:custom", auth=ProviderAuth(name="bifrost"))
     with pytest.raises(ZofNeutralError, match="Cannot resolve ACP provider 'bifrost'") as error:
         model_catalog.acp_curated_models(spec)

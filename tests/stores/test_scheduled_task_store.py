@@ -2153,7 +2153,9 @@ def test_an_edit_that_changes_trigger_status_moves_the_next_poll(
     from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: now)
-    trigger_prompt = "This automation watches Slack and starts one Zof Neutral session per message."
+    trigger_prompt = (
+        "This automation watches Slack and starts one Zof Neutral session per message."
+    )
     store.configure_dispatch(True)
     store.configure_trigger_polling(120)
     task = store.create(

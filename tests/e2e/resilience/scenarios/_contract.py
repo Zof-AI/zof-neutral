@@ -18,12 +18,12 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.stores.conversation_store import RUNNER_LIVENESS_TTL_S
 from tests.e2e.resilience.lab.driver import SessionDriver, Turn
 from tests.e2e.resilience.lab.lab import Harness, Lab, wait_for
 from tests.e2e.resilience.lab.observe import SessionWatcher
 from tests.e2e.resilience.lab.recorder import UserViewRecorder
 from tests.e2e.resilience.lab.report import ScenarioReport, report_dir
+from zof_neutral.stores.conversation_store import RUNNER_LIVENESS_TTL_S
 
 #: Long outages run only with ``ZOF_NEUTRAL_E2E_RESILIENCE_FULL=1``.
 FULL = os.environ.get("ZOF_NEUTRAL_E2E_RESILIENCE_FULL") == "1"

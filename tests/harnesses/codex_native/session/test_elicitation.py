@@ -11,8 +11,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
-from zof_neutral.harnesses.codex_native.elicitation import codex_elicitation_id
 from tests.harnesses.codex_native.session._support import (
     _agent_message_event,
     _completed_event,
@@ -24,6 +22,8 @@ from tests.harnesses.codex_native.session._support import (
     _usage_coalescer,
     _write_forwarder_bridge,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
+from zof_neutral.harnesses.codex_native.elicitation import codex_elicitation_id
 
 
 def test_forwarder_sends_codex_mcp_elicitation_response_to_app_server(

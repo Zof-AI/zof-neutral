@@ -54,9 +54,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.db.enum_codecs import SESSION_LIVE_STATUS
-from zof_neutral.runner.identity import token_bound_runner_id
-from zof_neutral.stores.conversation_store import RUNNER_LIVENESS_TTL_S
 from tests._helpers.compat import (
     apply_runner_env,
     apply_server_env,
@@ -76,6 +73,9 @@ from tests.e2e.conftest import (
 )
 from tests.e2e.helpers import HEALTH_TIMEOUT_S, POLL_INTERVAL_S
 from tests.e2e.test_host_e2e import _write_smoke_agent_yaml
+from zof_neutral.db.enum_codecs import SESSION_LIVE_STATUS
+from zof_neutral.runner.identity import token_bound_runner_id
+from zof_neutral.stores.conversation_store import RUNNER_LIVENESS_TTL_S
 
 # Persisted live_status codes that read as an active session on the wire.
 # ``_session_status_from_cache`` collapses running/waiting -> "running".
@@ -318,7 +318,8 @@ def _expire_runner_lease(db_path: Path, runner_id: str) -> None:
     conn = sqlite3.connect(str(db_path))
     try:
         conn.execute(
-            "UPDATE zof_neutral_conversation_metadata SET runner_last_seen = ? WHERE runner_id = ?",
+            "UPDATE zof_neutral_conversation_metadata SET runner_last_seen = ? WHERE runner_id = "
+            "?",
             (int(time.time()) - RUNNER_LIVENESS_TTL_S - 1, runner_id),
         )
         conn.commit()

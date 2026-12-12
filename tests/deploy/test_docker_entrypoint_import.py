@@ -21,9 +21,9 @@ import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
 
+from tests._helpers.providers import isolate_provider_resolution
 from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from zof_neutral.stores.artifact_store.s3 import S3ArtifactStore
-from tests._helpers.providers import isolate_provider_resolution
 
 _ENTRYPOINT_MODULE = "deploy.docker.entrypoint"
 _BOOT_MODULES = (

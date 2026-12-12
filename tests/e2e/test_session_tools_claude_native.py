@@ -38,16 +38,16 @@ import httpx
 import pytest
 import yaml
 
+from tests.e2e.conftest import (
+    create_runner_bound_session,
+    send_user_message_to_session,
+    upload_agent,
+)
 from zof_neutral.harnesses.claude_native.bridge import (
     augment_claude_args,
     bridge_dir_for_bridge_id,
     prepare_bridge_dir,
     write_tmux_target,
-)
-from tests.e2e.conftest import (
-    create_runner_bound_session,
-    send_user_message_to_session,
-    upload_agent,
 )
 
 _CLAUDE_NATIVE_UI_AGENT_NAME = "claude-native-ui"

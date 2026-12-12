@@ -86,7 +86,10 @@ from zof_neutral.server.workflows import require_workflows
 from zof_neutral.stores import ConversationStore
 from zof_neutral.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
 from zof_neutral.stores.permission_store import PermissionStore
-from zof_neutral.stores.session_journal_store import JournalSessionNotFoundError, SessionJournalStore
+from zof_neutral.stores.session_journal_store import (
+    JournalSessionNotFoundError,
+    SessionJournalStore,
+)
 from zof_neutral.util.uuid import InvalidUuidError, uuid_to_bytes
 
 _logger = logging.getLogger(__name__)

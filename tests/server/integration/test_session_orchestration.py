@@ -7,6 +7,18 @@ from uuid import uuid4
 
 import pytest
 
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.integration.conversation_helpers import set_created_at
+from tests.server.integration.test_managed_startup_inputs import auth_app as auth_app
+from tests.server.integration.test_managed_startup_inputs import (
+    startup_permissions as startup_permissions,
+)
+from tests.server.integration.test_sessions_attribution import _bind_runner
+from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
+from tests.server.integration.test_sessions_permissions import _create_session_as
+from tests.server.integration.test_sessions_subagent_context import (
+    two_replica_stack as two_replica_stack,
+)
 from zof_neutral._wrapper_labels import WRAPPER_LABEL_KEY
 from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
@@ -34,18 +46,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyCon
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.tools.builtins.session_message import SESSION_MESSAGE_MAX_CHARS
 from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.integration.conversation_helpers import set_created_at
-from tests.server.integration.test_managed_startup_inputs import auth_app as auth_app
-from tests.server.integration.test_managed_startup_inputs import (
-    startup_permissions as startup_permissions,
-)
-from tests.server.integration.test_sessions_attribution import _bind_runner
-from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
-from tests.server.integration.test_sessions_permissions import _create_session_as
-from tests.server.integration.test_sessions_subagent_context import (
-    two_replica_stack as two_replica_stack,
-)
 
 pytestmark = pytest.mark.asyncio
 
@@ -626,10 +626,12 @@ async def test_side_chat_requires_resolvable_source(
 async def test_scheduled_origin_allows_new_controls_children_and_reads(
     auth_client, auth_app, peers, db_uri, monkeypatch, execution_target, full_fork
 ):
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.server.routes.sessions import routes_core
     from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-    from tests._helpers.polling import poll_until_async
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     source, target, captured = peers
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -821,7 +823,9 @@ async def test_scheduled_origin_workers_use_the_automation_permission_mode(
     labels,
 ):
     from zof_neutral.server.routes.sessions import routes_core
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     source, _target, _captured = peers
     worker_agent_id = await _upload_native_worker(auth_client, **(worker_config or {}))
@@ -898,7 +902,9 @@ async def test_requested_permission_mode_wins_over_the_automation_mode(
     launch_args,
 ):
     from zof_neutral.server.routes.sessions import routes_core
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     source, _target, _captured = peers
     worker_agent_id = await _upload_native_worker(auth_client)
@@ -950,12 +956,14 @@ async def test_worker_started_before_a_legacy_run_is_recorded_uses_the_automatio
 ):
     """A legacy fire sends the prompt before writing its run row; workers the turn
     starts first still get the automation's mode."""
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.runtime.agent_cache import AgentCache
     from zof_neutral.server.routes.sessions import routes_core
     from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
     from zof_neutral.stores.artifact_store.local import LocalArtifactStore
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-    from tests._helpers.polling import poll_until_async
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     worker_agent_id = await _upload_native_worker(auth_client)
     schedules = SqlAlchemyScheduledTaskStore(db_uri)
@@ -1022,7 +1030,9 @@ async def test_worker_started_before_a_legacy_run_is_recorded_uses_the_automatio
 def _shared_automation(auth_app, db_uri, monkeypatch, agent_id, grantees, **fields):
     """Alice's automation, shared at Read with *grantees*, with managed launches stubbed."""
     from zof_neutral.server.routes.sessions import routes_core
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     schedules = SqlAlchemyScheduledTaskStore(db_uri)
     task = schedules.create(
@@ -1200,8 +1210,8 @@ async def test_restricted_sharing_shares_a_launch_without_a_workspace_only_as_a_
     auth_client, auth_app, peers, db_uri, monkeypatch, placement, shared
 ):
     """A new sandbox has no workspace yet; a same-host launch in a home directory is refused."""
-    from zof_neutral.server.auth import SharingMode
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.server.auth import SharingMode
 
     source, _target, _captured = peers
     task = _shared_automation(auth_app, db_uri, monkeypatch, source["agent_id"], ["bob"])
@@ -1232,9 +1242,9 @@ async def test_a_launch_is_shared_before_its_first_task_can_dispatch(
     worker's own launches need its grants, so its task is saved only once sharing settles."""
     from unittest.mock import AsyncMock
 
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.host.frames import HostHelloFrame
     from zof_neutral.server.scheduled import run_sharing
-    from tests._helpers.polling import poll_until_async
 
     source, _target, _captured = peers
     task = _shared_automation(auth_app, db_uri, monkeypatch, source["agent_id"], ["bob"])
@@ -1416,9 +1426,9 @@ async def test_same_host_creation_from_runner_keeps_source_surface(
     auth_client, auth_app, peers, db_uri, monkeypatch
 ) -> None:
     """A web session's runner creates a same_host session, which is labeled web."""
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral.telemetry.request_headers import client_user_agent
     from zof_neutral.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, _ = peers
     host_id = "b" * 32
@@ -1468,10 +1478,10 @@ async def test_same_host_creation_uses_current_source_and_stays_private(
     policy_denied,
     source_viewers,
 ):
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
     from zof_neutral.server.routes.sessions import routes_core, routes_events
     from zof_neutral.server.sharing_settings import DefaultPublicSessions
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, captured = peers
     hosts = [uuid4().hex for _ in range(3)]
@@ -1723,9 +1733,9 @@ async def test_a_session_an_agent_starts_in_auto_still_asks_before_scheduling(
     """
     import asyncio
 
-    from zof_neutral.server.routes.sessions import routes_core
     from tests.server.helpers import policy_tool_call_request
     from tests.server.integration.test_sessions_policy_evaluate import _drain_elicitation_id
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     worker_agent_id = await _upload_native_worker(auth_client, harness="claude-native")
@@ -1974,10 +1984,10 @@ async def test_a_worker_whose_spec_cannot_be_read_keeps_its_agent_default(
     creator_client, auth_app, db_uri, monkeypatch
 ):
     """A worker spec the server can't read might set its own mode, so the creator's isn't used."""
-    from zof_neutral.runtime.agent_cache import AgentCache
-    from zof_neutral.server.routes.sessions import routes_core
     from tests._helpers.session import post_session_bundle
     from tests.server.helpers import build_agent_bundle
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.server.routes.sessions import routes_core
 
     creator = await _codex_creator(creator_client, auth_app, db_uri, monkeypatch, "approve-for-me")
     # A wrapper agent's harness resolves from its name, without its bundle.
@@ -2013,7 +2023,11 @@ async def test_a_worker_whose_spec_cannot_be_read_keeps_its_agent_default(
     assert worker.terminal_launch_args is None
 
 
-_CLAUDE_AUTO_PARENT = ("claude-native", {"zof_neutral.claude_native.permission_mode": "auto"}, None)
+_CLAUDE_AUTO_PARENT = (
+    "claude-native",
+    {"zof_neutral.claude_native.permission_mode": "auto"},
+    None,
+)
 
 
 def _set_native_parent(db_uri, session_id, parent) -> None:
@@ -2407,8 +2421,8 @@ async def test_cancelled_request_still_finishes_an_independent_create(
     """
     import asyncio
 
-    from zof_neutral.server.routes.sessions import routes_core
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.server.routes.sessions import routes_core
 
     source, _, _ = peers
     launched = asyncio.Event()
@@ -2827,11 +2841,11 @@ async def test_peer_message_readdresses_across_replicas(
 ):
     import httpx
 
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, open_server_client
     from zof_neutral.runner._entry import _RunnerDatabricksAuth
     from zof_neutral.server.routes import _host_launch, sessions
     from zof_neutral.server.routes._sessions.helpers import _get_runner_client_impl
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     stack = two_replica_stack
     source = await _create_session_as(stack.keyless_client, "", "alice")
@@ -2863,7 +2877,8 @@ async def test_peer_message_readdresses_across_replicas(
         side = await _create_session_as(stack.tunnel_client, "", "alice")
         _bind_runner(db_uri, side["id"])
         stack.conv_store.set_labels(
-            side["id"], {"zof_neutral.side_chat": "1", "zof_neutral.side_chat.source_id": target["id"]}
+            side["id"],
+            {"zof_neutral.side_chat": "1", "zof_neutral.side_chat.source_id": target["id"]},
         )
         target = side
     captured.clear()
@@ -2911,6 +2926,7 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
 ):
     import httpx
 
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral import session_host
     from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, open_server_client
     from zof_neutral.runner._entry import _RunnerDatabricksAuth
@@ -2919,7 +2935,6 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
     from zof_neutral.server.routes._sessions import orchestration
     from zof_neutral.server.routes._sessions.helpers import _get_runner_client_impl
     from zof_neutral.stores.host_store import HostStore
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     stack = two_replica_stack
     parent = await _create_session_as(stack.keyless_client, "", "alice")
@@ -3092,11 +3107,11 @@ async def test_same_host_creation_across_replicas(
 ):
     import httpx
 
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, open_server_client
     from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
     from zof_neutral.runner._entry import _RunnerDatabricksAuth
     from zof_neutral.server.routes import _host_launch
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     stack = two_replica_stack
     source = await _create_session_as(stack.tunnel_client, "", "alice")
@@ -3216,13 +3231,13 @@ async def test_same_host_creation_across_replicas(
 async def test_nested_agent_gate_tracks_request_context_before_creation(
     auth_client, auth_app, peers, db_uri, monkeypatch, entry
 ):
-    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from zof_neutral.server.routes.sessions import routes_core
-    from zof_neutral.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import (
         _register_online_host,
         build_agent_bundle,
     )
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.server.sharing_settings import DefaultPublicSessions
 
     source, _, _ = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -3349,8 +3364,8 @@ async def test_nested_agent_gate_tracks_request_context_before_creation(
 async def test_siblings_are_private_roots_and_owner_only_in_lists(
     auth_client, auth_app, peers, db_uri, bundled, monkeypatch
 ):
-    from zof_neutral.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import build_agent_bundle
+    from zof_neutral.server.sharing_settings import DefaultPublicSessions
 
     source, target, _ = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -3529,7 +3544,9 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     assert from_side.status_code == 201, from_side.text
     assert store.get_conversation(from_side.json()["id"]).family_id == source["id"]
 
-    monkeypatch.setattr("zof_neutral.server.routes.sessions.routes_core._SESSION_LIST_BATCH_SIZE", 2)
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions.routes_core._SESSION_LIST_BATCH_SIZE", 2
+    )
     monkeypatch.setattr("zof_neutral.server.session_families._FAMILY_GRANT_BATCH_SIZE", 2)
     list_grants = SqlAlchemyPermissionStore.list_for_sessions
     grant_sizes = []
@@ -3589,10 +3606,10 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
 async def test_sibling_destination_policy_is_enforced_before_creation(
     auth_client, auth_app, peers, db_uri, monkeypatch, policy, target, allowed, transport
 ):
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
     from zof_neutral.server.routes.sessions import routes_core
     from zof_neutral.server.sharing_settings import SiblingSessionDestinations
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, _ = peers
     source_host, other_host = uuid4().hex, uuid4().hex
@@ -3821,6 +3838,7 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
 async def test_scripted_host_worktree_respects_ownership_and_policy(
     auth_client, auth_app, peers, db_uri, monkeypatch, scenario, nested
 ):
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral.host.frames import (
         HostCreateWorktreeFrame,
         HostLaunchRunnerFrame,
@@ -3828,7 +3846,6 @@ async def test_scripted_host_worktree_respects_ownership_and_policy(
         decode_host_frame,
     )
     from zof_neutral.server.sharing_settings import SiblingSessionDestinations
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, _ = peers
     auth_app.state.feature_flags = resolve_feature_flags(
@@ -3919,10 +3936,10 @@ async def test_scripted_host_worktree_respects_ownership_and_policy(
 async def test_scripted_pr_link_checks_source_and_target(
     auth_client, auth_app, peers, db_uri, monkeypatch, scenario
 ):
+    from tests.server.integration.test_sessions_permissions import _register_online_host
     from zof_neutral.errors import ErrorCode, ZofNeutralError
     from zof_neutral.server.routes import _host_filesystem
     from zof_neutral.server.routes.sessions import routes_resources
-    from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, target, _ = peers
     auth_app.state.feature_flags = resolve_feature_flags(

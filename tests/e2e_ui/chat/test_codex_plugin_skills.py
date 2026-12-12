@@ -12,10 +12,10 @@ import httpx
 import pytest
 from playwright.sync_api import expect
 
-from zof_neutral.db.utils import builtin_agent_id
 from tests._helpers.codex_plugins import install_codex_plugin
 from tests._helpers.host import isolated_host
 from tests._helpers.native_session import create_native_session
+from zof_neutral.db.utils import builtin_agent_id
 
 
 def test_plugin_skill_in_both_composers_after_inventory_failure(

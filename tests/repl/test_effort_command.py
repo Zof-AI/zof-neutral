@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from zof_neutral_ui_sdk import RichBlockFormatter
 
-from zof_neutral.repl._repl import COMMANDS, handle_slash_command
 from tests.repl.helpers import CapturingHost
+from zof_neutral.repl._repl import COMMANDS, handle_slash_command
 
 _Host = CapturingHost
 

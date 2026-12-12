@@ -51,7 +51,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests._helpers.compat import apply_runner_env, runner_executable
 from tests.e2e.conftest import (
     POLL_INTERVAL_S,
@@ -59,6 +58,7 @@ from tests.e2e.conftest import (
     register_inline_agent,
     reset_mock_llm,
 )
+from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 
 pytestmark = pytest.mark.skipif(
     not sys.platform.startswith("linux"),

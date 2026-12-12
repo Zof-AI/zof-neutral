@@ -11,6 +11,7 @@ import jsonschema
 import pytest
 import pytest_asyncio
 
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.automations_availability import SPACES_HEADER, without_space_tools
 from zof_neutral.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
 from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
@@ -32,7 +33,6 @@ from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.space_store.local import LocalSpaceStore
 from zof_neutral.tools import ToolManager
 from zof_neutral.tools.builtins.spaces import SPACE_TOOLS
-from tests.server.helpers import build_agent_bundle
 
 SESSION = "4e92b5a0c0ee6db3f874f9c4a3f855a5"
 OTHER_SESSION = "7d1c2e0f4b5a49c3a8e6f0b1c2d3e4f5"

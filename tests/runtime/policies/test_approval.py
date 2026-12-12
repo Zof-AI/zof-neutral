@@ -40,6 +40,7 @@ from typing import Any
 
 import pytest
 
+from tests.runtime.policies.conftest import make_fixed_policy
 from zof_neutral.errors import ElicitationDeclinedError
 from zof_neutral.policies.function import FunctionPolicy
 from zof_neutral.policies.types import ElicitationRequest, PolicyResult
@@ -65,7 +66,6 @@ from zof_neutral.spec.types import (
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.runtime.policies.conftest import make_fixed_policy
 
 # ── Fixtures / helpers ────────────────────────────────
 

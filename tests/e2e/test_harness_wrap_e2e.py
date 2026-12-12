@@ -56,13 +56,13 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 from tests.e2e._harness_probes import (
     HARNESS_IDS,
     HARNESS_PROBES,
     HarnessProbe,
     skip_if_harness_cli_missing,
 )
+from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 
 
 @pytest.fixture

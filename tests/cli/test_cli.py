@@ -21,6 +21,7 @@ import yaml
 from click import ClickException
 from click.testing import CliRunner, Result
 
+from tests._helpers.providers import isolate_provider_resolution
 from zof_neutral.cli import (
     _CLICK_SUBCOMMANDS,
     _GLOBAL_CONFIG_KEYS,
@@ -91,7 +92,6 @@ from zof_neutral.util.tunnel_limits import (
     TUNNEL_KEEPALIVE_PING_INTERVAL_S,
     TUNNEL_KEEPALIVE_PING_TIMEOUT_S,
 )
-from tests._helpers.providers import isolate_provider_resolution
 
 
 @pytest.fixture(autouse=True)
@@ -106,7 +106,7 @@ def _restore_logging_state() -> Iterator[None]:
 
     :returns: A pytest finalizer implemented by yielding.
     """
-    names = ("zof-neutral", "zof_neutral_ui_sdk", "httpx", "httpcore", "asyncio", "urllib3")
+    names = ("zof_neutral", "zof_neutral_ui_sdk", "httpx", "httpcore", "asyncio", "urllib3")
     snapshots = {}
     for name in names:
         logger = logging.getLogger(name)
@@ -1196,7 +1196,9 @@ def test_kiro_command_parses_native_options_and_prompt(
 ) -> None:
     """``zof-neutral kiro`` routes mapped options to the native Kiro runner."""
     captured: dict[str, object] = {}
-    monkeypatch.setattr("zof_neutral.cli._load_effective_config", lambda: {"server": "https://cfg"})
+    monkeypatch.setattr(
+        "zof_neutral.cli._load_effective_config", lambda: {"server": "https://cfg"}
+    )
     monkeypatch.setattr("zof_neutral.cli._ensure_backend", lambda server: server)
     monkeypatch.setattr(
         "zof_neutral.harnesses.kiro_native.main.run_kiro_native",
@@ -1499,7 +1501,9 @@ def test_help_rosters_copilot_only_when_its_sdk_is_installed(
     commands_at = shown.output.index("Commands:", harnesses_at)
     assert harnesses_at < shown.output.index("\n  copilot ") < commands_at
 
-    monkeypatch.setattr("zof_neutral.cli._harness_extra_checks", lambda: {"copilot": lambda: False})
+    monkeypatch.setattr(
+        "zof_neutral.cli._harness_extra_checks", lambda: {"copilot": lambda: False}
+    )
     hidden = CliRunner().invoke(cli, ["--help"])
 
     assert hidden.exit_code == 0, hidden.output
@@ -7769,7 +7773,9 @@ def test_display_db_uri_masks_password() -> None:
     The server banner lands in container logs and log shippers; the raw
     password must not survive display formatting.
     """
-    masked = _display_db_uri("postgresql+psycopg://zof-neutral:s3cret@db.example.com:5432/zof-neutral")
+    masked = _display_db_uri(
+        "postgresql+psycopg://zof-neutral:s3cret@db.example.com:5432/zof-neutral"
+    )
     assert masked == "postgresql+psycopg://zof-neutral:***@db.example.com:5432/zof-neutral"
 
 
@@ -8038,7 +8044,11 @@ def test_dispatch_native_terminal_harness_forwards_prompt_to_claude_and_codex(
     [
         ("goose-native", "zof_neutral.harnesses.goose_native.main.run_goose_native", "extra_args"),
         ("qwen-native", "zof_neutral.harnesses.qwen_native.main.run_qwen_native", "extra_args"),
-        ("hermes-native", "zof_neutral.harnesses.hermes_native.main.run_hermes_native", "extra_args"),
+        (
+            "hermes-native",
+            "zof_neutral.harnesses.hermes_native.main.run_hermes_native",
+            "extra_args",
+        ),
     ],
 )
 @pytest.mark.parametrize(

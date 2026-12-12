@@ -36,6 +36,7 @@ from typing import Any
 
 import pytest
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral.inner.executor import TurnComplete
 from zof_neutral.inner.pi_executor import (
     PiExecutor,
@@ -44,7 +45,6 @@ from zof_neutral.inner.pi_executor import (
 )
 from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
 from zof_neutral.runtime.harnesses._scaffold import TurnContext
-from tests._helpers.polling import poll_until_async
 
 # A child process that arms a SIGTERM-ignoring handler, prints ``READY`` once
 # the handler is live, then sleeps. Models a wedged Pi subprocess that will NOT

@@ -10,12 +10,12 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as fwd
-from zof_neutral.inner.databricks_executor import DatabricksAuthError
 from tests.harnesses.codex_native.forwarder._support import (
     _RaisingPostClient,
     _RecordingClient,
 )
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.inner.databricks_executor import DatabricksAuthError
 
 
 @pytest.mark.asyncio

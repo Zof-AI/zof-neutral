@@ -12,7 +12,7 @@ from opentelemetry import metrics as otel_metrics
 from pydantic import ValidationError
 
 from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.planes.api import (
     DELEGATED_ROLE_SESSION_PATH,
     PLANE_API_HEADER,

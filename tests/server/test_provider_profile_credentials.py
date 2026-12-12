@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 
+from tests.server.helpers import FakeSandboxLauncher
 from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 from zof_neutral.onboarding.sandboxes.base import OwnerCredentialMissingError
 from zof_neutral.onboarding.sandboxes.profiles import (
@@ -31,7 +32,6 @@ from zof_neutral.server.managed_hosts import (
 from zof_neutral.server.sandbox_profiles import SandboxProfileCatalog
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
-from tests.server.helpers import FakeSandboxLauncher
 
 _PROFILE = ProviderSandboxProfile(id="build", name="Build", revision="v1")
 

@@ -7,8 +7,8 @@ import logging
 
 import pytest
 
-from zof_neutral.server.routes.sessions import routes_core
 from tests._helpers.polling import poll_until_async
+from zof_neutral.server.routes.sessions import routes_core
 
 
 @pytest.mark.parametrize("cancelled", ["before_failure", "as_work_fails"])

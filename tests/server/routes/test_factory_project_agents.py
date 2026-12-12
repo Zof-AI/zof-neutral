@@ -9,11 +9,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.errors import ErrorCode, ZofNeutralError
-from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from zof_neutral.server.auth import LEVEL_MANAGE, LEVEL_READ
-from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from tests._helpers.session import bundle_files
 from tests.server.routes.test_factory_identity_sessions import (  # noqa: F401
     ALICE,
@@ -28,6 +23,11 @@ from tests.server.routes.test_factory_identity_sessions import (  # noqa: F401
     client_for,
 )
 from tests.server.routes.test_factory_routes import AS_BOB, BOB, _from_agent, _share, _token_only
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from zof_neutral.server.auth import LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 
 pytestmark = pytest.mark.asyncio
 

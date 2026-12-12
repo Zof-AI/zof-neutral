@@ -39,9 +39,9 @@ from typing import Any
 
 from fakes import RecordingSlackClient
 from zof_neutral_slack.models import ThreadKey, UserConfig
-from zof_neutral_slack.zof_neutral import SessionActivity, SessionInfo
 from zof_neutral_slack.service import _ACK_TEXT, SlackZofNeutralService
 from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.zof_neutral import SessionActivity, SessionInfo
 
 
 class HangingZofNeutralClient:

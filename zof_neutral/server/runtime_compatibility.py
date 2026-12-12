@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import TYPE_CHECKING
 
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
 from zof_neutral.inner.datamodel import OSEnvSpec
 

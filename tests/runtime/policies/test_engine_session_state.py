@@ -730,8 +730,8 @@ async def test_reserved_state_requires_approval_across_policy_types(
 async def test_reserved_state_is_written_only_after_approval(
     conversation_store: SqlAlchemyConversationStore, verdict: str
 ) -> None:
-    from zof_neutral.runtime.policies.approval import _await_elicitation
     from tests.runtime.policies.test_approval import _accepting_park, _Recorder
+    from zof_neutral.runtime.policies.approval import _await_elicitation
 
     key = "subagent_cost_ask_approved_usd"
     policy = _state_writing_policy("budget", {key: 1}, action="ASK")

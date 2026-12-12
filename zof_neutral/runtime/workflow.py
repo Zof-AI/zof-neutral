@@ -41,8 +41,8 @@ from zof_neutral.errors import (
     ErrorCode,
     HarnessConfigurationError,
     KimiAuthConfigurationError,
-    ZofNeutralError,
     StaleCursorError,
+    ZofNeutralError,
     restart_on_stale_cursor,
 )
 from zof_neutral.harness_aliases import is_claude_sdk_harness_name
@@ -2068,7 +2068,10 @@ def _build_acp_cli_spawn_env(
         config = load_runtime_inference_config(load_config())
         bound = resolve_bound_provider(config, harness, spec.executor.auth)
         if bound is not None:
-            from zof_neutral.models.model_catalog import ResolvedModelProvider, _resolve_bearer_token
+            from zof_neutral.models.model_catalog import (
+                ResolvedModelProvider,
+                _resolve_bearer_token,
+            )
 
             family = bound.family(OPENAI_FAMILY)
             model = resolve_bound_model(config, harness, _resolve_spec_model(spec))

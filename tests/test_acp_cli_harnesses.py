@@ -263,7 +263,11 @@ def test_grok_row_passes_through_its_api_key(monkeypatch: pytest.MonkeyPatch) ->
     from zof_neutral.inner.acp_executor import AcpExecutor
     from zof_neutral.inner.acp_harness import _build_acp_executor
 
-    for name in ("ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH", "HARNESS_ACP_OS_ENV", "HARNESS_ACP_ENV_UNSET"):
+    for name in (
+        "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH",
+        "HARNESS_ACP_OS_ENV",
+        "HARNESS_ACP_ENV_UNSET",
+    ):
         monkeypatch.delenv(name, raising=False)
     for name, value in env.items():
         monkeypatch.setenv(name, value)

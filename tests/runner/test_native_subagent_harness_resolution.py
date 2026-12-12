@@ -39,9 +39,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.runner import create_runner_app
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-
 # Reuse the proven harness/process-manager/client stubs from the sessions-native
 # suite so this repro drives the exact same dispatch path the runner uses.
 from tests.runner.conftest import (
@@ -51,6 +48,8 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 PARENT_AGENT_ID = "ag_polly"
 CHILD_SESSION_ID = "conv_child_claude_code"

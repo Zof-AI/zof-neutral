@@ -19,15 +19,19 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral.inner import _bwrap_shell_request as shell_request
 from zof_neutral.inner import os_env as os_env_module
 from zof_neutral.inner._bounded_output import CapturedOutput, _TextPrefix
 from zof_neutral.inner._bwrap_request_control import BwrapRequestResult, RequestCancelled
 from zof_neutral.inner._bwrap_shell_request import request_launcher
 from zof_neutral.inner.datamodel import CredentialProxySpec, OSEnvSandboxSpec, OSEnvSpec
-from zof_neutral.inner.os_env import CallerProcessOSEnvironment, _HelperProcessClient, _PreparedHelper
+from zof_neutral.inner.os_env import (
+    CallerProcessOSEnvironment,
+    _HelperProcessClient,
+    _PreparedHelper,
+)
 from zof_neutral.inner.sandbox import SandboxPolicy
-from tests._helpers.polling import poll_until_async
 
 pytestmark = pytest.mark.skipif(
     not sys.platform.startswith("linux"), reason="Linux anonymous descriptor wiring"
@@ -621,7 +625,8 @@ def test_helper_uses_only_prepared_environment_and_preserves_shell_result_semant
         assert "UNGRANTED_SECRET" not in options["command_env"]
         assert "PYTHONPATH" not in options["command_env"]
         assert (
-            options["command_env"]["HTTP_PROXY"] == "http://zof-neutral:broker-secret@127.0.0.1:1234"
+            options["command_env"]["HTTP_PROXY"]
+            == "http://zof-neutral:broker-secret@127.0.0.1:1234"
         )
         assert prepared.env["HTTP_PROXY"] == "http://127.0.0.1:1234"
         if ending == "not-admitted":

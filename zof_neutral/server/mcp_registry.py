@@ -26,7 +26,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from zof_neutral.entities import ProviderConnection
 from zof_neutral.server.routes.connections_base import ConnectionError, ConnectStart
-from zof_neutral.stores.credential_store.secret_cipher import SecretTooLargeError, build_secret_cipher
+from zof_neutral.stores.credential_store.secret_cipher import (
+    SecretTooLargeError,
+    build_secret_cipher,
+)
 from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
 
 _logger = logging.getLogger(__name__)

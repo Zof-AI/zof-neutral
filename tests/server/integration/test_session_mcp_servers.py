@@ -12,11 +12,11 @@ import pytest
 import yaml
 from fastapi import FastAPI
 
+from tests.server.helpers import build_agent_bundle, create_test_session
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.bundles import bundle_location
 from zof_neutral.server.routes import session_mcp_servers as mcp_routes
 from zof_neutral.stores.artifact_store.local import LocalArtifactStore
-from tests.server.helpers import build_agent_bundle, create_test_session
 
 pytestmark = pytest.mark.asyncio
 
@@ -366,8 +366,8 @@ async def test_mcp_mutation_rejects_legacy_source_tool_bundle(
     client: httpx.AsyncClient,
     method: str,
 ) -> None:
-    from zof_neutral.runtime import get_agent_store, get_artifact_store
     from tests.server.test_bundles import _MIN_CONFIG, _make_bundle_bytes
+    from zof_neutral.runtime import get_agent_store, get_artifact_store
 
     session = await create_test_session(client, name="legacy-source-agent")
     agent = get_agent_store().get(session["agent_id"])

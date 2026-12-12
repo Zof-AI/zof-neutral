@@ -318,7 +318,10 @@ class Settings(BaseSettings):
             name
             for name, value in (
                 ("ZOF_NEUTRAL_SLACK_DATABRICKS_CLIENT_ID", self.databricks_oauth_client_id),
-                ("ZOF_NEUTRAL_SLACK_DATABRICKS_CLIENT_SECRET", self.databricks_oauth_client_secret),
+                (
+                    "ZOF_NEUTRAL_SLACK_DATABRICKS_CLIENT_SECRET",
+                    self.databricks_oauth_client_secret,
+                ),
                 ("ZOF_NEUTRAL_SLACK_DATABRICKS_STATE_SECRET", self.databricks_state_secret),
                 # workspace_host is DATABRICKS_HOST (injected on the platform);
                 # still required for a laptop run where it's unset.

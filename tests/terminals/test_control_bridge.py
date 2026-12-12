@@ -27,6 +27,7 @@ from pathlib import Path
 import pytest
 from fastapi import WebSocketDisconnect
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
 from zof_neutral.inner.terminal import create_terminal_instance
 from zof_neutral.terminals.control_bridge import (
@@ -40,7 +41,6 @@ from zof_neutral.terminals.control_bridge import (
     unescape_control_output,
 )
 from zof_neutral.terminals.query_replies import tmux_answered_queries
-from tests._helpers.polling import poll_until_async
 
 _HAS_TMUX = shutil.which("tmux") is not None
 

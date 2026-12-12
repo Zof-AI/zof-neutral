@@ -14,9 +14,9 @@ from typing import Any
 import httpx
 import yaml
 
-from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import isolated_process_env, terminate_process
+from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 
 
 @dataclass
@@ -111,7 +111,9 @@ def isolated_host(
         yaml.safe_dump({**(config or {}), "host": {"host_id": host_id, "name": name}}, identity)
     log_path = root / "host.log"
     process_env.update(
-        ZOF_NEUTRAL_CONFIG_HOME=str(config_dir), ZOF_NEUTRAL_HOST_ID=host_id, ZOF_NEUTRAL_HOST_NAME=name
+        ZOF_NEUTRAL_CONFIG_HOME=str(config_dir),
+        ZOF_NEUTRAL_HOST_ID=host_id,
+        ZOF_NEUTRAL_HOST_NAME=name,
     )
     process_env[PROCESS_LOG_FILE_ENV_VAR] = str(log_path)
     argv = (

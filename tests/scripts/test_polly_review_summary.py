@@ -4179,7 +4179,8 @@ def test_workflow_inserts_computed_summary_before_secret_scan_and_publication(
         "<!-- polly-review-bot -->\n<!-- polly-reviewed-sha: abc -->\n"
         "<!-- polly-review-run:10-1 -->\n"
         '## <img src="https://raw.githubusercontent.com/Zof-AI/zof-neutral/main/'
-        'docs/images/zof-neutral-logo.svg" alt="" height="20" valign="middle" /> Polly AI Review\n\n'
+        'docs/images/zof-neutral-logo.svg" alt="" height="20" valign="middle" /> Polly AI '
+        "Review\n\n"
         + expected
         + "\n---\n<sub>Automated review by Polly · [workflow run](https://example.test/run)</sub>\n"
     )

@@ -574,7 +574,8 @@ def write_mcp_config(
     path agy loads when launched with ``--gemini_dir``. Because the Gemini dir is
     per-session and not the user's real ``~/.gemini``, this never clobbers the
     user's interactive agy config and two concurrent sessions never share one
-    config. Mirrors cursor #742's :func:`zof_neutral.harnesses.cursor_native.bridge.write_mcp_config`,
+    config. Mirrors cursor #742's
+    :func:`zof_neutral.harnesses.cursor_native.bridge.write_mcp_config`,
     adapted to agy's hidden ``--gemini_dir`` flag.
 
     The user's real ``~/.gemini/config/mcp_config.json`` is re-read on every write

@@ -16,9 +16,9 @@ import httpx
 import pytest
 from zof_neutral_client import ZofNeutralClient
 
+from tests.frontends.sdk.test_sessions_namespace import _session_response_body
 from zof_neutral.cli_auth import DATABRICKS_ORG_ID_HEADER, ZOF_NEUTRAL_SLICE_KEY_HEADER
 from zof_neutral.session_host import SessionRoutingTransport, set_session_host
-from tests.frontends.sdk.test_sessions_namespace import _session_response_body
 
 # The workspace API mount is what makes a deployment host-sharded.
 BASE_URL = "https://workspace.example.com/api/2.0/omnigent"

@@ -31,7 +31,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from zof_neutral.db.envelope import EnvelopeCipherUnavailableError
 from zof_neutral.entities import ScheduledTask
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.factory.beta.routes import BetaCaller, BetaGate
 from zof_neutral.factory.beta.store import (
     CLAIM_HOLDER_KEY,

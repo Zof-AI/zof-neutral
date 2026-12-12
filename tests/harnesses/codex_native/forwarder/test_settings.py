@@ -19,14 +19,14 @@ from pathlib import Path
 
 import pytest
 
+from tests.harnesses.codex_native.forwarder._support import (
+    _RecordingClient,
+)
 from zof_neutral.harnesses.codex_native import forwarder as fwd
 from zof_neutral.harnesses.codex_native.bridge import (
     codex_home_for_bridge_dir,
 )
 from zof_neutral.util.json_types import JsonObject, JsonValue
-from tests.harnesses.codex_native.forwarder._support import (
-    _RecordingClient,
-)
 
 
 def _state(model: str | None, posted_model: str | None) -> fwd._CodexForwarderState:

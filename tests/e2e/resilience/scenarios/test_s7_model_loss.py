@@ -68,7 +68,9 @@ def test_s7_model_loss(
         if outcome == "completed":
             replies = driver.count_text(turn.reply, role="assistant")
             report.check("final_reply_committed_once", replies == 1, f"{replies} copies")
-        code = (lab.snapshot(session_id).get("labels") or {}).get("zof_neutral.last_task_error_code")
+        code = (lab.snapshot(session_id).get("labels") or {}).get(
+            "zof_neutral.last_task_error_code"
+        )
         gap = _KNOWN_GAPS.get((harness, phase, outage_s))
         if outcome == "failed" or gap is not None:
             # On the pinned row a completed turn also counts as passing, so the

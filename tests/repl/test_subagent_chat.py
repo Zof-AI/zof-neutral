@@ -24,7 +24,7 @@ import asyncio
 from typing import Any
 
 import pytest
-from zof_neutral_client import ZofNeutralError, PaginatedList
+from zof_neutral_client import PaginatedList, ZofNeutralError
 from zof_neutral_client._sessions import Session as SessionSnapshot
 from zof_neutral_client._sessions import SessionsNamespace
 from zof_neutral_ui_sdk.terminal._host import TerminalHost
@@ -407,7 +407,9 @@ async def test_send_guard_refuses_closed_view_but_allows_interactive() -> None:
 async def test_interactive_send_runner_unavailable_surfaces_not_hangs() -> None:
     """A ``RUNNER_UNAVAILABLE`` POST raises out of ``send`` promptly (the REPL
     renders it as an inline error) rather than hanging on the turn-done wait."""
-    client = _ChatClient(post_error=ZofNeutralError("runner unavailable", code="runner_unavailable"))
+    client = _ChatClient(
+        post_error=ZofNeutralError("runner unavailable", code="runner_unavailable")
+    )
     session = _make_chat_adapter(client)
     try:
         await session.view_session("conv_child", read_only=True, interactive=True)

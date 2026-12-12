@@ -27,8 +27,7 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.claude_native.main import claude_catalog_fingerprint
-from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME, CODEX_NATIVE_AGENT_NAME
+from tests.e2e.routing._helpers import wait_for
 from tests.e2e.zof_neutral._model_flows_rig import (
     ModelFlowsRig,
     PaneWatcher,
@@ -49,7 +48,11 @@ from tests.e2e.zof_neutral._model_flows_rig import (
     session_snapshot,
     shape_providers,
 )
-from tests.e2e.routing._helpers import wait_for
+from zof_neutral.harnesses.claude_native.main import claude_catalog_fingerprint
+from zof_neutral.native.native_coding_agents import (
+    CLAUDE_NATIVE_AGENT_NAME,
+    CODEX_NATIVE_AGENT_NAME,
+)
 
 pytestmark = [pytest.mark.live_model_flows, pytest.mark.posix_only]
 

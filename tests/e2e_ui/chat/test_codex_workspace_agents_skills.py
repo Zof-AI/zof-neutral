@@ -12,10 +12,10 @@ import httpx
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from zof_neutral.db.utils import builtin_agent_id
 from tests._helpers.host import isolated_host
 from tests._helpers.native_session import create_native_session
 from tests._helpers.session import bundle_files, post_session_bundle
+from zof_neutral.db.utils import builtin_agent_id
 
 WORKSPACE_SKILL = "workspace-agents-skill"
 REPO_ROOT_SKILL = "repo-root-agents-skill"

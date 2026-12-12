@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
 from zof_neutral.terminals import file_staging
 from zof_neutral.terminals.file_staging import (
     STAGING_DIRNAME,
@@ -22,8 +24,6 @@ from zof_neutral.terminals.file_staging import (
     check_staging_anchor,
     staging_area_for,
 )
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
 
 KEY = "zof-neutral-terminal-ab12cd"
 _BWRAP = pytest.mark.skipif(shutil.which("bwrap") is None, reason="bwrap not installed")

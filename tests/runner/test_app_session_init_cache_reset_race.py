@@ -29,16 +29,16 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from zof_neutral.runner import create_runner_app
-from zof_neutral.runner.app import get_session_agent_id
-from zof_neutral.runner.resource_registry import SessionResourceRegistry
-from zof_neutral.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
     _ScriptedHarnessClient,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.app import get_session_agent_id
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
 
 _SESSION_ID = "cacheinit_5f0f70bd0e9f4d92a51d8bd4a3a1c9d7"
 _AGENT_ID = "agentinit_1febd0be51c94b309a6f9f19c1f6f8aa"

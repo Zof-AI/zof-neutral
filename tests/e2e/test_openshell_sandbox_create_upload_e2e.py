@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from zof_neutral.onboarding.sandboxes.bootstrap import DEFAULT_WHEELS_TGZ
 from tests._helpers.live_server import find_free_port
+from zof_neutral.onboarding.sandboxes.bootstrap import DEFAULT_WHEELS_TGZ
 
 pexpect = pytest.importorskip("pexpect")
 grpc = pytest.importorskip("grpc")

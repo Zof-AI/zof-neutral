@@ -4,9 +4,9 @@ from typing import Any
 
 import pytest
 
+from tests.server.routes.test_session_resources import _ConversationStore, _FailOnceStore
 from zof_neutral.runtime import session_stream
 from zof_neutral.server.schemas import SessionEventInput
-from tests.server.routes.test_session_resources import _ConversationStore, _FailOnceStore
 
 
 def _mirror_event(item_type: str, item_data: dict[str, Any], source_id: str) -> SessionEventInput:

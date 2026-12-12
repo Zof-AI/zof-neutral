@@ -19,7 +19,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.host import isolated_host
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -32,6 +31,7 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
 )
 from tests.e2e.helpers import POLL_INTERVAL_S
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 # Both sides must carry the capability: an older server omits the field and an
 # older runner cannot consume it.

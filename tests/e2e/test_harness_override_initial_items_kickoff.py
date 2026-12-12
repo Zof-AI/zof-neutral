@@ -41,9 +41,9 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import token_bound_runner_id
 from tests._helpers.live_server import find_free_port
 from tests._helpers.mock_llm import mock_llm_answers, mock_llm_url
+from zof_neutral.runner.identity import token_bound_runner_id
 
 REPO = Path(__file__).resolve().parents[2]
 

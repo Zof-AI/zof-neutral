@@ -7,6 +7,7 @@ from collections.abc import Iterator
 
 import pytest
 
+from tests.factory._beta_helpers import FakeClock
 from zof_neutral.db.db_models import workspace_scope
 from zof_neutral.factory.beta import kinds
 from zof_neutral.factory.beta.kinds import (
@@ -17,7 +18,6 @@ from zof_neutral.factory.beta.kinds import (
     key_format,
 )
 from zof_neutral.factory.beta.store import SqlAlchemyBetaFactoryStore
-from tests.factory._beta_helpers import FakeClock
 
 #: Test kinds' keys: short readable tokens, so the tests read plainly.
 TEST_KEY = key_format(external_id("test_key", r"\S+", "k"))

@@ -29,8 +29,8 @@ from typing import Any
 import httpx
 import yaml
 
-from zof_neutral.server.auth import LEVEL_READ
 from tests._helpers.session import bundle_files
+from zof_neutral.server.auth import LEVEL_READ
 
 # ---------------------------------------------------------------------------
 # Constants

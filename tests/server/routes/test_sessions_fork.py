@@ -17,6 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.testclient import TestClient
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.db.utils import builtin_agent_id
 from zof_neutral.entities import (
     Agent,
@@ -60,7 +61,6 @@ from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermi
 from zof_neutral.stores.project_store import ProjectStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
-from tests.server.helpers import create_test_agent
 
 # ── Minimal store stubs ──────────────────────────────────────────
 

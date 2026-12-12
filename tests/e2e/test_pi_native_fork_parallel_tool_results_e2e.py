@@ -20,10 +20,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
-from zof_neutral.harnesses.pi_native.main import _SESSION_LABELS, _materialize_pi_agent_spec
-from zof_neutral.inner._proc import process_alive
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import terminate_process
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import (
@@ -38,6 +34,10 @@ from tests.server.integration.mock_llm_server import (
     anthropic_sse_tool_call_response,
     sse_text_response,
 )
+from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
+from zof_neutral.harnesses.pi_native.main import _SESSION_LABELS, _materialize_pi_agent_spec
+from zof_neutral.inner._proc import process_alive
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 pytestmark = pytest.mark.timeout(900, method="signal")
 _MODEL = "pi-mock-sonnet"
@@ -97,7 +97,9 @@ def _cold_resume_pi_terminal(client: httpx.Client, stack: ServerRunner, session_
         terminal["tmux_target"],
     ]
     _wait(lambda: subprocess.run(has_session, capture_output=True, timeout=10).returncode != 0)
-    bridge = stack.runner_home / ".zof-neutral/pi-native" / bridge_dir_for_session_id(session_id).name
+    bridge = (
+        stack.runner_home / ".zof-neutral/pi-native" / bridge_dir_for_session_id(session_id).name
+    )
     session_files = list((bridge / "sessions").glob("*.jsonl"))
     assert session_files, "Pi must have written a native session before cold resume"
     for session_file in session_files:
@@ -540,7 +542,9 @@ def test_pi_native_compacted_restart_then_fork(
     session_id = created.json()["session_id"]
     session_ids = [session_id]
     terminal_url = f"/v1/sessions/{session_id}/resources/terminals"
-    bridge = stack.runner_home / ".zof-neutral/pi-native" / bridge_dir_for_session_id(session_id).name
+    bridge = (
+        stack.runner_home / ".zof-neutral/pi-native" / bridge_dir_for_session_id(session_id).name
+    )
 
     def items(target: str) -> list[dict[str, Any]]:
         response = client.get(
@@ -674,7 +678,8 @@ def test_pi_native_compacted_restart_then_fork(
             stack.start_runner(
                 env={
                     "ZOF_NEUTRAL_CONFIG_HOME": str(tmp_path / "config"),
-                    "ZOF_NEUTRAL_PI_PATH": os.environ.get("ZOF_NEUTRAL_PI_PATH") or shutil.which("pi"),
+                    "ZOF_NEUTRAL_PI_PATH": os.environ.get("ZOF_NEUTRAL_PI_PATH")
+                    or shutil.which("pi"),
                     "TMPDIR": str(Path(terminal["tmux_socket"]).parents[1]),
                 }
             )

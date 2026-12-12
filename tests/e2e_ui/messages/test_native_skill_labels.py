@@ -10,13 +10,13 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.harnesses.claude_native.main import _materialize_claude_agent_spec
-from zof_neutral.harnesses.codex_native.main import _materialize_codex_agent_spec
 from tests._helpers.host import isolated_host
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e_ui.conftest import reset_mock_llm, set_fallback_mock_llm
 from tests.e2e_ui.messages.test_message_render_parity import _ensure_chat_view
 from tests.helpers.ui_configuration import validate_native_claude_mock_routing
+from zof_neutral.harnesses.claude_native.main import _materialize_claude_agent_spec
+from zof_neutral.harnesses.codex_native.main import _materialize_codex_agent_spec
 
 _SKILL = "build-summary"
 _SKILL_MARKER = "native-skill-label-probe"

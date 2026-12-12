@@ -6,7 +6,6 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _agent_message_delta_event,
     _completed_event,
@@ -16,6 +15,7 @@ from tests.harnesses.codex_native.session._support import (
     _usage_coalescer,
     _write_forwarder_bridge,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 
 
 def _usage_event(input_tokens: int, context_window: int = 200_000) -> dict[str, Any]:

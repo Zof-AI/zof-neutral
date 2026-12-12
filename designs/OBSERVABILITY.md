@@ -375,7 +375,7 @@ separately, but the instrumentation sites are shared so both can be added togeth
   zof-neutral-server → zof-neutral-runner → zof-neutral-harness`, plus child DB spans, under one `trace_id`.
 - A `host.launch_runner` control frame produces a span on `zof-neutral-host` linked to the
   triggering server span (validates manual frame propagation).
-- A native-harness policy check appears as an `zof-neutral-server` child span under the turn.
+- A native-harness policy check appears as a `zof-neutral-server` child span under the turn.
 - The root span's trace ID equals `trace_id_from_response_id(response_id)`.
 
 ### 10.3 Automated test

@@ -253,7 +253,9 @@ def test_codex_native_parent_woken_by_independent_child(
             if _snapshot(client, parent_id).get("status") != "idle":
                 return False
             probes = [r for r in get_mock_requests(mock_url) if _TOOLS_PROBE in json.dumps(r)]
-            if any(t.get("name") == _ZOF_NEUTRAL_TOOLS for r in probes for t in r.get("tools", [])):
+            if any(
+                t.get("name") == _ZOF_NEUTRAL_TOOLS for r in probes for t in r.get("tools", [])
+            ):
                 return True
             if len(probes) > probes_seen:
                 probes_seen = len(probes)
@@ -261,7 +263,9 @@ def test_codex_native_parent_woken_by_independent_child(
             return False
 
         _wait_for(
-            zof_neutral_tools_ready, description="Codex listing its zof-neutral tools", deadline=deadline
+            zof_neutral_tools_ready,
+            description="Codex listing its zof-neutral tools",
+            deadline=deadline,
         )
         _send(client, parent_id, _DISPATCH_PROMPT)
 

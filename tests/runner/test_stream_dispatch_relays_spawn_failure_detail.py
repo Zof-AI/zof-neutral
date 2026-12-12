@@ -34,10 +34,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from zof_neutral.runner import create_runner_app
-from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 from tests.runner.conftest import _runner_client
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 
 # A harness name no environment registers, so the REAL
 # HarnessProcessManager.get_client raises the production spawn-failure

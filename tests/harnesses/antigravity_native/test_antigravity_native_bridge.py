@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 import zof_neutral.harnesses.antigravity_native.bridge as _mod
+from tests._helpers.native_bridge import write_dead_owner_marker
 from zof_neutral.harnesses.antigravity_native.bridge import (
     ANTIGRAVITY_NATIVE_BRIDGE_DIR_ENV_VAR,
     ANTIGRAVITY_NATIVE_REQUEST_SESSION_ID_ENV_VAR,
@@ -41,7 +42,6 @@ from zof_neutral.harnesses.antigravity_native.bridge import (
     write_tmux_target,
 )
 from zof_neutral.process_logging import data_dir
-from tests._helpers.native_bridge import write_dead_owner_marker
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -445,7 +445,9 @@ def test_update_conversation_id_returns_false_and_warns_when_no_state(
     logs a WARNING naming the dropped id so the cold-start caller can report that
     the reader will stay bound to the ``agy_conv_*`` placeholder.
     """
-    with caplog.at_level(logging.WARNING, logger="zof_neutral.harnesses.antigravity_native.bridge"):
+    with caplog.at_level(
+        logging.WARNING, logger="zof_neutral.harnesses.antigravity_native.bridge"
+    ):
         result = update_conversation_id(bridge_dir, "agy_conv_new")  # empty bridge dir
     assert result is False
     assert read_bridge_state(bridge_dir) is None
@@ -3370,7 +3372,9 @@ def test_prune_orphaned_bridge_dirs_keeps_live_and_unmarked_bridges(
     dead_dir = _dead_owner_bridge(
         root, monkeypatch, owner_marker_age_s=_mod._ORPHAN_RETENTION_SECONDS + 1
     )
-    monkeypatch.setattr("zof_neutral.inner.terminal._process_alive", lambda pid: pid == os.getpid())
+    monkeypatch.setattr(
+        "zof_neutral.inner.terminal._process_alive", lambda pid: pid == os.getpid()
+    )
     expired_at = _RETENTION_NOW - _mod._ORPHAN_RETENTION_SECONDS - 1
 
     live_dir = root / "liveowner"

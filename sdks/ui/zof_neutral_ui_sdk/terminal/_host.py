@@ -25,7 +25,6 @@ from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from zof_neutral_client import TERMINAL_TASK_STATUSES, child_session_busy
 from prompt_toolkit import PromptSession
 from prompt_toolkit.application import Application
 from prompt_toolkit.application.current import get_app
@@ -48,6 +47,7 @@ from rich.console import Console
 from rich.console import RenderableType as _RichRenderable
 from rich.text import Text
 from wcwidth import wcswidth
+from zof_neutral_client import TERMINAL_TASK_STATUSES, child_session_busy
 
 from ._formatter import FormattedItem, StreamingText, StreamLive, StreamReplace
 from ._linkify import LinkifyingConsole, linkify_ansi

@@ -43,7 +43,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.compat import release_tuple
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e.conftest import (
@@ -55,6 +54,7 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
     set_mock_served_models,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 # The Claude ids the mock gateway serves under its own spelling — the launch
 # model and the Opus the refusal-fallback must route to. Deliberately not a
@@ -110,7 +110,10 @@ def _register_claude_sdk_agent(
     data = yaml.safe_dump(config).encode()
     bundle_bytes = bundle_files({"config.yaml": data})
     resp = post_session_bundle(
-        client.post, "/v1/sessions", bundle_bytes, headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN}
+        client.post,
+        "/v1/sessions",
+        bundle_bytes,
+        headers={"Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN},
     )
     if resp.status_code not in (200, 201, 409):
         raise RuntimeError(f"agent register failed: {resp.status_code} {resp.text[:500]}")

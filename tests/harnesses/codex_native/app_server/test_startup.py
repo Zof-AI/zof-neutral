@@ -17,6 +17,14 @@ import psutil
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
+from tests.budgets import budget
+from tests.harnesses.codex_native.app_server._support import (
+    _disable_codex_startup_rpc,
+    _fake_trust_policy_hooks,
+    _FakeStartupClient,
+    _set_codex_version,
+    _test_app_server,
+)
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.harnesses.codex_egress import CertificateFailure
 from zof_neutral.harnesses.codex_native.app_server import (
@@ -30,14 +38,6 @@ from zof_neutral.harnesses.codex_native.bridge import (
 )
 from zof_neutral.mcp_disabled_servers import CodexLaunchPlan
 from zof_neutral.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
-from tests.budgets import budget
-from tests.harnesses.codex_native.app_server._support import (
-    _disable_codex_startup_rpc,
-    _fake_trust_policy_hooks,
-    _FakeStartupClient,
-    _set_codex_version,
-    _test_app_server,
-)
 
 
 async def test_start_reuses_initialized_readiness_client_for_hook_trust(
@@ -1673,8 +1673,8 @@ async def test_disabled_mcp_early_exit_retries_once(
 async def test_disabled_mcp_retry_then_silent_respawn_keeps_fallback(
     tmp_path, monkeypatch, caplog, last_attempt, mixed_switch
 ):
-    from zof_neutral import mcp_disabled_servers as disabled
     from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
+    from zof_neutral import mcp_disabled_servers as disabled
 
     monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     disabled.set_disabled(disabled.ServerKey("codex", "fixture"), True)

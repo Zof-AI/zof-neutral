@@ -21,7 +21,6 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from zof_neutral_client import NativeToolBlock, ToolExecution
 from pydantic import BaseModel, Field, ValidationError
 from rich import box
 from rich.console import Group, RenderableType
@@ -30,6 +29,7 @@ from rich.panel import Panel
 from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
+from zof_neutral_client import NativeToolBlock, ToolExecution
 
 
 @dataclass(frozen=True)

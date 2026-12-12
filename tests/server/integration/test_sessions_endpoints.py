@@ -29,6 +29,8 @@ import pytest
 from fastapi import FastAPI
 from starlette.datastructures import Headers
 
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.helpers import create_test_agent, register_test_runner
 from zof_neutral.entities import (
     USER_SESSION_TITLE_MAX_CHARS,
     ErrorData,
@@ -61,8 +63,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from zof_neutral.tools.builtins.load_skill import format_skill_meta_text
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.helpers import create_test_agent, register_test_runner
 
 pytestmark = pytest.mark.asyncio
 
@@ -2025,8 +2025,8 @@ async def test_session_event_batch_is_ordered_and_idempotent(
         },
     ]
 
-    from zof_neutral.server.feature_flags import resolve_feature_flags
     from tests.server.integration.test_sessions_attribution import _bind_runner
+    from zof_neutral.server.feature_flags import resolve_feature_flags
 
     app.state.feature_flags = resolve_feature_flags(
         {"ZOF_NEUTRAL_FEATURES": "factory" if factory else ""}
@@ -2335,9 +2335,9 @@ async def test_session_event_batch_rejects_empty_or_more_than_100_events(
 
     from unittest.mock import AsyncMock
 
+    from tests.server.integration.test_sessions_attribution import _bind_runner
     from zof_neutral.server.feature_flags import resolve_feature_flags
     from zof_neutral.server.routes.sessions import routes_events
-    from tests.server.integration.test_sessions_attribution import _bind_runner
 
     app.state.feature_flags = resolve_feature_flags(
         {"ZOF_NEUTRAL_FEATURES": "factory" if factory else ""}
@@ -2398,7 +2398,9 @@ async def test_external_acp_subagent_start_mints_child_without_a_vendor_wrapper(
     assert child["session_name"] == "a0ac9364"
     # The ACP id + task are preserved for downstream surfaces...
     assert child["labels"]["zof_neutral.acp.subagent_id"] == "a0ac9364"
-    assert child["labels"]["zof_neutral.acp.subagent_description"] == "create mathutils.py plus tests"
+    assert (
+        child["labels"]["zof_neutral.acp.subagent_description"] == "create mathutils.py plus tests"
+    )
     # ...and crucially NO vendor wrapper label is stamped.
     assert "zof_neutral.wrapper" not in child["labels"], (
         f"an ACP sub-agent must not claim a vendor wrapper identity: {child['labels']!r}"
@@ -2425,7 +2427,9 @@ async def test_external_acp_subagent_start_is_idempotent_on_subagent_id(
     assert first.json()["child_session_id"] == second.json()["child_session_id"]
 
     children = (await client.get(f"/v1/sessions/{parent['id']}/child_sessions")).json()["data"]
-    assert len([c for c in children if c["labels"].get("zof_neutral.acp.subagent_id") == "dup1"]) == 1
+    assert (
+        len([c for c in children if c["labels"].get("zof_neutral.acp.subagent_id") == "dup1"]) == 1
+    )
 
 
 async def test_external_devin_subagent_start_mints_child(
@@ -10161,9 +10165,9 @@ async def test_in_pane_permission_mode_switch_reaches_the_sse_wire_end_to_end(
     debug level. Drives ``_forward_pane_signals`` itself rather than a
     hand-rolled POST, so the mirror's own logic is on the path.
     """
+    from tests.server.helpers import start_session_stream_collector
     from zof_neutral.harnesses.claude_native import forwarder as fwd
     from zof_neutral.harnesses.claude_native.bridge import PaneSignals
-    from tests.server.helpers import start_session_stream_collector
 
     agent = await create_test_agent(client)
     session = await _create_session(client, agent["id"])
@@ -11487,7 +11491,9 @@ async def test_retry_session_ensures_dead_required_native_terminal_once(
     monkeypatch.setattr(routes_events, "_get_runner_client", AsyncMock(return_value=runner_client))
     monkeypatch.setattr(routes_events, "_ensure_native_terminal_ready", ensure_terminal)
     monkeypatch.setattr(routes_events, "_ensure_runner_relay_ready", relay_ready)
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
 
     try:
         response = await client.post(
@@ -11551,7 +11557,9 @@ async def test_retry_session_retries_native_terminal_ensure_after_runner_reconne
     monkeypatch.setattr(RunnerRouter, "wait_for_runner", wait_for_runner)
     monkeypatch.setattr(routes_events, "_get_runner_client", AsyncMock(return_value=runner_client))
     monkeypatch.setattr(routes_events, "_ensure_runner_relay_ready", AsyncMock(return_value=None))
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
 
     try:
         response = await client.post(
@@ -11917,7 +11925,9 @@ async def test_codex_side_chat_message_drives_parent_thread_without_child_init(
     initialize = AsyncMock(return_value=True)
     monkeypatch.setattr(routes_events, "_ensure_runner_session_initialized", initialize)
     monkeypatch.setattr(routes_events, "_ensure_runner_relay_ready", AsyncMock())
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     content = [{"type": "input_text", "text": "and why?"}]
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler), base_url="http://runner"
@@ -12771,7 +12781,9 @@ async def test_patch_approval_mode_requires_live_runner_before_persisting(
         )
 
         from zof_neutral.stores.conversation_store import FAMILY_PIN_LABEL_PREFIX
-        from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+        from zof_neutral.stores.conversation_store.sqlalchemy_store import (
+            SqlAlchemyConversationStore,
+        )
 
         store = SqlAlchemyConversationStore(db_uri)
         sibling = store.create_conversation(agent_id=agent["id"])
@@ -14031,7 +14043,9 @@ async def test_external_antigravity_subagent_start_title_survives_a_colon_in_the
         f"Expected the colon folded out of the role; got {child['tool']!r}"
     )
     # The unmangled role is still available for any surface that wants it.
-    assert child["labels"]["zof_neutral.antigravity_native.agent_role"] == "Review: routing and auth"
+    assert (
+        child["labels"]["zof_neutral.antigravity_native.agent_role"] == "Review: routing and auth"
+    )
 
 
 async def test_external_codex_subagent_start_adopts_unlabeled_title_collision(
@@ -14088,7 +14102,8 @@ async def test_external_codex_subagent_start_adopts_unlabeled_title_collision(
     # Thread-id label is healed so future deliveries resolve via the
     # normal label lookup.
     assert (
-        children[0]["labels"]["zof_neutral.codex_native.subagent_thread_id"] == "thread_child_gamma"
+        children[0]["labels"]["zof_neutral.codex_native.subagent_thread_id"]
+        == "thread_child_gamma"
     )
 
     # Redelivery now takes the label-lookup path to the same id.

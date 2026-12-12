@@ -29,6 +29,9 @@ import os
 import sys
 from typing import IO, Literal
 
+from rich.console import Console
+from rich.panel import Panel
+from rich.text import Text
 from zof_neutral_ui_sdk.terminal._config import update_user_config
 from zof_neutral_ui_sdk.terminal._theme import (
     DARK_THEME,
@@ -36,9 +39,6 @@ from zof_neutral_ui_sdk.terminal._theme import (
     TerminalTheme,
     TerminalThemeName,
 )
-from rich.console import Console
-from rich.panel import Panel
-from rich.text import Text
 
 # Accent and muted match the REPL palette defaults so the picker
 # looks part of the same surface.

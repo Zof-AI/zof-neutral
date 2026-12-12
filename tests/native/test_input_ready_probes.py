@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.runner.helpers import make_test_terminal_instance
 from zof_neutral.harnesses.antigravity_native import bridge as antigravity_bridge
 from zof_neutral.harnesses.cursor_native import bridge as cursor_bridge
 from zof_neutral.harnesses.devin_native import bridge as devin_bridge
@@ -23,7 +24,6 @@ from zof_neutral.harnesses.opencode_native import bridge as opencode_bridge
 from zof_neutral.harnesses.qwen_native import bridge as qwen_bridge
 from zof_neutral.inner.terminal import TerminalInstance
 from zof_neutral.native.input_ready import PaneSettledProbe
-from tests.runner.helpers import make_test_terminal_instance
 
 _KIMI_FIXTURES = Path(__file__).parents[1] / "fixtures" / "kimi_native"
 

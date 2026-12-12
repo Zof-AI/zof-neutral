@@ -13,12 +13,12 @@ from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, OperationalError
 
+from tests.db.test_migration_scheduled_tasks import _migrate_on_one_connection
 from zof_neutral.db.beta_factory_models import SqlBetaFactoryEvent
 from zof_neutral.db.utils import (
     _get_current_db_revision,
     get_or_create_engine,
 )
-from tests.db.test_migration_scheduled_tasks import _migrate_on_one_connection
 
 _PREVIOUS = "b6331f2646e7"
 _REVISION = "46dcd45ae38a"

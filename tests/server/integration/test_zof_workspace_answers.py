@@ -8,11 +8,6 @@ import httpx
 import pytest
 from starlette.requests import Request
 
-from zof_neutral.runner.app import _sdk_zof_item
-from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from zof_neutral.server.auth import LEVEL_EDIT
-from zof_neutral.server.zof_console_connection import ZofConsoleConnection, current_owner
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import (
     _jsonrpc,
@@ -24,6 +19,11 @@ from tests.server.integration.test_mcp_proxy import (
 )
 from tests.server.test_credential_store import _store
 from tests.server.test_zof_workspace import event_stream
+from zof_neutral.runner.app import _sdk_zof_item
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.auth import LEVEL_EDIT
+from zof_neutral.server.zof_console_connection import ZofConsoleConnection, current_owner
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.mark.parametrize("delivery", ["zof-room", "codex-tool", "codex-room-mention"])
@@ -165,7 +165,9 @@ async def test_saved_answer_is_only_released_to_original_browser(
             with monkeypatch.context() as intake:
                 if delivery == "codex-tool":
                     # A native turn admitted by an older Neutral server can still call its tool.
-                    intake.setattr("zof_neutral.server.zof_speaker.direct_question", lambda *_: None)
+                    intake.setattr(
+                        "zof_neutral.server.zof_speaker.direct_question", lambda *_: None
+                    )
                 sent = await client.post(
                     f"{base}/events",
                     headers=cookies[actor],
@@ -219,11 +221,11 @@ async def test_saved_answer_is_only_released_to_original_browser(
                         },
                     },
                 )
-                from zof_neutral.policies.types import PolicyResult
-                from zof_neutral.spec.types import Phase, PolicyAction
                 from tests.server.routes.test_sessions_mcp_proxy_policy_retry import (
                     _FixedPolicyEngine,
                 )
+                from zof_neutral.policies.types import PolicyResult
+                from zof_neutral.spec.types import Phase, PolicyAction
 
                 class DenyResult(_FixedPolicyEngine):
                     async def evaluate(self, ctx, *, read_only=False):

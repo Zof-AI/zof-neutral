@@ -2431,7 +2431,9 @@ class SessionResourceRegistry:
             background_agents_after_turn=_background_agents_after_turn,
         )
         if reader is not None:
-            from zof_neutral.harnesses.claude_native.program_status import ClaudeProgramStatusPoller
+            from zof_neutral.harnesses.claude_native.program_status import (
+                ClaudeProgramStatusPoller,
+            )
 
             return ClaudeProgramStatusPoller(
                 reader,

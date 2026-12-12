@@ -27,12 +27,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Playwright, expect
 
-from zof_neutral.harnesses.antigravity_native.bridge import (
-    _AGY_IDLE_MARKER,
-    is_placeholder_conversation_id,
-    read_bridge_state,
-    read_tmux_info,
-)
 from tests.e2e_ui.shells.test_antigravity_tmux_recovery import (
     AntigravitySession,
     _antigravity_stack,
@@ -40,6 +34,12 @@ from tests.e2e_ui.shells.test_antigravity_tmux_recovery import (
     antigravity_model,  # noqa: F401 - fixture reused by name
 )
 from tests.e2e_ui.shells.test_terminal_direct_attach import _BLOCK_LOOPBACK_DIALS
+from zof_neutral.harnesses.antigravity_native.bridge import (
+    _AGY_IDLE_MARKER,
+    is_placeholder_conversation_id,
+    read_bridge_state,
+    read_tmux_info,
+)
 
 pytestmark = [
     pytest.mark.posix_only,

@@ -10,6 +10,8 @@ from typing import Any
 
 import pytest
 
+from tests.server.test_factory_access import AS_BOB, _app, _client, _level, _seed
+from tests.server.test_project_access_provider import AGENT_ID, ALICE, BOB
 from zof_neutral.entities import Project
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
@@ -21,8 +23,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyCon
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.access import DefaultProjectAccessProvider, Page
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.server.test_factory_access import AS_BOB, _app, _client, _level, _seed
-from tests.server.test_project_access_provider import AGENT_ID, ALICE, BOB
 
 CAROL = "carol@example.com"
 SHAREABLE = "/home/alice/board"

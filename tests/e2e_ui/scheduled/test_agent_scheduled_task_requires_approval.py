@@ -21,7 +21,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
 from tests.e2e_ui.conftest import (
     _create_bundled_session,
     _ensure_runner_online,
@@ -33,6 +32,7 @@ from tests.e2e_ui.scheduled.test_scheduled_tasks_page import (
     _builtin_agent_id,
     _open_automations_page,
 )
+from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
 
 _APPROVAL_CARD = '[data-testid="approval-card"][data-state="pending"]'
 _TASK_ROW = '[data-testid="scheduled-task-row"]'

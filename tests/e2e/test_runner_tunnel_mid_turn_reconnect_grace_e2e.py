@@ -36,7 +36,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.runner.identity import token_bound_runner_id
 from tests._helpers.compat import apply_runner_env, apply_server_env
 from tests.e2e.conftest import (
     _REPO_ROOT,
@@ -47,6 +46,7 @@ from tests.e2e.conftest import (
     release_mock_gate,
     reset_mock_llm,
 )
+from zof_neutral.runner.identity import token_bound_runner_id
 
 # Exercise a substantial outage within the 90-second runner liveness lease.
 _BLACKOUT_S = 45.0
@@ -417,7 +417,9 @@ class _ReconnectStack:
         runner_env = apply_runner_env(
             {
                 **{
-                    k: v for k, v in self._server_env().items() if k != "ZOF_NEUTRAL_PROCESS_LOG_FILE"
+                    k: v
+                    for k, v in self._server_env().items()
+                    if k != "ZOF_NEUTRAL_PROCESS_LOG_FILE"
                 },
                 "ZOF_NEUTRAL_RUNNER_ID": self.runner_id,
                 "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": self._binding_token,

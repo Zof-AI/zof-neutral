@@ -22,6 +22,14 @@ from connectrpc.errors import ConnectError
 from connectrpc.protocol import ProtocolType
 from connectrpc.server import DEFAULT_READ_MAX_BYTES
 
+from tests._helpers.polling import poll_until_async
+from tests.host import test_workspace_pull_requests as host_tests
+from tests.host import test_workspace_service as service_tests
+from tests.host.test_workspace_methods import (
+    _PULL_REQUEST_OWNER_METHODS,
+    _PULL_REQUEST_READS,
+    _PULL_REQUEST_WRITES,
+)
 from zof_neutral.api.workspace.v1alpha1 import workspace_pb2 as pb
 from zof_neutral.host import workspace_service
 from zof_neutral.host.frames import (
@@ -49,14 +57,6 @@ from zof_neutral.server.workspace_access import METHOD_GATES, WorkspaceGate, cal
 from zof_neutral.stores.session_pull_request_store import SessionPullRequests
 from zof_neutral.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
 from zof_neutral.workspace_fs import WorkspaceReader
-from tests._helpers.polling import poll_until_async
-from tests.host import test_workspace_pull_requests as host_tests
-from tests.host import test_workspace_service as service_tests
-from tests.host.test_workspace_methods import (
-    _PULL_REQUEST_OWNER_METHODS,
-    _PULL_REQUEST_READS,
-    _PULL_REQUEST_WRITES,
-)
 
 _SESSION = service_tests._SESSION
 _PR = "https://github.com/example/app/pull/7"
@@ -474,8 +474,8 @@ _ADMIN_NO_GRANT = "admin-no-grant@example.com"
 
 def _access() -> dict[str, Any]:
     """Header sign-in with real grants: the owner, an editor, and admins with read or no grant."""
-    from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
     from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
+    from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
 
     permissions = _StubPermissionStore()
     permissions.add_grant(_OWNER, _SESSION, LEVEL_OWNER)

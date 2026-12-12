@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 
+from tests._helpers.statements import is_write_statement, recorded_statements
 from zof_neutral.db import utils
 from zof_neutral.db.db_models import ConversationBase
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests._helpers.statements import is_write_statement, recorded_statements
 
 
 @pytest.mark.parametrize("prepared", ["missing", "tables-only", "complete"])

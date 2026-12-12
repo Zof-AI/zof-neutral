@@ -1357,11 +1357,11 @@ async def test_wrong_replica_names_the_slice_key_that_reaches_the_host(
     request already keyed to the host must be resent keyless, because its tunnel
     dialed the default route.
     """
+    from tests.server.helpers import create_test_agent
     from zof_neutral.server.app import create_app
     from zof_neutral.server.routes._host_launch import configure_host_sharding
     from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
     from zof_neutral.stores.host_store import HostStore
-    from tests.server.helpers import create_test_agent
 
     host_store = HostStore(db_uri)
     # Online and freshly seen, but its tunnel never registered on this replica.

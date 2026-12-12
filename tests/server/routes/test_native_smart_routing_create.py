@@ -27,6 +27,7 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
+from tests.server.helpers import FakeCaps, FakeRoutingClient, create_test_agent
 from zof_neutral.db.db_models import SqlConversation
 from zof_neutral.db.utils import generate_agent_id
 from zof_neutral.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY, ROUTING_DECISION_LABEL_KEY
@@ -51,7 +52,6 @@ from zof_neutral.server.smart_routing import (
 from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import Host
-from tests.server.helpers import FakeCaps, FakeRoutingClient, create_test_agent
 
 # Uuid-shaped so the registry's canonical keying accepts it.
 _GATEWAY_HOST_ID = "aa11bb22cc33dd44ee55ff6677889900"

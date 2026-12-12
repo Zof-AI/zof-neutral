@@ -298,7 +298,9 @@ def _bind(monkeypatch, repo="example/payments-demo"):
     async def binding(room_id, lookup=None, *, fresh=False):
         return zof_room_binding.Bound(repo, None) if repo else zof_room_binding.Unbound()
 
-    monkeypatch.setattr("zof_neutral.server.zof_verification.verification_configured", lambda: True)
+    monkeypatch.setattr(
+        "zof_neutral.server.zof_verification.verification_configured", lambda: True
+    )
     monkeypatch.setattr(zof_room_binding, "room_binding", binding)
 
 
@@ -735,7 +737,9 @@ def test_a_member_turn_gets_the_message_files_in_its_own_session(store, monkeypa
             sent.append((session, event.data["content"]))
             return SimpleNamespace(id="sent")
 
-    monkeypatch.setattr("zof_neutral.server.startup_inputs.session_inputs", lambda app: _Recording())
+    monkeypatch.setattr(
+        "zof_neutral.server.startup_inputs.session_inputs", lambda app: _Recording()
+    )
     room = store.create_conversation(title="Payment retries").id
     member = store.create_conversation(title="Codex").id
     service = _TurnRoom(store, _snapshots("a" * 40))

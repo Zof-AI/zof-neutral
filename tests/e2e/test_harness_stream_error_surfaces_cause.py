@@ -62,12 +62,12 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient, _sse
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.runner import app as runner_app
 from zof_neutral.runner import create_runner_app
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.terminals.registry import TerminalRegistry
-from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient, _sse
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 # The real, knowable transport cause the harness stream dies with. Mirrors a
 # kimi CLI parked at its workspace-trust prompt: the information exists (it is

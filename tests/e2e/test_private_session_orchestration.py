@@ -11,12 +11,12 @@ import pytest
 import yaml
 
 from dev.repro_env.runtime import write_model_config
-from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
+from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 
 _REPO = Path(__file__).resolve().parents[2]
 
@@ -78,7 +78,9 @@ def test_private_manager_launch_send_read_and_sharing(
                         responses,
                         match=marker,
                         required_tools=[
-                            "mcp__zof-neutral" if harness == "codex-native" else "sys_session_message"
+                            "mcp__zof-neutral"
+                            if harness == "codex-native"
+                            else "sys_session_message"
                         ],
                     )
 

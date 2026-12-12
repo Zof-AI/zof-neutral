@@ -31,7 +31,10 @@ def validate_results(suite: str, needs: dict, *, draft: bool) -> None:
         selected["claude-containment"] = outputs["backend"] == "true"
         selected["seatbelt-containment"] = outputs["backend"] == "true"
         selected.update(
-            {"zof-neutral-dev": outputs["zof-neutral-dev"] == "true", "codex-parity": outputs["sidecar"] == "true"}
+            {
+                "zof-neutral-dev": outputs["zof-neutral-dev"] == "true",
+                "codex-parity": outputs["sidecar"] == "true",
+            }
         )
     elif suite == "ui":
         if outputs["ui"] not in {"full", "dependency", "sidecar", "none"}:

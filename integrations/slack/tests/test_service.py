@@ -3,20 +3,12 @@ from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any, TypeVar
 
-import zof_neutral_slack.service as service_module
 import pytest
+import zof_neutral_slack.service as service_module
+from slack_sdk.errors import SlackApiError
+from slack_sdk.web.async_slack_response import AsyncSlackResponse
 from zof_neutral_slack.approvals import Verdict, parse_action_value
 from zof_neutral_slack.models import ThreadKey, UserConfig
-from zof_neutral_slack.zof_neutral import (
-    AuthRequiredError,
-    HarnessNotConfiguredError,
-    HostType,
-    HostUnavailableError,
-    ZofNeutralError,
-    RunnerUnavailableError,
-    ServerUnreachableError,
-    StreamInterruptedError,
-)
 from zof_neutral_slack.service import (
     _ACK_TEXT,
     _MANAGED_SANDBOX_NOT_READY_TEXT,
@@ -26,8 +18,16 @@ from zof_neutral_slack.service import (
     SlackZofNeutralService,
 )
 from zof_neutral_slack.store import SQLiteStore
-from slack_sdk.errors import SlackApiError
-from slack_sdk.web.async_slack_response import AsyncSlackResponse
+from zof_neutral_slack.zof_neutral import (
+    AuthRequiredError,
+    HarnessNotConfiguredError,
+    HostType,
+    HostUnavailableError,
+    RunnerUnavailableError,
+    ServerUnreachableError,
+    StreamInterruptedError,
+    ZofNeutralError,
+)
 
 
 class FakeStream:
@@ -2720,7 +2720,9 @@ async def _wait_for_resolved(zof_neutral: "FakeZofNeutralClient", count: int = 1
     "first stream stopped" no longer marks turn completion — wait on the
     server-visible verdict instead.
     """
-    await _poll_until(lambda: len(zof_neutral.resolved) >= count, f"{count} resolved elicitation(s)")
+    await _poll_until(
+        lambda: len(zof_neutral.resolved) >= count, f"{count} resolved elicitation(s)"
+    )
 
 
 async def test_tool_approval_approve_resumes_turn(tmp_path: Path) -> None:
@@ -3317,7 +3319,9 @@ async def test_url_mode_binary_renders_approval_card(tmp_path: Path) -> None:
     # posts to the resolve endpoint regardless of mode.
     store = await _store(tmp_path)
     slack = FakeSlackClient()
-    zof_neutral = ApprovalClient(elicitation_id="elicit_url", event=_url_binary_elicitation_event())
+    zof_neutral = ApprovalClient(
+        elicitation_id="elicit_url", event=_url_binary_elicitation_event()
+    )
     service, _pool, _setup = _service(store, zof_neutral)
     await _configure_user(store, "T1", "U1")
 

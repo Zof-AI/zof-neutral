@@ -20,7 +20,6 @@ import httpx
 import pytest
 import yaml as _yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests.e2e.conftest import (
     configure_mock_llm,
     find_free_port,
@@ -29,6 +28,7 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
 )
 from tests.e2e.helpers import final_assistant_text
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 
 def _lookup_builtin_agent_id(client: httpx.Client, agent_name: str) -> str:

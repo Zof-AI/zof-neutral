@@ -172,12 +172,17 @@ def test_build_payload_rejects_both_pointers_and_no_pointer() -> None:
 
 
 def test_branch_slug_ticket_only() -> None:
-    assert ticket_slug("https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/slug") == "zof-neutral-6145"
+    assert (
+        ticket_slug("https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/slug")
+        == "zof-neutral-6145"
+    )
     assert ticket_slug("https://github.com/Zof-AI/zof-neutral/issues/1234") == "issue-1234"
     assert ticket_slug("https://example.com/") == "bug"
     assert (
         branch_slug(
-            session=None, ci_link=None, bug_url="https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/x"
+            session=None,
+            ci_link=None,
+            bug_url="https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/x",
         )
         == "zof-neutral-6145"
     )

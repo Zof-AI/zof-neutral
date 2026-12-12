@@ -11,11 +11,11 @@ import pytest
 
 import zof_neutral.inner.os_env as os_env_module
 import zof_neutral.inner.terminal as terminal_module
+from tests._helpers.polling import poll_until
+from tests.inner.sandbox.conftest import run_async
 from zof_neutral.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
 from zof_neutral.inner.os_env import create_os_environment
 from zof_neutral.inner.terminal import create_terminal_instance
-from tests._helpers.polling import poll_until
-from tests.inner.sandbox.conftest import run_async
 
 
 def _startup_binding(tmp_path: Path) -> GitSshBinding:

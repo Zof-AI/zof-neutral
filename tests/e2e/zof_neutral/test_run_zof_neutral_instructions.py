@@ -20,9 +20,9 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.live_server import isolated_process_env
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 _HARNESS = "openai-agents"
 _MODEL = "mock-instructions-model"

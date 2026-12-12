@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.inner.egress.relay import start_relay
 from tests._helpers.live_server import find_free_port
+from zof_neutral.inner.egress.relay import start_relay
 
 
 @pytest.fixture

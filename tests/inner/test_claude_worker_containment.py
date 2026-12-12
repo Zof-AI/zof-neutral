@@ -22,6 +22,10 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
+from tests._helpers.egress_ca import prepare_isolated_egress_ca
+from tests._helpers.live_server import terminate_process
+from tests._helpers.polling import poll_until
+from tests._helpers.stdio_jsonrpc import read_json_line
 from zof_neutral.inner import claude_sdk_executor as claude
 from zof_neutral.inner.claude_model_access import ClaudeModelAccess
 from zof_neutral.inner.credential_proxy import CredentialRewriteRule
@@ -35,10 +39,6 @@ from zof_neutral.inner.datamodel import (
 from zof_neutral.inner.egress.certs import HostCertCache
 from zof_neutral.inner.egress.proxy import EgressProxy
 from zof_neutral.inner.sandbox import HarnessSandboxValidationError, SandboxPolicy
-from tests._helpers.egress_ca import prepare_isolated_egress_ca
-from tests._helpers.live_server import terminate_process
-from tests._helpers.polling import poll_until
-from tests._helpers.stdio_jsonrpc import read_json_line
 
 
 @pytest.fixture(autouse=True)
@@ -265,7 +265,9 @@ def test_cli_internal_shell_inherits_filesystem_network_and_env_restrictions(
     request: pytest.FixtureRequest,
 ) -> None:
     """The child shell runs without a Zof Neutral or vendor tool permission hook."""
-    private_dir = tempfile.TemporaryDirectory(prefix="zof-neutral-private-canary-", dir=Path.home())
+    private_dir = tempfile.TemporaryDirectory(
+        prefix="zof-neutral-private-canary-", dir=Path.home()
+    )
     request.addfinalizer(private_dir.cleanup)
     private = Path(private_dir.name) / "private-canary"
     private.write_text("private-canary-value")

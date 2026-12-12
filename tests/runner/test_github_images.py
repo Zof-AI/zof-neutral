@@ -16,13 +16,17 @@ import httpcore
 import httpx
 import pytest
 
+from tests._helpers.https_server import enable_https
 from zof_neutral.inner.async_utils import run_sync_on_thread
 from zof_neutral.runner import github_images
 from zof_neutral.runner import github_resource as github
-from zof_neutral.runner.github_images import ImageRefused, checked_image_url, read_pull_request_image
+from zof_neutral.runner.github_images import (
+    ImageRefused,
+    checked_image_url,
+    read_pull_request_image,
+)
 from zof_neutral.runner.session_prs import PullRequestRef
 from zof_neutral.util import tls
-from tests._helpers.https_server import enable_https
 
 TOKEN = "ghp_example_token_value"
 OTHER_TOKEN = "ghp_other_example_token"

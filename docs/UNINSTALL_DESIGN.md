@@ -89,7 +89,7 @@ backfill may only write `unknown`), `confidence` (`none` whenever
 
 `wheel` (object): `installed` (bool), `uv_tool_dir` (\| null), `bin_dir`
 (\| null, e.g. `~/.local/bin`), `console_scripts` (array, e.g.
-`["zof-neutral","zof-neutral"]`), `source`, `confidence`.
+`["zof-neutral"]`), `source`, `confidence`.
 
 `launch_agents` (array): `kind` (`launchd` \| `systemd_user`), `path`, `label`,
 `source`, `confidence`.
@@ -124,7 +124,7 @@ backfill may only write `unknown`), `confidence` (`none` whenever
       "node": { "present": true, "path": "/usr/bin/node",   "version": "22.3.0", "installed_by": "preexisting", "confidence": "high" }
     },
     "wheel": { "installed": true, "uv_tool_dir": "~/.local/share/uv/tools/zof-neutral", "bin_dir": "~/.local/bin",
-               "console_scripts": ["zof-neutral","zof-neutral"], "source": "recorded", "confidence": "certain" },
+               "console_scripts": ["zof-neutral"], "source": "recorded", "confidence": "certain" },
     "launch_agents": [
       { "kind": "launchd", "path": "~/Library/LaunchAgents/dev.zof_neutral.daemon.plist", "label": "dev.zof_neutral.daemon",
         "source": "recorded", "confidence": "certain" }
@@ -199,7 +199,7 @@ Fast vs deep:
   dirs. Mark wheel/deps `confidence: low` or omit; `generator.strategy =
   fast-backfill`. Never spawn `uv`/`command -v` on the hot path.
 - Deep (uninstall / doctor, no budget): fast steps plus `uv tool list`/
-  `uv tool dir`, `command -v zof-neutral zof-neutral uv node tmux bwrap`, version
+  `uv tool dir`, `command -v zof-neutral uv node tmux bwrap`, version
   resolution, allowlisted external-config marker scans, LaunchAgent/systemd
   enumeration. `generator.strategy = deep-backfill`.
 

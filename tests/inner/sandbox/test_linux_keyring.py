@@ -14,10 +14,10 @@ from unittest.mock import patch
 
 import pytest
 
+from tests.inner.sandbox.conftest import run_async
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 from zof_neutral.inner.os_env import create_os_environment
 from zof_neutral.inner.sandbox import create_exec_launcher, resolve_sandbox
-from tests.inner.sandbox.conftest import run_async
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "linux"

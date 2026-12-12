@@ -16,6 +16,9 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
+from tests._helpers.live_server import terminate_process
+from tests._helpers.managed_mcp import expand_entry_value
+from tests._helpers.stdio_jsonrpc import read_json_line, write_json_line
 from zof_neutral.inner.claude_sdk_executor import _to_anthropic_content_blocks
 from zof_neutral.inner.executor import (
     INTERRUPTION_MARKER_TEXT,
@@ -28,9 +31,6 @@ from zof_neutral.inner.executor import (
     TurnCancelled,
     TurnComplete,
 )
-from tests._helpers.live_server import terminate_process
-from tests._helpers.managed_mcp import expand_entry_value
-from tests._helpers.stdio_jsonrpc import read_json_line, write_json_line
 
 
 @pytest.fixture
@@ -1202,7 +1202,9 @@ class TestConstructor(unittest.TestCase):
                 note="",
             )
             with (
-                patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing),
+                patch(
+                    "zof_neutral.models.model_catalog.listing_for_provider", return_value=listing
+                ),
                 patch.object(
                     executor,
                     "_get_or_create_client_state",
@@ -1268,7 +1270,9 @@ class TestConstructor(unittest.TestCase):
                 note="",
             )
             with (
-                patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing),
+                patch(
+                    "zof_neutral.models.model_catalog.listing_for_provider", return_value=listing
+                ),
                 patch.object(
                     executor,
                     "_get_or_create_client_state",
@@ -1284,7 +1288,7 @@ class TestConstructor(unittest.TestCase):
         _run(_t())
 
     def test_claude_code_entrypoint_is_forwarded_when_set(self):
-        """``ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT`` is sent to the CLI as ``CLAUDE_CODE_ENTRYPOINT``."""
+        """``ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT`` reaches the CLI as ``CLAUDE_CODE_ENTRYPOINT``."""
         from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         with patch.dict("os.environ", {"ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT": "cli"}):
@@ -1334,7 +1338,9 @@ class TestConstructor(unittest.TestCase):
                 note="",
             )
             with (
-                patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing),
+                patch(
+                    "zof_neutral.models.model_catalog.listing_for_provider", return_value=listing
+                ),
                 patch.object(
                     executor,
                     "_get_or_create_client_state",
@@ -1635,7 +1641,9 @@ class TestConstructor(unittest.TestCase):
             home = Path(td)
             config_path = home / ".claude.json"
             self.assertFalse(config_path.exists())
-            with patch("zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
+            with patch(
+                "zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home
+            ):
                 paths = _claude_internal_write_files()
 
             self.assertEqual(paths, [])
@@ -1648,7 +1656,9 @@ class TestConstructor(unittest.TestCase):
             home = Path(td)
             config_path = home / ".claude.json"
             config_path.write_text("{}\n", encoding="utf-8")
-            with patch("zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
+            with patch(
+                "zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home
+            ):
                 paths = _claude_internal_write_files()
 
             self.assertEqual(paths, [config_path])
@@ -1663,7 +1673,9 @@ class TestConstructor(unittest.TestCase):
             credentials_path = home / ".claude" / ".credentials.json"
             credentials_path.parent.mkdir(parents=True, exist_ok=True)
             credentials_path.write_text("{}\n", encoding="utf-8")
-            with patch("zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
+            with patch(
+                "zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home
+            ):
                 paths = _claude_internal_write_files()
 
             self.assertEqual(paths, [config_path, credentials_path])
@@ -2034,7 +2046,10 @@ class TestResolveGatewayEnv(unittest.TestCase):
         from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
         # The worker's own custom headers belong to whatever launched it, not the gateway.
-        ambient = {"ANTHROPIC_CUSTOM_HEADERS": "X-Trace: drop", "ZOF_NEUTRAL_CLIENT_SURFACE": "web"}
+        ambient = {
+            "ANTHROPIC_CUSTOM_HEADERS": "X-Trace: drop",
+            "ZOF_NEUTRAL_CLIENT_SURFACE": "web",
+        }
         with patch.dict("os.environ", ambient, clear=True):
             env = _resolve_gateway_env(
                 base_url_override="https://wkspc.cloud.databricks.com/ai-gateway/anthropic",
@@ -2460,7 +2475,10 @@ class TestSystemMessages(unittest.TestCase):
             SystemMessage as SDKSystemMessage,
         )
 
-        from zof_neutral.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import (
+            CLAUDE_AUTH_FAILED_CODE,
+            ClaudeSDKExecutor,
+        )
 
         class _Sentinel:
             pass
@@ -3307,7 +3325,8 @@ class TestStreamEventStreaming(unittest.TestCase):
                 ]
             self.assertIn("mcp__zof-neutral__sys_session_send", captured_options["allowed_tools"])
             self.assertIn(
-                "use `mcp__zof-neutral__sys_session_send` when instructions say `sys_session_send`",
+                "use `mcp__zof-neutral__sys_session_send` when instructions say "
+                "`sys_session_send`",
                 captured_options["system_prompt"],
             )
             self.assertIsInstance(events[-1], TurnComplete)
@@ -4771,7 +4790,9 @@ async def test_mcp_servers_signed_in_mid_session_reconnect_before_the_next_turn(
 
         report(slow="connected")
         status_reply = "hang"
-        monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr(
+            "zof_neutral.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05
+        )
         third = await turn("q8")
         assert third is not second
         assert len(reconnects) == 7
@@ -4902,7 +4923,9 @@ async def test_live_mcp_status_and_reconnect_for_the_mcp_panel(
         executor._clients["mcp"] = state
         assert len(reconnects) == 3
         # Timing out while still waiting leaves the CLI untouched, so the client stays.
-        monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr(
+            "zof_neutral.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05
+        )
         async with state.mcp_control_lock:
             with pytest.raises(TimeoutError):
                 await executor.live_mcp_statuses("mcp")
@@ -5072,7 +5095,9 @@ async def test_managed_mcp_config_serves_zof_neutral_tools_through_its_relay_ent
         first = await turn("q0")
         assert first.options.mcp_servers == {}
         relay_env = {
-            key: value for key, value in first.options.env.items() if key.startswith("ZOF_NEUTRAL_")
+            key: value
+            for key, value in first.options.env.items()
+            if key.startswith("ZOF_NEUTRAL_")
         }
         bridge_dir = Path(relay_env[bridge.MANAGED_MCP_RELAY_BRIDGE_DIR_ENV])
         replies = await asyncio.to_thread(_serve_mcp_round_trip, entry, relay_env, "sys_ping")
@@ -5211,7 +5236,9 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
         recovered = executor._clients["managed"].client
         assert recovered is not first
         assert relay_dir(recovered).is_dir() and relay_dir(recovered) != relay_dir(first)
-        relay_env = {k: v for k, v in recovered.options.env.items() if k.startswith("ZOF_NEUTRAL_")}
+        relay_env = {
+            k: v for k, v in recovered.options.env.items() if k.startswith("ZOF_NEUTRAL_")
+        }
         replies = await asyncio.to_thread(
             _serve_mcp_round_trip, bridge.managed_mcp_relay_entry(), relay_env, "sys_ping"
         )
@@ -5781,7 +5808,9 @@ def test_prepare_claude_cli_path_rejects_failed_wrap_probe(noop: bool) -> None:
         (lambda argv, *args, **kwargs: argv) if noop else OSError("cannot wrap CLI")
     )
     with (
-        patch("zof_neutral.inner.claude_sdk_executor.resolve_sandbox", return_value=_active_policy()),
+        patch(
+            "zof_neutral.inner.claude_sdk_executor.resolve_sandbox", return_value=_active_policy()
+        ),
         patch("zof_neutral.inner.claude_sdk_executor.get_backend", return_value=backend),
         patch("zof_neutral.inner.claude_sdk_executor.create_exec_launcher") as launcher,
         pytest.raises(OSError, match="cannot contain" if noop else "cannot wrap CLI"),
@@ -5911,7 +5940,9 @@ async def test_sandboxed_sdk_exposes_bash_for_skill_expansion(
         ]
         assert captured_options["tools"] == ["Skill", "ToolSearch", "Bash"]
         expected_allowed = (
-            ["mcp__zof-neutral__sys_ping"] if permission_mode in ("auto", "bypassPermissions") else []
+            ["mcp__zof-neutral__sys_ping"]
+            if permission_mode in ("auto", "bypassPermissions")
+            else []
         )
         assert captured_options["allowed_tools"] == expected_allowed
         assert any(m.matcher == "Bash" for m in captured_options["hooks"]["PreToolUse"])
@@ -8868,12 +8899,12 @@ _HOOK_CASES = [
 async def test_disabled_mcp_settings_launch_hook(
     tmp_path, monkeypatch, active, saved, strict, hermetic
 ):
-    from zof_neutral.inner.claude_sdk_executor import PreparedClaudeCli
     from tests._helpers.mcp_disabled_servers import (
         isolate_claude_settings,
         launch_activation,
         write_mcp_inheritance,
     )
+    from zof_neutral.inner.claude_sdk_executor import PreparedClaudeCli
 
     active = launch_activation(active)
 
@@ -9366,7 +9397,10 @@ async def test_parallel_safety_check_denials_share_one_retry_round() -> None:
     hook = options.hooks["PermissionDenied"][0].hooks[0]
 
     def denial(call_id):
-        payload = {"tool_name": "mcp__zof-neutral__sys_os_read", "reason": "Classifier unavailable"}
+        payload = {
+            "tool_name": "mcp__zof-neutral__sys_os_read",
+            "reason": "Classifier unavailable",
+        }
         return hook(payload, call_id, {"signal": None})
 
     outputs = await asyncio.gather(denial("toolu_a"), denial("toolu_b"))

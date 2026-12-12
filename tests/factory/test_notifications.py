@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
+from tests.db.test_envelope import _XorCipher
 from zof_neutral.db import envelope
 from zof_neutral.db.account_authority import current_account_user
 from zof_neutral.db.db_models import (
@@ -69,7 +70,6 @@ from zof_neutral.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_
 from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.db.test_envelope import _XorCipher
 
 OWNER = "owner@example.com"
 EDITOR = "editor@example.com"
@@ -1924,9 +1924,9 @@ async def test_notification_page_batches_and_retains_outages_but_skips_damage(
     """Key outages retry; a damaged first comment cannot poison healthy notification peers."""
     from sqlalchemy import LargeBinary, type_coerce, update
 
+    from tests.db.test_envelope import _BatchCipher
     from zof_neutral.db.db_models import SqlProjectTicketEvent
     from zof_neutral.db.utils import get_or_create_engine
-    from tests.db.test_envelope import _BatchCipher
 
     cipher = _BatchCipher()
     monkeypatch.setitem(envelope._ciphers, "factory", cipher)
@@ -2468,11 +2468,11 @@ async def test_two_expired_batches_do_not_recount_after_a_settlement_crash(
     from sqlalchemy.orm import Session
     from starlette.datastructures import Headers
 
+    from tests._helpers.statements import recorded_statements
     from zof_neutral.server.host_registry import HostRegistry
     from zof_neutral.server.schemas import SessionEventInput
     from zof_neutral.server.startup_inputs import ManagedStartupInputs, automatic_kind
     from zof_neutral.stores.automatic_updates import parse_automatic_expiry
-    from tests._helpers.statements import recorded_statements
 
     clock = [1_800_000_001]
     monkeypatch.setattr(time, "time", lambda: clock[0])

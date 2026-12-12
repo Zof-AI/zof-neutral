@@ -5,14 +5,14 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
+from tests.e2e.test_mcp_registry import demo_mcp as demo_mcp
+from tests.server.helpers import create_test_session
+from tests.server.test_credential_store import _FakeCipher
 from zof_neutral.runner.proxy_mcp_manager import ProxyMcpManager
 from zof_neutral.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
 from zof_neutral.server.routes.connections_base import ConnectionError
 from zof_neutral.spec.types import AgentSpec, MCPServerConfig
 from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
-from tests.e2e.test_mcp_registry import demo_mcp as demo_mcp
-from tests.server.helpers import create_test_session
-from tests.server.test_credential_store import _FakeCipher
 
 
 @pytest.fixture

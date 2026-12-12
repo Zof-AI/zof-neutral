@@ -8,6 +8,9 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
+from tests.harnesses.codex_native.forwarder._support import (
+    _RecordingClient,
+)
 from zof_neutral.harnesses.codex_native import forwarder as fwd
 from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
@@ -15,9 +18,6 @@ from zof_neutral.harnesses.codex_native.bridge import (
     write_bridge_state,
 )
 from zof_neutral.harnesses.codex_native.forwarder import _persist_codex_compaction_item
-from tests.harnesses.codex_native.forwarder._support import (
-    _RecordingClient,
-)
 
 
 @pytest.mark.asyncio

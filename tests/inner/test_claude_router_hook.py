@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
+from tests.inner.conftest import advertise_relay_tools, advertise_router
 from zof_neutral.inner.hook_scripts import claude_router_hook, subagent_router
 from zof_neutral.models.claude_model_vocabulary import claude_model_alias
-from tests.inner.conftest import advertise_relay_tools, advertise_router
 
 # Gateway model pins that alias resolution reads from the ambient environment.
 _ANTHROPIC_DEFAULT_MODEL_VARS = (

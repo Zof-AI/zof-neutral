@@ -47,10 +47,10 @@ def _seed_session_usage(session_id: str, usage: dict) -> None:
     :raises RuntimeError: When running against ``--ui-base-url`` (no
         local database to seed).
     """
+    from tests.e2e_ui.conftest import _server_state
     from zof_neutral.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from tests.e2e_ui.conftest import _server_state
 
     database_uri = _server_state.get("database_uri")
     if not database_uri:

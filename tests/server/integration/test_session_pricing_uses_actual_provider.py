@@ -24,10 +24,10 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.server.helpers import build_agent_bundle
 
 # Two providers serving the SAME family (anthropic / claude-sdk) at DIFFERENT
 # per-million custom rates: ``cheap-default`` is the family default,

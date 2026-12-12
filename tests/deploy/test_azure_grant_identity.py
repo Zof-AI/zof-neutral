@@ -62,7 +62,8 @@ def test_only_dedicated_grant_identity_reaches_main_container(use_grants: bool):
     grant_env = {
         item["name"]: item["value"]
         for item in env
-        if item["name"].startswith("ZOF_NEUTRAL_CREDENTIAL_") or item["name"] == "ZOF_CONSOLE_ORIGIN"
+        if item["name"].startswith("ZOF_NEUTRAL_CREDENTIAL_")
+        or item["name"] == "ZOF_CONSOLE_ORIGIN"
     }
     if use_grants:
         assert grant_env == {

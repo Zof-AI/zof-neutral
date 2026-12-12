@@ -171,7 +171,8 @@ def test_filtered_server_env_keeps_variables_forwarded_for_the_session(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv(
-        "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES", "ARCATERM_CAPABILITY,ARCATERM_EMPTY,OPENCODE_CONFIG"
+        "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES",
+        "ARCATERM_CAPABILITY,ARCATERM_EMPTY,OPENCODE_CONFIG",
     )
     monkeypatch.setenv("ARCATERM_CAPABILITY", "capability-for-pane-1")
     monkeypatch.setenv("ARCATERM_EMPTY", "")

@@ -47,6 +47,7 @@ from fastapi import APIRouter
 # grpcio there is nothing to reproduce.
 grpc = pytest.importorskip("grpc", reason="grpcio is required to raise the peer-cancelled RPC")
 
+from tests.e2e.helpers import HEALTH_TIMEOUT_S, POLL_INTERVAL_S  # noqa: E402
 from zof_neutral.runtime import init as init_runtime  # noqa: E402
 from zof_neutral.runtime.agent_cache import AgentCache  # noqa: E402
 from zof_neutral.server.app import create_app  # noqa: E402
@@ -56,7 +57,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (  # noqa: E4
     SqlAlchemyConversationStore,
 )
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore  # noqa: E402
-from tests.e2e.helpers import HEALTH_TIMEOUT_S, POLL_INTERVAL_S  # noqa: E402
 
 # The gRPC method the ticket's stack tail names (MAS tree listing via barnacle).
 _GRPC_SERVICE = "mas.TreeService"

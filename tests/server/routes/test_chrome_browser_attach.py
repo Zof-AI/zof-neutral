@@ -10,6 +10,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from tests.server.routes.test_terminal_attach import (
+    _FakeRunnerWSConn,
+    _FakeRunnerWSFactory,
+    _StubConversationStore,
+    _StubPermissionStore,
+)
 from zof_neutral.runner.chrome_browser import WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED
 from zof_neutral.runtime import _globals, set_runner_ws_factory
 from zof_neutral.runtime.agent_cache import AgentCache
@@ -31,12 +37,6 @@ from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.terminals.ws_common import WS_CLOSE_WRONG_REPLICA
-from tests.server.routes.test_terminal_attach import (
-    _FakeRunnerWSConn,
-    _FakeRunnerWSFactory,
-    _StubConversationStore,
-    _StubPermissionStore,
-)
 
 _ATTACH_PATH = "/v1/sessions/conv_alice/resources/chrome_browser/attach"
 _OWNER = {"X-Forwarded-Email": "owner@example.com"}

@@ -55,6 +55,10 @@ from zof_neutral_client._events import ResponseCompleted, ResponseFailed
 from zof_neutral_client._files import FilesNamespace
 from zof_neutral_client._sessions import SessionsNamespace
 
+from tests.budgets import budget
+from tests.runner.helpers import NullServerClient
+from tests.runtime.harnesses._test_scaffold_harnesses import _EchoHarness
+from tests.server.helpers import wait_for_tunnel_registration
 from zof_neutral.repl._repl import _SessionsChatReplAdapter
 from zof_neutral.runner.app import create_runner_app
 from zof_neutral.runner.transports.ws_tunnel.frames import (
@@ -83,10 +87,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 )
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HostStore
-from tests.budgets import budget
-from tests.runner.helpers import NullServerClient
-from tests.runtime.harnesses._test_scaffold_harnesses import _EchoHarness
-from tests.server.helpers import wait_for_tunnel_registration
 
 # ``claude-sdk`` is one of the harness names the agent spec validator
 # accepts. The fixture rewrites its registry entry to point at the
@@ -1277,9 +1277,9 @@ async def test_on_runner_connect_retains_idle_child_status_for_disconnect(
     lookup_result: str,
 ) -> None:
     """A heartbeat-only relay keeps the idle state read by the reconnect hook."""
+    from tests.debug_log_helpers import capture_debug_rows
     from zof_neutral.runtime import get_conversation_store
     from zof_neutral.server.routes import sessions as sessions_module
-    from tests.debug_log_helpers import capture_debug_rows
 
     monkeypatch.setattr(
         "zof_neutral.server.routes._sessions.orchestration.RUNNER_DISCONNECT_GRACE_S", 0.0
@@ -2059,10 +2059,10 @@ async def test_server_retired_tunnel_never_fails_the_turn(
     handoff, keep the liveness stamp, and skip the offline-marking once the
     grace runs out. The mark clears when the runner tunnels back here.
     """
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.runtime import get_conversation_store
     from zof_neutral.server import session_live_state, shutdown_state
     from zof_neutral.server.routes import sessions as sessions_module
-    from tests._helpers.polling import poll_until_async
 
     ap_client = tunnel_three_layer_stack.ap_client
     ap_app = tunnel_three_layer_stack.ap_app
@@ -2520,6 +2520,7 @@ async def test_runner_disconnect_holds_turn_while_host_offline(
     runner. An unreadable host row mid-hold keeps holding. A host that stayed
     online fails the turn at the grace, as before.
     """
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.entities import MessageData, NewConversationItem
     from zof_neutral.host.frames import (
         HostHelloFrame,
@@ -2533,7 +2534,6 @@ async def test_runner_disconnect_holds_turn_while_host_offline(
     from zof_neutral.server import session_live_state
     from zof_neutral.server.routes import sessions as sessions_module
     from zof_neutral.server.routes._sessions.common import _RelayHandle
-    from tests._helpers.polling import poll_until_async
 
     remove_relay = scenario.startswith("relay_cleanup_")
     unreadable_snapshot = scenario == "snapshot_unreadable"
@@ -3045,11 +3045,11 @@ async def test_accepted_input_supersedes_recovery_before_runner_delivery(
     monkeypatch: pytest.MonkeyPatch,
     new_input: str | None,
 ) -> None:
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.db.utils import now_epoch
     from zof_neutral.host.frames import HostHelloFrame
     from zof_neutral.runtime import get_conversation_store
     from zof_neutral.session_recovery import RECOVERY_ATTEMPT_S, RECOVERY_NOTICE, SessionRecovery
-    from tests._helpers.polling import poll_until_async
 
     stack = tunnel_three_layer_stack
     session_id = await _bind_failed_session(

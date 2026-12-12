@@ -119,7 +119,9 @@ async def test_unconfirmed_delivery_preserves_native_work_and_late_input_matchin
     from zof_neutral.runtime import pending_inputs, session_stream
     from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
     from zof_neutral.runtime.harnesses._scaffold import TurnContext
-    from zof_neutral.server.routes._sessions.orchestration import _persist_external_conversation_item
+    from zof_neutral.server.routes._sessions.orchestration import (
+        _persist_external_conversation_item,
+    )
     from zof_neutral.server.schemas import (
         CreateResponseRequest,
         SessionEventInput,

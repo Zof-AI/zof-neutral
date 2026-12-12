@@ -44,8 +44,8 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from zof_neutral.server.oidc import derive_code_challenge
 from tests.e2e_ui.conftest import _find_free_port
+from zof_neutral.server.oidc import derive_code_challenge
 
 # The email the fake IdP asserts. Admission is unrestricted by default (empty
 # allowlist admits any IdP user), so any address works; a stable one keeps the

@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 from zof_neutral_slack.setup import (
     AGENT_ACTION,
     AGENT_BLOCK,
@@ -23,6 +22,7 @@ from zof_neutral_slack.setup import (
     SetupFlow,
 )
 from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
 _SERVER = "http://zof-neutral.test"
 

@@ -19,6 +19,7 @@ from collections.abc import Callable
 
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.runner.transports.ws_tunnel.frames import (
     HelloFrame,
     ResponseBodyFrame,
@@ -26,7 +27,6 @@ from zof_neutral.runner.transports.ws_tunnel.frames import (
     ResponseHeadFrame,
 )
 from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
-from tests.budgets import budget
 
 
 class _NoopWS:

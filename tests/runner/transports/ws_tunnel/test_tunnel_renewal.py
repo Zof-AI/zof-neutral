@@ -13,6 +13,7 @@ import pytest
 from fastapi import FastAPI
 from websockets.asyncio.server import ServerConnection, serve
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral.runner import _entry
 from zof_neutral.runner.transports.ws_tunnel import serve as serve_module
 from zof_neutral.runner.transports.ws_tunnel.frames import (
@@ -22,7 +23,6 @@ from zof_neutral.runner.transports.ws_tunnel.frames import (
     decode_frame,
     encode_frame,
 )
-from tests._helpers.polling import poll_until_async
 
 
 @dataclass

@@ -109,7 +109,9 @@ def test_system_prompt_mode_rejects_invalid_values(
     path = _write_agent(
         tmp_path, directory=directory, executor={"harness": "pi", "system_prompt_mode": mode}
     )
-    with pytest.raises((ZofNeutralError, ValueError), match=r"system_prompt_mode.*append.*replace"):
+    with pytest.raises(
+        (ZofNeutralError, ValueError), match=r"system_prompt_mode.*append.*replace"
+    ):
         load(path)
 
 

@@ -10,6 +10,12 @@ import httpx
 import pytest
 from fastapi import FastAPI, Request, Response
 
+from tests.runner.conftest import (
+    _drain_session_event_queue,
+    _FakeProcessManager,
+    _runner_client,
+    _spec_resolver_returning,
+)
 from zof_neutral.harness_plugins import harness_modules
 from zof_neutral.inner.zof_harness import ZofHarness
 from zof_neutral.runner import create_runner_app
@@ -17,12 +23,6 @@ from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER
 from zof_neutral.runtime.harnesses._runner import _load_harness_app
 from zof_neutral.spec import load
 from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
-from tests.runner.conftest import (
-    _drain_session_event_queue,
-    _FakeProcessManager,
-    _runner_client,
-    _spec_resolver_returning,
-)
 
 
 @pytest.mark.asyncio

@@ -126,12 +126,12 @@ describe("oidcAuthRoute", () => {
   it("matches the server's login and logout routes under its mount", () => {
     assert.equal(oidcAuthRoute(`${SERVER}/auth/login?return_to=/c/1`, SERVER), "login");
     assert.equal(oidcAuthRoute(`${SERVER}/auth/logout`, `${SERVER}/`), "logout");
-    assert.equal(oidcAuthRoute(`${SERVER}/zof-neutral/auth/login`, `${SERVER}/zof_neutral/`), "login");
+    assert.equal(oidcAuthRoute(`${SERVER}/zof-neutral/auth/login`, `${SERVER}/zof-neutral/`), "login");
   });
 
   it("ignores other paths, other mounts, and other origins", () => {
     assert.equal(oidcAuthRoute(`${SERVER}/auth/callback`, SERVER), null);
-    assert.equal(oidcAuthRoute(`${SERVER}/auth/login`, `${SERVER}/zof_neutral/`), null);
+    assert.equal(oidcAuthRoute(`${SERVER}/auth/login`, `${SERVER}/zof-neutral/`), null);
     assert.equal(oidcAuthRoute("https://idp.example/auth/login", SERVER), null);
     assert.equal(oidcAuthRoute("not a url", SERVER), null);
   });

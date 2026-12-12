@@ -51,7 +51,10 @@ from zof_neutral.runner.native import (
     _opencode_model_ref,
     _readvertise_live_claude_tmux_target,
 )
-from zof_neutral.runner.resource_registry import CODEX_NATIVE_TERMINAL_ROLE, SessionResourceRegistry
+from zof_neutral.runner.resource_registry import (
+    CODEX_NATIVE_TERMINAL_ROLE,
+    SessionResourceRegistry,
+)
 from zof_neutral.spec.types import AgentSpec
 from zof_neutral.util.json_types import JsonObject as _JsonObject
 
@@ -2057,7 +2060,7 @@ def build_native_controls(
         inference_config = load_runtime_inference_config()
         if binding_for_harness(inference_config, "opencode-native") is not None:
             selected = resolve_bound_model(inference_config, "opencode-native", model)
-            model = f"zof_neutral/{selected}" if selected is not None else None
+            model = f"zof-neutral/{selected}" if selected is not None else None
         bridge_dir = bridge_dir_for_bridge_id(conv_id)
         updated = await asyncio.to_thread(update_model_override, bridge_dir, model)
         model_ref = _opencode_model_ref(model)
@@ -2152,7 +2155,10 @@ def build_native_controls(
         return Response(status_code=200)
 
     async def _handle_pi_native_compact(conv_id: str) -> Response:
-        from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id, enqueue_compact
+        from zof_neutral.harnesses.pi_native.bridge import (
+            bridge_dir_for_session_id,
+            enqueue_compact,
+        )
 
         try:
             await asyncio.to_thread(

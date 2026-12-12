@@ -13,17 +13,17 @@ import httpx
 import pytest
 
 import zof_neutral.harnesses.claude_native.forwarder as forwarder
-from zof_neutral.harnesses.claude_native.bridge import (
-    ClaudeTranscriptItem,
-    prepare_bridge_dir,
-    record_hook_event,
-)
 from tests.harnesses.claude_native.forwarder.test_failure_telemetry import (
     _append_transcript,
     _poll_hooks,
     _poll_transcript,
 )
 from tests.harnesses.claude_native.test_claude_native_bridge import _read_native_user
+from zof_neutral.harnesses.claude_native.bridge import (
+    ClaudeTranscriptItem,
+    prepare_bridge_dir,
+    record_hook_event,
+)
 
 
 @pytest.mark.asyncio

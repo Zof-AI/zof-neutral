@@ -25,7 +25,12 @@ from uuid import uuid4
 
 import pytest
 
-from zof_neutral.entities import FunctionCallData, MessageData, NewConversationItem, ResourceEventData
+from zof_neutral.entities import (
+    FunctionCallData,
+    MessageData,
+    NewConversationItem,
+    ResourceEventData,
+)
 from zof_neutral.runtime import pending_elicitations
 from zof_neutral.server import session_live_state
 from zof_neutral.stores.conversation_store import (

@@ -9,13 +9,13 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
+from tests._helpers.providers import isolate_provider_resolution
 from zof_neutral.entities.agent import Agent
 from zof_neutral.entities.conversation import Conversation
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.runner.app import _build_spawn_env_from_spec
 from zof_neutral.server.routes._sessions import orchestration as orch
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
-from tests._helpers.providers import isolate_provider_resolution
 
 
 @pytest.fixture(autouse=True)
@@ -161,7 +161,9 @@ async def test_load_acp_model_options_caches_empty_catalog(curated: tuple[str, .
 
     with (
         patch.object(orch, "_load_agent_spec_for_session", return_value=MagicMock()) as mock_load,
-        patch("zof_neutral.models.model_catalog.acp_curated_models", return_value=curated) as resolve,
+        patch(
+            "zof_neutral.models.model_catalog.acp_curated_models", return_value=curated
+        ) as resolve,
         patch.object(orch, "_publish_model_options"),
     ):
         assert await orch._load_acp_model_options("conv_acp", conv, MagicMock()) == []
@@ -321,7 +323,9 @@ def test_model_validation_applies_inherited_acp_harness_to_nested_worker(
     worker = AgentSpec(
         spec_version=1,
         name="worker",
-        executor=ExecutorSpec(type="zof-neutral", model="model-a", auth=ProviderAuth(name="worker")),
+        executor=ExecutorSpec(
+            type="zof-neutral", model="model-a", auth=ProviderAuth(name="worker")
+        ),
     )
     middle = AgentSpec(spec_version=1, name="middle", sub_agents=[worker])
     root = AgentSpec(

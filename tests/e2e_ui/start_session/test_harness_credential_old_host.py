@@ -31,6 +31,8 @@ import httpx
 import pytest
 from playwright.async_api import async_playwright, expect
 
+from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
+from tests.e2e_ui.conftest import _BUILD_OUTPUT, _REPO_ROOT, _find_free_port
 from zof_neutral.host.frames import (
     HostCreateDirResultFrame,
     HostHelloFrame,
@@ -45,8 +47,6 @@ from zof_neutral.runner.transports.ws_tunnel.frames import (
     decode_frame,
     encode_frame,
 )
-from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
-from tests.e2e_ui.conftest import _BUILD_OUTPUT, _REPO_ROOT, _find_free_port
 
 _HOST_NAME = "old-host-0-6-0-e2e"
 _HARNESS = "claude-native"

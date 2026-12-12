@@ -676,7 +676,9 @@ def test_start_host_stops_preserved_daemon_before_launch(monkeypatch: pytest.Mon
     assert workspace == "/root/workspace"
     commands = [call.command[-1] for call in fake.exec_calls]
     assert render_host_config_write_command(host_config) in commands
-    cleanup_index = next(i for i, cmd in enumerate(commands) if "preserved zof-neutral host" in cmd)
+    cleanup_index = next(
+        i for i, cmd in enumerate(commands) if "preserved zof-neutral host" in cmd
+    )
     launch_index = next(i for i, cmd in enumerate(commands) if "ZOF_NEUTRAL_HOST_TOKEN" in cmd)
     assert cleanup_index < launch_index
     assert "tok-new" in commands[launch_index]

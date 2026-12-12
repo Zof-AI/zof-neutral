@@ -30,6 +30,9 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
+from tests._helpers.session import send_user_text
+from tests.e2e.helpers import POLL_INTERVAL_S
 from zof_neutral.entities.session_resources import terminal_resource_id
 from zof_neutral.harnesses.claude_native.bridge import _capture_pane
 from zof_neutral.harnesses.codex_native.bridge import (
@@ -38,9 +41,6 @@ from zof_neutral.harnesses.codex_native.bridge import (
     update_active_turn_id,
 )
 from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
-from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
-from tests._helpers.session import send_user_text
-from tests.e2e.helpers import POLL_INTERVAL_S
 
 # Marker file the cwd-resolution tests ask Codex to read back. It is placed
 # only in the session's intended cwd (worktree / picked workspace) and never
@@ -669,7 +669,8 @@ def test_codex_native_approval_mode_switch_uses_live_permissions_menu(
         snapshot = http_client.get(f"/v1/sessions/{session_id}")
         snapshot.raise_for_status()
         assert (
-            snapshot.json()["labels"]["zof_neutral.codex_native.approval_mode"] == "ask-for-approval"
+            snapshot.json()["labels"]["zof_neutral.codex_native.approval_mode"]
+            == "ask-for-approval"
         )
     finally:
         daemon.send_signal(signal.SIGTERM)
@@ -683,7 +684,8 @@ def test_codex_native_approval_mode_switch_uses_live_permissions_menu(
 @pytest.mark.skipif(
     os.environ.get("ZOF_NEUTRAL_E2E_CODEX_NATIVE") != "1" or shutil.which("codex") is None,
     reason=(
-        "codex-native round-trip e2e needs `codex` on PATH and ZOF_NEUTRAL_E2E_CODEX_NATIVE=1 to run"
+        "codex-native round-trip e2e needs `codex` on PATH and ZOF_NEUTRAL_E2E_CODEX_NATIVE=1 to "
+        "run"
     ),
 )
 def test_codex_native_builtin_session_round_trip(
@@ -1099,7 +1101,8 @@ def test_codex_native_worktree_session_runs_in_worktree(
 @pytest.mark.skipif(
     os.environ.get("ZOF_NEUTRAL_E2E_CODEX_NATIVE") != "1" or shutil.which("codex") is None,
     reason=(
-        "codex-native workspace e2e needs `codex` on PATH and ZOF_NEUTRAL_E2E_CODEX_NATIVE=1 to run"
+        "codex-native workspace e2e needs `codex` on PATH and ZOF_NEUTRAL_E2E_CODEX_NATIVE=1 to "
+        "run"
     ),
 )
 def test_codex_native_session_uses_workspace_dir_without_worktree(

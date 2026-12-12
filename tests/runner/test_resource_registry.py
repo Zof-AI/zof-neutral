@@ -20,6 +20,8 @@ from unittest.mock import Mock, call
 
 import pytest
 
+from tests._helpers.polling import poll_until_async
+from tests.runner.helpers import make_test_terminal_instance
 from zof_neutral.debug_logging import record_to_row
 from zof_neutral.entities import DEFAULT_ENVIRONMENT_ID
 from zof_neutral.entities.session_resources import terminal_resource_id
@@ -41,8 +43,6 @@ from zof_neutral.runner.resource_registry import (
     trim_terminal_output,
 )
 from zof_neutral.terminals import TerminalRegistry
-from tests._helpers.polling import poll_until_async
-from tests.runner.helpers import make_test_terminal_instance
 
 # Stands in for Claude: completes OSC negotiation, reports working, then one report per key.
 _CLAUDE_OSC_PEER_SCRIPT = (
@@ -3396,8 +3396,8 @@ async def test_cleanup_idempotent_for_unknown_session() -> None:
     """DELETE /v1/sessions/{id}/resources is safe for unknown sessions."""
     import httpx
 
-    from zof_neutral.runner import create_runner_app
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner import create_runner_app
 
     reg = SessionResourceRegistry()
     app = create_runner_app(

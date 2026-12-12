@@ -8,6 +8,9 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 
+from tests.server.integration.test_sessions_attribution import _bind_runner
+from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
+from tests.server.integration.test_sessions_permissions import _create_session_as
 from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
 from zof_neutral.runner.tool_dispatch import execute_tool
 from zof_neutral.runtime.agent_cache import AgentCache
@@ -30,9 +33,6 @@ from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from tests.server.integration.test_sessions_attribution import _bind_runner
-from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
-from tests.server.integration.test_sessions_permissions import _create_session_as
 
 pytestmark = pytest.mark.asyncio
 
@@ -489,8 +489,8 @@ async def test_a_name_only_another_user_has_gets_a_new_project(
 async def test_same_host_worker_in_a_named_project_starts_no_worktree(
     auth_client, auth_app, db_uri, monkeypatch
 ):
-    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
 
     auth_client.headers["X-Forwarded-Email"] = "alice"
     source = await _create_session_as(auth_client, "", "alice")
@@ -1057,7 +1057,9 @@ async def test_project_update_promotes_a_label_only_folder(auth_client, peers, d
     assert elsewhere.project_id == other_project_id
     assert elsewhere.labels.get("zof_neutral_project") == "Legacy folder"
     foreign = store.get_conversation(others["id"])
-    assert foreign.project_id is None and foreign.labels.get("zof_neutral_project") == "Legacy folder"
+    assert (
+        foreign.project_id is None and foreign.labels.get("zof_neutral_project") == "Legacy folder"
+    )
 
     # Without a rename the folder keeps its name; only the icon is set.
     inbox_member = await _create_session_as(auth_client, "", "alice")
@@ -1069,7 +1071,9 @@ async def test_project_update_promotes_a_label_only_folder(auth_client, peers, d
     projects = {p["name"]: p for p in (await auth_client.get("/v1/projects")).json()["data"]}
     assert projects["Inbox"]["config"] == {"icon": "📥"}
     inbox = store.get_conversation(inbox_member["id"])
-    assert inbox.project_id == projects["Inbox"]["id"] and not inbox.labels.get("zof_neutral_project")
+    assert inbox.project_id == projects["Inbox"]["id"] and not inbox.labels.get(
+        "zof_neutral_project"
+    )
 
     missing = await _project_tool(
         auth_client, source, "sys_project_update", project="Nowhere", name="Somewhere"

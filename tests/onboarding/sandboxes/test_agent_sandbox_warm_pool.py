@@ -952,7 +952,12 @@ def test_exec_sends_activation_only_over_stdin_and_closes_transport(
     call = sdk.stream.call_args
     assert call.args[1:] == ("pooled-sandbox-pod", _NAMESPACE)
     assert call.kwargs["container"] == "bootstrap"
-    assert call.kwargs["command"] == ["python3", "-m", "zof_neutral.host.warm_bootstrap", "activate"]
+    assert call.kwargs["command"] == [
+        "python3",
+        "-m",
+        "zof_neutral.host.warm_bootstrap",
+        "activate",
+    ]
     assert _TOKEN not in repr(call)
     assert call.kwargs["stdin"] is True
     sent = connection.write_stdin.call_args.args[0]
@@ -1175,7 +1180,8 @@ def test_lost_activation_ack_recovers_only_the_same_generation(
     )
     monkeypatch.setattr(harness.launcher, "_exec", execute)
     assert (
-        harness.launcher.start_host(_HANDLE.encode(), **_START_ARGS) == "/home/zof-neutral/workspace"
+        harness.launcher.start_host(_HANDLE.encode(), **_START_ARGS)
+        == "/home/zof-neutral/workspace"
     )
     assert len([call for call in execute.call_args_list if call.args[2] == "activate"]) == 1
 

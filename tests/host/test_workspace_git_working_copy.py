@@ -17,6 +17,7 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
+from tests.host.test_workspace_git_runner import _git, _repository
 from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     CHANGE_STATUS_CONFLICTED,
@@ -55,7 +56,6 @@ from zof_neutral.host.workspace_git.working_copy import (
     read_base_file,
     resolve_working_copy_base,
 )
-from tests.host.test_workspace_git_runner import _git, _repository
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the runner signals POSIX process groups"

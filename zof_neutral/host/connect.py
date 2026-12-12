@@ -1144,7 +1144,9 @@ def _build_runner_env(
     }
     # Runners start in the session workspace, so resolve a relative override here.
     if auth_status_file := env.get("ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE"):
-        env["ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE"] = str(Path(auth_status_file).expanduser().absolute())
+        env["ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE"] = str(
+            Path(auth_status_file).expanduser().absolute()
+        )
     if session_env:
         env.update(session_env)
         env[RUNNER_SESSION_ENV_NAMES_ENV_VAR] = ",".join(sorted(session_env))
@@ -4207,7 +4209,10 @@ class HostProcess:
         The server's ``workspace_direct_access`` decides whether anyone gets a
         token for it; without one, every call is refused.
         """
-        from zof_neutral.host.workspace_binding import bind_workspace_socket, workspace_api_installed
+        from zof_neutral.host.workspace_binding import (
+            bind_workspace_socket,
+            workspace_api_installed,
+        )
 
         if not workspace_api_installed():
             _logger.debug("No `zof-neutral[workspace-api]`; the workspace socket is off")
@@ -6255,7 +6260,9 @@ class HostProcess:
             pass
         _tel_install_id: str | None = None
         try:
-            from zof_neutral.telemetry.installation_id import get_installation_id as _get_install_id
+            from zof_neutral.telemetry.installation_id import (
+                get_installation_id as _get_install_id,
+            )
 
             if not _tel_opt_out:
                 _tel_install_id = _get_install_id()

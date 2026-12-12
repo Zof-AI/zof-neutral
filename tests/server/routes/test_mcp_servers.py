@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from tests.server.helpers import sent_to_host
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.host.frames import (
     CAP_MCP_INVENTORY,
@@ -31,7 +32,6 @@ from zof_neutral.server.routes.mcp_servers import (
     request_host_set_mcp_server_enabled,
 )
 from zof_neutral.stores.host_store import HostStore
-from tests.server.helpers import sent_to_host
 
 _HOST_ID = "a828988dc0b441fb8d04dad3761773b9"
 _GITHUB = {"name": "github", "harness": "claude", "transport": "stdio", "scope": "user"}

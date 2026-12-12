@@ -9,6 +9,9 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tests.resources.examples._shared.rate_limit_policy import (
+    max_tool_calls_per_turn,
+)
 from zof_neutral.inner.datamodel import AgentDef, ExecutorSpec
 from zof_neutral.inner.executor import MockExecutor
 from zof_neutral.inner.policies import (
@@ -17,9 +20,6 @@ from zof_neutral.inner.policies import (
     PolicyResult,
     PolicyRuntimeContext,
     PromptPolicy,
-)
-from tests.resources.examples._shared.rate_limit_policy import (
-    max_tool_calls_per_turn,
 )
 
 

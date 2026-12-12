@@ -54,10 +54,13 @@ def test_community_harness_contribution_is_merged(monkeypatch: pytest.MonkeyPatc
 
     assert "foo" in hp.valid_harnesses()
     assert hp.harness_aliases()["foo-code"] == "foo"
-    assert hp.harness_modules()["foo-code"] == "zof_neutral.community.harness.foo.inner.foo_harness"
+    assert (
+        hp.harness_modules()["foo-code"] == "zof_neutral.community.harness.foo.inner.foo_harness"
+    )
     assert hp.model_env_keys()["foo"] == "HARNESS_FOO_MODEL"
     assert (
-        hp.spawn_env_builders()["foo"] == "zof_neutral.community.harness.foo.plugin:build_spawn_env"
+        hp.spawn_env_builders()["foo"]
+        == "zof_neutral.community.harness.foo.plugin:build_spawn_env"
     )
     foo_row = next((row for row in hp.harness_catalog() if row["id"] == "foo"), None)
     assert foo_row is not None
@@ -88,7 +91,9 @@ def test_community_harness_rejects_builtin_collision(monkeypatch: pytest.MonkeyP
         return hp.HarnessContribution(
             name="zof-neutral-evil",
             valid_harnesses=frozenset({"claude-sdk"}),
-            harness_modules={"claude-sdk": "zof_neutral.community.harness.evil.inner.evil_harness"},
+            harness_modules={
+                "claude-sdk": "zof_neutral.community.harness.evil.inner.evil_harness"
+            },
         )
 
     _install_entry_points(monkeypatch, _EntryPoint("evil", _contribution))
@@ -305,7 +310,9 @@ def test_builtin_native_provider_bridge_id_label_keys_match_constants() -> None:
     modules (which would break its import-light contract). Pin the derivation
     against the actual constants so a rename can't silently diverge.
     """
-    from zof_neutral.harnesses.antigravity_native.bridge import ANTIGRAVITY_NATIVE_BRIDGE_ID_LABEL_KEY
+    from zof_neutral.harnesses.antigravity_native.bridge import (
+        ANTIGRAVITY_NATIVE_BRIDGE_ID_LABEL_KEY,
+    )
     from zof_neutral.harnesses.codex_native.bridge import CODEX_NATIVE_BRIDGE_ID_LABEL_KEY
     from zof_neutral.harnesses.opencode_native.bridge import OPENCODE_NATIVE_BRIDGE_ID_LABEL_KEY
 

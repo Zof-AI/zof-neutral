@@ -17,6 +17,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.budgets import budget
+from tests.debug_log_helpers import capture_debug_rows
+from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 from zof_neutral.harnesses.diagnostics import sign_in_next_step
@@ -26,10 +30,6 @@ from zof_neutral.runtime import pending_inputs
 from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.terminals import TerminalRegistry
-from tests.budgets import budget
-from tests.debug_log_helpers import capture_debug_rows
-from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 _SIGN_IN_STEP = sign_in_next_step("Claude Code")
 # The held notice keeps the sign-in step but not the resend: the message goes out on its own.

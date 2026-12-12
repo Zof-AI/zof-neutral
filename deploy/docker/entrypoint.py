@@ -160,7 +160,9 @@ def _resolve_config() -> _ResolvedConfig:
     # Optional remote artifact store (S3 / Cloudflare R2 / MinIO / …). When set,
     # the artifact STORE is remote and durable; artifact_dir stays local for the
     # cookie secret and on-disk cache. Mirrors how DATABASE_URL selects the DB.
-    artifact_store_uri = cfg.get("artifact_store_uri") or os.environ.get("ZOF_NEUTRAL_ARTIFACT_URI")
+    artifact_store_uri = cfg.get("artifact_store_uri") or os.environ.get(
+        "ZOF_NEUTRAL_ARTIFACT_URI"
+    )
     if artifact_store_uri and not artifact_store_uri.startswith("s3://"):
         raise RuntimeError(
             "ZOF_NEUTRAL_ARTIFACT_URI (or `artifact_store_uri:` in config) must be an "

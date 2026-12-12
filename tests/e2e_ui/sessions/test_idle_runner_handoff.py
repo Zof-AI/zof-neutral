@@ -14,10 +14,10 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.entities import MessageData, NewConversationItem
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.e2e import test_runner_tunnel_mid_turn_reconnect_grace_e2e as rig
 from tests.e2e.conftest import lookup_agent_id, register_inline_agent
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _READ_OUTAGE_BOOTSTRAP = """
 import sys

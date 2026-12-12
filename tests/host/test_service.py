@@ -171,7 +171,8 @@ def test_enable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert installed.path == tmp_path / "xdg/systemd/user/zof-neutral-host.service"
     assert 'Environment="HOME=' in unit
     assert (
-        'ExecStart="/opt/zof_neutral/bin/python" "-P" "-m" "zof_neutral.host.service_entry" "--local"'
+        'ExecStart="/opt/zof_neutral/bin/python" "-P" "-m" "zof_neutral.host.service_entry" '
+        '"--local"'
     ) in unit
     assert "Restart=on-failure" in unit
     assert "RestartPreventExitStatus=78 143" in unit
@@ -265,7 +266,10 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
         pytest.param("wrapper zof-neutral", None, "Cannot find 'wrapper'", id="missing"),
         pytest.param("wrapper zof-neutral", 0o644, "Cannot find 'wrapper'", id="not-executable"),
         pytest.param(
-            "wrapper 'zof-neutral", 0o755, "Cannot parse ZOF_NEUTRAL_WRAPPER_COMMAND", id="bad-quote"
+            "wrapper 'zof-neutral",
+            0o755,
+            "Cannot parse ZOF_NEUTRAL_WRAPPER_COMMAND",
+            id="bad-quote",
         ),
         pytest.param("wrapper zof-neutral\r", 0o755, "carriage return", id="carriage-return"),
     ],

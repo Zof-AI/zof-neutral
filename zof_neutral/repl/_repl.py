@@ -22,11 +22,16 @@ from dataclasses import dataclass, field
 from datetime import UTC
 from typing import TYPE_CHECKING, Any, Protocol, TextIO, TypeAlias
 
+from prompt_toolkit.completion import CompleteEvent, Completer, Completion, merge_completers
+from prompt_toolkit.document import Document
+from prompt_toolkit.formatted_text import StyleAndTextTuples
+from prompt_toolkit.lexers import Lexer
+from rich.console import RenderableType
+from rich.markup import escape
+from rich.text import Text
 from zof_neutral_client import (
     BlockContext,
     ElicitationRequestCtx,
-    ZofNeutralClient,
-    ZofNeutralError,
     ReasoningBlock,
     RegisteredAgent,
     ResponseEndBlock,
@@ -38,6 +43,8 @@ from zof_neutral_client import (
     ToolGroup,
     ToolHandler,
     ToolResultBlock,
+    ZofNeutralClient,
+    ZofNeutralError,
     child_summary_busy,
     format_tool_args_brief,
 )
@@ -65,13 +72,6 @@ from zof_neutral_ui_sdk.terminal import StreamLive
 from zof_neutral_ui_sdk.terminal._completer import FileMentionCompleter
 from zof_neutral_ui_sdk.terminal._formatter import FormattedItem
 from zof_neutral_ui_sdk.terminal._theme import LIGHT_THEME, get_theme
-from prompt_toolkit.completion import CompleteEvent, Completer, Completion, merge_completers
-from prompt_toolkit.document import Document
-from prompt_toolkit.formatted_text import StyleAndTextTuples
-from prompt_toolkit.lexers import Lexer
-from rich.console import RenderableType
-from rich.markup import escape
-from rich.text import Text
 
 from zof_neutral.cli_diagnostics import printable
 from zof_neutral.cli_invocation import cli_invocation
@@ -5101,8 +5101,8 @@ async def _cmd_theme(
     ``/theme dark`` / ``/theme light`` sets explicitly with a preview.
     ``/theme default`` resets to the built-in default (light).
     """
-    from zof_neutral_ui_sdk.terminal._theme import DARK_THEME, LIGHT_THEME
     from rich.text import Text
+    from zof_neutral_ui_sdk.terminal._theme import DARK_THEME, LIGHT_THEME
 
     from zof_neutral.repl._theme_picker import _build_preview, build_theme_confirmation
 
