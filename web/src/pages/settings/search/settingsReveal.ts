@@ -22,7 +22,7 @@ export const SETTINGS_HIGHLIGHT_ATTRIBUTE = "data-settings-highlight";
  * it, shown at once and faded out, or switched off without motion where motion is reduced.
  */
 export const SETTINGS_HIGHLIGHT_CLASS =
-  "rounded-lg transition-[background-color,box-shadow] duration-700 ease-out motion-reduce:transition-none data-[settings-highlight]:bg-accent data-[settings-highlight]:shadow-[0_0_0_8px_var(--color-accent)] data-[settings-highlight]:duration-150";
+  "data-[settings-highlight]:rounded-lg transition-[background-color,box-shadow] duration-700 ease-out motion-reduce:transition-none data-[settings-highlight]:bg-accent data-[settings-highlight]:shadow-[0_0_0_8px_var(--color-accent)] data-[settings-highlight]:duration-150";
 
 const mountedAnchors = new Map<string, number>();
 
