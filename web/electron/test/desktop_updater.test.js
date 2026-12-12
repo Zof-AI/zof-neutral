@@ -358,18 +358,18 @@ describe("desktop_updater — check errors", () => {
     assert.deepEqual(plain(h.updater.getStatus()), { state: "idle" });
   });
 
-  it("says plainly that no update is published when a manual check finds no feed", async () => {
+  it("reports up to date when a manual check finds nothing published yet", async () => {
     const h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "manual" } });
     h.updater.init();
     const err = feedHttpError(404, "Not Found");
     h.autoUpdater.checkForUpdates = () => {
+      h.autoUpdater.emit("checking-for-update");
       h.autoUpdater.emit("error", err);
       return Promise.reject(err);
     };
-    const expected = "No updates are published yet. Check again later.";
 
-    await assert.rejects(h.updater.checkForUpdates({ manual: true }), { message: expected });
-    assert.deepEqual(plain(h.updater.getStatus()), { state: "idle", lastError: expected });
+    await h.updater.checkForUpdates({ manual: true });
+    assert.deepEqual(plain(h.updater.getStatus()), { state: "none" });
   });
 
   it("keeps a background check quiet when the feed host does not resolve", async () => {

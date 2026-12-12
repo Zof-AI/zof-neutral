@@ -2990,6 +2990,13 @@ describe("panel windows", () => {
     assert.deepEqual(savedBounds(h), { x: 0, y: 0, width: 1280, height: 860, maximized: false });
   });
 
+  it("shows the Zof icon on the main window's frame and taskbar off macOS", (t) => {
+    const h = loadNavigationHarness();
+    t.after(h.cleanup);
+    h.api.createWindow();
+    assert.match(String(h.calls.windowOptions.at(-1).icon), /icons[\\/]icon\.png$/);
+  });
+
   it("tracks a panel without targeting it or saving its bounds as the main window's", (t) => {
     const h = loadNavigationHarness();
     t.after(h.cleanup);

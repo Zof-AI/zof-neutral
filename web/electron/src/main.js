@@ -3213,7 +3213,9 @@ function createWindow(targetUrl, opts = {}) {
           // Keep the web layer's macOS clearance in index.css aligned with this.
           trafficLightPosition: { x: 16, y: 17 },
         }
-      : {}),
+      : // Windows and Linux draw the window's own icon in its frame and taskbar
+        // button; without it they show Electron's.
+        { icon: ICON_PNG }),
   };
   const win = new BrowserWindow({
     ...(isMain ? mainWindowOptions : opts.windowOptions),
