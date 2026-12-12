@@ -2,7 +2,7 @@
 
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("omnigentBrowserPermission", {
-  getInfo: () => ipcRenderer.invoke("omnigent:browser-permission-info"),
-  choose: (choice) => ipcRenderer.invoke("omnigent:browser-permission-choose", choice),
+contextBridge.exposeInMainWorld("zofNeutralBrowserPermission", {
+  getInfo: () => ipcRenderer.invoke("zof-neutral:browser-permission-info"),
+  choose: (choice) => ipcRenderer.invoke("zof-neutral:browser-permission-choose", choice),
 });

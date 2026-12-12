@@ -20,8 +20,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete globals.omnigentDesktop;
-  delete globals.omnigentNative;
+  delete globals.zofNeutralDesktop;
+  delete globals.zofNeutralNative;
   vi.restoreAllMocks();
 });
 
@@ -30,12 +30,12 @@ describe("canOpenSessionWindow", () => {
     ["a browser", {}, true],
     [
       "a desktop shell with the window bridge",
-      { omnigentDesktop: { kind: "electron", openSessionWindow: vi.fn() } },
+      { zofNeutralDesktop: { kind: "electron", openSessionWindow: vi.fn() } },
       true,
     ],
-    ["an older desktop shell", { omnigentDesktop: { kind: "electron" } }, false],
-    ["the iOS app", { omnigentNative: { kind: "ios" } }, false],
-    ["the Android app", { omnigentNative: { kind: "android" } }, false],
+    ["an older desktop shell", { zofNeutralDesktop: { kind: "electron" } }, false],
+    ["the iOS app", { zofNeutralNative: { kind: "ios" } }, false],
+    ["the Android app", { zofNeutralNative: { kind: "android" } }, false],
   ])("is %s → %s", (_name, bridges, expected) => {
     Object.assign(globals, bridges);
     expect(canOpenSessionWindow()).toBe(expected);
@@ -56,7 +56,7 @@ describe("useOpenSessionWindow", () => {
 
   it("opens a desktop window through the shell instead of window.open", async () => {
     const openSessionWindow = vi.fn().mockResolvedValue(true);
-    globals.omnigentDesktop = { kind: "electron", openSessionWindow };
+    globals.zofNeutralDesktop = { kind: "electron", openSessionWindow };
     const open = vi.spyOn(window, "open");
 
     renderHook(() => useOpenSessionWindow()).result.current?.("conv_1");
@@ -77,7 +77,7 @@ describe("useOpenSessionWindow", () => {
 
     renderHook(() => useOpenSessionWindow()).result.current?.("conv_1");
 
-    expect(open).toHaveBeenCalledWith("", "omnigent-session-conv_1", expect.any(String));
+    expect(open).toHaveBeenCalledWith("", "zof-neutral-session-conv_1", expect.any(String));
     if (warns) {
       expect(mocks.toastError).toHaveBeenCalledWith(
         "Your browser blocked the new window. Allow pop-ups for this site.",
@@ -88,7 +88,7 @@ describe("useOpenSessionWindow", () => {
   });
 
   it("tells the user when the desktop shell can't open the window", async () => {
-    globals.omnigentDesktop = { kind: "electron", openSessionWindow: () => Promise.resolve(false) };
+    globals.zofNeutralDesktop = { kind: "electron", openSessionWindow: () => Promise.resolve(false) };
 
     renderHook(() => useOpenSessionWindow()).result.current?.("conv_1");
 

@@ -9,15 +9,15 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import event, select, text
 
-from omnigent.db.db_models import SqlConversationItem, workspace_scope
-from omnigent.entities.conversation import MessageData, NewConversationItem, StartupInputOptions
-from omnigent.errors import OmnigentError
-from omnigent.stores.conversation_store import (
+from zof_neutral.db.db_models import SqlConversationItem, workspace_scope
+from zof_neutral.entities.conversation import MessageData, NewConversationItem, StartupInputOptions
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.stores.conversation_store import (
     MAX_PENDING_INPUTS,
     PENDING_INPUT_RESPONSE_ID,
     STARTUP_LABEL,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 def _input(message="saved prompt", **kwargs):
@@ -124,7 +124,7 @@ def test_pending_input_cleanup_rolls_back_labels_and_deletions_together(db_uri, 
 
     with monkeypatch.context() as patch:
         patch.setattr(
-            "omnigent.stores.conversation_store.sqlalchemy_store._upsert_labels", fail_label_write
+            "zof_neutral.stores.conversation_store.sqlalchemy_store._upsert_labels", fail_label_write
         )
         with pytest.raises(RuntimeError, match="storage failure"):
             store.settle_pending_inputs(session.id, cancel=True)
@@ -179,7 +179,7 @@ def test_bound_pending_read_and_failed_claim_does_not_change_history(db_uri):
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
     saved = store.append(session.id, [_input() for _ in range(MAX_PENDING_INPUTS)])
-    with pytest.raises(OmnigentError, match="Too many messages"):
+    with pytest.raises(ZofNeutralError, match="Too many messages"):
         store.append(session.id, [_input()])
     assert not store.transition_pending_input(
         session.id, saved[0].id, expected="failed", status="completed"
@@ -223,7 +223,7 @@ def test_host_pagination_and_workspace_isolation(db_uri):
     with store._session("test_host_query_plan") as db:
         plan = db.execute(
             text(
-                "EXPLAIN QUERY PLAN SELECT id FROM omnigent_conversation_metadata "
+                "EXPLAIN QUERY PLAN SELECT id FROM zof_neutral_conversation_metadata "
                 "WHERE workspace_id=0 AND host_id=:host AND id>:after ORDER BY id LIMIT 2"
             ),
             {"host": bytes.fromhex(host_id), "after": bytes.fromhex(ids[0])},
@@ -244,7 +244,7 @@ async def test_deleting_conversation_deletes_pending_input(db_uri):
 def test_fork_does_not_copy_undelivered_messages(db_uri, cancelled):
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
-    store.set_labels(session.id, {"omnigent.startup": "pending"})
+    store.set_labels(session.id, {"zof_neutral.startup": "pending"})
     [saved] = store.append(session.id, [_input()])
     if cancelled:
         assert store.transition_pending_input(
@@ -258,7 +258,7 @@ def test_fork_does_not_copy_undelivered_messages(db_uri, cancelled):
     fork = store.fork_conversation(session.id)
     assert store.list_pending_inputs(fork.id) == []
     assert store.list_items(fork.id).data == []
-    assert "omnigent.startup" not in fork.labels
+    assert "zof_neutral.startup" not in fork.labels
 
 
 def test_pending_payload_and_options_use_item_encoding_hooks(db_uri):

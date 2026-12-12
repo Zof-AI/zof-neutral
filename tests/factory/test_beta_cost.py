@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.factory.beta import cost, hooks
-from omnigent.factory.beta.cost import spend, total_key
-from omnigent.factory.beta.store import (
+from zof_neutral.factory.beta import cost, hooks
+from zof_neutral.factory.beta.cost import spend, total_key
+from zof_neutral.factory.beta.store import (
     BetaStoreError,
     SqlAlchemyBetaFactoryStore,
     day_of,

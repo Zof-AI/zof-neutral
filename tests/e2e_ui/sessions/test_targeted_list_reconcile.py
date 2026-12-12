@@ -77,7 +77,7 @@ def test_session_changes_refetch_only_the_folders_they_touch(
             folder_fetches.append(project[0])
 
     page.add_init_script(
-        "window.localStorage.setItem('omnigent:expanded-project-sections', "
+        "window.localStorage.setItem('zof-neutral:expanded-project-sections', "
         f"{json.dumps(json.dumps(names))});"
     )
     enable_grouping_ui(page)
@@ -106,7 +106,7 @@ def test_session_changes_refetch_only_the_folders_they_touch(
         # A move refetches the folder it left and the one it joined, not the third.
         moved = members[a][1]
         folder_fetches.clear()
-        patch_session(base_url, moved, project_id=project_ids[b], labels={"omni_project": ""})
+        patch_session(base_url, moved, project_id=project_ids[b], labels={"zof_neutral_project": ""})
         expect(_folder_link(page, b, moved)).to_be_visible(timeout=15_000)
         expect(_folder_link(page, a, moved)).to_have_count(0)
         page.wait_for_timeout(SETTLE_MS)

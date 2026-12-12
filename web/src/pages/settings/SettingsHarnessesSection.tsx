@@ -1120,8 +1120,8 @@ function StartupSettings({ host, harness }: { host: Host; harness: string }) {
     );
   }
   const source = {
-    env: `From OMNIGENT_${harness.replace(/-native$/, "").toUpperCase()}_PATH on ${host.name}.`,
-    config: `From harness.${harness} in ~/.omnigent/config.yaml on ${host.name}.`,
+    env: `From ZOF_NEUTRAL_${harness.replace(/-native$/, "").toUpperCase()}_PATH on ${host.name}.`,
+    config: `From harness.${harness} in ~/.zof-neutral/config.yaml on ${host.name}.`,
     default: `Default command on ${host.name}.`,
   }[data.command_source];
   return (

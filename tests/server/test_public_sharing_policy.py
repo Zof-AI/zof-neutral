@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 
-from omnigent.entities import ResolvedAccess
-from omnigent.server.permissions import resolved_allows, resolved_level
-from omnigent.server.sharing_settings import (
+from zof_neutral.entities import ResolvedAccess
+from zof_neutral.server.permissions import resolved_allows, resolved_level
+from zof_neutral.server.sharing_settings import (
     PublicSharingMaxLevel,
     PublicSharingPolicyMiddleware,
     effective_public_level,

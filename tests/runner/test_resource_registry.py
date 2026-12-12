@@ -20,13 +20,13 @@ from unittest.mock import Mock, call
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.entities import DEFAULT_ENVIRONMENT_ID
-from omnigent.entities.session_resources import terminal_resource_id
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.os_env import EditEntry, OpResult, OSEnvironment
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner.resource_registry import (
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.entities import DEFAULT_ENVIRONMENT_ID
+from zof_neutral.entities.session_resources import terminal_resource_id
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from zof_neutral.inner.os_env import EditEntry, OpResult, OSEnvironment
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.runner.resource_registry import (
     _TERMINAL_EXIT_OUTPUT_MAX_CHARS,
     _TERMINAL_EXIT_OUTPUT_MAX_LINES,
     CLAUDE_NATIVE_TERMINAL_ROLE,
@@ -40,7 +40,7 @@ from omnigent.runner.resource_registry import (
     _terminal_exit_diagnostics,
     trim_terminal_output,
 )
-from omnigent.terminals import TerminalRegistry
+from zof_neutral.terminals import TerminalRegistry
 from tests._helpers.polling import poll_until_async
 from tests.runner.helpers import make_test_terminal_instance
 
@@ -163,9 +163,9 @@ async def test_claude_program_status_real_launch_and_fallback(
 ) -> None:
     """Exercise startup negotiation, raw PTY transport, status arbitration and cleanup."""
     caplog.set_level(logging.INFO)
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_FEATURES", raising=False)
     if protocol == "disabled":
-        monkeypatch.setenv("OMNIGENT_FEATURES", "-claude_osc_status")
+        monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "-claude_osc_status")
     config = tmp_path / "claude-config"
     sessions = config / "sessions"
     sessions.mkdir(parents=True)
@@ -335,7 +335,7 @@ async def test_claude_osc_error_without_a_hook_fails_the_turn_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error_detail: str | None
 ) -> None:
     """A turn whose StopFailure hook never reaches the runner still ends, failed once."""
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_FEATURES", raising=False)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude-config"))
     terminals = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminals)
@@ -384,7 +384,7 @@ async def test_claude_osc_error_is_not_failed_again_once_the_hook_lands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A forwarded StopFailure edge ends the turn, so the grace period adds no second failure."""
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_FEATURES", raising=False)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude-config"))
     terminals = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminals)
@@ -460,15 +460,15 @@ async def test_program_status_respects_flag_and_claude_role(
     features: str | None,
     expected: str | None,
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_FEATURES", raising=False)
     if features is not None:
-        monkeypatch.setenv("OMNIGENT_FEATURES", features)
-    monkeypatch.setenv("OMNIGENT_CLAUDE_OSC_STATUS", "1")
+        monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", features)
+    monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_OSC_STATUS", "1")
     terminals = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminals)
     # Like server release flags, the runner keeps one startup snapshot.
     monkeypatch.setenv(
-        "OMNIGENT_FEATURES", "-claude_osc_status" if expected else "claude_osc_status"
+        "ZOF_NEUTRAL_FEATURES", "-claude_osc_status" if expected else "claude_osc_status"
     )
     seen = []
 
@@ -670,8 +670,8 @@ async def test_terminal_resource_role_is_private_and_cleared_on_close(
         """
         del kwargs
         assert spec.env == {
-            "OMNIGENT_CLIENT_SURFACE": "desktop",
-            "OMNIGENT_EXECUTION_SOURCE": "automation",
+            "ZOF_NEUTRAL_CLIENT_SURFACE": "desktop",
+            "ZOF_NEUTRAL_EXECUTION_SOURCE": "automation",
             "KEEP_ME": "present",
         }
         terminal_registry._by_conversation.setdefault(conversation_id, {})[
@@ -705,7 +705,7 @@ async def test_terminal_resource_role_is_private_and_cleared_on_close(
         TerminalEnvSpec(
             command="codex",
             args=["--remote", "ws://127.0.0.1:1234"],
-            env={"OMNIGENT_CLIENT_SURFACE": "cli", "KEEP_ME": "present"},
+            env={"ZOF_NEUTRAL_CLIENT_SURFACE": "cli", "KEEP_ME": "present"},
         ),
         resource_role=CODEX_NATIVE_TERMINAL_ROLE,
     )
@@ -714,7 +714,7 @@ async def test_terminal_resource_role_is_private_and_cleared_on_close(
     assert "command" not in view.metadata
     assert "args" not in view.metadata
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.resource_registry"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.runner.resource_registry"):
         closed = await registry.close_terminal("conv_codex", view.id)
 
     assert closed is True
@@ -729,8 +729,8 @@ async def test_terminal_resource_role_is_private_and_cleared_on_close(
     assert record.attributes["terminal_instance_id"] == instance.diagnostic_id
     await registry.cleanup_session("conv_codex")
     assert registry.client_surface_env("conv_codex") == {
-        "OMNIGENT_CLIENT_SURFACE": "unknown",
-        "OMNIGENT_EXECUTION_SOURCE": "unknown",
+        "ZOF_NEUTRAL_CLIENT_SURFACE": "unknown",
+        "ZOF_NEUTRAL_EXECUTION_SOURCE": "unknown",
     }
 
 
@@ -742,7 +742,7 @@ async def test_terminal_resource_role_moves_on_transfer(
     """
     Private terminal role markers follow terminal transfer.
 
-    Native Codex can rotate ownership between Omnigent sessions. If the role stays
+    Native Codex can rotate ownership between Zof Neutral sessions. If the role stays
     on the old session id, a warm reattach to the new session would look like
     a generic terminal and be replaced incorrectly.
 
@@ -821,7 +821,7 @@ async def test_auxiliary_terminal_exit_publishes_resource_exit_only(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Auxiliary terminal exit is reported with auxiliary lifecycle metadata."""
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     terminal_registry = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminal_registry)
     instance = make_test_terminal_instance("sidecar", "s1", tmp_path)
@@ -897,7 +897,7 @@ async def test_auxiliary_codex_exit_persists_redacted_final_screen(
     ``terminal_exit_observed`` debug event is the only durable path to the final
     screen; it must carry a credential-redacted excerpt.
     """
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     terminal_registry = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminal_registry)
     instance = make_test_terminal_instance("codex", "main", tmp_path)
@@ -1143,14 +1143,14 @@ async def _observe_native_with_real_poller(
     status_file.parent.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     terminal_registry = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminal_registry)
     if instance is None:
         instance = make_test_terminal_instance("claude", "main", tmp_path)
     if program_status_path is not None:
-        from omnigent.terminals.program_status import ProgramStatusReader
+        from zof_neutral.terminals.program_status import ProgramStatusReader
 
         instance.program_status = ProgramStatusReader(program_status_path)
     terminal_registry._by_conversation.setdefault(session_id, {})[("claude", "main")] = instance
@@ -1456,7 +1456,7 @@ async def test_queued_fallback_failure_preserves_newer_turn_state(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A pending watcher failure must not replace a hook or end a newer turn."""
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     session_id = "conv_queued_failure"
     failures: list[tuple[str, str]] = []
     _, statuses, pollers, registry = await _observe_native_with_fake_poller(
@@ -1847,9 +1847,9 @@ async def _hidden_input_box_session(
 ) -> _HiddenInputBoxSession:
     """Observe a Claude terminal whose input-box probe can run *during_probe*."""
     clock = {"now": 100.0}
-    monkeypatch.setattr("omnigent.runner.resource_registry._monotonic", lambda: clock["now"])
+    monkeypatch.setattr("zof_neutral.runner.resource_registry._monotonic", lambda: clock["now"])
     if during_probe is not None:
-        import omnigent.harnesses.claude_native.bridge as claude_bridge
+        import zof_neutral.harnesses.claude_native.bridge as claude_bridge
 
         real_probe = claude_bridge.claude_pane_input_box_shown
 
@@ -1894,7 +1894,7 @@ async def test_stop_leaving_a_background_agent_settles_a_busy_session(
     or leave the forwarded idle standing, and so must a restarted runner; a
     blocking Stop hook's continuation or the next prompt's turn reports running.
     """
-    from omnigent.harnesses.claude_native.bridge import (
+    from zof_neutral.harnesses.claude_native.bridge import (
         bridge_dir_for_conversation_id,
         record_hook_event,
     )
@@ -2615,7 +2615,7 @@ async def test_required_terminal_exit_while_idle_is_clean_shutdown(
     terminal_registry = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminal_registry)
     instance = make_test_terminal_instance("claude", "main", tmp_path)
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     terminal_registry._by_conversation.setdefault("conv_idle", {})[("claude", "main")] = instance
     exits: list[TerminalExitEvent] = []
     exit_published = asyncio.Event()
@@ -2663,10 +2663,10 @@ async def test_required_terminal_exit_while_idle_is_clean_shutdown(
 
 
 @pytest.mark.asyncio
-async def test_required_terminal_exit_after_omnigent_reap_is_expected(
+async def test_required_terminal_exit_after_zof_neutral_reap_is_expected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A pane Omnigent killed to fail its turn exits as an expected close.
+    """A pane Zof Neutral killed to fail its turn exits as an expected close.
 
     The delivery-timeout reap ends the pane while its turn is still running,
     so the exit would otherwise look like a crash and fail the turn a second
@@ -2676,7 +2676,7 @@ async def test_required_terminal_exit_after_omnigent_reap_is_expected(
     :param tmp_path: Temporary directory for fake terminal paths.
     :param monkeypatch: Pytest fixture that stubs the tmux subprocess.
     """
-    from omnigent.harnesses.claude_native import bridge as claude_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_bridge
 
     monkeypatch.setattr(claude_bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(claude_bridge, "_BRIDGE_ROOT", tmp_path)
@@ -2720,34 +2720,34 @@ async def test_required_terminal_exit_after_omnigent_reap_is_expected(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("probe_error", "omnigent_killed", "closed_outside"),
+    ("probe_error", "zof_neutral_killed", "closed_outside"),
     [
         # A live tmux whose only session was killed.
         ("no current target", False, True),
         ("no current target", True, False),
         # The tmux server itself was killed, e.g. by ``killall tmux``.
-        ("no server running on /tmp/omnigent-terminal-x/tmux.sock", False, True),
-        ("no server running on /tmp/omnigent-terminal-x/tmux.sock", True, False),
+        ("no server running on /tmp/zof-neutral-terminal-x/tmux.sock", False, True),
+        ("no server running on /tmp/zof-neutral-terminal-x/tmux.sock", True, False),
     ],
 )
-async def test_required_terminal_exit_names_a_session_killed_outside_omnigent(
+async def test_required_terminal_exit_names_a_session_killed_outside_zof_neutral(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     probe_error: str,
-    omnigent_killed: bool,
+    zof_neutral_killed: bool,
     closed_outside: bool,
 ) -> None:
-    """A Claude session tmux reports killed is outside Omnigent unless Omnigent killed it.
+    """A Claude session tmux reports killed is outside Zof Neutral unless Zof Neutral killed it.
 
     :param tmp_path: Temporary directory for fake terminal paths.
     :param monkeypatch: Pytest fixture that stubs the tmux subprocess.
     :param caplog: Captures the exit-observed telemetry row.
     :param probe_error: The has-session failure tmux gave once the session was gone.
-    :param omnigent_killed: Whether the stop path's ``kill_session`` ended the pane.
-    :param closed_outside: Expected ``closed_outside_omnigent`` on the exit.
+    :param zof_neutral_killed: Whether the stop path's ``kill_session`` ended the pane.
+    :param closed_outside: Expected ``closed_outside_zof_neutral`` on the exit.
     """
-    from omnigent.harnesses.claude_native import bridge as claude_bridge
+    from zof_neutral.harnesses.claude_native import bridge as claude_bridge
 
     monkeypatch.setattr(claude_bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(claude_bridge, "_BRIDGE_ROOT", tmp_path)
@@ -2781,7 +2781,7 @@ async def test_required_terminal_exit_names_a_session_killed_outside_omnigent(
     on_exit = callbacks["on_exit"]
     assert callable(on_activity) and callable(on_exit)
     on_activity()
-    if omnigent_killed:
+    if zof_neutral_killed:
         claude_bridge.kill_session(bridge_dir)
     with caplog.at_level(logging.INFO):
         on_exit()
@@ -2789,13 +2789,13 @@ async def test_required_terminal_exit_names_a_session_killed_outside_omnigent(
 
     assert len(exits) == 1
     assert exits[0].expected_close is False
-    assert exits[0].closed_outside_omnigent is closed_outside
+    assert exits[0].closed_outside_zof_neutral is closed_outside
     record = next(
         record
         for record in caplog.records
         if getattr(record, "event_name", None) == "terminal_exit_observed"
     )
-    assert record.attributes["terminal_closed_outside_omnigent"] == str(closed_outside).lower()
+    assert record.attributes["terminal_closed_outside_zof_neutral"] == str(closed_outside).lower()
 
 
 @pytest.mark.asyncio
@@ -2814,7 +2814,7 @@ async def test_required_terminal_exit_while_running_is_failure(
     terminal_registry = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminal_registry)
     instance = make_test_terminal_instance("claude", "main", tmp_path)
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     terminal_registry._by_conversation.setdefault("conv_run", {})[("claude", "main")] = instance
     exits: list[TerminalExitEvent] = []
     exit_published = asyncio.Event()
@@ -3119,7 +3119,7 @@ def test_resolve_environment_creates_primary_lazily(
     tmp_path: Path,
 ) -> None:
     """resolve_environment lazily creates the primary OSEnvironment."""
-    os.environ["OMNIGENT_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
+    os.environ["ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
     try:
         reg = SessionResourceRegistry()
         assert not reg.has_primary_env("conv_1")
@@ -3132,7 +3132,7 @@ def test_resolve_environment_creates_primary_lazily(
         env2 = reg.resolve_environment("conv_1", DEFAULT_ENVIRONMENT_ID, agent_spec)
         assert env2 is env
     finally:
-        os.environ.pop("OMNIGENT_RUNNER_OS_ENV_ROOT", None)
+        os.environ.pop("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", None)
 
 
 def test_resolve_environment_default_pins_none_sandbox_when_no_agent_spec(
@@ -3156,10 +3156,10 @@ def test_resolve_environment_default_pins_none_sandbox_when_no_agent_spec(
     :returns: None.
     """
     monkeypatch.setattr(
-        "omnigent.inner.sandbox.shutil.which",
+        "zof_neutral.inner.sandbox.shutil.which",
         lambda name: "/usr/bin/bwrap",
     )
-    monkeypatch.setenv("OMNIGENT_RUNNER_OS_ENV_ROOT", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", str(tmp_path))
 
     reg = SessionResourceRegistry()
 
@@ -3175,7 +3175,7 @@ def test_resolve_environment_uses_agent_spec_os_env(
     tmp_path: Path,
 ) -> None:
     """resolve_environment uses agent_spec.os_env when available."""
-    os.environ["OMNIGENT_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
+    os.environ["ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
     try:
         reg = SessionResourceRegistry()
 
@@ -3195,7 +3195,7 @@ def test_resolve_environment_uses_agent_spec_os_env(
         assert env is not None
         assert str(env.cwd).endswith("custom-cwd")
     finally:
-        os.environ.pop("OMNIGENT_RUNNER_OS_ENV_ROOT", None)
+        os.environ.pop("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", None)
 
 
 def test_resolve_environment_raises_for_unknown_env_id() -> None:
@@ -3235,7 +3235,7 @@ async def test_cleanup_session_closes_primary_env(
     tmp_path: Path,
 ) -> None:
     """cleanup_session closes the primary env and cleans terminals."""
-    os.environ["OMNIGENT_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
+    os.environ["ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
     try:
         reg = SessionResourceRegistry()
         reg.resolve_environment(
@@ -3248,7 +3248,7 @@ async def test_cleanup_session_closes_primary_env(
         await reg.cleanup_session("conv_1")
         assert not reg.has_primary_env("conv_1")
     finally:
-        os.environ.pop("OMNIGENT_RUNNER_OS_ENV_ROOT", None)
+        os.environ.pop("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", None)
 
 
 @pytest.mark.asyncio
@@ -3258,7 +3258,7 @@ async def test_cleanup_session_primary_close_is_off_loop_and_cancellation_safe(
     cancel_stage: str,
 ) -> None:
     """Every detached environment closes off-loop before repeated cancellation escapes."""
-    import omnigent.inner.os_env as os_env_module
+    import zof_neutral.inner.os_env as os_env_module
 
     reg = SessionResourceRegistry()
     started = threading.Event()
@@ -3358,9 +3358,9 @@ async def test_cleanup_endpoint_returns_confirmation(
     """DELETE /v1/sessions/{id}/resources returns cleanup confirmation."""
     import httpx
 
-    from omnigent.runner import create_runner_app
+    from zof_neutral.runner import create_runner_app
 
-    os.environ["OMNIGENT_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
+    os.environ["ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT"] = str(tmp_path)
     try:
         reg = SessionResourceRegistry()
         reg.resolve_environment(
@@ -3388,7 +3388,7 @@ async def test_cleanup_endpoint_returns_confirmation(
         assert body["cleaned"] is True
         assert not reg.has_primary_env("conv_cleanup")
     finally:
-        os.environ.pop("OMNIGENT_RUNNER_OS_ENV_ROOT", None)
+        os.environ.pop("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", None)
 
 
 @pytest.mark.asyncio
@@ -3396,7 +3396,7 @@ async def test_cleanup_idempotent_for_unknown_session() -> None:
     """DELETE /v1/sessions/{id}/resources is safe for unknown sessions."""
     import httpx
 
-    from omnigent.runner import create_runner_app
+    from zof_neutral.runner import create_runner_app
     from tests.runner.helpers import NullServerClient
 
     reg = SessionResourceRegistry()
@@ -3504,7 +3504,7 @@ def test_compute_default_env_root_runner_workspace_overrides_relative_cwd(
     cwd (``"."``), the runner workspace wins.
 
     This is the common case for CLI-launched sessions: the user's
-    terminal cwd flows through ``OMNIGENT_RUNNER_WORKSPACE`` and
+    terminal cwd flows through ``ZOF_NEUTRAL_RUNNER_WORKSPACE`` and
     the agent's relative cwd resolves against it.
     """
     workspace = tmp_path / "user-project"
@@ -3772,15 +3772,15 @@ def test_session_workspace_uses_platform_temp_default(
     repo_root = Path(__file__).resolve().parents[2]
     env = {**os.environ, "TEMP": str(native_temp), "TMP": str(native_temp)}
     env.pop("TMPDIR", None)
-    env.pop("OMNIGENT_RUNNER_OS_ENV_ROOT", None)
+    env.pop("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", None)
     if root_source in ("tmpdir", "explicit"):
         env["TMPDIR"] = str(tmpdir)
     elif root_source == "empty-tmpdir":
         env["TMPDIR"] = ""
     if root_source in ("explicit", "explicit-only"):
-        env["OMNIGENT_RUNNER_OS_ENV_ROOT"] = str(explicit_root)
+        env["ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT"] = str(explicit_root)
     elif root_source == "empty-explicit":
-        env["OMNIGENT_RUNNER_OS_ENV_ROOT"] = ""
+        env["ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT"] = ""
 
     # Reload only the registry in a child so platform branches cannot affect pytest.
     result = subprocess.run(
@@ -3788,8 +3788,8 @@ def test_session_workspace_uses_platform_temp_default(
             sys.executable,
             "-c",
             "import importlib, json, os, sys, tempfile\n"
-            "from omnigent import _platform\n"
-            "from omnigent.runner import resource_registry\n"
+            "from zof_neutral import _platform\n"
+            "from zof_neutral.runner import resource_registry\n"
             "_platform.IS_WINDOWS = sys.argv[1] == 'True'\n"
             "tempfile.tempdir = None\n"
             "def unavailable_tempdir():\n"
@@ -3806,7 +3806,7 @@ def test_session_workspace_uses_platform_temp_default(
             "if sys.argv[2] == 'default' and _platform.IS_WINDOWS:\n"
             "    os.environ['TMPDIR'] = sys.argv[3]\n"
             "    expected = os.path.join(os.path.realpath(sys.argv[3]),\n"
-            "                            'omnigent-sessions', 'conv_temp', 'workspace')\n"
+            "                            'zof-neutral-sessions', 'conv_temp', 'workspace')\n"
             "    assert resource_registry._session_workspace('conv_temp') == expected\n"
             "    del os.environ['TMPDIR']\n"
             "    assert resource_registry._session_workspace('conv_temp') == expected\n"
@@ -3823,11 +3823,11 @@ def test_session_workspace_uses_platform_temp_default(
         text=True,
         timeout=30,
     )
-    root = (native_temp if windows else Path("/tmp")) / "omnigent-sessions"
+    root = (native_temp if windows else Path("/tmp")) / "zof-neutral-sessions"
     if root_source == "tmpdir":
-        root = tmpdir / "omnigent-sessions"
+        root = tmpdir / "zof-neutral-sessions"
     elif root_source == "empty-tmpdir":
-        root = Path("omnigent-sessions")
+        root = Path("zof-neutral-sessions")
     elif root_source in ("explicit", "explicit-only"):
         root = explicit_root
     elif root_source == "empty-explicit":
@@ -3846,7 +3846,7 @@ def test_sanitize_session_id_keeps_traversal_out_of_the_workspace_path(
     The unit test above pins the component; this pins the property callers
     actually depend on — that the joined path stays under the root.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_OS_ENV_ROOT", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", str(tmp_path))
 
     resolved = Path(_session_workspace("../../../../etc")).resolve()
 
@@ -3874,7 +3874,7 @@ async def test_cleanup_session_preserves_live_native_bridge_dir(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
+    import zof_neutral.harnesses.claude_native.bridge as claude_bridge
 
     monkeypatch.setattr(claude_bridge, "_BRIDGE_ROOT", tmp_path / "claude-native")
     monkeypatch.setattr(claude_bridge, "_TRUSTED_PARENT", tmp_path)
@@ -3901,8 +3901,8 @@ async def test_claude_native_logs_input_ready_once_from_existing_snapshot(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_PRIMARY_SESSION_ID", "parent")
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_PRIMARY_SESSION_ID", "parent")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     callbacks, _, pollers, registry = await _observe_native_with_fake_poller(tmp_path, "child")
     instance = registry.terminal_registry.get("child", "claude", "main")
     assert instance is not None
@@ -3910,7 +3910,7 @@ async def test_claude_native_logs_input_ready_once_from_existing_snapshot(
     assert callable(on_tick)
     with monkeypatch.context() as patch:
         patch.setattr(
-            "omnigent.harnesses.claude_native.bridge.claude_pane_text_ready",
+            "zof_neutral.harnesses.claude_native.bridge.claude_pane_text_ready",
             Mock(side_effect=RuntimeError("readiness observation failed")),
         )
         watcher_continues = instance._fire_watch_callback(on_tick, "tick")
@@ -3982,9 +3982,9 @@ async def test_pi_native_logs_input_ready_once_extension_marks_it(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    from omnigent.harnesses.pi_native import bridge as pi_bridge
+    from zof_neutral.harnesses.pi_native import bridge as pi_bridge
 
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     bridge_dir = tmp_path / "pi-bridge"
     bridge_dir.mkdir()
     # A marker from the previous Pi process must not survive the relaunch.
@@ -4023,9 +4023,9 @@ async def test_codex_native_logs_input_ready_once_thread_is_bound_to_session(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    from omnigent.harnesses.codex_native import bridge as codex_bridge
+    from zof_neutral.harnesses.codex_native import bridge as codex_bridge
 
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     bridge_dir = tmp_path / "codex-bridge"
     bridge_dir.mkdir()
     codex_home = codex_bridge.codex_home_for_bridge_dir(bridge_dir)
@@ -4072,7 +4072,7 @@ async def test_claude_native_acknowledges_billing_notice_after_input_was_ready(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
+    import zof_neutral.harnesses.claude_native.bridge as claude_bridge
 
     callbacks, _, pollers, registry = await _observe_native_with_fake_poller(tmp_path, "child")
     instance = registry.terminal_registry.get("child", "claude", "main")
@@ -4118,7 +4118,7 @@ async def test_claude_native_billing_acknowledgement_uses_original_launch_bridge
     transfer: bool,
     replace_during_tick: bool,
 ) -> None:
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
+    import zof_neutral.harnesses.claude_native.bridge as claude_bridge
 
     callbacks, _, pollers, registry = await _observe_native_with_fake_poller(tmp_path, "source")
     instance = registry.terminal_registry.get("source", "claude", "main")
@@ -4180,7 +4180,7 @@ async def test_claude_native_ignores_other_panes_without_attempting_acknowledgem
     monkeypatch: pytest.MonkeyPatch,
     pane: str,
 ) -> None:
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
+    import zof_neutral.harnesses.claude_native.bridge as claude_bridge
 
     callbacks, _, _, registry = await _observe_native_with_fake_poller(tmp_path, "child")
     instance = registry.terminal_registry.get("child", "claude", "main")
@@ -4205,7 +4205,7 @@ async def test_claude_native_billing_acknowledgement_error_preserves_watcher(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
+    import zof_neutral.harnesses.claude_native.bridge as claude_bridge
 
     callbacks, _, pollers, registry = await _observe_native_with_fake_poller(tmp_path, "child")
     instance = registry.terminal_registry.get("child", "claude", "main")
@@ -4214,7 +4214,7 @@ async def test_claude_native_billing_acknowledgement_error_preserves_watcher(
     assert callable(on_tick)
     acknowledge = Mock(side_effect=RuntimeError("capture unavailable"))
     monkeypatch.setattr(claude_bridge, "acknowledge_auto_mode_billing_notice", acknowledge)
-    caplog.set_level(logging.DEBUG, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.DEBUG, logger="zof_neutral.runner.resource_registry")
 
     instance._remember_pane_snapshot(_AUTO_MODE_BILLING_NOTICE_PANE)
     assert instance._fire_watch_callback(on_tick, "tick")
@@ -4237,7 +4237,7 @@ async def test_non_claude_terminal_never_acknowledges_billing_notice(
     monkeypatch: pytest.MonkeyPatch,
     role: str | None,
 ) -> None:
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
+    import zof_neutral.harnesses.claude_native.bridge as claude_bridge
 
     terminal_registry = TerminalRegistry()
     registry = SessionResourceRegistry(terminal_registry=terminal_registry)
@@ -4266,7 +4266,7 @@ async def test_cancelled_tool_environment_replacement_closes_the_unused_lease(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, retire_during_replacement: bool
 ) -> None:
     """Cancellation closes an undelivered lease even if session cleanup already retired it."""
-    import omnigent.inner.os_env as os_env_module
+    import zof_neutral.inner.os_env as os_env_module
 
     close_started = threading.Event()
     release_close = threading.Event()
@@ -4315,7 +4315,7 @@ async def test_failed_tool_environment_replacement_keeps_the_old_one_owned(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A spec change whose environment cannot be built leaves the old one for cleanup."""
-    import omnigent.inner.os_env as os_env_module
+    import zof_neutral.inner.os_env as os_env_module
 
     def _create(spec: OSEnvSpec, **kwargs: object) -> _FakeOSEnvironment:
         del kwargs
@@ -4354,9 +4354,9 @@ async def test_tool_environment_reuse_checks_session_spec_and_resolved_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changed_key: str, hold_first: bool
 ) -> None:
     """Only an unchanged session, spec and resolved workspace/policy reuse the lease."""
-    import omnigent.inner.os_env as os_env_module
-    import omnigent.runner.resource_registry as registry_module
-    from omnigent.inner.sandbox import resolve_sandbox
+    import zof_neutral.inner.os_env as os_env_module
+    import zof_neutral.runner.resource_registry as registry_module
+    from zof_neutral.inner.sandbox import resolve_sandbox
 
     monkeypatch.setattr(
         os_env_module,
@@ -4442,7 +4442,7 @@ async def test_status_publication_logs_cached_report_once_per_edge(
     source: str,
     logging_fails: bool,
 ) -> None:
-    caplog.set_level(logging.INFO, logger="omnigent.runner.resource_registry")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.resource_registry")
     report = tmp_path / "osc.json" if source == "osc" else None
     on_tick, statuses, registry, status_file = await _observe_native_with_real_poller(
         tmp_path, monkeypatch, "conv_logs", program_status_path=report
@@ -4471,7 +4471,7 @@ async def test_status_publication_logs_cached_report_once_per_edge(
                 }
             )
         )
-    from omnigent.runner import resource_registry
+    from zof_neutral.runner import resource_registry
 
     original = resource_registry._logger.info
 

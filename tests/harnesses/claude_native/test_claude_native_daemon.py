@@ -19,12 +19,12 @@ import click
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native import main as claude_native
-from omnigent.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY
-from omnigent.harnesses.codex_native import main as codex_native
-from omnigent.host import daemon_launch
-from omnigent.native import native_terminal
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.harnesses.claude_native import main as claude_native
+from zof_neutral.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY
+from zof_neutral.harnesses.codex_native import main as codex_native
+from zof_neutral.host import daemon_launch
+from zof_neutral.native import native_terminal
 
 pytestmark = pytest.mark.asyncio
 
@@ -60,8 +60,8 @@ async def test_launch_or_reuse_daemon_runner_reuses_online_runner(
     spawn a duplicate; reuse keeps the existing one, along with the
     environment it was launched with.
     """
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
     monkeypatch.setenv("ARCATERM_CAPABILITY", "capability-for-pane-2")
     posted: list[str] = []
 
@@ -92,12 +92,12 @@ async def test_launch_or_reuse_daemon_runner_reuses_online_runner(
     assert posted == []
     assert not (tmp_path / "session-env").exists()
 
-    launch_ids = {r.headers["X-Omnigent-Launch-Id"] for r in requests}
+    launch_ids = {r.headers["X-Zof-Neutral-Launch-Id"] for r in requests}
     assert len(launch_ids) == 1
     assert len(next(iter(launch_ids))) == 32
-    assert all(r.headers["X-Omnigent-Caller-Host-Id"] == "host_1" for r in requests)
-    assert all(r.headers["X-Omnigent-Launch-Mode"] == "ensure_existing" for r in requests)
-    assert "X-Omnigent-Launch-Id" not in client.headers
+    assert all(r.headers["X-Zof-Neutral-Caller-Host-Id"] == "host_1" for r in requests)
+    assert all(r.headers["X-Zof-Neutral-Launch-Mode"] == "ensure_existing" for r in requests)
+    assert "X-Zof-Neutral-Launch-Id" not in client.headers
 
 
 async def test_launch_or_reuse_daemon_runner_launches_when_unbound() -> None:
@@ -134,7 +134,7 @@ async def test_launch_or_reuse_daemon_runner_rejects_reserved_forwarded_names_be
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A forwarded-name list that could replace runner wiring fails before any request."""
-    monkeypatch.setenv("OMNIGENT_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY,RUNNER_SERVER_URL")
+    monkeypatch.setenv("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY,RUNNER_SERVER_URL")
     requests: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -163,7 +163,7 @@ async def test_launch_or_reuse_daemon_runner_clears_stale_binding(
     NULL``; without clearing the dead binding first it would 400. The
     clear must therefore precede the launch.
     """
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
 
     events: list[tuple[str, object]] = []
 
@@ -190,7 +190,7 @@ async def test_launch_or_reuse_daemon_runner_clears_stale_binding(
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
         base_url="https://e.com",
-        headers={OMNIGENT_SLICE_KEY_HEADER: "host:host_1", "X-Databricks-Org-Id": "123"},
+        headers={ZOF_NEUTRAL_SLICE_KEY_HEADER: "host:host_1", "X-Databricks-Org-Id": "123"},
     ) as client:
         runner_id = await daemon_launch.launch_or_reuse_daemon_runner(
             client, host_id="host_1", session_id="conv_a", workspace="/w"
@@ -198,19 +198,19 @@ async def test_launch_or_reuse_daemon_runner_clears_stale_binding(
 
     assert runner_id == "runner_fresh"
     assert events.count(("launch", None)) == (2 if retry_launch else 1)
-    assert all(r.headers[OMNIGENT_SLICE_KEY_HEADER] == "host:host_1" for r in requests)
+    assert all(r.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == "host:host_1" for r in requests)
     assert all(r.headers["X-Databricks-Org-Id"] == "123" for r in requests)
     # The stale binding was cleared (runner_id="") strictly before the
     # launch — the ordering the atomic NULL-bind requires.
     assert ("patch", {"runner_id": ""}) in events
     assert events.index(("patch", {"runner_id": ""})) < events.index(("launch", None))
 
-    launch_ids = {r.headers["X-Omnigent-Launch-Id"] for r in requests}
+    launch_ids = {r.headers["X-Zof-Neutral-Launch-Id"] for r in requests}
     assert len(launch_ids) == 1
     assert len(next(iter(launch_ids))) == 32
-    assert all(r.headers["X-Omnigent-Caller-Host-Id"] == "host_1" for r in requests)
-    assert all(r.headers["X-Omnigent-Launch-Mode"] == "ensure_existing" for r in requests)
-    assert "X-Omnigent-Launch-Id" not in client.headers
+    assert all(r.headers["X-Zof-Neutral-Caller-Host-Id"] == "host_1" for r in requests)
+    assert all(r.headers["X-Zof-Neutral-Launch-Mode"] == "ensure_existing" for r in requests)
+    assert "X-Zof-Neutral-Launch-Id" not in client.headers
 
 
 async def test_launch_or_reuse_daemon_runner_fresh_skips_session_get() -> None:
@@ -246,12 +246,12 @@ async def test_launch_or_reuse_daemon_runner_fresh_skips_session_get() -> None:
     # No GET to /v1/sessions — the binding check was skipped.
     assert gets == []
 
-    launch_ids = {r.headers["X-Omnigent-Launch-Id"] for r in requests}
+    launch_ids = {r.headers["X-Zof-Neutral-Launch-Id"] for r in requests}
     assert len(launch_ids) == 1
     assert len(next(iter(launch_ids))) == 32
-    assert all(r.headers["X-Omnigent-Caller-Host-Id"] == "host_1" for r in requests)
-    assert all(r.headers["X-Omnigent-Launch-Mode"] == "fresh" for r in requests)
-    assert "X-Omnigent-Launch-Id" not in client.headers
+    assert all(r.headers["X-Zof-Neutral-Caller-Host-Id"] == "host_1" for r in requests)
+    assert all(r.headers["X-Zof-Neutral-Launch-Mode"] == "fresh" for r in requests)
+    assert "X-Zof-Neutral-Launch-Id" not in client.headers
 
 
 async def test_create_claude_session_persists_terminal_launch_args() -> None:
@@ -259,7 +259,7 @@ async def test_create_claude_session_persists_terminal_launch_args() -> None:
     The daemon-flow create persists pass-through args and omits the
     bridge-id label.
 
-    ``omnigent claude --server X <flags>`` must carry the flags to a
+    ``zof-neutral claude --server X <flags>`` must carry the flags to a
     daemon-spawned runner: they're written to the session's
     ``terminal_launch_args`` at create so the runner applies them when it
     auto-launches the terminal. The bridge-id label is omitted
@@ -347,15 +347,15 @@ def _install_daemon_seam_mocks(
         to.
     :returns: None.
     """
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda server_url=None, **k: {})
-    monkeypatch.setattr("omnigent.chat._server_auth", lambda server_url=None, **k: None)
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundle")
+    monkeypatch.setattr("zof_neutral.chat._remote_headers", lambda server_url=None, **k: {})
+    monkeypatch.setattr("zof_neutral.chat._server_auth", lambda server_url=None, **k: None)
+    monkeypatch.setattr("zof_neutral.chat._bundle_agent", lambda path: b"bundle")
     monkeypatch.setattr(
-        "omnigent.cli._ensure_host_daemon",
+        "zof_neutral.cli._ensure_host_daemon",
         lambda url: ensured.append(url),
     )
     monkeypatch.setattr(
-        "omnigent.host.identity.load_or_create_host_identity",
+        "zof_neutral.host.identity.load_or_create_host_identity",
         lambda *a, **k: SimpleNamespace(host_id="host_1", name="h"),
     )
     monkeypatch.setattr(
@@ -433,7 +433,7 @@ def test_run_with_remote_server_routes_through_daemon(
             **({"old-selector": "remove-me"} if len(header_reads) == 1 else {}),
         }
 
-    monkeypatch.setattr("omnigent.chat._remote_headers", remote_headers)
+    monkeypatch.setattr("zof_neutral.chat._remote_headers", remote_headers)
     messages: list[dict[str, Any]] = []
 
     def handle_message(request: httpx.Request) -> httpx.Response:
@@ -443,7 +443,7 @@ def test_run_with_remote_server_routes_through_daemon(
         return httpx.Response(202, json={})
 
     monkeypatch.setattr(
-        "omnigent.cli_auth.open_server_client",
+        "zof_neutral.cli_auth.open_server_client",
         lambda base_url, **kwargs: httpx.AsyncClient(
             base_url=base_url, transport=httpx.MockTransport(handle_message), **kwargs
         ),
@@ -521,7 +521,7 @@ def test_run_with_remote_server_unsent_prompt_stops_before_attach(
         raise httpx.ConnectError("connection refused", request=request)
 
     monkeypatch.setattr(
-        "omnigent.cli_auth.open_server_client",
+        "zof_neutral.cli_auth.open_server_client",
         lambda base_url, **kwargs: httpx.AsyncClient(
             base_url=base_url, transport=httpx.MockTransport(refuse), **kwargs
         ),
@@ -590,7 +590,7 @@ def test_run_with_remote_server_detach_prints_resume_hint(
     # Exact resume command: server + session only — a --profile part
     # here would tell the user to run a flag that no longer exists.
     assert (
-        "Resume with: omnigent claude --server https://example.com --resume conv_existing"
+        "Resume with: zof-neutral claude --server https://example.com --resume conv_existing"
     ) in err
 
 
@@ -599,7 +599,7 @@ def test_run_with_remote_server_unreachable_server_raises_clean_error(
     tmp_path: Path,
 ) -> None:
     """
-    An unreachable Omnigent server fails with an actionable message, not a
+    An unreachable Zof Neutral server fails with an actionable message, not a
     raw httpx traceback.
 
     The daemon flow's first server contact is the session create; if the
@@ -643,6 +643,6 @@ def test_run_with_remote_server_unreachable_server_raises_clean_error(
             claude_args=(),
         )
 
-    assert "Could not reach the omnigent server at https://unreachable.example" in str(
+    assert "Could not reach the zof-neutral server at https://unreachable.example" in str(
         exc_info.value
     )

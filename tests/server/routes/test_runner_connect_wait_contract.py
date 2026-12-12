@@ -10,10 +10,10 @@ from unittest.mock import AsyncMock
 
 import httpx
 
-from omnigent.runner.routing import RunnerRouter
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.server.host_registry import RunnerExitReports
-from omnigent.server.routes.sessions import _wait_for_runner_client
+from zof_neutral.runner.routing import RunnerRouter
+from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
+from zof_neutral.server.host_registry import RunnerExitReports
+from zof_neutral.server.routes.sessions import _wait_for_runner_client
 
 
 async def test_expired_connect_wait_does_not_start_another_lookup() -> None:

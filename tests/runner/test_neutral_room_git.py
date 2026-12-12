@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner.neutral_room_git import RoomGitError, combine, diff, merge_base, snapshot
+from zof_neutral.runner.neutral_room_git import RoomGitError, combine, diff, merge_base, snapshot
 
 
 def _git(cwd: Path, *args: str) -> str:

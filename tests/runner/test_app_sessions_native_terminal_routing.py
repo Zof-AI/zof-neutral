@@ -11,21 +11,21 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import SessionResourceView, terminal_resource_id
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.process_logging import display_log_path
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import (
+from zof_neutral.entities.session_resources import SessionResourceView, terminal_resource_id
+from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.process_logging import display_log_path
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.app import (
     _auto_create_repl_terminal,
 )
-from omnigent.runner.resource_registry import (
+from zof_neutral.runner.resource_registry import (
     CODEX_NATIVE_TERMINAL_ROLE,
-    OMNIGENT_REPL_TERMINAL_ROLE,
+    ZOF_NEUTRAL_REPL_TERMINAL_ROLE,
     SessionResourceRegistry,
 )
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.terminals import TerminalRegistry
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.terminals import TerminalRegistry
 from tests.runner.conftest import (
     _build_app_for_spec,
     _FakeProcessManager,
@@ -163,7 +163,7 @@ async def test_create_session_terminal_ensure_routes_claude_native(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _stub_auto_create
+        "zof_neutral.runner.native.orchestration._auto_create_claude_terminal", _stub_auto_create
     )
     monkeypatch.setattr(SessionResourceRegistry, "get_terminal_resource", _stub_get_terminal)
     monkeypatch.setattr(
@@ -210,8 +210,8 @@ async def test_create_session_terminal_ensure_failure_returns_json_without_live_
     """
     Native terminal ensure failures are reported to AP, not published live.
 
-    ``ensure_native_terminal`` is called by the Omnigent server while handling a
-    user message. Omnigent owns that failed transcript turn: it persists the
+    ``ensure_native_terminal`` is called by the Zof Neutral server while handling a
+    user message. Zof Neutral owns that failed transcript turn: it persists the
     consumed user message, appends the sibling ``error`` item, and
     publishes the live banner. If the runner endpoint also publishes
     ``response.error`` before returning its structured 500, the same
@@ -239,10 +239,10 @@ async def test_create_session_terminal_ensure_failure_returns_json_without_live_
         raise AssertionError("ensure endpoint must not publish response.error")
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _failing_auto_create
+        "zof_neutral.runner.native.orchestration._auto_create_claude_terminal", _failing_auto_create
     )
     monkeypatch.setattr(
-        "omnigent.runner.app._publish_native_terminal_start_error",
+        "zof_neutral.runner.app._publish_native_terminal_start_error",
         _unexpected_live_publish,
     )
 
@@ -508,7 +508,7 @@ async def test_create_session_terminal_ensure_routes_codex_native(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_codex_terminal", _stub_auto_create
+        "zof_neutral.runner.native.orchestration._auto_create_codex_terminal", _stub_auto_create
     )
     monkeypatch.setattr(SessionResourceRegistry, "get_terminal_resource", _stub_get_terminal)
     monkeypatch.setattr(
@@ -560,7 +560,7 @@ async def test_late_status_for_deleted_sub_agent_child_is_not_a_spurious_503() -
     child is deleted there is nothing to preserve, so ``delete_session`` must
     drop the name. Without the pop, the lingering name makes the late status
     read ``is_runner_known_subagent=True`` with no work entry → a spurious
-    ``503 subagent_delivery_not_confirmed`` (which Omnigent then retries) plus an
+    ``503 subagent_delivery_not_confirmed`` (which Zof Neutral then retries) plus an
     unbounded leak of the name map across deleted sessions.
     """
     child_id = "045873be7e66575e49c755387fecf59a"
@@ -604,7 +604,7 @@ class _RecordedPatch:
     A PATCH captured from the REPL terminal auto-create helper.
 
     :param url: Request path, e.g. ``"/v1/sessions/11c50cd73e9c32ccb0af5b9db291db8b"``.
-    :param json: JSON body, e.g. ``{"labels": {"omnigent.ui": "terminal"}}``.
+    :param json: JSON body, e.g. ``{"labels": {"zof_neutral.ui": "terminal"}}``.
     """
 
     url: str
@@ -617,13 +617,13 @@ async def test_auto_create_repl_terminal_launches_attach_and_stamps_label(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    The REPL terminal hosts ``omnigent attach`` and stamps the UI label.
+    The REPL terminal hosts ``zof-neutral attach`` and stamps the UI label.
 
     The web UI embeds the framework's own TUI for SDK sessions through
-    this terminal: the spec must run ``omnigent attach <session_id>
+    this terminal: the spec must run ``zof-neutral attach <session_id>
     --server <runner's server URL>`` (a co-drive client of the live
     session), defer the process to first attach, pin the cwd to the
-    runner workspace, stamp the ``omnigent.ui: terminal`` label that
+    runner workspace, stamp the ``zof_neutral.ui: terminal`` label that
     gates the web Chat/Terminal pill, and publish the resource on the
     live stream. Each wrong value maps to a distinct user-facing break:
     wrong command/args → dead pane or wrong session; missing label →
@@ -633,11 +633,11 @@ async def test_auto_create_repl_terminal_launches_attach_and_stamps_label(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent._wrapper_labels import UI_MODE_LABEL_KEY, UI_MODE_TERMINAL_VALUE
+    from zof_neutral._wrapper_labels import UI_MODE_LABEL_KEY, UI_MODE_TERMINAL_VALUE
 
     session_id = "11c50cd73e9c32ccb0af5b9db291db8b"
     workspace = tmp_path / "workspace"
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(workspace))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
 
     launched_specs: list[Any] = []
@@ -673,7 +673,7 @@ async def test_auto_create_repl_terminal_launches_attach_and_stamps_label(
             # 4404). It is distinct from CLAUDE_NATIVE_TERMINAL_ROLE,
             # so the pane's activity still does not drive the
             # session's working status.
-            assert resource_role == OMNIGENT_REPL_TERMINAL_ROLE
+            assert resource_role == ZOF_NEUTRAL_REPL_TERMINAL_ROLE
             launched_specs.append(spec)
             return SessionResourceView(
                 id="terminal_tui_main",
@@ -720,7 +720,7 @@ async def test_auto_create_repl_terminal_launches_attach_and_stamps_label(
     assert launched.command == sys.executable
     assert launched.args == [
         "-m",
-        "omnigent",
+        "zof_neutral",
         "attach",
         session_id,
         "--server",
@@ -776,11 +776,11 @@ async def test_auto_create_repl_terminal_inherits_agent_sandbox(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     session_id = "f75bf7158ce8716ae3b934522271979c"
     workspace = tmp_path / "workspace"
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(workspace))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
 
     captured: dict[str, Any] = {}
@@ -828,7 +828,7 @@ async def test_auto_create_repl_terminal_inherits_agent_sandbox(
         spec_version=1,
         name="sdk_worker",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "openai-agents", "model": "claude-default"},
         ),
         os_env=agent_os_env,
@@ -892,9 +892,9 @@ async def test_create_session_repl_terminal_dispatch(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._resolve_provider_for_build", lambda *_args, **_kwargs: None
+        "zof_neutral.runtime.workflow._resolve_provider_for_build", lambda *_args, **_kwargs: None
     )
     # Keep the codex-native branch's bridge writes inside tmp_path.
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -902,7 +902,7 @@ async def test_create_session_repl_terminal_dispatch(
     spec = AgentSpec(
         spec_version=1,
         name="dispatch-agent",
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": harness}),
     )
 
     created_sessions: list[str] = []
@@ -925,7 +925,7 @@ async def test_create_session_repl_terminal_dispatch(
             name="tui",
         )
 
-    monkeypatch.setattr("omnigent.runner.app._auto_create_repl_terminal", _fake_auto_create_repl)
+    monkeypatch.setattr("zof_neutral.runner.app._auto_create_repl_terminal", _fake_auto_create_repl)
 
     async def _fake_codex_needs(server_client: Any, session_id: str) -> bool:
         """Neutralize the codex-native terminal branch (out of scope here)."""
@@ -933,7 +933,7 @@ async def test_create_session_repl_terminal_dispatch(
         return False
 
     monkeypatch.setattr(
-        "omnigent.runner.app._codex_session_needs_runner_terminal", _fake_codex_needs
+        "zof_neutral.runner.app._codex_session_needs_runner_terminal", _fake_codex_needs
     )
 
     app, _ = await _build_app_for_spec(spec, terminal_registry=TerminalRegistry())
@@ -1002,14 +1002,14 @@ async def test_ensure_terminal_route_recreates_dead_registered_pane(
         spec_version=1,
         name="worker",
         instructions="Child startup guidance.",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "antigravity-native"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "antigravity-native"}),
     )
     root = AgentSpec(
         spec_version=1,
         name="parent",
         instructions="Parent startup guidance.",
         sub_agents=[child],
-        executor=ExecutorSpec(type="omnigent", config={"harness": "antigravity-native"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "antigravity-native"}),
     )
 
     async def resolve(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -1019,7 +1019,7 @@ async def test_ensure_terminal_route_recreates_dead_registered_pane(
         if resolution_failure in ("fetch", "auth") or (
             resolution_failure == "fetch-recovery" and resolution_attempts == 1
         ):
-            from omnigent.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
+            from zof_neutral.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
 
             async with httpx.AsyncClient(
                 base_url="http://server.invalid",
@@ -1034,12 +1034,12 @@ async def test_ensure_terminal_route_recreates_dead_registered_pane(
         return root
 
     if resolution_failure == "policy":
-        from omnigent.runner.policy import AgentStartPolicyError
+        from zof_neutral.runner.policy import AgentStartPolicyError
 
         async def reject_start(*_args: object, **_kwargs: object) -> None:
             raise AgentStartPolicyError("startup", "denied")
 
-        monkeypatch.setattr("omnigent.runner.app._apply_agent_start_gate", reject_start)
+        monkeypatch.setattr("zof_neutral.runner.app._apply_agent_start_gate", reject_start)
 
     class SnapshotClient(NullServerClient):
         async def get(self, url: str, **kwargs: Any):
@@ -1055,24 +1055,24 @@ async def test_ensure_terminal_route_recreates_dead_registered_pane(
                 )
             return await super().get(url, **kwargs)
 
-    from omnigent.runner.native import orchestration
+    from zof_neutral.runner.native import orchestration
 
     actual_auto_create = getattr(orchestration, f"_auto_create_{terminal_name}_terminal")
     if resolution_failure in ("fetch", "fetch-recovery"):
-        from omnigent.harnesses.antigravity_native import bridge
+        from zof_neutral.harnesses.antigravity_native import bridge
 
         fake_home = tmp_path / "home"
         fake_home.mkdir()
         monkeypatch.setattr(Path, "home", classmethod(lambda _cls: fake_home))
         monkeypatch.setenv("HOME", str(fake_home))
-        monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+        monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
         monkeypatch.setenv("GEMINI_API_KEY", "test-fixture")
         monkeypatch.setenv("RUNNER_SERVER_URL", "http://server.invalid")
         monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
         monkeypatch.setattr(
-            "omnigent.harnesses.antigravity_native.launch.agy_binary_path", lambda: "agy"
+            "zof_neutral.harnesses.antigravity_native.launch.agy_binary_path", lambda: "agy"
         )
-        monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+        monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: None)
 
     async def _stub_auto_create(
         session_id: str,
@@ -1101,7 +1101,7 @@ async def test_ensure_terminal_route_recreates_dead_registered_pane(
         )
 
     monkeypatch.setattr(
-        f"omnigent.runner.native.orchestration._auto_create_{terminal_name}_terminal",
+        f"zof_neutral.runner.native.orchestration._auto_create_{terminal_name}_terminal",
         _stub_auto_create,
     )
 
@@ -1195,12 +1195,12 @@ async def test_ensure_terminal_route_recreates_dead_registered_pane(
             assert resp.status_code == 500, resp.text
             assert terminal_launches == []
             return
-        from omnigent.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
+        from zof_neutral.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
 
         assert len(terminal_launches) == 1
         rule = (
             bridge.agy_gemini_dir(bridge.bridge_dir_for_bridge_id(sid))
-            / "config/rules/omnigent_instructions.md"
+            / "config/rules/zof_neutral_instructions.md"
         )
         assert rule.read_text(encoding="utf-8") == (
             f"---\ntrigger: always_on\n---\n\n{WORKSPACE_IMAGE_INSTRUCTION}\n"

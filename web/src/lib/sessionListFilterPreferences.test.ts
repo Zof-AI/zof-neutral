@@ -12,7 +12,7 @@ import {
   type SessionListFilter,
 } from "./sessionListFilters";
 
-const STORAGE_KEY = "omnigent:session-pull-request-filter";
+const STORAGE_KEY = "zof-neutral:session-pull-request-filter";
 
 afterEach(() => {
   localStorage.clear();
@@ -51,7 +51,7 @@ describe("sessionListFilterPreferences", () => {
 });
 
 describe("readSessionListFilter", () => {
-  const LIST_FILTER_KEY = "omnigent:session-list-filter";
+  const LIST_FILTER_KEY = "zof-neutral:session-list-filter";
 
   it("keeps no filter on when nothing is stored", () => {
     expect(readSessionListFilter()).toEqual(DEFAULT_SESSION_LIST_FILTER);

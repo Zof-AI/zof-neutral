@@ -10,18 +10,18 @@ import httpx
 import pytest
 from fastapi import FastAPI, Request
 
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.planes.guards import CONVERSATION_READS, PlaneWriteError
-from omnigent.planes.routes import (
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.planes.guards import CONVERSATION_READS, PlaneWriteError
+from zof_neutral.planes.routes import (
     PROJECT_SERVED_NOW,
     SHARED_ROUTES,
     record_route_planes,
     route_identity,
 )
-from omnigent.server import app as app_module
-from omnigent.stores.conversation_store import ConversationStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.server import app as app_module
+from zof_neutral.stores.conversation_store import ConversationStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.test_factory_access import ALICE, AS_ALICE, AS_BOB, _app
 
 FACTORY_PATH = "/v1/projects/{project_id}/factory"
@@ -54,7 +54,7 @@ def _routes(app: FastAPI) -> list[tuple[str, tuple[str, ...], Any]]:
 
 def test_default_and_all_mount_the_same_routes(plane_app, monkeypatch) -> None:
     # Plane selection is CLI-only; no module may read an environment override.
-    monkeypatch.setenv("OMNIGENT_PLANE", "project")
+    monkeypatch.setenv("ZOF_NEUTRAL_PLANE", "project")
     default = plane_app(None)
     explicit = plane_app("all")
 
@@ -99,16 +99,16 @@ async def test_plane_store_write_contract(plane_app, db_uri: str, plane: str) ->
     project = SqlAlchemyProjectStore(db_uri).create(uuid.uuid4().hex, "Write contract", ALICE)
     updated = factory.settings.update(project.id, actor_user_id=ALICE, changes={"enabled": True})
     assert updated.config["factory"]["enabled"] is True
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.factory.access import FactoryCaller
-    from omnigent.factory.identity_sessions import start_identity_session
-    from omnigent.server.auth import LEVEL_MANAGE
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
+    from zof_neutral.factory.access import FactoryCaller
+    from zof_neutral.factory.identity_sessions import start_identity_session
+    from zof_neutral.server.auth import LEVEL_MANAGE
+    from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     identity = factory.identities.create_identity(project.id, actor_user_id=ALICE, name="Reviewer")
     if plane == "project":
         # A future route move must refuse a missing transport, not create in the read-only process.
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(ZofNeutralError) as error:
             await start_identity_session(
                 Request({"type": "http", "app": app, "headers": []}),
                 factory,
@@ -212,10 +212,10 @@ def test_unknown_plane_refuses_startup(plane_app) -> None:
 async def test_project_lifespan_starts_no_application_workers(
     plane_app, monkeypatch: pytest.MonkeyPatch, caplog
 ) -> None:
-    from omnigent.factory.notifications import FactoryNotifications
-    from omnigent.factory.runtime import FactoryRuntime
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-    from omnigent.server.managed_sandbox_reaper import ManagedSandboxReaper
+    from zof_neutral.factory.notifications import FactoryNotifications
+    from zof_neutral.factory.runtime import FactoryRuntime
+    from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
+    from zof_neutral.server.managed_sandbox_reaper import ManagedSandboxReaper
 
     started = []
 
@@ -249,9 +249,9 @@ async def test_project_lifespan_starts_no_application_workers(
 async def test_session_plane_keeps_the_existing_worker_lifespan(
     plane_app, monkeypatch: pytest.MonkeyPatch, plane: str
 ) -> None:
-    from omnigent.factory.notifications import FactoryNotifications
-    from omnigent.factory.runtime import FactoryRuntime
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from zof_neutral.factory.notifications import FactoryNotifications
+    from zof_neutral.factory.runtime import FactoryRuntime
+    from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 
     started = []
 

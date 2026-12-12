@@ -21,8 +21,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.host.workspace_git import runner
-from omnigent.host.workspace_git.runner import (
+from zof_neutral.host.workspace_git import runner
+from zof_neutral.host.workspace_git.runner import (
     Deadline,
     GitError,
     GitOutput,
@@ -255,7 +255,7 @@ async def test_a_store_reads_the_checkouts_objects_and_writes_only_into_itself(
 
 
 def test_an_alternate_objects_path_is_one_c_quoted_entry() -> None:
-    from omnigent.host.workspace_git.runner import quoted_alternate
+    from zof_neutral.host.workspace_git.runner import quoted_alternate
 
     assert quoted_alternate(Path("/work/re:po/.git/objects")) == '"/work/re:po/.git/objects"'
     assert quoted_alternate(Path('/a "b" \\c')) == '"/a \\"b\\" \\\\c"'
@@ -264,7 +264,7 @@ def test_an_alternate_objects_path_is_one_c_quoted_entry() -> None:
 
 
 def test_only_a_stores_own_variables_can_be_added_to_gits_environment() -> None:
-    from omnigent.host.workspace_git import runner
+    from zof_neutral.host.workspace_git import runner
 
     allowed = runner._environment(
         store={"GIT_INDEX_FILE": "/i", "GIT_ALTERNATE_OBJECT_DIRECTORIES": "/o"}
@@ -303,7 +303,7 @@ async def test_a_stores_filters_come_from_its_own_and_the_global_config_not_the_
 async def test_background_calls_leave_the_repositorys_slots_to_requests(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.host.workspace_git import runner
+    from zof_neutral.host.workspace_git import runner
 
     root = _fake_git(tmp_path, monkeypatch, 'case "$*" in *sleep-now*) sleep 5;; esac\nexit 0\n')
     repository = await _discover(root)
@@ -403,7 +403,7 @@ async def test_a_partial_clone_needs_git_that_cannot_fetch_lazily(
     root = _repository(tmp_path / "repo")
     _git(root, "config", "remote.origin.url", "https://example.com/r.git")
     _git(root, "config", "remote.origin.promisor", "true")
-    monkeypatch.setattr("omnigent.host.workspace_git.runner._NO_LAZY_FETCH_VERSION", (999, 0))
+    monkeypatch.setattr("zof_neutral.host.workspace_git.runner._NO_LAZY_FETCH_VERSION", (999, 0))
 
     with pytest.raises(GitError) as refused:
         await GitRepository.discover(root, Deadline(10))
@@ -646,7 +646,7 @@ def _guard_signals(monkeypatch: pytest.MonkeyPatch) -> list[int]:
             raise
         real_killpg(pid, sig)
 
-    monkeypatch.setattr("omnigent.host.workspace_git.runner.os.killpg", killpg)
+    monkeypatch.setattr("zof_neutral.host.workspace_git.runner.os.killpg", killpg)
     return reaped
 
 

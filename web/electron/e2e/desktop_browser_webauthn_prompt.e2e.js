@@ -12,7 +12,7 @@ const { launchThisMachineDesktop, openSessionBrowserTab } = require("./desktopBr
 
 const deps = desktopDepsAvailable();
 const FAKE_BROWSER = path.join(__dirname, "fixtures", "fakeSystemBrowser.cjs");
-const RECORDING = Boolean(process.env.OMNIGENT_DESKTOP_RECORD_DIR);
+const RECORDING = Boolean(process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR);
 
 // Holds each state on screen long enough to read in a recording.
 const pause = () =>
@@ -53,9 +53,9 @@ it(
     timeout: 150_000,
   },
   async () => {
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-webauthn-"));
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-webauthn-"));
     const recordDir = RECORDING
-      ? process.env.OMNIGENT_DESKTOP_RECORD_DIR
+      ? process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR
       : path.join(scratch, "recordings");
     const fixture = http.createServer((_request, response) => {
       response.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" });
@@ -83,7 +83,7 @@ it(
       await bar.press("Enter");
       const requestState = () =>
         electronApp.evaluate(async (_electron, url) => {
-          const registry = global.omnigentTestBrowserRegistries[0];
+          const registry = global.zofNeutralTestBrowserRegistries[0];
           const contents = registry.get(registry.activeConversationId())?.view.webContents;
           return contents?.getURL() === url
             ? await contents.executeJavaScript("window.verifyState.outcome").catch(() => null)

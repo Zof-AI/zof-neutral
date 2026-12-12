@@ -1,7 +1,7 @@
 """Sub-agent rail preview text built from a child's newest message."""
 
-from omnigent.entities.conversation import ConversationItem, MessageData
-from omnigent.server.routes._sessions.helpers import _latest_message_preview
+from zof_neutral.entities.conversation import ConversationItem, MessageData
+from zof_neutral.server.routes._sessions.helpers import _latest_message_preview
 
 
 def _message(role: str, block_type: str, text: str) -> ConversationItem:

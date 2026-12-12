@@ -15,10 +15,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import omnigent.inner.terminal as terminal_mod
-from omnigent.debug_logging import record_to_row
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.process_logging import RedactingLogFormatter
+import zof_neutral.inner.terminal as terminal_mod
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.process_logging import RedactingLogFormatter
 
 
 async def _run_watcher(instance: TerminalInstance, threaded: bool, on_exit) -> None:
@@ -267,9 +267,9 @@ def test_socket_stat_failure_does_not_hide_probe_error(
         ("no current target", True, True),
         ("can't find session: main", True, True),
         # The socket outlived its server, e.g. after ``killall tmux``.
-        ("no server running on /tmp/omnigent-terminal-x/tmux.sock", True, True),
+        ("no server running on /tmp/zof-neutral-terminal-x/tmux.sock", True, True),
         (
-            "error connecting to /tmp/omnigent-terminal-x/tmux.sock (No such file or directory)",
+            "error connecting to /tmp/zof-neutral-terminal-x/tmux.sock (No such file or directory)",
             True,
             False,
         ),

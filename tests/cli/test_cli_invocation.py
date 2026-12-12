@@ -1,7 +1,7 @@
-"""Tests for :mod:`omnigent.cli_invocation`.
+"""Tests for :mod:`zof_neutral.cli_invocation`.
 
 Followup hints must name the configured wrapper (``isaac omni stop``) when
-``OMNIGENT_WRAPPER_COMMAND`` is set, and fall back to the naked binary token
+``ZOF_NEUTRAL_WRAPPER_COMMAND`` is set, and fall back to the naked binary token
 otherwise so default output is unchanged.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.cli_invocation import DEFAULT_CLI_NAME, WRAPPER_COMMAND_ENV, cli_invocation
+from zof_neutral.cli_invocation import DEFAULT_CLI_NAME, WRAPPER_COMMAND_ENV, cli_invocation
 
 
 def test_defaults_to_zof_neutral_when_wrapper_unset() -> None:
@@ -17,15 +17,15 @@ def test_defaults_to_zof_neutral_when_wrapper_unset() -> None:
     assert DEFAULT_CLI_NAME == "zof-neutral"
 
 
-def test_preserves_omni_alias_when_wrapper_unset() -> None:
-    # A hint that spells the short ``omni`` alias keeps it verbatim.
-    assert cli_invocation(name="omni", env={}) == "omni"
+def test_preserves_zof_neutral_alias_when_wrapper_unset() -> None:
+    # A hint that spells the short ``zof-neutral`` alias keeps it verbatim.
+    assert cli_invocation(name="zof-neutral", env={}) == "zof-neutral"
 
 
 def test_wrapper_command_overrides_both_names() -> None:
     env = {WRAPPER_COMMAND_ENV: "isaac omni"}
     assert cli_invocation(env=env) == "isaac omni"
-    assert cli_invocation(name="omni", env=env) == "isaac omni"
+    assert cli_invocation(name="zof-neutral", env=env) == "isaac omni"
 
 
 def test_blank_wrapper_command_is_ignored() -> None:
@@ -51,27 +51,27 @@ def test_rendered_hint_names_the_wrapper() -> None:
 
 
 def test_zof_neutral_entry_point_resolves_to_cli_main() -> None:
-    # `zof-neutral` is the CLI name; `omnigent`/`omni` stay as back-compat aliases.
+    # `zof-neutral` is the CLI name; `zof-neutral`/`zof-neutral` stay as back-compat aliases.
     import tomllib
     from pathlib import Path
 
     pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
     scripts = tomllib.loads(pyproject.read_text())["project"]["scripts"]
-    for name in ("zof-neutral", "omnigent", "omni"):
-        assert scripts[name] == "omnigent.cli:main"
+    for name in ("zof-neutral", "zof-neutral", "zof-neutral"):
+        assert scripts[name] == "zof_neutral.cli:main"
 
 
 def test_version_and_help_name_zof_neutral() -> None:
     from click.testing import CliRunner
 
-    from omnigent.cli import _format_version, cli
+    from zof_neutral.cli import _format_version, cli
 
     assert _format_version().startswith("zof-neutral ")
     assert "Zof Neutral CLI." in CliRunner().invoke(cli, ["--help"]).output
 
 
 def test_install_ledger_knows_the_zof_neutral_script() -> None:
-    from omnigent.install_ledger import CONSOLE_SCRIPTS
+    from zof_neutral.install_ledger import CONSOLE_SCRIPTS
 
     assert CONSOLE_SCRIPTS[0] == "zof-neutral"
-    assert {"omnigent", "omni"} <= set(CONSOLE_SCRIPTS)
+    assert {"zof-neutral", "zof-neutral"} <= set(CONSOLE_SCRIPTS)

@@ -11,9 +11,9 @@ import click
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native import main as codex_native
-from omnigent.inner.native_attachments import attachment_cache_dir
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
+from zof_neutral.harnesses.codex_native import main as codex_native
+from zof_neutral.inner.native_attachments import attachment_cache_dir
 from tests.harnesses.codex_native.session._support import (
     _write_source_rollout,
 )
@@ -30,13 +30,13 @@ def test_clone_codex_rollout_rewrites_id_and_structural_cwd_into_clone_home(
     workspace, the rollout lands in the CLONE's CODEX_HOME under the
     target id, and record order is preserved.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from zof_neutral.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     target_thread = "019eaa11-1111-7222-8333-444455556666"
@@ -89,13 +89,13 @@ def test_clone_codex_rollout_leaves_historical_cwd_untouched(
     workspace; rewriting them would fabricate history. Only the two
     structural fields move.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from zof_neutral.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     target_thread = "019eaa11-1111-7222-8333-444455556666"
@@ -137,13 +137,13 @@ def test_clone_codex_rollout_leaves_source_untouched(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The source rollout is read-only — cloning never mutates it."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from zof_neutral.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     source_cwd = "/repo/worktree-source"
@@ -178,13 +178,13 @@ def test_clone_codex_rollout_returns_none_when_source_missing(
     the source rollout must not strand the clone pointing at a missing
     thread.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from zof_neutral.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     clone_home = codex_home_for_bridge_dir(bridge_dir_for_bridge_id("conv_clone"))
 
@@ -208,13 +208,13 @@ def test_clone_codex_rollout_returns_none_for_unsafe_target_id(
     Guards against path traversal via the minted id being interpolated
     into the rollout filename.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from zof_neutral.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     source_home = codex_home_for_bridge_dir(bridge_dir_for_bridge_id("conv_source"))
@@ -285,7 +285,7 @@ async def test_ensure_local_codex_resume_rollout_replays_before_history_fetch(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=tmp_path.resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="zof_neutral_databricks",
             codex_path=None,
         )
 
@@ -340,7 +340,7 @@ async def test_ensure_local_codex_resume_rollout_restores_a_zip_outside_the_work
                 external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
                 codex_home=codex_home,
                 workspace=workspace,
-                model_provider="omnigent_databricks",
+                model_provider="zof_neutral_databricks",
                 codex_path=None,
             )
             assert expected.read_bytes() == zip_bytes
@@ -358,15 +358,15 @@ async def test_ensure_local_codex_resume_rollout_restores_a_zip_outside_the_work
 
 
 @pytest.mark.asyncio
-async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
+async def test_ensure_local_codex_resume_rollout_synthesizes_zof_neutral_history(
     tmp_path: Path,
 ) -> None:
     """
-    Cross-machine Codex resume rebuilds a local rollout from Omnigent history.
+    Cross-machine Codex resume rebuilds a local rollout from Zof Neutral history.
 
-    The server can know the Omnigent conversation and Codex thread id while the
+    The server can know the Zof Neutral conversation and Codex thread id while the
     current host has no ``$CODEX_HOME/sessions/.../rollout-*-<thread>.jsonl``.
-    This helper must fetch committed Omnigent items, follow pagination, and write
+    This helper must fetch committed Zof Neutral items, follow pagination, and write
     the response items before ``codex resume <thread>`` launches. If it only
     checked for local rollout state, this test would leave no file to read.
 
@@ -431,7 +431,7 @@ async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
         Serve two chronological item pages.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Zof Neutral response.
         """
         requested_urls.append(str(request.url))
         assert request.url.path == "/v1/sessions/conv_codex/items"
@@ -452,7 +452,7 @@ async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=workspace.resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="zof_neutral_databricks",
             codex_path=None,
         )
 
@@ -481,7 +481,7 @@ async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
     # when model_provider is absent (verified against codex 0.136.0).
     assert records[0]["payload"]["timestamp"] == records[0]["timestamp"]
     assert records[0]["payload"]["cli_version"] == "0.0.0"
-    assert records[0]["payload"]["model_provider"] == "omnigent_databricks"
+    assert records[0]["payload"]["model_provider"] == "zof_neutral_databricks"
     assert records[1]["payload"]["turn_id"] == "turn_1"
     assert records[1]["payload"]["cwd"] == str(workspace.resolve())
     assert records[2]["payload"] == {
@@ -565,7 +565,7 @@ def _replayed_function_calls(arguments: str, *, compacted: bool = False) -> list
         session_id="conv_codex",
         external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
         cwd=Path("/workspace"),
-        model_provider="omnigent_databricks",
+        model_provider="zof_neutral_databricks",
         cli_version="0.154.0",
     )
     assert call["arguments"] == arguments
@@ -661,7 +661,7 @@ def test_rollout_records_keep_function_call_namespace() -> None:
         session_id="conv_codex",
         external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
         cwd=Path("/workspace"),
-        model_provider="omnigent_databricks",
+        model_provider="zof_neutral_databricks",
         cli_version="0.154.0",
     )
 
@@ -697,7 +697,7 @@ async def test_ensure_local_codex_resume_rollout_refreshes_existing_from_server(
     Codex cold resume refreshes an existing rollout from server history.
 
     The server transcript is authoritative on cold resume. A stale local
-    rollout must be atomically replaced with the committed Omnigent items
+    rollout must be atomically replaced with the committed Zof Neutral items
     instead of silently preserving divergent history.
 
     :param tmp_path: Temporary directory for isolated ``CODEX_HOME``.
@@ -715,10 +715,10 @@ async def test_ensure_local_codex_resume_rollout_refreshes_existing_from_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve the authoritative Omnigent history.
+        Serve the authoritative Zof Neutral history.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent item page.
+        :returns: Mock Zof Neutral item page.
         """
         nonlocal requested
         requested = True
@@ -749,7 +749,7 @@ async def test_ensure_local_codex_resume_rollout_refreshes_existing_from_server(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=workspace,
-            model_provider="omnigent_databricks",
+            model_provider="zof_neutral_databricks",
             codex_path=None,
         )
 
@@ -787,7 +787,7 @@ async def test_ensure_local_codex_resume_rollout_empty_server_history_wins(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=(tmp_path / "workspace").resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="zof_neutral_databricks",
             codex_path=None,
         )
 
@@ -841,7 +841,7 @@ async def test_ensure_local_codex_resume_rollout_uses_unique_atomic_temp_files(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="zof_neutral_databricks",
                 codex_path=None,
             )
 
@@ -879,7 +879,7 @@ async def test_ensure_local_codex_resume_rollout_falls_back_when_server_unavaila
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=(tmp_path / "workspace").resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="zof_neutral_databricks",
             codex_path=None,
         )
 
@@ -914,7 +914,7 @@ async def test_ensure_local_codex_resume_rollout_does_not_fallback_on_4xx(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="zof_neutral_databricks",
                 codex_path=None,
             )
 
@@ -952,7 +952,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_invalid_local_fallback(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="zof_neutral_databricks",
                 codex_path=None,
             )
 
@@ -986,7 +986,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_non_object_server_item(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="zof_neutral_databricks",
                 codex_path=None,
             )
 
@@ -1056,23 +1056,23 @@ async def test_ensure_local_codex_resume_rollout_rejects_malformed_tool_history(
     message: str,
 ) -> None:
     """
-    Codex rollout synthesis fails loudly for corrupt Omnigent tool history.
+    Codex rollout synthesis fails loudly for corrupt Zof Neutral tool history.
 
-    Tool call ``arguments`` and tool ``output`` are required Omnigent string
+    Tool call ``arguments`` and tool ``output`` are required Zof Neutral string
     fields. Missing values must not be invented as ``{}`` or ``""``,
     because Codex would then resume a tool history that never happened.
 
     :param tmp_path: Temporary directory for isolated ``CODEX_HOME``.
-    :param bad_item: Malformed Omnigent item to serve.
+    :param bad_item: Malformed Zof Neutral item to serve.
     :param message: Expected diagnostic substring.
     """
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve malformed Omnigent history.
+        Serve malformed Zof Neutral history.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent item page.
+        :returns: Mock Zof Neutral item page.
         """
         assert request.url.path == "/v1/sessions/conv_codex/items"
         return httpx.Response(200, json={"data": [bad_item], "has_more": False})
@@ -1086,7 +1086,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_malformed_tool_history(
                 external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
                 codex_home=tmp_path / "codex-home",
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="zof_neutral_databricks",
                 codex_path=None,
             )
 
@@ -1107,13 +1107,13 @@ async def test_ensure_local_codex_resume_rollout_rejects_unsafe_thread_id(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Fail if Omnigent history is fetched for an unsafe thread id.
+        Fail if Zof Neutral history is fetched for an unsafe thread id.
 
         :param request: Incoming mock HTTP request.
         :returns: Never returns.
         """
         del request
-        raise AssertionError("unsafe thread id should be rejected before Omnigent fetch")
+        raise AssertionError("unsafe thread id should be rejected before Zof Neutral fetch")
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -1124,7 +1124,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_unsafe_thread_id(
                 external_session_id="../../etc/passwd",
                 codex_home=tmp_path / "codex-home",
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="zof_neutral_databricks",
                 codex_path=None,
             )
 
@@ -1240,7 +1240,7 @@ def test_rollout_records_replay_parallel_tool_outputs_in_call_order(
         session_id="conv_codex",
         external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
         cwd=Path("/workspace"),
-        model_provider="omnigent_databricks",
+        model_provider="zof_neutral_databricks",
         cli_version="0.154.0",
     )
 
@@ -1409,7 +1409,7 @@ def test_rollout_records_never_replay_tool_output_without_preceding_call(
         session_id="conv_codex",
         external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
         cwd=Path("/workspace"),
-        model_provider="omnigent_databricks",
+        model_provider="zof_neutral_databricks",
         cli_version="0.154.0",
     )
 
@@ -1500,7 +1500,7 @@ def test_rollout_records_replay_displaced_tool_output_next_to_its_call(
         session_id="conv_codex",
         external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
         cwd=Path("/workspace"),
-        model_provider="omnigent_databricks",
+        model_provider="zof_neutral_databricks",
         cli_version="0.154.0",
     )
 

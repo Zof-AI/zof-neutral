@@ -1428,7 +1428,7 @@ describe("the Factory Team", () => {
       }),
     );
     const connect = await screen.findByRole("dialog", { name: "Connect a host" });
-    expect(within(connect).getByText(/omni host --server/)).toBeVisible();
+    expect(within(connect).getByText(/zof-neutral host --server/)).toBeVisible();
     fireEvent.click(within(connect).getByRole("button", { name: "Close" }));
     waiting = false;
     fireEvent.click(within(dialog).getByRole("button", { name: "Start session" }));

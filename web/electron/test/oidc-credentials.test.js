@@ -27,10 +27,10 @@ Module["_load"] = function (request, ...rest) {
 
 const oidc = require("../src/oidc-credentials");
 
-const SERVER = "https://omni.example";
+const SERVER = "https://zof-neutral.example";
 let tmpHome;
 beforeEach(() => {
-  tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "omni-oidc-"));
+  tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-oidc-"));
   mock.method(os, "homedir", () => tmpHome);
   mock.method(console, "log", () => {});
   mock.method(console, "warn", () => {});
@@ -40,7 +40,7 @@ afterEach(() => {
   fs.rmSync(tmpHome, { recursive: true, force: true });
 });
 
-const storeFile = () => path.join(tmpHome, ".omnigent", "oidc_tokens.json");
+const storeFile = () => path.join(tmpHome, ".zof-neutral", "oidc_tokens.json");
 const readStore = () => JSON.parse(fs.readFileSync(storeFile(), "utf8"));
 const writeStore = (value) => {
   fs.mkdirSync(path.dirname(storeFile()), { recursive: true });

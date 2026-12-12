@@ -12,20 +12,20 @@ from unittest.mock import AsyncMock
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
-import omnigent.inner.codex_native_executor as native_executor
-from omnigent.harnesses.codex_native.app_server import CodexAppServerClient, CodexParams
-from omnigent.harnesses.codex_native.bridge import (
+import zof_neutral.inner.codex_native_executor as native_executor
+from zof_neutral.harnesses.codex_native.app_server import CodexAppServerClient, CodexParams
+from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     read_bridge_startup_failure,
     read_bridge_state,
     write_bridge_state,
 )
-from omnigent.inner.codex_native_executor import CodexNativeExecutor
-from omnigent.inner.executor import InjectionDeliveryAmbiguous
-from omnigent.native.input_diagnostics import input_delivery_scope
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-from omnigent.runtime.harnesses._scaffold import TurnContext
-from omnigent.server.schemas import CreateResponseRequest
+from zof_neutral.inner.codex_native_executor import CodexNativeExecutor
+from zof_neutral.inner.executor import InjectionDeliveryAmbiguous
+from zof_neutral.native.input_diagnostics import input_delivery_scope
+from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
+from zof_neutral.runtime.harnesses._scaffold import TurnContext
+from zof_neutral.server.schemas import CreateResponseRequest
 from tests.budgets import budget
 
 

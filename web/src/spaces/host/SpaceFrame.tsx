@@ -28,7 +28,7 @@ import { useAutomationsEnabled, type Conversation } from "@/hooks/useConversatio
 import { SidebarDataContext } from "@/hooks/useSidebarData";
 import { cn } from "@/lib/utils";
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentSpaceFrame, getThemeRoots } from "@/lib/host";
+import { getZofNeutralSpaceFrame, getThemeRoots } from "@/lib/host";
 import { UI_FONT_SIZE_MOBILE_QUERY } from "@/lib/uiFontPreferences";
 import { collectInboxItems, type InboxItem } from "@/lib/inbox";
 import { randomUUID } from "@/lib/randomUUID";
@@ -108,7 +108,7 @@ import {
   isFrameErrorReportFor,
   type FrameErrorReporter,
 } from "./spaceFrameErrors";
-import { buildOmnigentSdkBootstrapScript } from "../sdk/omnigentSdkRuntimeSource";
+import { buildZofNeutralSdkBootstrapScript } from "../sdk/zofNeutralSdkRuntimeSource";
 import { SPACE_DESIGN_KIT_CSS, readSpaceTheme } from "../sdk/spaceDesignKit";
 
 /**
@@ -149,7 +149,7 @@ export function buildSpaceFrameDocument(html: string, bootstrapScript: string): 
   const doctype = LEADING_DOCTYPE.exec(html)?.[0].trim() ?? "<!DOCTYPE html>";
   const body = html.replace(LEADING_DOCTYPE, "");
   const policy = SPACE_CONTENT_SECURITY_POLICY.replace(/"/g, "&quot;");
-  return `${doctype}<meta http-equiv="Content-Security-Policy" content="${policy}"><meta http-equiv="x-dns-prefetch-control" content="off"><style id="omni-kit">${SPACE_DESIGN_KIT_CSS}</style><style id="omni-theme"></style><script>${bootstrapScript}</script>\n${body}`;
+  return `${doctype}<meta http-equiv="Content-Security-Policy" content="${policy}"><meta http-equiv="x-dns-prefetch-control" content="off"><style id="zof-neutral-kit">${SPACE_DESIGN_KIT_CSS}</style><style id="zof-neutral-theme"></style><script>${bootstrapScript}</script>\n${body}`;
 }
 
 /**
@@ -429,7 +429,7 @@ interface FrameMount {
 }
 
 function newMount(): FrameMount {
-  return { frameId: `omnigent-space-${randomUUID()}`, nonce: randomNonce() };
+  return { frameId: `zof-neutral-space-${randomUUID()}`, nonce: randomNonce() };
 }
 
 /**
@@ -446,7 +446,7 @@ export function SpaceFrame({
   onAddComment,
   commentsStacked = false,
 }: SpaceFrameProps) {
-  const HostFrame = getOmnigentSpaceFrame();
+  const HostFrame = getZofNeutralSpaceFrame();
   // A preview's data is seeded once, when its frame mounts; a new set of records remounts it.
   const [previewRpc] = useState(() => createPreviewRpc(undefined, previewRecords));
   const colorScheme = useResolvedThemeMode();
@@ -490,7 +490,7 @@ export function SpaceFrame({
   }, [colorScheme]);
 
   const htmlContent = useMemo(
-    () => buildSpaceFrameDocument(content.html, buildOmnigentSdkBootstrapScript(mount)),
+    () => buildSpaceFrameDocument(content.html, buildZofNeutralSdkBootstrapScript(mount)),
     [content.html, mount],
   );
   const hostDocument = useMemo(
@@ -596,7 +596,7 @@ export function SpaceFrame({
       if (!claimGesture()) {
         throw new BridgeError(
           "PERMISSION_DENIED",
-          "Omnigent runs an action only right after a click in the space.",
+          "Zof Neutral runs an action only right after a click in the space.",
         );
       }
       return requestSpaceAction(
@@ -612,7 +612,7 @@ export function SpaceFrame({
 
   const [selection, setSelection] = useState<SpaceSelection | null>(null);
   // Only a selection made in the space (focus is in it) gets the popup, so the frame cannot show
-  // it over Omnigent while the viewer works elsewhere.
+  // it over Zof Neutral while the viewer works elsewhere.
   const showSelection = useCallback((next: SpaceSelection | null) => {
     if (next === null || gateRef.current?.frameFocused()) {
       setSelection(next);
@@ -850,7 +850,7 @@ export function SpaceFrame({
       if (!claimGesture()) {
         throw new BridgeError(
           "PERMISSION_DENIED",
-          "Omnigent shows a session's input only right after a click in the space.",
+          "Zof Neutral shows a session's input only right after a click in the space.",
         );
       }
       if (!pendingLatestRef.current.sidebar) {
@@ -1200,7 +1200,7 @@ export function SpaceFrame({
       )}
       {closedReason === "protocol_violations" && (
         <Alert>
-          <AlertTitle>Omnigent stopped answering this space</AlertTitle>
+          <AlertTitle>Zof Neutral stopped answering this space</AlertTitle>
           <AlertDescription>
             It sent too many invalid requests. Reload the page to try again.
           </AlertDescription>
@@ -1208,7 +1208,7 @@ export function SpaceFrame({
       )}
       {closedReason === "navigated" && (
         <Alert>
-          <AlertTitle>This space tried to leave its page, so Omnigent stopped it</AlertTitle>
+          <AlertTitle>This space tried to leave its page, so Zof Neutral stopped it</AlertTitle>
           <AlertDescription>
             <p>
               Leaving its page can send what the space could read to another site. Ask its session
@@ -1298,10 +1298,10 @@ export function SpaceFrame({
             <DialogTitle>Let this space see your sessions?</DialogTitle>
             <DialogDescription>
               {app.name} wants to see the titles, status and activity details (agent, times, whether
-              they are working) of your Omnigent sessions while this page is open, and which
+              they are working) of your Zof Neutral sessions while this page is open, and which
               sessions your Inbox lists as waiting for your answer, including any shared with you
               there. Its code could save them where other people with access to this space can see
-              them, or send them out of Omnigent. Whether you allow this or not, space code can also
+              them, or send them out of Zof Neutral. Whether you allow this or not, space code can also
               send out records and other data it reads.
             </DialogDescription>
           </DialogHeader>

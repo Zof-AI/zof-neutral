@@ -1,11 +1,11 @@
-"""End-to-end repro: ``omni claude -p <prompt> --<flag> <value>`` mangles arg
+"""End-to-end repro: ``zof-neutral claude -p <prompt> --<flag> <value>`` mangles arg
 forwarding — the prompt is passed as the flag's path argument.
 
 Reported user journey::
 
-    omni claude -p "hello" --model haiku --mcp-config mcp.json
+    zof-neutral claude -p "hello" --model haiku --mcp-config mcp.json
 
-fails. ``omni claude`` collects ``--model haiku --mcp-config mcp.json`` as the
+fails. ``zof-neutral claude`` collects ``--model haiku --mcp-config mcp.json`` as the
 pass-through ``claude_args`` and appends the ``-p`` prompt as the **last**
 positional after them. Claude Code's ``--mcp-config <configs...>`` is a
 *variadic* option, so ``claude`` receives the prompt string as an extra MCP
@@ -14,7 +14,7 @@ config path and exits ``1`` with::
     Error: Invalid MCP configuration:
     MCP config file not found: <cwd>/hello
 
-The omnigent side then surfaces only a generic 60s terminal-creation timeout
+The zof-neutral side then surfaces only a generic 60s terminal-creation timeout
 (``The runner did not create the Claude terminal ... within 60s.``), so the
 real cause is invisible on the user's TTY (it lands only in the runner log).
 The reported workaround is the equals form ``--mcp-config=mcp.json`` (which
@@ -25,7 +25,7 @@ What these tests drive
 They exercise the **real** product code and the **real** ``claude`` binary,
 deterministically and hermetically:
 
-1. Invoke the actual ``omni claude`` Click command (real argv parsing + the
+1. Invoke the actual ``zof-neutral claude`` Click command (real argv parsing + the
    real ``claude()`` command body → ``run_claude_native``) with the exact
    reported command line, capturing what it hands the launch path. Only the
    daemon/server bring-up (``_ensure_backend``) and the terminal-launch sink
@@ -38,7 +38,7 @@ deterministically and hermetically:
 3. Execute the **real** ``claude`` binary with the resulting argv and assert
    it does not reject the ``-p`` prompt as an MCP config path.
 
-Why not drive the full ``omni claude`` PTY journey here? It was reproduced
+Why not drive the full ``zof-neutral claude`` PTY journey here? It was reproduced
 live that way (a 60s ``did not create the Claude terminal`` timeout, with the
 runner log showing ``MCP config file not found: <cwd>/hello``), but that path
 spawns a detached daemon/server/runner whose log location and
@@ -93,9 +93,9 @@ def _forwarded_launch_kwargs(
     use_native_config: bool, sentinel: str, *, server: str | None
 ) -> dict[str, Any]:
     """
-    Return the launch kwargs the real ``omni claude`` command forwards.
+    Return the launch kwargs the real ``zof-neutral claude`` command forwards.
 
-    Invokes the genuine ``omni claude`` Click command with the reported
+    Invokes the genuine ``zof-neutral claude`` Click command with the reported
     command line and captures what it hands the launch path. Only the daemon
     bring-up and the launch sink are stubbed; the arg-forwarding logic under
     test runs for real.
@@ -107,8 +107,8 @@ def _forwarded_launch_kwargs(
         ``None`` selects the local-server launch path.
     :returns: Keyword arguments passed to the selected launch function.
     """
-    import omnigent.cli as _cli
-    import omnigent.harnesses.claude_native.main as claude_native
+    import zof_neutral.cli as _cli
+    import zof_neutral.harnesses.claude_native.main as claude_native
 
     captured: dict[str, Any] = {}
 
@@ -132,7 +132,7 @@ def _forwarded_launch_kwargs(
         if use_native_config:
             argv.append("--use-native-config")
         # The reported failing form: -p prompt, then space-separated value
-        # flags that omni does not itself parse (they pass through to claude).
+        # flags that zof-neutral does not itself parse (they pass through to claude).
         argv += ["-p", sentinel, "--model", "haiku", "--mcp-config", "mcp.json"]
 
         result = CliRunner().invoke(_cli.cli, argv, catch_exceptions=False)
@@ -140,7 +140,7 @@ def _forwarded_launch_kwargs(
         monkey.undo()
 
     assert result.exit_code == 0, (
-        f"`omni claude` invocation errored before forwarding args: {result.output}"
+        f"`zof-neutral claude` invocation errored before forwarding args: {result.output}"
     )
     assert "claude_args" in captured, "the command never reached the terminal-launch path"
     return captured
@@ -205,7 +205,7 @@ def test_daemon_launch_sends_prompt_outside_persisted_launch_args(
     :param use_native_config: Whether to pass ``--use-native-config`` (both
         forms are reported affected).
     """
-    from omnigent.runner.native.orchestration import _build_claude_native_base_args
+    from zof_neutral.runner.native.orchestration import _build_claude_native_base_args
 
     launch = _forwarded_launch_kwargs(
         use_native_config, _PROMPT_SENTINEL, server="https://example.test"
@@ -231,10 +231,10 @@ def test_local_launch_prompt_is_not_forwarded_as_a_value_flags_argument(
     use_native_config: bool,
 ) -> None:
     """
-    ``omni claude -p <prompt> --mcp-config mcp.json`` must not let claude
+    ``zof-neutral claude -p <prompt> --mcp-config mcp.json`` must not let claude
     swallow the prompt as an MCP config path on the local-server path.
 
-    Forwards args via the real ``omni claude`` command, runs the real
+    Forwards args via the real ``zof-neutral claude`` command, runs the real
     ``claude`` binary, and fails iff claude rejects the ``-p`` prompt as a
     missing MCP config file — the exact user-visible failure.
 
@@ -267,7 +267,7 @@ def test_local_launch_prompt_is_not_forwarded_as_a_value_flags_argument(
     [(False, True), (True, False), (True, True)],
     ids=["inline-only", "file-only", "file-and-inline"],
 )
-def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
+def test_caller_prompt_file_and_inline_prompt_reach_claude_with_zof_neutral(
     isolated_mock_llm_server_url: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -275,19 +275,19 @@ def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
     with_caller_inline: bool,
 ) -> None:
     """
-    Real Claude receives caller instructions and Omnigent's startup guidance once.
+    Real Claude receives caller instructions and Zof Neutral's startup guidance once.
 
-    Caller files remain native CLI inputs; Omnigent context reaches Claude through
+    Caller files remain native CLI inputs; Zof Neutral context reaches Claude through
     its SessionStart hook. Inline-only input keeps the combined prompt ordering.
 
     :param isolated_mock_llm_server_url: Messages API that records Claude's requests.
-    :param tmp_path: Holds the caller's file and Omnigent's bridge directory.
+    :param tmp_path: Holds the caller's file and Zof Neutral's bridge directory.
     :param monkeypatch: Points the bridge root at ``tmp_path``.
     :param with_caller_file: Whether the caller supplies a prompt file.
     :param with_caller_inline: Whether the caller supplies inline prompt text.
     """
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
+    from zof_neutral.harnesses.claude_native import bridge
+    from zof_neutral.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
 
     if with_caller_file and with_caller_inline:
         version = _run_real_claude(["--version"]).split()[0]
@@ -313,7 +313,7 @@ def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
         workspace=tmp_path,
         python_executable=sys.executable,
         append_system_prompt=(
-            f"OMNIGENT-MARKER session instructions\n\n{WORKSPACE_IMAGE_INSTRUCTION}"
+            f"ZOF_NEUTRAL-MARKER session instructions\n\n{WORKSPACE_IMAGE_INSTRUCTION}"
         ),
     )
 
@@ -354,9 +354,9 @@ def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
     )
     assert body is not None, f"Claude sent no request carrying the prompt flags:\n{output}"
     request_text = json.dumps(body)
-    for text in (*caller_markers, "OMNIGENT-MARKER", WORKSPACE_IMAGE_INSTRUCTION):
+    for text in (*caller_markers, "ZOF_NEUTRAL-MARKER", WORKSPACE_IMAGE_INSTRUCTION):
         assert request_text.count(text) == 1, f"missing or repeated {text}:\n{body}\n{output}"
     if with_caller_inline:
         system_text = json.dumps(body["system"])
-        preceding_marker = "FILE-MARKER" if with_caller_file else "OMNIGENT-MARKER"
+        preceding_marker = "FILE-MARKER" if with_caller_file else "ZOF_NEUTRAL-MARKER"
         assert system_text.index(preceding_marker) < system_text.index("INLINE-MARKER")

@@ -1,5 +1,5 @@
 """
-Unit tests for the REPL's sub-agent tree plumbing in ``omnigent.repl._repl``.
+Unit tests for the REPL's sub-agent tree plumbing in ``zof_neutral.repl._repl``.
 
 Covers the two testable seams of the ``↓`` sub-agents feature:
 
@@ -22,13 +22,13 @@ import inspect
 from typing import Any
 
 import pytest
-from omnigent_client import PaginatedList
-from omnigent_client._sessions import SessionsNamespace
-from omnigent_ui_sdk.terminal._host import TerminalHost
+from zof_neutral_client import PaginatedList
+from zof_neutral_client._sessions import SessionsNamespace
+from zof_neutral_ui_sdk.terminal._host import TerminalHost
 
-from omnigent.repl import _repl
-from omnigent.repl._repl import _apply_child_session_event, _refresh_subagent_tree
-from omnigent.server.schemas import (
+from zof_neutral.repl import _repl
+from zof_neutral.repl._repl import _apply_child_session_event, _refresh_subagent_tree
+from zof_neutral.server.schemas import (
     SessionChildSessionUpdatedEvent,
     SessionCreatedEvent,
 )

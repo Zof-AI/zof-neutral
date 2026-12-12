@@ -31,15 +31,15 @@ from packaging.version import Version
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from omnigent.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
-from omnigent.db.db_models import (
+from zof_neutral.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
+from zof_neutral.db.db_models import (
     ConversationBase,
-    OmnigentBase,
+    ZofNeutralBase,
     SqlScheduledTask,
     SqlScheduledTaskRun,
     SqlScheduledTaskShare,
 )
-from omnigent.db.utils import (
+from zof_neutral.db.utils import (
     _build_alembic_config,
     clear_engine_cache,
     get_or_create_engine,
@@ -64,7 +64,7 @@ _SMART_ROUTING_REVISION = "5ab01aaca219"
 _TIMER_KIND_REVISION = "bf30d7cbda61"
 _RUN_SETTINGS_PREVIOUS = "3fd40a1aedd8"
 _RUN_SETTINGS_REVISION = "130b0e8d0e13"
-_TIMER_KIND_MIGRATION = "omnigent.db.migrations.versions.bf30d7cbda61_allow_scheduled_task_timers"
+_TIMER_KIND_MIGRATION = "zof_neutral.db.migrations.versions.bf30d7cbda61_allow_scheduled_task_timers"
 _WORKFLOW_ID_REVISION = "47d3e8fc3e25"
 _NOTIFICATIONS_REVISION = "8e1a06fad781"
 _SCHEMA_PATHS = [
@@ -73,7 +73,7 @@ _SCHEMA_PATHS = [
     pytest.param(
         "configured",
         marks=pytest.mark.skipif(
-            not os.environ.get("OMNIGENT_TEST_DB_URI"), reason="needs a configured database"
+            not os.environ.get("ZOF_NEUTRAL_TEST_DB_URI"), reason="needs a configured database"
         ),
     ),
 ]
@@ -787,7 +787,7 @@ class _RollbackDatabase:
 
     def __init__(self, directory: Path) -> None:
         self._sqlite_path = directory / "dispatch.db"
-        root_uri = os.environ.get("OMNIGENT_TEST_DB_URI")
+        root_uri = os.environ.get("ZOF_NEUTRAL_TEST_DB_URI")
         self._admin: Engine | None = None
         if root_uri:
             self._admin = sa.create_engine(root_uri, isolation_level="AUTOCOMMIT")
@@ -871,7 +871,7 @@ class _RollbackDatabase:
                 conn.execute(sa.text("SET autocommit_before_ddl = false"))
                 conn.commit()
                 with conn.begin():
-                    OmnigentBase.metadata.create_all(bind=conn)
+                    ZofNeutralBase.metadata.create_all(bind=conn)
                     ConversationBase.metadata.create_all(bind=conn)
             command.stamp(config, "head")
         engine.dispose()
@@ -896,7 +896,7 @@ class _RollbackDatabase:
 def test_rollback_database_close_disposes_admin_when_drop_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_TEST_DB_URI", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_TEST_DB_URI", raising=False)
     database = _RollbackDatabase(tmp_path)
     admin = Mock(spec=Engine)
     database._admin = admin
@@ -916,7 +916,7 @@ def test_rollback_database_close_disposes_admin_when_drop_fails(
 def test_rollback_database_does_not_retry_failed_fresh_build(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reuse: bool
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_TEST_DB_URI", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_TEST_DB_URI", raising=False)
     database = _RollbackDatabase(tmp_path)
     try:
         if reuse:
@@ -942,7 +942,7 @@ def test_rollback_database_does_not_retry_failed_fresh_build(
 def test_rollback_database_rebuilds_after_unreachable_transition(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_TEST_DB_URI", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_TEST_DB_URI", raising=False)
     database = _RollbackDatabase(tmp_path)
     logger = logging.getLogger(__name__)
     # Alembic replaces the root handlers, so capture this logger directly.
@@ -987,7 +987,7 @@ def test_rollback_database_rebuilds_after_unreachable_transition(
 def test_rollback_database_clears_completed_tasks_before_downgrade(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_TEST_DB_URI", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_TEST_DB_URI", raising=False)
     database = _RollbackDatabase(tmp_path)
     try:
         engine = database.lend(_COMPLETED_STATE_REVISION)

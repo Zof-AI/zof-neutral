@@ -22,8 +22,8 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -53,8 +53,8 @@ def _stack(root: Path, *, runner: bool) -> Iterator[tuple[httpx.Client, ServerRu
             trust_env=False,
             timeout=60,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
+                "x-zof-neutral-background-session-titles": "off",
             },
         ) as client:
             yield client, stack
@@ -91,7 +91,7 @@ def _file_sharing_session(
             "name": name,
             "prompt": "Follow the scripted mock tool calls exactly.",
             "executor": {
-                "type": "omnigent",
+                "type": "zof-neutral",
                 "model": model,
                 "config": {"harness": "openai-agents"},
                 "auth": auth,

@@ -20,7 +20,7 @@ import httpx
 import pytest
 from playwright.sync_api import FrameLocator, Page, expect
 
-from omnigent.spec.skill_sources import FRAMEWORK_SKILLS_DIR
+from zof_neutral.spec.skill_sources import FRAMEWORK_SKILLS_DIR
 from tests._helpers.polling import poll_until
 
 EXAMPLE_PAGE = FRAMEWORK_SKILLS_DIR / "space" / "references" / "example-page.html"
@@ -189,11 +189,11 @@ def _expect_app_colours(page: Page, frame: FrameLocator) -> None:
     """The frame's body and primary button use the app's colours in the scheme the app is in."""
     colours = page.evaluate(_APP_COLOURS)
     body = frame.locator("body")
-    expect(body).to_have_class("omni-page", timeout=_UI_MS)
+    expect(body).to_have_class("zof-neutral-page", timeout=_UI_MS)
     expect(body).to_have_css("background-color", colours["background"], timeout=_UI_MS)
     expect(body).to_have_css("color", colours["text"], timeout=_UI_MS)
     add = frame.get_by_role("button", name="Add")
-    expect(add).to_have_class(re.compile(r"\bomni-button--primary\b"))
+    expect(add).to_have_class(re.compile(r"\bzof-neutral-button--primary\b"))
     expect(add).to_have_css("background-color", colours["action"])
     expect(add).to_have_css("color", colours["onAction"])
 

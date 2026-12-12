@@ -1,4 +1,4 @@
-"""Keep cross-plane writes behind omnigent.planes, while retiring existing imports."""
+"""Keep cross-plane writes behind zof_neutral.planes, while retiring existing imports."""
 
 from __future__ import annotations
 
@@ -8,52 +8,52 @@ from pathlib import Path
 
 RULE_NAME = "plane-import-contract"
 HINT = (
-    "Use omnigent.planes for cross-plane operations. Remove stale exemptions; do not add new ones."
+    "Use zof_neutral.planes for cross-plane operations. Remove stale exemptions; do not add new ones."
 )
 
 # Each exception names its owning area and why the existing crossing remains.
 ALLOWLIST: dict[tuple[str, str], str] = {
     (
-        "omnigent.factory.agent_rules",
-        "omnigent.server.routes._sessions.helpers",
+        "zof_neutral.factory.agent_rules",
+        "zof_neutral.server.routes._sessions.helpers",
     ): "Factory role launches still share session harness and approval validation.",
     (
-        "omnigent.factory.file_routes",
-        "omnigent.server.routes._sessions.helpers",
+        "zof_neutral.factory.file_routes",
+        "zof_neutral.server.routes._sessions.helpers",
     ): "Factory file uploads still share session file validation and upload limits.",
     (
-        "omnigent.factory.file_routes",
-        "omnigent.server.routes.sessions.routes_resources",
+        "zof_neutral.factory.file_routes",
+        "zof_neutral.server.routes.sessions.routes_resources",
     ): "Factory image uploads still use the session image-compression gate.",
     (
-        "omnigent.server.app",
-        "omnigent.factory.share_provider",
+        "zof_neutral.server.app",
+        "zof_neutral.factory.share_provider",
     ): "Server construction still wires the SQL project share provider for both planes.",
     (
-        "omnigent.server.routes.projects",
-        "omnigent.server.routes.sessions",
+        "zof_neutral.server.routes.projects",
+        "zof_neutral.server.routes.sessions",
     ): "Project edits still publish changes through the session event broadcaster.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.identity_store",
+        "zof_neutral.stores.project_store.sqlalchemy_store",
+        "zof_neutral.factory.identity_store",
     ): "Project storage still removes role identities when deleting a project.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.seen",
+        "zof_neutral.stores.project_store.sqlalchemy_store",
+        "zof_neutral.factory.seen",
     ): "Project storage still removes per-user seen markers when deleting a project.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.share_provider",
+        "zof_neutral.stores.project_store.sqlalchemy_store",
+        "zof_neutral.factory.share_provider",
     ): "Project storage still removes grants when deleting a project.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.ticket_store",
+        "zof_neutral.stores.project_store.sqlalchemy_store",
+        "zof_neutral.factory.ticket_store",
     ): "Project storage still checks and removes tickets when deleting a project.",
 }
 
 
 def _project(module: str) -> bool:
-    return module == "omnigent.server.routes.projects" or _within(module, "omnigent.factory")
+    return module == "zof_neutral.server.routes.projects" or _within(module, "zof_neutral.factory")
 
 
 def _within(module: str, root: str) -> bool:
@@ -61,7 +61,7 @@ def _within(module: str, root: str) -> bool:
 
 
 def _factory_store(module: str) -> bool:
-    if not _within(module, "omnigent.factory"):
+    if not _within(module, "zof_neutral.factory"):
         return False
     return module.rsplit(".", 1)[-1] in {
         "store",
@@ -74,15 +74,15 @@ def _factory_store(module: str) -> bool:
 
 
 def _forbidden(source: str, target: str) -> bool:
-    if _within(source, "omnigent.planes"):
+    if _within(source, "zof_neutral.planes"):
         return False
     if _project(source):
         return any(
             _within(target, root)
             for root in (
-                "omnigent.server.routes.sessions",
-                "omnigent.server.routes._sessions",
-                "omnigent.server.startup_inputs",
+                "zof_neutral.server.routes.sessions",
+                "zof_neutral.server.routes._sessions",
+                "zof_neutral.server.startup_inputs",
             )
         )
     return _factory_store(target)
@@ -91,7 +91,7 @@ def _forbidden(source: str, target: str) -> bool:
 def crossings(root: Path) -> dict[tuple[str, str], tuple[Path, int]]:
     """Resolve every static import, including function-local and type-only imports."""
     modules = {}
-    for path in (root / "omnigent").rglob("*.py"):
+    for path in (root / "zof_neutral").rglob("*.py"):
         parts = path.relative_to(root).with_suffix("").parts
         module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
         modules[module] = path
@@ -121,7 +121,7 @@ def check() -> list[str]:
     """Reject new crossings and exemptions whose imports have been removed."""
     found = crossings(Path(__file__).resolve().parents[2])
     errors = [
-        f"{path}:{line}: {RULE_NAME}: {source} must not import {target}; use omnigent.planes"
+        f"{path}:{line}: {RULE_NAME}: {source} must not import {target}; use zof_neutral.planes"
         for (source, target), (path, line) in found.items()
         if (source, target) not in ALLOWLIST
     ]

@@ -22,14 +22,14 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.schema import CreateTable
 
-from omnigent.db.db_models import (
+from zof_neutral.db.db_models import (
     SqlProjectIdentity,
     SqlProjectShare,
     SqlProjectTicket,
     SqlProjectTicketEvent,
     SqlProjectTicketSession,
 )
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
+from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
 
 _PREVIOUS = "47d3e8fc3e25"
 _REVISION = "d708d1f74e10"
@@ -46,7 +46,7 @@ _SCHEMA_PATHS = [
     pytest.param(
         "configured",
         marks=pytest.mark.skipif(
-            not os.environ.get("OMNIGENT_TEST_DB_URI"), reason="needs a configured database"
+            not os.environ.get("ZOF_NEUTRAL_TEST_DB_URI"), reason="needs a configured database"
         ),
     ),
 ]

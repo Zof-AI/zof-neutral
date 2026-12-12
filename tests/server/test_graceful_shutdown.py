@@ -1,6 +1,6 @@
 """Tests for the shared graceful-shutdown Server subclass.
 
-``ShutdownSignalingServer`` is the single launcher behaviour that ``omnigent
+``ShutdownSignalingServer`` is the single launcher behaviour that ``zof-neutral
 server`` and the deploy entrypoints share. These guard its contract directly
 (fast, no port bind).
 """
@@ -16,9 +16,9 @@ import uvicorn
 import uvicorn.server
 from uvicorn.main import STARTUP_FAILURE
 
-from omnigent.runtime import session_stream
-from omnigent.server import graceful_shutdown, shutdown_state
-from omnigent.server.graceful_shutdown import (
+from zof_neutral.runtime import session_stream
+from zof_neutral.server import graceful_shutdown, shutdown_state
+from zof_neutral.server.graceful_shutdown import (
     SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S,
     SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S_DEFAULT,
     ShutdownSignalingServer,
@@ -84,11 +84,11 @@ def test_graceful_timeout_defaults_to_five_seconds() -> None:
 def test_graceful_timeout_honours_the_env_override(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Operators can widen the drain window via OMNIGENT_SERVER_SHUTDOWN_TIMEOUT_S."""
-    monkeypatch.setenv("OMNIGENT_SERVER_SHUTDOWN_TIMEOUT_S", "17")
+    """Operators can widen the drain window via ZOF_NEUTRAL_SERVER_SHUTDOWN_TIMEOUT_S."""
+    monkeypatch.setenv("ZOF_NEUTRAL_SERVER_SHUTDOWN_TIMEOUT_S", "17")
     try:
         reloaded = importlib.reload(graceful_shutdown)
         assert reloaded.SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S == 17
     finally:
-        monkeypatch.delenv("OMNIGENT_SERVER_SHUTDOWN_TIMEOUT_S", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_SERVER_SHUTDOWN_TIMEOUT_S", raising=False)
         importlib.reload(graceful_shutdown)

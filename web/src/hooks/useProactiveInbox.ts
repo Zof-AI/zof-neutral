@@ -7,7 +7,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { showToast } from "@/components/ui/toast";
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getZofNeutralHostGeneration, getZofNeutralServerIdentity } from "@/lib/host";
 import {
   OPEN_SUGGESTION_STATUSES,
   PROACTIVE_INBOX_QUERY_ROOT,
@@ -175,7 +175,7 @@ export function useProactiveInbox(
   const queryClient = useQueryClient();
   const scopeKey = [
     PROACTIVE_INBOX_QUERY_ROOT,
-    getOmnigentServerIdentity() ?? `mount:${getOmnigentHostGeneration()}`,
+    getZofNeutralServerIdentity() ?? `mount:${getZofNeutralHostGeneration()}`,
     withBasePath(rebasePath("/")),
     viewerId,
   ];

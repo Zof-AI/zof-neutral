@@ -3,13 +3,13 @@
 /**
  * Arca host connection.
  *
- * Connecting an Arca instance as an Omnigent host means running, over
+ * Connecting an Arca instance as a Zof Neutral host means running, over
  * `arca ssh`:
  *
  *   isaac omni host --server <url> --background --non-interactive
  *
  * The remote daemon then opens the ordinary outbound host tunnel using the
- * instance's own Omnigent OAuth grant; generic Arca sign-in is not sufficient.
+ * instance's own Zof Neutral OAuth grant; generic Arca sign-in is not sufficient.
  * `--background` exits 0 only once the daemon registered with the server, and
  * `--non-interactive` fails instead of waiting on a browser login, so the exit
  * code is a reliable signal.
@@ -51,13 +51,13 @@ const MAX_CLI_OUTPUT_BYTES = 256 * 1024;
 const SAFE_URL_RE = /^[A-Za-z0-9\-._~:/?=&%]+$/;
 
 /**
- * @typedef {"timeout" | "omni-auth" | "arca-auth" | "missing-remote-cli" | "unreachable" | "not-installed" | "no-instance" | "runtime-limit" | "unknown"} ArcaErrorKind
+ * @typedef {"timeout" | "zof-neutral-auth" | "arca-auth" | "missing-remote-cli" | "unreachable" | "not-installed" | "no-instance" | "runtime-limit" | "unknown"} ArcaErrorKind
  */
 
 /**
  * Well-known install locations for the arca binary. Probed because a
- * GUI-launched Electron app inherits a minimal PATH (mirrors the omnigent CLI
- * resolution in omnigent_cli.js).
+ * GUI-launched Electron app inherits a minimal PATH (mirrors the zof-neutral CLI
+ * resolution in zof_neutral_cli.js).
  *
  * @returns {string[]}
  */
@@ -207,7 +207,7 @@ function buildLoginArgs(serverUrl) {
 
 /**
  * Map a failed connect run to an actionable user-facing result. Matched
- * against known arca / omnigent CLI failure shapes; anything unrecognized
+ * against known arca / zof-neutral CLI failure shapes; anything unrecognized
  * falls through to the captured output.
  *
  * `errorKind` lets callers offer the one fix that applies (retry, sign in on
@@ -236,13 +236,13 @@ function describeConnectFailure(run) {
       errorAction: "Check `arca status` and try again.",
     };
   }
-  // `omni host --non-interactive` fails with a sign-in hint when the instance's
+  // `zof-neutral host --non-interactive` fails with a sign-in hint when the instance's
   // credentials can't mint a server token.
-  if (/OMNIGENT_AUTH_REQUIRED|not signed in|authentication failed \(HTTP 401\)/i.test(output)) {
+  if (/ZOF_NEUTRAL_AUTH_REQUIRED|not signed in|authentication failed \(HTTP 401\)/i.test(output)) {
     return {
       ok: false,
       authError: true,
-      errorKind: "omni-auth",
+      errorKind: "zof-neutral-auth",
       error:
         "The Arca instance isn't signed in to this server. Run " +
         "`arca ssh` and sign in with `isaac omni login <server-url>`, then try again.",
@@ -251,9 +251,9 @@ function describeConnectFailure(run) {
         "Run `arca ssh` and sign in with `isaac omni login <server-url>`, then try again.",
     };
   }
-  // The remote shell couldn't find isaac (or isaac couldn't find omni) on the
+  // The remote shell couldn't find isaac (or isaac couldn't find zof-neutral) on the
   // Arca instance.
-  if (run.code === 127 || /(isaac|omni(gent)?):? .*(command )?not found/i.test(output)) {
+  if (run.code === 127 || /(isaac|zof-neutral(gent)?):? .*(command )?not found/i.test(output)) {
     return {
       ok: false,
       errorKind: "missing-remote-cli",
@@ -654,7 +654,7 @@ async function runArcaExtend(mode, deps = {}) {
 }
 
 /**
- * Start connecting the user's Arca instance to `serverUrl` as an Omnigent
+ * Start connecting the user's Arca instance to `serverUrl` as a Zof Neutral
  * host, streaming the command's live output. Built for the connect console:
  * the caller shows `command` to the user, pipes `onOutput` chunks into a
  * terminal pane, and may `cancel()` (window closed). The promise never
@@ -775,7 +775,7 @@ function startArcaCommand(serverUrl, deps = {}, login = false) {
     child.on("exit", (code) => {
       if (settled) return;
       if (code === 0) {
-        // `omni host --background` reuses a healthy daemon and says so — the
+        // `zof-neutral host --background` reuses a healthy daemon and says so — the
         // caller can then skip waiting for a host that was online all along.
         const identity = login
           ? null
@@ -804,7 +804,7 @@ function startArcaCommand(serverUrl, deps = {}, login = false) {
         settle({
           ok: false,
           authError: true,
-          errorKind: "omni-auth",
+          errorKind: "zof-neutral-auth",
           error:
             "Arca sign-in didn't complete. Check Arca Companion, finish browser sign-in, and try again.",
         });
@@ -837,7 +837,7 @@ function startArcaLogin(serverUrl, deps = {}) {
 }
 
 /**
- * Connect the user's Arca instance to `serverUrl` as an Omnigent host. Thin
+ * Connect the user's Arca instance to `serverUrl` as a Zof Neutral host. Thin
  * non-streaming wrapper over {@link startArcaConnect}; never rejects.
  *
  * @param {string} serverUrl The window's connected server URL.
@@ -888,7 +888,7 @@ function resolveDbcertPathAsync(deps = {}) {
  */
 async function runDbcertRefresh(deps = {}) {
   return runDbcertCommand(
-    ["--force", "--caller-name", "omnigent", "--update-kubeconfig=false"],
+    ["--force", "--caller-name", "zof-neutral", "--update-kubeconfig=false"],
     "sign-in",
     deps,
   );

@@ -6,16 +6,16 @@ from uuid import uuid4
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.server.session_journal import _require_attended_session
-from omnigent.server.session_provenance import MAX_PROVENANCE_LOOKUPS
-from omnigent.server.workflow_telemetry import log_journal_entry
-from omnigent.stores.conversation_store import (
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.server.session_journal import _require_attended_session
+from zof_neutral.server.session_provenance import MAX_PROVENANCE_LOOKUPS
+from zof_neutral.server.workflow_telemetry import log_journal_entry
+from zof_neutral.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.session_journal_store import SessionJournalStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.session_journal_store import SessionJournalStore
 from tests.debug_log_helpers import capture_debug_rows
 
 
@@ -90,5 +90,5 @@ def test_incomplete_ancestry_is_not_reported_as_interactive(
     assert "Private" not in str(row) and "private-step" not in str(row)
     if ancestry == "over_budget":
         assert len(lookups) == MAX_PROVENANCE_LOOKUPS
-        with pytest.raises(OmnigentError, match="Could not establish"):
+        with pytest.raises(ZofNeutralError, match="Could not establish"):
             _require_attended_session(conversations, session)

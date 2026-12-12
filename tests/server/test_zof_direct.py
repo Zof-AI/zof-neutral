@@ -8,17 +8,17 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import JSONResponse
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.server.zof_direct import register_direct_zof_route
-from omnigent.server.zof_turn import register_zof_turn
-from omnigent.server.zof_workspace_answers import GENERIC_NOTICE
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.zof.copilot_client import ADVISORY_NOTICE, ZofCopilotError
+from zof_neutral.db.db_models import current_workspace_id
+from zof_neutral.entities.conversation import MessageData, NewConversationItem
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.auth import LEVEL_EDIT
+from zof_neutral.server.zof_direct import register_direct_zof_route
+from zof_neutral.server.zof_turn import register_zof_turn
+from zof_neutral.server.zof_workspace_answers import GENERIC_NOTICE
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.zof.copilot_client import ADVISORY_NOTICE, ZofCopilotError
 
 
 @pytest.mark.parametrize(
@@ -80,7 +80,7 @@ async def test_direct_bridge_uses_authorized_visible_history(db_uri, monkeypatch
     endpoint = f"/v1/sessions/{room}/zof/answer"
     calls = []
 
-    from omnigent.server.zof_turn import require_zof_turn_actor
+    from zof_neutral.server.zof_turn import require_zof_turn_actor
 
     checks = 0
 
@@ -89,7 +89,7 @@ async def test_direct_bridge_uses_authorized_visible_history(db_uri, monkeypatch
         checks += 1
         return await require_zof_turn_actor(*args, **kwargs)
 
-    monkeypatch.setattr("omnigent.server.zof_direct.require_zof_turn_actor", counted)
+    monkeypatch.setattr("zof_neutral.server.zof_direct.require_zof_turn_actor", counted)
 
     async def fixture_service(settings, **body):
         calls.append(body)
@@ -111,10 +111,10 @@ async def test_direct_bridge_uses_authorized_visible_history(db_uri, monkeypatch
         "ZOF_COPILOT_URL", "" if outcome == "disabled" else "https://fixture.invalid"
     )
     monkeypatch.setenv("ZOF_TENANT_ID", "fixture")
-    monkeypatch.setattr("omnigent.server.zof_direct.stream_chat", fixture_service)
+    monkeypatch.setattr("zof_neutral.server.zof_direct.stream_chat", fixture_service)
     app, router = FastAPI(), APIRouter(prefix="/v1")
 
-    @app.exception_handler(OmnigentError)
+    @app.exception_handler(ZofNeutralError)
     async def refused(_request, error):
         return JSONResponse(status_code=error.http_status, content={"error": "refused"})
 
@@ -129,7 +129,7 @@ async def test_direct_bridge_uses_authorized_visible_history(db_uri, monkeypatch
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
-        headers = {"X-Omnigent-Input-Item-Id": current, RUNNER_TUNNEL_TOKEN_HEADER: token}
+        headers = {"X-Zof-Neutral-Input-Item-Id": current, RUNNER_TUNNEL_TOKEN_HEADER: token}
         denied = await client.post(
             endpoint, headers={**headers, RUNNER_TUNNEL_TOKEN_HEADER: "wrong"}
         )

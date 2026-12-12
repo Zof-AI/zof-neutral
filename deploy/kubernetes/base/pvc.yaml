@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: omnigent-artifacts
+  name: zof-neutral-artifacts
   labels:
-    app: omnigent
+    app: zof-neutral
 spec:
   accessModes:
     - ReadWriteOnce

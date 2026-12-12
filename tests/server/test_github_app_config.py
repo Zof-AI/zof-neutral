@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.serialization import (
     PrivateFormat,
 )
 
-from omnigent.server.github_app import (
+from zof_neutral.server.github_app import (
     GitHubAppConfig,
     GitHubAppError,
     build_authorize_url,
@@ -29,15 +29,15 @@ from tests.server.github_app_fixtures import make_config
 
 def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
-        "OMNIGENT_GITHUB_APP_ID",
-        "OMNIGENT_GITHUB_APP_CLIENT_ID",
-        "OMNIGENT_GITHUB_APP_CLIENT_SECRET",
-        "OMNIGENT_GITHUB_APP_PRIVATE_KEY",
-        "OMNIGENT_GITHUB_APP_PRIVATE_KEY_PATH",
-        "OMNIGENT_GITHUB_APP_REDIRECT_URI",
-        "OMNIGENT_GITHUB_APP_SLUG",
-        "OMNIGENT_GITHUB_APP_TOKEN_ENC_KEY",
-        "OMNIGENT_DOMAIN",
+        "ZOF_NEUTRAL_GITHUB_APP_ID",
+        "ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID",
+        "ZOF_NEUTRAL_GITHUB_APP_CLIENT_SECRET",
+        "ZOF_NEUTRAL_GITHUB_APP_PRIVATE_KEY",
+        "ZOF_NEUTRAL_GITHUB_APP_PRIVATE_KEY_PATH",
+        "ZOF_NEUTRAL_GITHUB_APP_REDIRECT_URI",
+        "ZOF_NEUTRAL_GITHUB_APP_SLUG",
+        "ZOF_NEUTRAL_GITHUB_APP_TOKEN_ENC_KEY",
+        "ZOF_NEUTRAL_DOMAIN",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -52,20 +52,20 @@ def test_from_env_disabled_without_client(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_from_env_disabled_without_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_ID", "Iv1abc")
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_SECRET", "shh")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID", "Iv1abc")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_SECRET", "shh")
     assert GitHubAppConfig.from_env() is None
 
 
 def test_from_env_enabled_without_store_key(monkeypatch: pytest.MonkeyPatch) -> None:
     # Token-at-rest encryption is the credential store's concern
-    # (OMNIGENT_CREDENTIAL_ENC_KEY), not GitHub's: client id/secret + a
+    # (ZOF_NEUTRAL_CREDENTIAL_ENC_KEY), not GitHub's: client id/secret + a
     # resolvable redirect are enough for a valid GitHub App config. Whether
     # a connection store is wired is decided separately by the caller.
     _clear_env(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_ID", "Iv1abc")
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_SECRET", "shh")
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_REDIRECT_URI", "https://x/cb")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID", "Iv1abc")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_SECRET", "shh")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_REDIRECT_URI", "https://x/cb")
     config = GitHubAppConfig.from_env()
     assert config is not None
     assert config.client_id == "Iv1abc"
@@ -74,21 +74,21 @@ def test_from_env_enabled_without_store_key(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_from_env_derives_redirect_from_domain(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_ID", "Iv1abc")
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_SECRET", "shh")
-    monkeypatch.setenv("OMNIGENT_DOMAIN", "omni.example.com")
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_SLUG", "omni-app")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID", "Iv1abc")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_SECRET", "shh")
+    monkeypatch.setenv("ZOF_NEUTRAL_DOMAIN", "zof-neutral.example.com")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_SLUG", "zof-neutral-app")
     config = GitHubAppConfig.from_env()
     assert config is not None
-    assert config.redirect_uri == "https://omni.example.com/v1/connections/github/callback"
-    assert config.install_url == "https://github.com/apps/omni-app/installations/new"
+    assert config.redirect_uri == "https://zof-neutral.example.com/v1/connections/github/callback"
+    assert config.install_url == "https://github.com/apps/zof-neutral-app/installations/new"
 
 
 def test_from_env_explicit_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_ID", "Iv1abc")
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_CLIENT_SECRET", "shh")
-    monkeypatch.setenv("OMNIGENT_GITHUB_APP_REDIRECT_URI", "https://x/cb")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID", "Iv1abc")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_CLIENT_SECRET", "shh")
+    monkeypatch.setenv("ZOF_NEUTRAL_GITHUB_APP_REDIRECT_URI", "https://x/cb")
     config = GitHubAppConfig.from_env()
     assert config is not None
     assert config.redirect_uri == "https://x/cb"

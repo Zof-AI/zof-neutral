@@ -7,8 +7,8 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic import command
 
-from omnigent.db.db_models import SqlHost
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from zof_neutral.db.db_models import SqlHost
+from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
 
 
 def _migrate(uri: str, engine: sa.Engine, revision: str) -> None:

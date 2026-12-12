@@ -10,10 +10,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.terminal import TerminalCreateResult, TerminalInstance
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.terminals import TerminalRegistry, registry
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from zof_neutral.inner.terminal import TerminalCreateResult, TerminalInstance
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.terminals import TerminalRegistry, registry
 
 
 @pytest.mark.asyncio

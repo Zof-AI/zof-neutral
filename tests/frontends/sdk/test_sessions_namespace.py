@@ -1,4 +1,4 @@
-"""Unit tests for :class:`omnigent_client._sessions.SessionsNamespace`.
+"""Unit tests for :class:`zof_neutral_client._sessions.SessionsNamespace`.
 
 Mocks at the HTTP transport boundary via :class:`httpx.MockTransport`,
 using real types (``Session``, ``SessionEventInput``, the typed
@@ -25,7 +25,7 @@ What each test claims to prove (and what failure indicates):
   :data:`ServerStreamEvent` instances and that malformed/unknown
   payloads are skipped without aborting iteration. Failure means a
   schema drift between server and SDK silently drops events.
-* ``test_*_404``: that the namespace propagates :class:`OmnigentError`
+* ``test_*_404``: that the namespace propagates :class:`ZofNeutralError`
   for non-2xx responses; failure means errors are silently swallowed.
 """
 
@@ -38,14 +38,14 @@ from typing import Any, Literal
 
 import httpx
 import pytest
-from omnigent_client._errors import OmnigentError
-from omnigent_client._sessions import (
+from zof_neutral_client._errors import ZofNeutralError
+from zof_neutral_client._sessions import (
     Session,
     SessionsNamespace,
 )
 
-from omnigent.server.routes._host_launch import _MAX_LAUNCH_TIMEOUT_S
-from omnigent.server.schemas import (
+from zof_neutral.server.routes._host_launch import _MAX_LAUNCH_TIMEOUT_S
+from zof_neutral.server.schemas import (
     CompletedEvent,
     OutputTextDeltaEvent,
     SessionInputConsumedEvent,
@@ -202,7 +202,7 @@ async def test_create_with_empty_metadata_sends_json_object() -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_404_raises_omnigent_error() -> None:
+async def test_create_404_raises_zof_neutral_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             404,
@@ -211,7 +211,7 @@ async def test_create_404_raises_omnigent_error() -> None:
 
     ns, client = _make_namespace(handler)
     try:
-        with pytest.raises(OmnigentError) as exc_info:
+        with pytest.raises(ZofNeutralError) as exc_info:
             await ns.create(b"bundle-bytes")
     finally:
         await client.aclose()
@@ -378,7 +378,7 @@ async def test_bind_runner_patches_runner_id_and_returns_snapshot() -> None:
 
 
 @pytest.mark.asyncio
-async def test_bind_runner_400_raises_omnigent_error() -> None:
+async def test_bind_runner_400_raises_zof_neutral_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             400,
@@ -387,7 +387,7 @@ async def test_bind_runner_400_raises_omnigent_error() -> None:
 
     ns, client = _make_namespace(handler)
     try:
-        with pytest.raises(OmnigentError) as exc_info:
+        with pytest.raises(ZofNeutralError) as exc_info:
             await ns.bind_runner("conv_abc", runner_id="runner_offline")
     finally:
         await client.aclose()
@@ -587,7 +587,7 @@ async def test_post_event_404_raises() -> None:
 
     ns, client = _make_namespace(handler)
     try:
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             await ns.post_event("conv_x", {"type": "message", "data": {}})
     finally:
         await client.aclose()
@@ -730,7 +730,7 @@ async def test_stream_404_raises_before_first_yield() -> None:
 
     ns, client = _make_namespace(handler)
     try:
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             async for _ in ns.stream("conv_missing"):
                 pytest.fail("Should have raised before yielding any event")
     finally:
@@ -1201,7 +1201,7 @@ async def test_fork_omits_title_when_none() -> None:
 
 @pytest.mark.asyncio
 async def test_fork_404_raises() -> None:
-    """``fork()`` raises ``OmnigentError`` when the source session is missing.
+    """``fork()`` raises ``ZofNeutralError`` when the source session is missing.
 
     Failure to raise means the SDK is swallowing server errors.
     """
@@ -1214,7 +1214,7 @@ async def test_fork_404_raises() -> None:
 
     ns, client = _make_namespace(_handler)
     try:
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             await ns.fork("conv_nonexistent")
     finally:
         await client.aclose()
@@ -1910,7 +1910,7 @@ async def test_delete_omits_branch_cleanup_by_default() -> None:
 
 
 @pytest.mark.asyncio
-async def test_delete_404_raises_omnigent_error() -> None:
+async def test_delete_404_raises_zof_neutral_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         del request
         return httpx.Response(
@@ -1920,7 +1920,7 @@ async def test_delete_404_raises_omnigent_error() -> None:
 
     ns, client = _make_namespace(handler)
     try:
-        with pytest.raises(OmnigentError) as exc_info:
+        with pytest.raises(ZofNeutralError) as exc_info:
             await ns.delete("conv_missing")
     finally:
         await client.aclose()
@@ -1929,7 +1929,7 @@ async def test_delete_404_raises_omnigent_error() -> None:
 
 
 @pytest.mark.asyncio
-async def test_set_labels_forbidden_raises_omnigent_error() -> None:
+async def test_set_labels_forbidden_raises_zof_neutral_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         del request
         return httpx.Response(
@@ -1941,7 +1941,7 @@ async def test_set_labels_forbidden_raises_omnigent_error() -> None:
 
     ns, client = _make_namespace(handler)
     try:
-        with pytest.raises(OmnigentError) as exc_info:
+        with pytest.raises(ZofNeutralError) as exc_info:
             await ns.set_labels("conv_abc", {"cost_control.mode": "on"})
     finally:
         await client.aclose()
@@ -2223,7 +2223,7 @@ async def test_list_launch_hosts_skips_malformed_rows_and_names_by_id() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("body", [{}, {"hosts": None}, {"hosts": {"oops": True}}])
 async def test_list_launch_hosts_rejects_a_non_list_listing(body: dict[str, object]) -> None:
-    with pytest.raises(OmnigentError, match=r"GET /v1/hosts.*unexpected hosts listing"):
+    with pytest.raises(ZofNeutralError, match=r"GET /v1/hosts.*unexpected hosts listing"):
         await _launch_hosts(body)
 
 
@@ -2231,7 +2231,7 @@ async def test_list_launch_hosts_rejects_a_non_list_listing(body: dict[str, obje
 @pytest.mark.parametrize("status", [404, 500])
 async def test_list_launch_hosts_http_failure_raises(status: int) -> None:
     """Like other SDK calls, a 404 raises; callers decide what an older server means."""
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         await _launch_hosts({}, status_code=status)
 
 
@@ -2284,5 +2284,5 @@ async def test_resolve_agent_validates_the_whole_matching_page() -> None:
 
     namespace, client = _make_namespace(handler)
     async with client:
-        with pytest.raises(OmnigentError, match="malformed agent row"):
+        with pytest.raises(ZofNeutralError, match="malformed agent row"):
             await namespace.resolve_agent("good")

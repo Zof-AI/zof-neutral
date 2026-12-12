@@ -16,15 +16,15 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.host.frames import HostSkillsFrame
-from omnigent.host.skills import (
+from zof_neutral.host.frames import HostSkillsFrame
+from zof_neutral.host.skills import (
     INCOMPLETE_CATALOG_TTL_SECONDS,
     SKILLS_CACHE_TTL_SECONDS,
     HostSkillDiscovery,
 )
-from omnigent.memory_availability import MEMORY_HEADER, without_memory_tools
-from omnigent.spec import load
-from omnigent.spec.skill_sources import resolve_session_skills
+from zof_neutral.memory_availability import MEMORY_HEADER, without_memory_tools
+from zof_neutral.spec import load
+from zof_neutral.spec.skill_sources import resolve_session_skills
 
 
 def _skill(name: str, *, hidden: bool = False) -> str:
@@ -246,7 +246,7 @@ def test_host_and_runner_discover_the_same_custom_config_directory(
     variable: str,
     subdir: str,
 ) -> None:
-    from omnigent.host.connect import _build_runner_env
+    from zof_neutral.host.connect import _build_runner_env
 
     config_dir = tmp_path / "custom-config"
     directory = config_dir / subdir / "custom"
@@ -297,7 +297,7 @@ def test_host_cache_expires_and_keys_by_directory_and_agent_version(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     now = [0.0]
-    monkeypatch.setattr("omnigent.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr("zof_neutral.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
     fetch = Mock(side_effect=lambda frame: _response(_bundle({}), frame.agent_version))
     discovery = HostSkillDiscovery(fetch)
     frame = HostSkillsFrame("request", "session", str(tmp_path), "session", "agent", "1")
@@ -351,7 +351,7 @@ def test_incomplete_codex_catalog_reports_warnings_and_is_cached_only_briefly(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     now = [0.0]
-    monkeypatch.setattr("omnigent.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr("zof_neutral.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
     codex_home = tmp_path / "home" / ".codex"
     for directory in (codex_home / "skills" / "local", codex_home / "skills" / "later"):
         directory.mkdir(parents=True)
@@ -361,11 +361,11 @@ def test_incomplete_codex_catalog_reports_warnings_and_is_cached_only_briefly(
     (plugin / ".codex-plugin" / "plugin.json").write_text(json.dumps({"name": "toolkit"}))
     (plugin / "skills" / "review").mkdir(parents=True)
     (plugin / "skills" / "review" / "SKILL.md").write_text(_skill("review"))
-    monkeypatch.setattr("omnigent.inner.codex_executor._find_codex_cli", lambda: "/test/codex")
+    monkeypatch.setattr("zof_neutral.inner.codex_executor._find_codex_cli", lambda: "/test/codex")
     cli = Mock(side_effect=subprocess.CalledProcessError(1, "codex", stderr="Error: broken"))
-    monkeypatch.setattr("omnigent.spec.codex_plugin_skills.subprocess.run", cli)
+    monkeypatch.setattr("zof_neutral.spec.codex_plugin_skills.subprocess.run", cli)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.skill_discovery.loaded_codex_skills",
+        "zof_neutral.harnesses.codex_native.skill_discovery.loaded_codex_skills",
         Mock(side_effect=RuntimeError("Codex skills/list connection failed")),
     )
     discovery = HostSkillDiscovery(lambda _: pytest.fail("No bundle expected"))

@@ -22,16 +22,16 @@ import pytest_asyncio
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.db.utils import builtin_agent_id, generate_agent_id, installed_agent_id
-from omnigent.entities import Agent
-from omnigent.errors import OmnigentError
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.auth import LEVEL_EDIT, UnifiedAuthProvider
-from omnigent.server.routes._session_create_validation import require_user_agent_visible
-from omnigent.server.routes.builtin_agents import create_builtin_agents_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.db.utils import builtin_agent_id, generate_agent_id, installed_agent_id
+from zof_neutral.entities import Agent
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.auth import LEVEL_EDIT, UnifiedAuthProvider
+from zof_neutral.server.routes._session_create_validation import require_user_agent_visible
+from zof_neutral.server.routes.builtin_agents import create_builtin_agents_router
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.session import bundle_files
 from tests.server.helpers import build_agent_bundle
 
@@ -59,8 +59,8 @@ def _app(
 ) -> FastAPI:
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def handle_error(_request: Request, exc: ZofNeutralError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"error": exc.message})
 
     app.include_router(
@@ -187,7 +187,7 @@ async def test_config_patch_preserves_identity_and_omitted_fields(
 async def test_local_config_rejects_legacy_source_tools(
     client, agent_store, artifact_store, monkeypatch, method
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "1")
     installed = await _install(client, ALICE, "orion")
     assert installed.status_code == 200, installed.text
     path = f"/v1/agents/{installed.json()['id']}"
@@ -302,7 +302,7 @@ async def test_config_patch_rejects_invalid_fields_without_echoing_input(
 
 
 async def test_config_patch_preconditions_and_body_limit(client, monkeypatch) -> None:
-    from omnigent.server.routes import builtin_agents
+    from zof_neutral.server.routes import builtin_agents
 
     installed = (await _install(client, ALICE, "orion")).json()
     path = f"/v1/agents/{installed['id']}"
@@ -559,7 +559,7 @@ async def test_server_agent_names_are_reserved(client, agent_store) -> None:
 
 
 async def test_oversized_bundle_is_413(client, monkeypatch) -> None:
-    monkeypatch.setattr("omnigent.server.routes.builtin_agents.MAX_INSTALL_BUNDLE_BYTES", 10)
+    monkeypatch.setattr("zof_neutral.server.routes.builtin_agents.MAX_INSTALL_BUNDLE_BYTES", 10)
     resp = await _install(client, ALICE, "orion")
     assert resp.status_code == 413, resp.text
 
@@ -568,8 +568,8 @@ async def test_oversized_streamed_bundle_is_rejected_before_it_is_all_read(
     client, monkeypatch
 ) -> None:
     """A chunked upload with no Content-Length is cut off once it passes the cap."""
-    monkeypatch.setattr("omnigent.server.routes.builtin_agents.MAX_INSTALL_BUNDLE_BYTES", 1024)
-    monkeypatch.setattr("omnigent.server.routes.builtin_agents._MULTIPART_OVERHEAD_BYTES", 0)
+    monkeypatch.setattr("zof_neutral.server.routes.builtin_agents.MAX_INSTALL_BUNDLE_BYTES", 1024)
+    monkeypatch.setattr("zof_neutral.server.routes.builtin_agents._MULTIPART_OVERHEAD_BYTES", 0)
     sent = 0
 
     async def body():
@@ -610,7 +610,7 @@ async def test_local_server_refuses_an_install_from_a_foreign_origin(
     agent_store, artifact_store, tmp_path, monkeypatch
 ) -> None:
     """A multipart post skips the CORS preflight, so a foreign page must not install."""
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "1")
     app = _app(agent_store, artifact_store, tmp_path, auth_provider=None)
     files = {"bundle": ("bundle.tar.gz", build_agent_bundle("orion"), "application/gzip")}
     async with httpx.AsyncClient(
@@ -707,7 +707,7 @@ async def test_remove_warns_while_sessions_use_the_agent(client, conversation_st
 async def test_remove_counts_sessions_in_use_up_to_a_cap(
     client, conversation_store, monkeypatch
 ) -> None:
-    monkeypatch.setattr("omnigent.server.routes.builtin_agents._IN_USE_COUNT_CAP", 2)
+    monkeypatch.setattr("zof_neutral.server.routes.builtin_agents._IN_USE_COUNT_CAP", 2)
     mine = (await _install(client, ALICE, "orion")).json()
     for _ in range(4):
         conversation_store.create_conversation(agent_id=mine["id"], title="uses orion")
@@ -741,7 +741,7 @@ def test_unused_user_agents_bind_only_for_their_owner() -> None:
     owned = Agent(id="ag1", **base, kind="user", created_by="alice@example.com")
     require_user_agent_visible(owned, "alice@example.com")
     for agent, caller in ((owned, "bob@example.com"), (Agent(id="ag4", **base, kind="user"), "b")):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             require_user_agent_visible(agent, caller)
     require_user_agent_visible(Agent(id="ag2", **base), "bob")
     used = Agent(id="ag3", **base, kind="user", session_id="conv", created_by="a")
@@ -779,11 +779,11 @@ async def multi_user_client(
     runtime_init: None, db_uri: str, tmp_path: Path
 ) -> AsyncIterator[httpx.AsyncClient]:
     """Full server app on a multi-user server (identity from ``X-Forwarded-Email``)."""
-    from omnigent.server.app import create_app
-    from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from zof_neutral.server.app import create_app
+    from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+    from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -810,7 +810,7 @@ async def test_new_session_from_another_users_agent_runs_on_your_copy(
 ) -> None:
     """Bob may start from Alice's agent (he can edit a session using it), but on his
     own copy, so Alice reinstalling it never changes code in Bob's sessions."""
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     c = multi_user_client
     agents = SqlAlchemyAgentStore(db_uri)
@@ -870,7 +870,7 @@ async def _upload(
     bundle: bytes,
     metadata: dict[str, str] | None = None,
 ) -> dict:
-    """What ``omnigent run`` sends: a multipart session create carrying the bundle."""
+    """What ``zof-neutral run`` sends: a multipart session create carrying the bundle."""
     resp = await client.post(
         "/v1/sessions",
         data={"metadata": json.dumps(metadata or {})},
@@ -884,7 +884,7 @@ async def _upload(
 async def test_repeated_runs_of_one_agent_share_its_row(
     multi_user_client: httpx.AsyncClient, db_uri: str
 ) -> None:
-    """Each ``omnigent run --harness codex`` re-tars the same files; the runs bind
+    """Each ``zof-neutral run --harness codex`` re-tars the same files; the runs bind
     one agent instead of adding a row per run."""
     c = multi_user_client
     bundle = build_agent_bundle("codex")
@@ -930,7 +930,7 @@ async def test_a_run_restores_its_agent_bundle_when_the_blob_is_gone(
     """A row can outlive its blob (pruned artifacts, a DB restored without its
     store). The next run of the same files binds that row and puts the blob
     back, so its session still loads the agent."""
-    from omnigent.server.routes import sessions as session_routes
+    from zof_neutral.server.routes import sessions as session_routes
     from tests.server.helpers import policy_tool_call_request
 
     c = multi_user_client
@@ -969,7 +969,7 @@ async def test_children_and_schedules_run_another_users_agent_on_your_copy(
 ) -> None:
     """A parent link or a schedule never runs another user's agent uncopied; only a
     child reusing its parent's agent stays on it (a collaborator in that session)."""
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     c = multi_user_client
     agents = SqlAlchemyAgentStore(db_uri)
@@ -1012,7 +1012,7 @@ async def test_a_failed_session_create_keeps_a_copy_another_request_bound(
 ) -> None:
     """Bob's copy of Alice's agent is listed to him as soon as it exists, so another of
     his requests may bind it before this create fails; that session keeps its agent."""
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     c = multi_user_client
     orion = (await _install(c, ALICE, "orion")).json()
@@ -1043,8 +1043,8 @@ async def test_a_failed_schedule_switch_leaves_no_agent_copy(
 ) -> None:
     """Switching a task onto another user's agent copies it first, so a task save
     that then fails must not leave the copy in the caller's agents."""
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -1142,9 +1142,9 @@ async def test_reinstall_reaches_every_session_on_its_next_turn(
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler), base_url="http://runner"
     ) as runner:
-        monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", to_fake_runner)
+        monkeypatch.setattr("zof_neutral.server.routes.sessions._get_runner_client", to_fake_runner)
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._ensure_runner_relay_ready", relay_ready
+            "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", relay_ready
         )
         orion = (await _install(c, ALICE, "orion", "v1")).json()
         # One session starts from its initial items, the other from a first message.

@@ -25,22 +25,22 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.entities import SessionPermission
-from omnigent.host.frames import HostHelloFrame
-from omnigent.runtime import inflight_text, session_stream
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import presence
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.entities import SessionPermission
+from zof_neutral.host.frames import HostHelloFrame
+from zof_neutral.runtime import inflight_text, session_stream
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server import presence
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
 from tests.server.conftest import ControllableMockClient
@@ -94,7 +94,7 @@ def auth_app(
     :param db_uri: Test database URI.
     :param tmp_path: Pytest temporary directory fixture.
     """
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -111,7 +111,7 @@ def auth_app(
         # Explicit strict header mode (the deployed multi-user
         # posture): requests without X-Forwarded-Email are rejected
         # with 401. Constructed directly rather than via
-        # create_auth_provider() so ambient OMNIGENT_* env vars in
+        # create_auth_provider() so ambient ZOF_NEUTRAL_* env vars in
         # the test runner can't flip the mode.
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=False),
     )
@@ -127,7 +127,7 @@ def local_auth_app(
 
     Same wiring as :func:`auth_app` but with
     ``local_single_user=True`` (the posture of a server spawned with
-    ``OMNIGENT_LOCAL_SINGLE_USER=1``): requests without
+    ``ZOF_NEUTRAL_LOCAL_SINGLE_USER=1``): requests without
     ``X-Forwarded-Email`` resolve to the reserved ``"local"``
     identity instead of being rejected.
 
@@ -135,7 +135,7 @@ def local_auth_app(
     :param db_uri: Test database URI.
     :param tmp_path: Pytest temporary directory fixture.
     """
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -163,8 +163,8 @@ async def local_auth_client(
 
     Same lifecycle pattern as :func:`auth_client`.
     """
-    from omnigent.runtime import set_harness_process_manager
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from zof_neutral.runtime import set_harness_process_manager
+    from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 
     pm = HarnessProcessManager(tmp_parent=tmp_path / "harness_pm")
     await pm.start()
@@ -188,7 +188,7 @@ def host_perm_app(
     Same shape as :func:`auth_app` but passes ``host_store`` so the
     host-launch authorization path in ``POST /v1/sessions`` is live.
     """
-    from omnigent.server.auth import create_auth_provider
+    from zof_neutral.server.auth import create_auth_provider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -214,8 +214,8 @@ async def host_perm_client(
     tmp_path: Path,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """HTTP client for the host-enabled auth app (mirrors ``auth_client``)."""
-    from omnigent.runtime import set_harness_process_manager
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from zof_neutral.runtime import set_harness_process_manager
+    from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 
     pm = HarnessProcessManager(tmp_parent=tmp_path / "harness_pm")
     await pm.start()
@@ -649,10 +649,10 @@ async def test_context_breakdown_requires_read_access(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The context breakdown is readable with a read grant and hidden otherwise."""
-    from omnigent.entities import NewConversationItem
-    from omnigent.entities.conversation import MessageData
-    from omnigent.mcp_selection import MCP_SELECTION_PREFIX
-    from omnigent.server.routes.sessions import routes_context
+    from zof_neutral.entities import NewConversationItem
+    from zof_neutral.entities.conversation import MessageData
+    from zof_neutral.mcp_selection import MCP_SELECTION_PREFIX
+    from zof_neutral.server.routes.sessions import routes_context
 
     agent = await create_test_agent(auth_client, user="bryan")
     session_id = (await _create_session_as(auth_client, agent["id"], "user-a"))["id"]
@@ -720,7 +720,7 @@ async def test_context_breakdown_requires_read_access(
         }
     ]
 
-    store.set_labels(session_id, {"omnigent.last_context_tokens": "9000"})
+    store.set_labels(session_id, {"zof_neutral.last_context_tokens": "9000"})
     headers = {"X-Forwarded-Email": "user-b"}
     snapshot = (await auth_client.get(f"/v1/sessions/{session_id}", headers=headers)).json()
     breakdown = (await auth_client.get(path, headers=headers)).json()
@@ -728,7 +728,7 @@ async def test_context_breakdown_requires_read_access(
 
     store.set_labels(
         session_id,
-        {"omnigent.last_context_tokens": "9000", "omnigent.last_context_window": "200000"},
+        {"zof_neutral.last_context_tokens": "9000", "zof_neutral.last_context_window": "200000"},
     )
     body = (await auth_client.get(path, headers=headers)).json()
     assert body["measured"] == {"total_tokens": 9000, "context_window": 200000}
@@ -752,9 +752,9 @@ async def test_context_breakdown_reads_one_item_past_the_scan_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The last page is trimmed to the cap plus one item that marks the history partial."""
-    from omnigent.entities import NewConversationItem
-    from omnigent.entities.conversation import MessageData
-    from omnigent.server.routes.sessions import routes_context
+    from zof_neutral.entities import NewConversationItem
+    from zof_neutral.entities.conversation import MessageData
+    from zof_neutral.server.routes.sessions import routes_context
 
     agent = await create_test_agent(auth_client, user="bryan")
     session_id = (await _create_session_as(auth_client, agent["id"], "user-a"))["id"]
@@ -1404,7 +1404,7 @@ async def test_single_user_local_can_access_own_session(
     The single-user app (``local_single_user=True``) resolves a
     missing ``X-Forwarded-Email`` to the reserved ``"local"``
     identity, which gets an owner auto-grant on sessions it creates
-    — the bare `omnigent run` / local web UI flow.
+    — the bare `zof-neutral run` / local web UI flow.
     """
     assert (await local_auth_client.get("/v1/info")).json()["admin_view"] is False
     agent = await create_test_agent(local_auth_client, user="bryan")
@@ -1471,7 +1471,7 @@ async def test_admin_user_bypasses_permission_checks(
         f"admin user should be able to list permissions, got {resp.status_code}."
     )
 
-    auth_client.cookies.set("omnigent_admin_view", "off")
+    auth_client.cookies.set("zof_neutral_admin_view", "off")
     headers = {"X-Forwarded-Email": "admin-user"}
     session_url = f"/v1/sessions/{session_id}"
     assert (await auth_client.get("/v1/sharing", headers=headers)).status_code == 403
@@ -1497,12 +1497,12 @@ async def test_admin_user_bypasses_permission_checks(
         await auth_client.patch(session_url, headers=headers, json={"title": "Denied"})
     ).status_code == 403
 
-    auth_client.cookies.set("omnigent_admin_view", "on")
+    auth_client.cookies.set("zof_neutral_admin_view", "on")
     assert (await auth_client.get("/v1/sharing", headers=headers)).status_code == 200
     assert (
         await auth_client.patch(session_url, headers=headers, json={"title": "Admin edit"})
     ).status_code == 200
-    auth_client.cookies.set("omnigent_admin_view", "off")
+    auth_client.cookies.set("zof_neutral_admin_view", "off")
     assert (
         await auth_client.patch(session_url, headers=headers, json={"title": "Denied"})
     ).status_code == 403
@@ -1670,7 +1670,7 @@ async def test_session_creator_uses_authoritative_grant_result(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Create must not read back a permission that grant already returned."""
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     owner = "owner@example.com"
     agent = await create_test_agent(auth_client, user=owner)
@@ -3278,7 +3278,7 @@ async def test_create_session_rejects_other_users_host(
     metadata = {
         "host_id": "f54bb9272002938a3a934bfcb6bb228a",
         "workspace": "/tmp",
-        "labels": {"omnigent.codex_native.collaboration_mode": "plan"},
+        "labels": {"zof_neutral.codex_native.collaboration_mode": "plan"},
     }
     if bundle:
         resp = await host_perm_client.post(
@@ -3289,7 +3289,7 @@ async def test_create_session_rejects_other_users_host(
                     "agent.tar.gz",
                     build_agent_bundle(
                         name="bob-xuser-bundle",
-                        executor={"type": "omnigent", "config": {"harness": "codex-native"}},
+                        executor={"type": "zof-neutral", "config": {"harness": "codex-native"}},
                     ),
                     "application/gzip",
                 )
@@ -3651,7 +3651,7 @@ async def test_nested_parent_skips_owner_chain_without_settle_candidates(
     from sqlalchemy import event
     from sqlalchemy.engine import Engine
 
-    from omnigent.server.routes.sessions import routes_items
+    from zof_neutral.server.routes.sessions import routes_items
 
     agent = await create_test_agent(auth_client, user="user-a")
     root = await _create_session_as(auth_client, agent["id"], "user-a")
@@ -3887,7 +3887,7 @@ async def test_stream_local_single_user_not_tracked(
     try:
         resp = await _end_stream_via_close(session_id, task)
         assert resp.status_code == 200
-        assert resp.headers["x-omnigent-stream-epoch"] == inflight_text.stream_epoch()
+        assert resp.headers["x-zof-neutral-stream-epoch"] == inflight_text.stream_epoch()
         # The stream's own snapshot-on-connect ran AFTER any (buggy)
         # registration would have happened, so a "local" viewer in it
         # proves the attribution filter was dropped from the route.
@@ -4081,7 +4081,7 @@ async def test_shared_parent_readiness_remains_private(
     bundle_mode: bool,
 ) -> None:
     """Read access to a parent does not expose the owner's host telemetry."""
-    from omnigent.stores.host_store import HostStore
+    from zof_neutral.stores.host_store import HostStore
 
     parent = await _create_session_as(auth_client, "ignored", "alice", title="shared-parent")
     grant = await _grant_permission(
@@ -4110,7 +4110,7 @@ async def test_shared_parent_readiness_remains_private(
                     "agent.tar.gz",
                     build_agent_bundle(
                         name="worker",
-                        executor={"type": "omnigent", "config": {"harness": "jcode"}},
+                        executor={"type": "zof-neutral", "config": {"harness": "jcode"}},
                     ),
                     "application/gzip",
                 )

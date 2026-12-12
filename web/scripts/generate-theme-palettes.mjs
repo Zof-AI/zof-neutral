@@ -14,7 +14,7 @@ if (unexpectedArgs.length > 0) {
 }
 
 function selectorFor(palette, mode) {
-  if (palette.id === "omni") {
+  if (palette.id === "zof-neutral") {
     return mode === "light" ? ":root:not(.dark):not([data-theme])" : ".dark:not([data-theme])";
   }
   return mode === "light"

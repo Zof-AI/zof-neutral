@@ -19,18 +19,18 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-import omnigent.server.routes._sessions.orchestration as orchestration_mod
-import omnigent.server.routes.sessions.routes_events as routes_events_mod
-from omnigent.entities import NewConversationItem
-from omnigent.entities.conversation import Conversation, ConversationItem
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runtime import pending_inputs
-from omnigent.server._elicitation_registry import (
+import zof_neutral.server.routes._sessions.orchestration as orchestration_mod
+import zof_neutral.server.routes.sessions.routes_events as routes_events_mod
+from zof_neutral.entities import NewConversationItem
+from zof_neutral.entities.conversation import Conversation, ConversationItem
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.runtime import pending_inputs
+from zof_neutral.server._elicitation_registry import (
     _harness_parked_elicitations,
     _ParkedHarnessElicitation,
 )
-from omnigent.server.routes.sessions import create_sessions_router
-from omnigent.stores.conversation_store import DeliveryClaim
+from zof_neutral.server.routes.sessions import create_sessions_router
+from zof_neutral.stores.conversation_store import DeliveryClaim
 
 _SESSION_ID = "conv_test"
 
@@ -47,7 +47,7 @@ def _stable_id(source_id: str) -> str:
     """The dedupe key the code derives from ``data.source_id``."""
     return _uuid_mod.uuid5(
         _uuid_mod.NAMESPACE_URL,
-        f"omnigent-external-item:{_SESSION_ID}:{source_id}",
+        f"zof-neutral-external-item:{_SESSION_ID}:{source_id}",
     ).hex
 
 
@@ -182,8 +182,8 @@ def _make_client(store: _RecordingStore) -> TestClient:
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_oe(_req: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def _handle_oe(_req: Request, exc: ZofNeutralError) -> JSONResponse:
         return JSONResponse(
             status_code=getattr(exc, "http_status", 500),
             content={"error": str(exc)},
@@ -553,18 +553,18 @@ def test_invalid_source_id_after_valid_items_partial_apply() -> None:
     assert sum(len(c) for c in store.append_calls) == 2
 
 
-# ── tests: non-OmnigentError mid-batch ───────────────────────────────────────
+# ── tests: non-Zof-NeutralError mid-batch ───────────────────────────────────────
 
 
-def test_non_omnigent_error_mid_batch_flushes_earlier_items() -> None:
-    """A non-OmnigentError raised while building the 3rd item still flushes
+def test_non_zof_neutral_error_mid_batch_flushes_earlier_items() -> None:
+    """A non-Zof-NeutralError raised while building the 3rd item still flushes
     the first two already-built items in one append call."""
     original_parse = orchestration_mod._parse_external_conversation_item
     calls = count(1)
 
     def _flaky_parse(event: Any) -> NewConversationItem:
         if next(calls) == 3:
-            raise RuntimeError("test-induced non-OmnigentError")
+            raise RuntimeError("test-induced non-Zof-NeutralError")
         return original_parse(event)
 
     batch = [_assistant_event(source_id=f"flaky_{i}") for i in range(5)]
@@ -623,7 +623,7 @@ def test_permission_denied_rejects_batch_before_any_append() -> None:
     batch = [_assistant_event(source_id="p_1"), _assistant_event(source_id="p_2")]
 
     async def _deny_edit(*args: Any, **kwargs: Any) -> None:
-        raise OmnigentError("insufficient permission", code=ErrorCode.FORBIDDEN)
+        raise ZofNeutralError("insufficient permission", code=ErrorCode.FORBIDDEN)
 
     with patch.object(routes_events_mod, "_require_access_and_level", _deny_edit):
         resp, store = _post(batch)

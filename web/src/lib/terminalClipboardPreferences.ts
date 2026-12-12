@@ -1,13 +1,13 @@
-import { getOmnigentServerIdentity } from "./host";
+import { getZofNeutralServerIdentity } from "./host";
 
 export type TerminalClipboardPreference = "ask" | "allow" | "block";
 
-const STORAGE_PREFIX = "omnigent:terminal-clipboard:v1:";
-const CHANGE_EVENT = "omnigent:terminal-clipboard-change";
+const STORAGE_PREFIX = "zof-neutral:terminal-clipboard:v1:";
+const CHANGE_EVENT = "zof-neutral:terminal-clipboard-change";
 
 function storageKey(): string | null {
   if (typeof window === "undefined") return null;
-  const server = getOmnigentServerIdentity();
+  const server = getZofNeutralServerIdentity();
   return server ? `${STORAGE_PREFIX}${JSON.stringify(server)}` : null;
 }
 
@@ -20,7 +20,7 @@ export function canRememberTerminalClipboardPreference(): boolean {
   return storageKey() !== null;
 }
 
-/** Clipboard trust stays local to this browser/app and Omnigent server. */
+/** Clipboard trust stays local to this browser/app and Zof Neutral server. */
 export function readTerminalClipboardPreference(): TerminalClipboardPreference {
   const key = storageKey();
   if (key === null) return "ask";

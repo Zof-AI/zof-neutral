@@ -49,7 +49,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.host.frames import (
+from zof_neutral.host.frames import (
     HostHelloFrame,
     HostLaunchRunnerFrame,
     HostStatFrame,
@@ -57,8 +57,8 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.server.host_registry import HostConnection
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.server.host_registry import HostConnection
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests.server.helpers import create_test_agent

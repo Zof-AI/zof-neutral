@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.workspace_git.ignored import DirectoryIgnores
-from omnigent.host.workspace_git.runner import Deadline, GitError, GitRepository
+from zof_neutral.host.workspace_git.ignored import DirectoryIgnores
+from zof_neutral.host.workspace_git.runner import Deadline, GitError, GitRepository
 from tests.host.test_workspace_git_runner import _fake_git, _git, _repository
 
 pytestmark = pytest.mark.skipif(

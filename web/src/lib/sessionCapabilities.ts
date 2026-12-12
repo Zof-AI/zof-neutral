@@ -20,7 +20,7 @@ export function sessionActionRestrictions(
 ): { switchHostDisabledReason?: string } {
   // The embedded deployment derives this marker regardless of provider. It is
   // distinct from core `host_type: managed` launches.
-  const managedSource = session?.labels?.["omnigent.host_type"] === "managed";
+  const managedSource = session?.labels?.["zof_neutral.host_type"] === "managed";
   return {
     switchHostDisabledReason:
       managedSource || host?.sandbox_provider ? SANDBOX_SWITCH_HOST_UNSUPPORTED : undefined,
@@ -33,7 +33,7 @@ const PI_NATIVE_WRAPPER = "pi-native-ui";
 const DEVIN_NATIVE_WRAPPER = "devin-native-ui";
 
 // Reasoning-effort ladder per server ``EffortFamily`` (``/v1/harnesses`` →
-// ``capabilities.effort``). Mirrors ``omnigent/util/reasoning_effort.py``;
+// ``capabilities.effort``). Mirrors ``zof_neutral/util/reasoning_effort.py``;
 // ``codex-native`` is per-model and ``none`` has no ladder, so neither is here.
 // ``ultra`` is omitted from ``pi`` as it aliases to ``max``.
 const EFFORT_FAMILY_LEVELS: Readonly<Record<string, readonly string[]>> = {
@@ -84,7 +84,7 @@ export function supportsEffortControl(
     | undefined,
   effortFamily: string | null = null,
 ): boolean {
-  const wrapper = session?.labels?.["omnigent.wrapper"];
+  const wrapper = session?.labels?.["zof_neutral.wrapper"];
   if (
     wrapper === CLAUDE_NATIVE_WRAPPER ||
     wrapper === CODEX_NATIVE_WRAPPER ||
@@ -114,7 +114,7 @@ type LabelSource = { labels?: Record<string, string | null> | null } | null | un
  * The live session snapshot is checked first because child sessions do
  * not appear in the sidebar list and because labels can change after
  * initial navigation (for example ``sys_session_close`` marks a child
- * ``omnigent.closed=true``). The sidebar row is only a fallback.
+ * ``zofNeutral.closed=true``). The sidebar row is only a fallback.
  *
  * @param activeSession - Live session snapshot, if loaded.
  * @param activeConv - Sidebar/session-list row fallback.
@@ -126,15 +126,15 @@ export function readOnlyReasonForSessionLabels(
   activeConv: LabelSource,
 ): string | null {
   const wrapper =
-    activeSession?.labels?.["omnigent.wrapper"] ?? activeConv?.labels?.["omnigent.wrapper"];
+    activeSession?.labels?.["zof_neutral.wrapper"] ?? activeConv?.labels?.["zof_neutral.wrapper"];
   const closed =
-    activeSession?.labels?.["omnigent.closed"] ?? activeConv?.labels?.["omnigent.closed"];
+    activeSession?.labels?.["zof_neutral.closed"] ?? activeConv?.labels?.["zof_neutral.closed"];
   if (closed === "true") {
     const nickname =
-      activeSession?.labels?.["omnigent.codex_native.agent_nickname"] ??
-      activeConv?.labels?.["omnigent.codex_native.agent_nickname"];
+      activeSession?.labels?.["zof_neutral.codex_native.agent_nickname"] ??
+      activeConv?.labels?.["zof_neutral.codex_native.agent_nickname"];
     const resumeSupported =
-      (activeSession ?? activeConv)?.labels?.["omnigent.codex_native.side_chat_resume"] === "true";
+      (activeSession ?? activeConv)?.labels?.["zof_neutral.codex_native.side_chat_resume"] === "true";
     if (wrapper !== "codex-native-ui-subagent" || nickname !== "Side chat" || !resumeSupported) {
       return "This sub-agent session is closed";
     }

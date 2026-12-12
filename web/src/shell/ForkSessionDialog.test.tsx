@@ -98,7 +98,7 @@ vi.mock("./WorkspacePicker", async (importActual) => ({
       <button
         type="button"
         data-testid="mock-pick-workspace"
-        onClick={() => onSelect("/Users/a/git/omnigent")}
+        onClick={() => onSelect("/Users/a/git/zof-neutral")}
       >
         pick
       </button>
@@ -372,7 +372,7 @@ describe("ForkSessionDialog", () => {
     useSessionMock.mockReturnValue({
       session: {
         hostId: "host_1",
-        labels: source === "managed snapshot" ? { "omnigent.host_type": "managed" } : {},
+        labels: source === "managed snapshot" ? { "zof_neutral.host_type": "managed" } : {},
       },
       isLoading: false,
       error: null,
@@ -859,7 +859,7 @@ describe("ForkSessionDialog", () => {
     // Source is claude-sdk (anthropic). Every classifiable target carries
     // history: SDK targets replay the transcript as context, and native
     // targets (claude-native AND codex-native) rebuild their on-disk
-    // transcript from the copied Omnigent items — the codex rollout
+    // transcript from the copied Zof Neutral items — the codex rollout
     // synthesizer writes the session_meta + event_msg records codex
     // ≥ 0.133 needs (verified on 0.136.0), so cross-family codex-native
     // is offered too.
@@ -925,7 +925,7 @@ describe("ForkSessionDialog", () => {
     // A same-family SDK target (openai gpt) is still offered.
     expect(screen.getByTestId("fork-session-agent-option-ag_openai")).toBeInTheDocument();
     // Cross-family claude-native is offered for an openai source — the
-    // runner rebuilds its transcript from the copied Omnigent items.
+    // runner rebuilds its transcript from the copied Zof Neutral items.
     expect(screen.getByTestId("fork-session-agent-option-ag_claude_native")).toBeInTheDocument();
   });
 
@@ -1340,14 +1340,14 @@ describe("ForkSessionDialog", () => {
 
       fireEvent.click(screen.getByTestId("workspace-browse-toggle"));
       fireEvent.click(screen.getByTestId("mock-pick-workspace"));
-      expect(screen.getByTestId("workspace-path-input")).toHaveValue("/Users/a/git/omnigent");
+      expect(screen.getByTestId("workspace-path-input")).toHaveValue("/Users/a/git/zof-neutral");
       fireEvent.click(screen.getByTestId("fork-session-submit"));
 
       await waitFor(() => expect(launchRunnerMock).toHaveBeenCalledTimes(1));
       expect(launchRunnerMock).toHaveBeenCalledWith(
         "host_1",
         "conv_fork",
-        "/Users/a/git/omnigent",
+        "/Users/a/git/zof-neutral",
         undefined,
       );
     });
@@ -1741,7 +1741,7 @@ describe("ForkSessionDialog", () => {
     });
 
     it("enables the submit for a typed tilde path without opening the browser", async () => {
-      // The reported journey: type "~/git/omnigent" into the field and stop —
+      // The reported journey: type "~/git/zof-neutral" into the field and stop —
       // no Enter, no browsing. A tilde path reads like a real directory but
       // the server never expands ~, so the submit used to stay greyed unless
       // the user discovered the tree browser. The dialog now resolves ~
@@ -1752,7 +1752,7 @@ describe("ForkSessionDialog", () => {
       } as unknown as Awaited<ReturnType<typeof forkSession>>);
       launchRunnerMock.mockResolvedValue({ runnerId: "r1" });
       // Home listing: the first entry's parent (/Users/a) resolves the host's
-      // home, so "~/git/omnigent" expands to "/Users/a/git/omnigent".
+      // home, so "~/git/zof-neutral" expands to "/Users/a/git/zof-neutral".
       useHostFilesystemMock.mockReturnValue({
         data: { entries: [{ name: "git", path: "/Users/a/git", type: "directory" }] },
         isPlaceholderData: false,
@@ -1763,7 +1763,7 @@ describe("ForkSessionDialog", () => {
 
       openAdvanced();
       const input = screen.getByTestId("workspace-path-input");
-      fireEvent.change(input, { target: { value: "~/git/omnigent" } });
+      fireEvent.change(input, { target: { value: "~/git/zof-neutral" } });
 
       // No Enter, no browser — the submit enables purely from the ~-resolve.
       expect(screen.queryByTestId("mock-workspace-picker")).not.toBeInTheDocument();
@@ -1777,7 +1777,7 @@ describe("ForkSessionDialog", () => {
       expect(launchRunnerMock).toHaveBeenCalledWith(
         "host_1",
         "conv_fork",
-        "/Users/a/git/omnigent",
+        "/Users/a/git/zof-neutral",
         undefined,
       );
     });
@@ -1796,7 +1796,7 @@ describe("ForkSessionDialog", () => {
       openAdvanced();
       const input = screen.getByTestId("workspace-path-input");
       // A tilde value alone is not submittable (the server never expands ~).
-      fireEvent.change(input, { target: { value: "~/git/omnigent" } });
+      fireEvent.change(input, { target: { value: "~/git/zof-neutral" } });
       expect(screen.getByTestId("fork-session-submit")).toHaveAttribute("aria-disabled", "true");
 
       // Enter commits the typed path and opens the tree browser at it.
@@ -1805,7 +1805,7 @@ describe("ForkSessionDialog", () => {
 
       // "Select" commits the browser's absolute path into the form.
       fireEvent.click(screen.getByTestId("mock-pick-workspace"));
-      expect(screen.getByTestId("workspace-path-input")).toHaveValue("/Users/a/git/omnigent");
+      expect(screen.getByTestId("workspace-path-input")).toHaveValue("/Users/a/git/zof-neutral");
       expect(screen.getByTestId("fork-session-submit")).not.toHaveAttribute("aria-disabled");
 
       fireEvent.click(screen.getByTestId("fork-session-submit"));
@@ -1813,7 +1813,7 @@ describe("ForkSessionDialog", () => {
       expect(launchRunnerMock).toHaveBeenCalledWith(
         "host_1",
         "conv_fork",
-        "/Users/a/git/omnigent",
+        "/Users/a/git/zof-neutral",
         undefined,
       );
     });
@@ -1929,7 +1929,7 @@ describe("ForkSessionDialog", () => {
           shownInConsole: true,
         }),
       };
-      (window as { omnigentDesktop?: unknown }).omnigentDesktop = desktop;
+      (window as { zofNeutralDesktop?: unknown }).zofNeutralDesktop = desktop;
       try {
         renderDialog(CODING);
         fireEvent.click(screen.getByTestId("fork-session-connect-host-toggle"));
@@ -1944,7 +1944,7 @@ describe("ForkSessionDialog", () => {
         expect(desktop.connectSshHost).toHaveBeenCalledWith("devbox");
         expect(screen.queryByTestId("ssh-connect-form")).not.toBeInTheDocument();
       } finally {
-        delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+        delete (window as { zofNeutralDesktop?: unknown }).zofNeutralDesktop;
       }
     });
 
@@ -2335,7 +2335,7 @@ describe("ForkSessionDialog", () => {
           session: {
             hostId: "host_1",
             labels: {
-              "omnigent.host_type": "managed",
+              "zof_neutral.host_type": "managed",
               [SANDBOX_REPO_LABEL_KEY]: "https://github.com/example-org/monorepo",
             },
           },
@@ -2410,7 +2410,7 @@ describe("ForkSessionDialog", () => {
 
     it("forks a Databricks Sandbox source onto a connected host and starts it there", async () => {
       useSessionMock.mockReturnValue({
-        session: { hostId: "host_1", labels: { "omnigent.host_type": "managed" } },
+        session: { hostId: "host_1", labels: { "zof_neutral.host_type": "managed" } },
         isLoading: false,
         error: null,
       } as unknown as ReturnType<typeof useSession>);

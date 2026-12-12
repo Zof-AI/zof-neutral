@@ -16,8 +16,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.entities import ScheduledTask, SessionPermission
-from omnigent.server.auth import (
+from zof_neutral.entities import ScheduledTask, SessionPermission
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
@@ -25,8 +25,8 @@ from omnigent.server.auth import (
     RESERVED_USER_LOCAL,
     SharingMode,
 )
-from omnigent.server.scheduled import run_sharing
-from omnigent.server.scheduled.run_sharing import (
+from zof_neutral.server.scheduled import run_sharing
+from zof_neutral.server.scheduled.run_sharing import (
     launching_automation,
     revoke_from_task_session,
     share_launched_session,
@@ -34,14 +34,14 @@ from omnigent.server.scheduled.run_sharing import (
     sync_continued_session,
     sync_task_session,
 )
-from omnigent.stores import permission_store as permission_store_module
-from omnigent.stores.conversation_store import (
+from zof_neutral.stores import permission_store as permission_store_module
+from zof_neutral.stores.conversation_store import (
     SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
     SCHEDULED_TASK_LAUNCH_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
 )
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.server.scheduled.test_fire import (
     FakeHostRegistry,
     _ExistingConversationStore,

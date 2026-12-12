@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.builder import any_policies_apply, build_policy_engine
-from omnigent.spec.parser import parse
-from omnigent.spec.types import AgentSpec, Phase, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.entities import Conversation
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.runtime.policies.builder import any_policies_apply, build_policy_engine
+from zof_neutral.spec.parser import parse
+from zof_neutral.spec.types import AgentSpec, Phase, PolicyAction
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 

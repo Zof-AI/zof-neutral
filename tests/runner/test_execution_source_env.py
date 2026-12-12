@@ -1,4 +1,4 @@
-"""A session's harness launches carry the server's provenance in OMNIGENT_EXECUTION_SOURCE."""
+"""A session's harness launches carry the server's provenance in ZOF_NEUTRAL_EXECUTION_SOURCE."""
 
 from __future__ import annotations
 
@@ -9,23 +9,23 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent.inner.agent_env import BASE_ALLOW_EXACT, clean_agent_env
-from omnigent.inner.os_env import _DEFAULT_ENV_PASSTHROUGH
-from omnigent.runner.app import create_runner_app
-from omnigent.runner.identity import EXECUTION_SOURCE_ENV_VAR
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runner.session_init_protocol import (
+from zof_neutral.inner.agent_env import BASE_ALLOW_EXACT, clean_agent_env
+from zof_neutral.inner.os_env import _DEFAULT_ENV_PASSTHROUGH
+from zof_neutral.runner.app import create_runner_app
+from zof_neutral.runner.identity import EXECUTION_SOURCE_ENV_VAR
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     build_runner_session_init_payload,
 )
-from omnigent.server import session_live_state
-from omnigent.server.session_provenance import with_execution_source
-from omnigent.stores.conversation_store import (
+from zof_neutral.server import session_live_state
+from zof_neutral.server.session_provenance import with_execution_source
+from zof_neutral.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     SCHEDULED_TASK_RUN_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _AGENT_ID = uuid4().hex
 

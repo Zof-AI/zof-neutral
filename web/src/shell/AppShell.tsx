@@ -1114,14 +1114,14 @@ function AppShellImpl() {
   // sessions OR the per-session snapshot (``activeSession``) for ALL
   // sessions including children. The sidebar list omits child (sub-agent)
   // rows, so for a user-added agent ``activeConv`` is null and only the
-  // snapshot carries ``omnigent.ui``/``omnigent.wrapper`` — without
+  // snapshot carries ``zof_neutral.ui``/``zof_neutral.wrapper`` — without
   // this merge an added claude-native agent loses its terminal-first
   // toggle. Snapshot wins on conflict; spreading undefined is a no-op.
   const sessionLabels = useMemo(
     () => ({ ...activeConv?.labels, ...activeSession?.labels }),
     [activeConv?.labels, activeSession?.labels],
   );
-  const terminalFirst = sessionLabels["omnigent.ui"] === "terminal";
+  const terminalFirst = sessionLabels["zof_neutral.ui"] === "terminal";
   const {
     terminals,
     agentTerminal,
@@ -1138,12 +1138,12 @@ function AppShellImpl() {
     terminalFirst,
     terminalPending,
   });
-  const isClaudeNative = sessionLabels["omnigent.wrapper"] === "claude-code-native-ui";
+  const isClaudeNative = sessionLabels["zof_neutral.wrapper"] === "claude-code-native-ui";
   // Native-CLI wrapper of either family. Keys harness behavior gates
   // (composer slash commands, `/model`); terminal-first SDK sessions
-  // (embedded Omnigent REPL terminal) have NO wrapper label and must
+  // (embedded Zof Neutral REPL terminal) have NO wrapper label and must
   // keep regular chat behavior. See TerminalFirstContext.tsx.
-  const isNativeWrapper = isNativeWrapperLabel(sessionLabels["omnigent.wrapper"]);
+  const isNativeWrapper = isNativeWrapperLabel(sessionLabels["zof_neutral.wrapper"]);
   const isChildSession = activeSession?.parentSessionId != null;
   // A sub-agent runs in its parent's working directory but records no
   // host/workspace of its own (the parent owns the tmux pane), which would drop
@@ -1444,7 +1444,7 @@ function AppShellImpl() {
   useEffect(() => {
     if (!supportsBrowser()) return;
     const w = window as unknown as {
-      omnigentDesktop?: {
+      zofNeutralDesktop?: {
         onBrowserElementSelected?: (
           cb: (p: { conversationId?: string; screenshot?: string | null }) => void,
         ) => () => void;
@@ -1465,7 +1465,7 @@ function AppShellImpl() {
         ) => Promise<{ ok: boolean; error?: string }>;
       };
     };
-    const desktop = w.omnigentDesktop;
+    const desktop = w.zofNeutralDesktop;
     if (!desktop) return;
 
     const unsubSelected = desktop.onBrowserElementSelected?.((payload) => {
@@ -1551,7 +1551,7 @@ function AppShellImpl() {
     (key: string | null) => {
       setPanelInitialKeyState(key);
       if (conversationId) {
-        const storageKey = `omnigent.web.panel-key:${conversationId}`;
+        const storageKey = `zof_neutral.web.panel-key:${conversationId}`;
         sessionStorage.setItem(storageKey, key === null ? CHAT_VIEW_STORAGE_VALUE : key);
       }
       if (terminalFirst) {
@@ -1614,7 +1614,7 @@ function AppShellImpl() {
       const persisted = readSessionWorkspaceState(conversationId);
       const showAgents = searchParams.get("panel") === "agents";
 
-      const storageKey = `omnigent.web.panel-key:${conversationId}`;
+      const storageKey = `zof_neutral.web.panel-key:${conversationId}`;
       const stored = sessionStorage.getItem(storageKey);
       const requestedView = terminalFirst ? searchParams.get("view") : null;
       const terminalKey =
@@ -1841,7 +1841,7 @@ function AppShellImpl() {
   useEffect(() => {
     if (!conversationId || !terminalFirst) return;
     const requestedView = searchParams.get("view");
-    const stored = sessionStorage.getItem(`omnigent.web.panel-key:${conversationId}`);
+    const stored = sessionStorage.getItem(`zof_neutral.web.panel-key:${conversationId}`);
     const terminalKey =
       agentTerminal === null ? PANEL_NO_TERMINAL_KEY : terminalTabKey(agentTerminal);
     if (requestedView === "chat") {
@@ -1902,7 +1902,7 @@ function AppShellImpl() {
       return;
     }
     setPanelInitialKeyState(null);
-    sessionStorage.setItem(`omnigent.web.panel-key:${conversationId}`, CHAT_VIEW_STORAGE_VALUE);
+    sessionStorage.setItem(`zof_neutral.web.panel-key:${conversationId}`, CHAT_VIEW_STORAGE_VALUE);
     setSelectedFilePath(null);
     setSelectedTerminalKey(null);
     setExecutionLogsKey(null);
@@ -2372,7 +2372,7 @@ function AppShellImpl() {
     }
     setSidebarOpen(sidebarOpenBeforeMaximizeRef.current);
   }, [setSidebarOpen]);
-  // A space opened from inside Omnigent or maximized from its right-sidebar tab fills the screen
+  // A space opened from inside Zof Neutral or maximized from its right-sidebar tab fills the screen
   // and leaves the sidebar as it was, open or closed, and leaving full screen leaves it as the
   // viewer then has it. A space tab never has a file selected, so the file URL is left alone.
   const maximizeRightPanelKeepingSidebar = useCallback(() => {
@@ -3437,7 +3437,7 @@ function AppShellImpl() {
   // The column's session's own labels and view, also while a warm switch is pending.
   const columnPending = columnConversationId !== conversationId;
   const columnTerminalFirst = columnPending
-    ? { ...header.activeConv?.labels, ...header.activeSession?.labels }["omnigent.ui"] ===
+    ? { ...header.activeConv?.labels, ...header.activeSession?.labels }["zof_neutral.ui"] ===
       "terminal"
     : terminalFirst;
   // A terminal-first chat's card has a row of its own, which takes the Chat/Terminal switch
@@ -3772,7 +3772,7 @@ function AppShellImpl() {
                 style={
                   {
                     "--workspace-panel-offset": headerRightOffset,
-                    "--omnigent-header-height": headerClearanceHidden ? "0px" : undefined,
+                    "--zof-neutral-header-height": headerClearanceHidden ? "0px" : undefined,
                   } as CSSProperties
                 }
               >

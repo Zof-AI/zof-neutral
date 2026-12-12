@@ -1,6 +1,6 @@
 """E2E: toggling the Conversations sidebar preserves chat + rail widths.
 
-Covers OMNI-2366 / ``useResizableInlinePanel``: opening the left sidebar must
+Covers ZOF_NEUTRAL-2366 / ``useResizableInlinePanel``: opening the left sidebar must
 temporarily shrink the right Workspace rail (never squeezing the center chat
 below its 480px minimum), and collapsing the sidebar must restore the rail to
 its previous width rather than leaving it shrunk.

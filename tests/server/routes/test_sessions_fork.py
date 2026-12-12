@@ -17,8 +17,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.testclient import TestClient
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.entities import (
+from zof_neutral.db.utils import builtin_agent_id
+from zof_neutral.entities import (
     Agent,
     Conversation,
     ConversationItem,
@@ -26,9 +26,9 @@ from omnigent.entities import (
     PagedList,
     StoredFile,
 )
-from omnigent.errors import SESSION_AGENT_BUNDLE_MISSING_MESSAGE, OmnigentError
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.server.auth import (
+from zof_neutral.errors import SESSION_AGENT_BUNDLE_MISSING_MESSAGE, ZofNeutralError
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
@@ -36,16 +36,16 @@ from omnigent.server.auth import (
     AuthProvider,
     UnifiedAuthProvider,
 )
-from omnigent.server.managed_hosts import (
+from zof_neutral.server.managed_hosts import (
     MANAGED_REPO_LABEL_KEY,
     REQUESTED_HOST_ID_LABEL_KEY,
     ManagedLaunchTracker,
     parse_sandbox_config,
     resolve_managed_agent_label,
 )
-from omnigent.server.routes import _session_create_validation as create_validation
-from omnigent.server.routes.sessions import create_sessions_router, routes_core
-from omnigent.stores.conversation_store import (
+from zof_neutral.server.routes import _session_create_validation as create_validation
+from zof_neutral.server.routes.sessions import create_sessions_router, routes_core
+from zof_neutral.stores.conversation_store import (
     _FORK_ONLY_DROPPED_LABEL_KEYS,
     FACTORY_STARTED_BY_LABEL_KEY,
     FACTORY_STOPPED_BY_LABEL_KEY,
@@ -55,11 +55,11 @@ from omnigent.stores.conversation_store import (
     SIDE_CHAT_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store import ProjectStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store import ProjectStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 from tests.server.helpers import create_test_agent
 
 # ── Minimal store stubs ──────────────────────────────────────────
@@ -597,7 +597,7 @@ def _build_app(
     Build a FastAPI app with the sessions router and error handler.
 
     Mirrors the error-handler registration in ``create_app()`` so
-    that ``OmnigentError`` is translated into the correct HTTP
+    that ``ZofNeutralError`` is translated into the correct HTTP
     status rather than surfacing as an unhandled 500.
 
     :param store: The conversation store stub.
@@ -632,12 +632,12 @@ def _build_app(
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @app.exception_handler(ZofNeutralError)
+    async def _handle_zof_neutral_error(
         request: Request,
-        exc: OmnigentError,
+        exc: ZofNeutralError,
     ) -> JSONResponse:
-        """Translate OmnigentError to an HTTP error response."""
+        """Translate ZofNeutralError to an HTTP error response."""
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -866,7 +866,7 @@ async def test_only_the_owner_starts_and_lists_side_chats(
 
     with monkeypatch.context() as patch:
         patch.setattr(
-            "omnigent.server.routes.sessions.routes_events._resolve_message_content",
+            "zof_neutral.server.routes.sessions.routes_events._resolve_message_content",
             unexpected_attachment_read,
         )
         for content in (
@@ -1076,7 +1076,7 @@ async def test_fork_session_happy_path(
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from omnigent.server.feature_flags import resolve_feature_flags
+    from zof_neutral.server.feature_flags import resolve_feature_flags
 
     scope_project = "e" * 32 if project_state in {"missing", "owned"} else None
     if project_state == "missing-human":
@@ -1086,7 +1086,7 @@ async def test_fork_session_happy_path(
         projects.create("e" * 32, "Owned project", None)
     app = _build_app(conv_store, agent_store=agent_store, project_store=projects)
     if scope_project:
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        app.state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": "factory"})
         app.state.agent_session_scope = SimpleNamespace(
             project_for_create=Mock(return_value=scope_project)
         )
@@ -1329,9 +1329,9 @@ async def test_fork_session_run_config_overrides_pass_through(
     assert fork_call["override_terminal_launch_args"] == ["--permission-mode", "auto"]
     # Explicit launch args ⇒ drop the source's copied mode labels so a stale
     # permission-mode label can't shadow the freshly chosen mode.
-    assert "omnigent.claude_native.permission_mode" in fork_call["dropped_label_keys"]
+    assert "zof_neutral.claude_native.permission_mode" in fork_call["dropped_label_keys"]
     # The pick itself becomes the fork's recorded mode.
-    assert fork_call["extra_labels"]["omnigent.claude_native.permission_mode"] == "auto"
+    assert fork_call["extra_labels"]["zof_neutral.claude_native.permission_mode"] == "auto"
 
 
 @pytest.mark.asyncio
@@ -1814,7 +1814,7 @@ async def test_fork_switch_drops_claude_permission_mode_label() -> None:
 
     assert resp.status_code == 201, f"got {resp.status_code}: {resp.text}"
     dropped = conv_store.fork_calls[0]["dropped_label_keys"]
-    assert "omnigent.claude_native.permission_mode" in dropped, (
+    assert "zof_neutral.claude_native.permission_mode" in dropped, (
         f"agent switch must drop the claude permission-mode label, got {dropped!r}"
     )
 
@@ -1868,7 +1868,7 @@ async def test_fork_codex_bypass_stamps_label_on_codex_target(
     )
     # The codex target (44b4…) must report codex-native so the route stamps.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache(
             {
                 "087b7cb7ac30abf4debfaa578d052ec6": "claude_sdk",
@@ -1891,8 +1891,8 @@ async def test_fork_codex_bypass_stamps_label_on_codex_target(
     assert resp.status_code == 201, f"got {resp.status_code}: {resp.text}"
     extra = conv_store.fork_calls[0]["extra_labels"]
     assert extra == {
-        "omnigent.codex_native.bypass_sandbox": "1",
-        "omnigent.client_surface": "web",
+        "zof_neutral.codex_native.bypass_sandbox": "1",
+        "zof_neutral.client_surface": "web",
     }, f"bypass opt-in must stamp the codex bypass label, got {extra!r}"
 
 
@@ -1915,7 +1915,7 @@ async def test_fork_codex_bypass_rejected_on_non_codex_target(
         },
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache(
             {
                 "087b7cb7ac30abf4debfaa578d052ec6": "claude_sdk",
@@ -1990,11 +1990,11 @@ async def test_fork_switch_404_unknown_target() -> None:
             True,
             True,
             True,
-            {"omnigent.ui": "terminal", "omnigent.wrapper": "claude-code-native-ui"},
+            {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": "claude-code-native-ui"},
         ),
         # cross-family into a native target: model id is meaningless across
         # providers → reset. History still carries — the runner rebuilds the
-        # native transcript from the copied Omnigent items — but the source's
+        # native transcript from the copied Zof Neutral items — but the source's
         # native session id must NOT be stamped (wrong transcript format for
         # the target; a doomed clone attempt would launch fresh instead).
         # Still terminal-first, but the codex wrapper.
@@ -2004,7 +2004,7 @@ async def test_fork_switch_404_unknown_target() -> None:
             False,
             True,
             False,
-            {"omnigent.ui": "terminal", "omnigent.wrapper": "codex-native-ui"},
+            {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": "codex-native-ui"},
         ),
         # cursor target carries history via a text preamble (its conversation
         # is server-backed, so the runner can't seed a local store for --resume),
@@ -2016,10 +2016,10 @@ async def test_fork_switch_404_unknown_target() -> None:
             False,
             True,
             False,
-            {"omnigent.ui": "terminal", "omnigent.wrapper": "cursor-native-ui"},
+            {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": "cursor-native-ui"},
         ),
         # pi-native CAN carry fork history: the runner rebuilds Pi's JSONL
-        # session file from the copied Omnigent items. Cross-family from a
+        # session file from the copied Zof Neutral items. Cross-family from a
         # claude SDK source, so model settings reset and the source's native
         # session id is NOT stamped (Pi rebuilds from items, not a source
         # file) — same shape as the codex-native cross-family case.
@@ -2029,10 +2029,10 @@ async def test_fork_switch_404_unknown_target() -> None:
             False,
             True,
             False,
-            {"omnigent.ui": "terminal", "omnigent.wrapper": "pi-native-ui"},
+            {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": "pi-native-ui"},
         ),
         # qwen-native CAN carry fork history: the runner rebuilds qwen's on-disk
-        # chat recording (+ runtime/meta sidecars) from the copied Omnigent items
+        # chat recording (+ runtime/meta sidecars) from the copied Zof Neutral items
         # (see write_qwen_session_recording). Cross-family here (claude SDK source
         # is anthropic, qwen is openai-family), so model settings reset and the
         # source's native session id is NOT stamped — same shape as the pi-native
@@ -2043,7 +2043,7 @@ async def test_fork_switch_404_unknown_target() -> None:
             False,
             True,
             False,
-            {"omnigent.ui": "terminal", "omnigent.wrapper": "qwen-native-ui"},
+            {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": "qwen-native-ui"},
         ),
         # native → SDK, same family: model carries, but an SDK target
         # replays the transcript itself so no native-rebuild marker is set.
@@ -2059,7 +2059,7 @@ async def test_fork_switch_404_unknown_target() -> None:
             False,
             True,
             False,
-            {"omnigent.ui": "terminal", "omnigent.wrapper": "claude-code-native-ui"},
+            {"zof_neutral.ui": "terminal", "zof_neutral.wrapper": "claude-code-native-ui"},
         ),
     ],
 )
@@ -2101,7 +2101,7 @@ async def test_fork_switch_model_and_carry_gating(
     # Target every switch at ag_claude_native; the stub cache, not the
     # bundle, dictates the harness each agent reports.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache(
             {
                 "087b7cb7ac30abf4debfaa578d052ec6": source_harness,
@@ -2163,7 +2163,7 @@ async def test_fork_no_switch_native_source_carries_history(
         },
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache({"087b7cb7ac30abf4debfaa578d052ec6": "claude-native"}),
     )
     client = TestClient(_build_app(conv_store))
@@ -2194,7 +2194,7 @@ async def test_fork_no_switch_native_source_carries_history(
         # first message (its conversation is server-backed, so no local store to
         # seed for --resume) — so a same-agent fork DOES mark native carry.
         ("cursor-native", True),
-        # pi rebuilds its JSONL session file from the copied Omnigent items
+        # pi rebuilds its JSONL session file from the copied Zof Neutral items
         # (it is in _FORK_HISTORY_NATIVE_HARNESSES), so a same-agent fork marks
         # native carry — parity with claude/codex.
         ("pi-native", True),
@@ -2210,7 +2210,7 @@ async def test_fork_cursor_pi_native_carry_gating(
 
     cursor carries fork history via a text preamble (its conversation is
     server-backed, so no local store to seed for --resume); pi rebuilds its
-    JSONL session file from the copied Omnigent items. Both therefore mark
+    JSONL session file from the copied Zof Neutral items. Both therefore mark
     ``carry_history_into_native``.
     """
     conv = _make_conversation()
@@ -2223,7 +2223,7 @@ async def test_fork_cursor_pi_native_carry_gating(
         },
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache({"087b7cb7ac30abf4debfaa578d052ec6": harness}),
     )
     client = TestClient(_build_app(conv_store))
@@ -2264,7 +2264,7 @@ async def test_fork_preamble_harness_source_directive(
         },
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache({"087b7cb7ac30abf4debfaa578d052ec6": harness}),
     )
     client = TestClient(_build_app(conv_store))
@@ -2317,7 +2317,7 @@ async def test_fork_reversed_native_spelling_carry_gating(
         },
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache({"087b7cb7ac30abf4debfaa578d052ec6": harness}),
     )
     client = TestClient(_build_app(conv_store))
@@ -2455,7 +2455,7 @@ async def test_fork_managed_launches_its_requested_host_id(
     # fork can't return the row without the id the caller routes it by.
     assert conv_store.fork_calls[0]["extra_labels"] == {
         REQUESTED_HOST_ID_LABEL_KEY: host_id,
-        "omnigent.client_surface": "web",
+        "zof_neutral.client_surface": "web",
     }
     assert conv_store.label_writes == [(body["id"], {REQUESTED_HOST_ID_LABEL_KEY: host_id})]
 
@@ -2467,7 +2467,7 @@ async def test_fork_managed_launch_classifies_like_a_fresh_builtin_session(
     """A fork into a built-in binds the built-in row itself, so its managed runner
     is classified exactly like a fresh session started from that built-in.
 
-    The ``omnigent.ai/agent`` label (which an admission policy uses to inject a
+    The ``neutral.zof.ai/agent`` label (which an admission policy uses to inject a
     credential) goes only to a genuine built-in. Forks no longer copy the agent,
     and a built-in row is read-only, so labeling the fork grants nothing a fresh
     session from the same built-in would not.
@@ -3135,7 +3135,7 @@ def _attachment_fork_client(
         file_id=file_id,
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_agent_cache",
+        "zof_neutral.server.routes.sessions.get_agent_cache",
         lambda: _StubAgentCache(
             {
                 "087b7cb7ac30abf4debfaa578d052ec6": "claude-native",
@@ -3252,7 +3252,7 @@ def test_fork_attachment_checks_paginate_before_mutation(
         for index in range(1001)
     }
     file_store.files.update(original_files)
-    monkeypatch.setattr("omnigent.server.server_config.load_server_config", lambda: policy)
+    monkeypatch.setattr("zof_neutral.server.server_config.load_server_config", lambda: policy)
     response = client.post(
         f"/v1/sessions/{source_id}/fork",
         json={"agent_id": "280d725b404d2915f9e9d6cccce91303"},
@@ -3303,7 +3303,7 @@ def test_fork_enforces_current_policy_before_creating_destination(
     ):
         file_store.create(filename, bytes=size, session_id=source_id, file_id=f"{index:032x}")
     original_files = dict(file_store.files)
-    monkeypatch.setattr("omnigent.server.server_config.load_server_config", lambda: policy)
+    monkeypatch.setattr("zof_neutral.server.server_config.load_server_config", lambda: policy)
 
     response = client.post(
         f"/v1/sessions/{source_id}/fork",
@@ -3343,7 +3343,7 @@ def test_fork_counts_files_recorded_for_filesystem_delivery(
     file_store.create(
         "trace.gz", bytes=4, session_id=source_id, file_id="0" * 32, source_metadata=recorded
     )
-    monkeypatch.setattr("omnigent.server.server_config.load_server_config", lambda: policy)
+    monkeypatch.setattr("zof_neutral.server.server_config.load_server_config", lambda: policy)
 
     response = client.post(
         f"/v1/sessions/{source_id}/fork",

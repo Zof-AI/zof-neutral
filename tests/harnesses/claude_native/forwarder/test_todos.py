@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import (
+from zof_neutral.harnesses.claude_native.bridge import (
     record_hook_event,
 )
-from omnigent.harnesses.claude_native.forwarder import (
+from zof_neutral.harnesses.claude_native.forwarder import (
     forward_claude_transcript_to_session,
 )
 from tests.harnesses.claude_native.forwarder._support import (

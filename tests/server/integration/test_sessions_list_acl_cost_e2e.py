@@ -18,7 +18,7 @@ ACL pushdown is valid), and assert on the SQL the request actually executes:
 
 Both fail on the prefetch + ``IN (...)`` implementation and pass once the ACL
 is pushed into the conversations query (e.g. a correlated ``EXISTS``), however
-the fix is shaped. Split-database deployments (separate Omnigent / AP engines)
+the fix is shaped. Split-database deployments (separate Zof Neutral / AP engines)
 keep the prefetch as a fallback — that mode is covered by
 ``tests/stores/test_conversation_store_split_db.py``, not here.
 """
@@ -36,18 +36,18 @@ import pytest_asyncio
 from fastapi import FastAPI
 from sqlalchemy import event
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_OWNER, UnifiedAuthProvider
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
 from tests.server.conftest import ControllableMockClient
@@ -98,11 +98,11 @@ def acl_app(
     # name or single-user mode) can't change which header authenticates the
     # seeded users below.
     for var in (
-        "OMNIGENT_AUTH_ENABLED",
-        "OMNIGENT_AUTH_PROVIDER",
-        "OMNIGENT_AUTH_HEADER",
-        "OMNIGENT_AUTH_HEADER_STRIP_PREFIX",
-        "OMNIGENT_LOCAL_SINGLE_USER",
+        "ZOF_NEUTRAL_AUTH_ENABLED",
+        "ZOF_NEUTRAL_AUTH_PROVIDER",
+        "ZOF_NEUTRAL_AUTH_HEADER",
+        "ZOF_NEUTRAL_AUTH_HEADER_STRIP_PREFIX",
+        "ZOF_NEUTRAL_LOCAL_SINGLE_USER",
     ):
         monkeypatch.delenv(var, raising=False)
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
@@ -118,7 +118,7 @@ def acl_app(
         comment_store=SqlAlchemyCommentStore(db_uri),
         permission_store=SqlAlchemyPermissionStore(db_uri),
         # Strict header mode (the deployed multi-user posture), constructed
-        # directly so ambient OMNIGENT_* env vars can't flip the mode.
+        # directly so ambient ZOF_NEUTRAL_* env vars can't flip the mode.
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=False),
     )
 

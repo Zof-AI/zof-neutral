@@ -37,9 +37,9 @@ it.each([
   ].map((setting) => ({ name: "invalid setting", url: origin, setting, expected: null })),
 ])("configures proxy headers: $name", async ({ url = origin, setting, expected }) => {
   try {
-    vi.stubEnv("OMNIGENT_URL", url);
-    vi.stubEnv("OMNIGENT_AUTH_TOKEN", "");
-    vi.stubEnv("OMNIGENT_PROXY_HEADERS", setting);
+    vi.stubEnv("ZOF_NEUTRAL_URL", url);
+    vi.stubEnv("ZOF_NEUTRAL_AUTH_TOKEN", "");
+    vi.stubEnv("ZOF_NEUTRAL_PROXY_HEADERS", setting);
     const result = loadConfigFromFile({ command: "serve", mode: "development" }, configPath);
     if (expected === null) {
       await expect(result).rejects.toThrow();
@@ -82,9 +82,9 @@ printf '{"access_token":"token-%s","expiry":"%s"}' $(($(wc -l < "$FAKE_DATABRICK
     vi.stubEnv("FAKE_DATABRICKS_CALLS", calls);
     vi.stubEnv("FAKE_DATABRICKS_FAILING", failing);
     vi.stubEnv("FAKE_DATABRICKS_EXPIRY", "2030-01-01T01:00:00.123456789Z");
-    vi.stubEnv("OMNIGENT_URL", origin);
-    vi.stubEnv("OMNIGENT_AUTH_TOKEN", "");
-    vi.stubEnv("OMNIGENT_DATABRICKS_PROFILE", "dev-profile");
+    vi.stubEnv("ZOF_NEUTRAL_URL", origin);
+    vi.stubEnv("ZOF_NEUTRAL_AUTH_TOKEN", "");
+    vi.stubEnv("ZOF_NEUTRAL_DATABRICKS_PROFILE", "dev-profile");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { proxy, startupCheck } = await loadServeConfig();
     const events = new EventEmitter();
@@ -134,7 +134,7 @@ printf '{"access_token":"token-%s","expiry":"%s"}' $(($(wc -l < "$FAKE_DATABRICK
     await vi.waitFor(() => expect(authorization()).toBe("Bearer token-6"));
     expect(await at("02:00:10")).toBe("Bearer token-6");
     // A static token wins over the profile and never calls the CLI.
-    vi.stubEnv("OMNIGENT_AUTH_TOKEN", "static-token");
+    vi.stubEnv("ZOF_NEUTRAL_AUTH_TOKEN", "static-token");
     expect(await at("02:59:30")).toBe("Bearer static-token");
     expect(readFileSync(calls, "utf8")).toBe(
       "auth token --profile dev-profile --output json\n".repeat(6),
@@ -149,9 +149,9 @@ printf '{"access_token":"token-%s","expiry":"%s"}' $(($(wc -l < "$FAKE_DATABRICK
 
 it("never mints a Databricks token for a plain-http remote server", async () => {
   try {
-    vi.stubEnv("OMNIGENT_URL", "http://lan.example.com:6767");
-    vi.stubEnv("OMNIGENT_AUTH_TOKEN", "");
-    vi.stubEnv("OMNIGENT_DATABRICKS_PROFILE", "dev-profile");
+    vi.stubEnv("ZOF_NEUTRAL_URL", "http://lan.example.com:6767");
+    vi.stubEnv("ZOF_NEUTRAL_AUTH_TOKEN", "");
+    vi.stubEnv("ZOF_NEUTRAL_DATABRICKS_PROFILE", "dev-profile");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { startupCheck } = await loadServeConfig();

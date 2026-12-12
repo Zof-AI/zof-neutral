@@ -78,7 +78,7 @@ class HostLoginWorkspace(AbstractContextManager):
 
     def seed_login(self, home: Path) -> None:
         """Store a login for this edge and a matching ``local-test`` PAT profile under ``home``."""
-        data = home / ".omnigent"
+        data = home / ".zof-neutral"
         data.mkdir(parents=True)
         login = {
             "auth_type": "databricks",

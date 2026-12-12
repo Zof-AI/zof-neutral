@@ -1,6 +1,6 @@
 # OLTP database best practices
 
-Use this guide when designing or reviewing Omnigent's application schemas,
+Use this guide when designing or reviewing Zof Neutral's application schemas,
 queries, transactions, and storage code. It is the database reference for Polly
 and its reviewers, and is maintained alongside the code it governs.
 
@@ -51,7 +51,7 @@ for maintainers instead of inventing an exception or a speculative blocker.
 ## Storage layer and workload design
 
 **Required:** New features must use the existing application storage
-abstractions. In Omnigent, these are the stores under `omnigent/stores/`, managed
+abstractions. In Zof Neutral, these are the stores under `zof_neutral/stores/`, managed
 SQLAlchemy sessions, and Alembic migrations. Use
 `make_named_managed_session_maker` and stable operation names as described in
 [`AGENTS.md`](../AGENTS.md#database-query-names). Use the artifact store for
@@ -283,7 +283,7 @@ and downstream tools.
 | `BLOB` or `MEDIUMBLOB`, including SQLAlchemy `LargeBinary` without a MySQL variant | Use `VARBINARY(n)`, or `BINARY(n)` for fixed-size values, with `n` at most 16,383. In SQLAlchemy, `LargeBinary()` and `LargeBinary(n)` both render as BLOB types on MySQL; declare the bound with `with_variant(VARBINARY(n), "mysql")`, as `Uuid16` does with `BINARY(16)`. Engines whose binary type has no length (`BYTEA`, SQLite `BLOB`) take the same cap from application validation. |
 | Native SQL `JSON` | Normalize repeated entries into a child table, or use a bounded opaque binary representation when relational access is unnecessary. |
 | `TEXT` or `MEDIUMTEXT` | Use bounded strings for actual text, or a bounded binary payload for serialized/compressed data. Charset checks on text columns are incompatible with arbitrary compressed or encrypted bytes. |
-| String UUIDs | Use 16-byte binary UUID storage. In Omnigent, reuse `Uuid16` and its dialect variants rather than storing formatted UUID strings. |
+| String UUIDs | Use 16-byte binary UUID storage. In Zof Neutral, reuse `Uuid16` and its dialect variants rather than storing formatted UUID strings. |
 
 For exact quantities, choose the smallest sufficient integer type or an exact
 decimal. For example, store 1.53 currency units as 153 minor units; name the
@@ -400,7 +400,7 @@ guide, not instead of it.
   keys, named indexes, and a cleanup path for every row.
 - **Isolation.** A beta table has no foreign keys and no columns or indexes on
   core tables. Core code never reads, writes, or joins it; only the beta
-  feature's own package (for example `omnigent/factory/beta/`) does, and core
+  feature's own package (for example `zof_neutral/factory/beta/`) does, and core
   paths reach that package only through gated hooks that cannot fail or slow
   the core request.
 - **Off means no queries.** While the feature's flag is off for a user, no beta

@@ -3,7 +3,7 @@
 //     dataset never lands in the main bundle (loaded on first open).
 //   - `ProjectLandingIcon`: the big project-header icon on the new-chat landing
 //     — pink folder by default, the chosen emoji in a gray tile once set, with
-//     hover-revealed edit/remove affordances (the OMNI-3742 design).
+//     hover-revealed edit/remove affordances (the ZOF_NEUTRAL-3742 design).
 
 import { type CSSProperties, lazy, Suspense, useState } from "react";
 import { FolderIcon, Loader2Icon, PencilIcon, Trash2Icon } from "lucide-react";

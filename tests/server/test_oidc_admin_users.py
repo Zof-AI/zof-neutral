@@ -19,12 +19,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.admin_list import AdminList
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.oidc import OIDCConfig, mint_session_cookie
-from omnigent.server.routes.auth import create_auth_router
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.admin_list import AdminList
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.oidc import OIDCConfig, mint_session_cookie
+from zof_neutral.server.routes.auth import create_auth_router
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _TEST_SECRET = bytes.fromhex("aa" * 32)
 

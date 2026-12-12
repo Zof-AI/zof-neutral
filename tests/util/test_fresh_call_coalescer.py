@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from omnigent.util.fresh_call_coalescer import FreshCallCoalescer
+from zof_neutral.util.fresh_call_coalescer import FreshCallCoalescer
 from tests.budgets import budget
 
 

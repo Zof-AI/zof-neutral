@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.opencode_native import bridge
-from omnigent.harnesses.opencode_native.bridge import (
+from zof_neutral.harnesses.opencode_native import bridge
+from zof_neutral.harnesses.opencode_native.bridge import (
     OpenCodeNativeBridgeState,
     auth_headers_for_secret,
     bridge_dir_for_bridge_id,
@@ -165,22 +165,22 @@ def test_write_cost_popup_config_writes_ap_routing(bridge_dir: Path) -> None:
 def test_write_opencode_policy_plugin_is_v2_package(bridge_dir: Path) -> None:
     path = write_opencode_policy_plugin(bridge_dir)
     # opencode 2.x only loads configured local plugins that are directories.
-    assert path == bridge_dir / "omnigent-policy"
+    assert path == bridge_dir / "zof-neutral-policy"
     assert path.is_dir()
     package = json.loads((path / "package.json").read_text(encoding="utf-8"))
     assert package["type"] == "module"
     src = (path / "server.js").read_text(encoding="utf-8")
-    assert "export default" in src and 'id: "omnigent-policy"' in src
+    assert "export default" in src and 'id: "zof-neutral-policy"' in src
     assert 'ctx.session.hook("prompt"' in src
     assert 'ctx.tool.hook("execute.after"' in src
     assert "PHASE_REQUEST" in src and "PHASE_TOOL_RESULT" in src
-    assert "OMNIGENT_POLICY_URL" in src and "OMNIGENT_SESSION_ID" in src
-    assert "OMNIGENT_POLICY_HEADERS" in src and "...POLICY_HEADERS" in src
+    assert "ZOF_NEUTRAL_POLICY_URL" in src and "ZOF_NEUTRAL_SESSION_ID" in src
+    assert "ZOF_NEUTRAL_POLICY_HEADERS" in src and "...POLICY_HEADERS" in src
     assert "/policies/evaluate" in src
     # No v1 shapes and no unresolved package import from a bare bridge dir.
     for v1 in (
         '"chat.message"',
-        "export const OmnigentPolicyPlugin",
+        "export const ZofNeutralPolicyPlugin",
         "require(",
         "@opencode/plugin",
     ):
@@ -246,9 +246,9 @@ def _run_plugin(tmp_path: Path, plugin_dir: Path, verdict: dict, mode: str) -> d
     harness.write_text(_PLUGIN_HARNESS, encoding="utf-8")
     env = {
         **os.environ,
-        "OMNIGENT_POLICY_URL": "http://srv/",
-        "OMNIGENT_SESSION_ID": "conv_1",
-        "OMNIGENT_RELAY_FILE": "",
+        "ZOF_NEUTRAL_POLICY_URL": "http://srv/",
+        "ZOF_NEUTRAL_SESSION_ID": "conv_1",
+        "ZOF_NEUTRAL_RELAY_FILE": "",
     }
     proc = subprocess.run(
         [node, str(harness), str(plugin_dir), json.dumps(verdict), mode],
@@ -270,10 +270,10 @@ def test_policy_plugin_denies_prompt_and_withholds_tool_result(
         {"result": "POLICY_ACTION_DENY", "reason": "nope"},
         "ok",
     )
-    assert out["id"] == "omnigent-policy"
+    assert out["id"] == "zof-neutral-policy"
     assert out["hooks"] == ["session.prompt", "tool.execute.after"]
-    assert out["prompt"] == "blocked: Omnigent policy blocked this prompt: nope"
-    assert out["result"] == {"content": "[Omnigent policy withheld this tool result: nope]"}
+    assert out["prompt"] == "blocked: Zof Neutral policy blocked this prompt: nope"
+    assert out["result"] == {"content": "[Zof Neutral policy withheld this tool result: nope]"}
     assert out["calls"][0] == {
         "url": "http://srv/v1/sessions/conv_1/policies/evaluate",
         "body": {"event": {"type": "PHASE_REQUEST", "target": "", "data": {"text": "hi"}}},
@@ -369,7 +369,7 @@ def test_seed_opencode_auth_merges_v2_db_credentials(
         '{"anthropic": {"type": "api", "key": "stale"}, "groq": {"type": "api", "key": "g"}}'
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.opencode_auth.stored_v2_credentials",
+        "zof_neutral.onboarding.opencode_auth.stored_v2_credentials",
         lambda db_path=None: {"anthropic": {"type": "api", "key": "fresh"}},
     )
     bridge_dir = bridge.prepare_bridge_dir("conv_merge")
@@ -512,7 +512,7 @@ def test_prepare_bridge_dir_excludes_concurrent_orphan_prune(
         "write_owner_pid_marker",
         _pause_before_owner_write,
     )
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("zof_neutral.inner.terminal._process_alive", lambda _pid: False)
     prepare_thread = threading.Thread(target=_prepare_replacement)
     prepare_thread.start()
     try:

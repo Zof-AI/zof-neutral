@@ -15,11 +15,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.scheduled.schedule import next_scheduled_time, timer_rule
-from omnigent.stores.scheduled_task_store import ScheduledTaskStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from zof_neutral.db.db_models import current_workspace_id, workspace_scope
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.server.scheduled.schedule import next_scheduled_time, timer_rule
+from zof_neutral.stores.scheduled_task_store import ScheduledTaskStore
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
 pytestmark = pytest.mark.usefixtures("frozen_recurrence_clock")
 
@@ -70,7 +70,7 @@ def test_create_returns_scheduled_task_with_all_fields(
         base_branch="HEAD",
         host_id=_uid("host_abc123"),
         project_id=_uid("proj_abc"),
-        delegation_ref="workspaces/1/omnigent-scheduled-tasks/st_1/delegations/owner",
+        delegation_ref="workspaces/1/zof-neutral-scheduled-tasks/st_1/delegations/owner",
     )
     assert task.id == _uid("st_1")
     assert task.workspace_id == 0
@@ -92,7 +92,7 @@ def test_create_returns_scheduled_task_with_all_fields(
     assert task.execution_target == "connected_host"
     assert task.host_id == _uid("host_abc123")
     assert task.project_id == _uid("proj_abc")
-    assert task.delegation_ref == "workspaces/1/omnigent-scheduled-tasks/st_1/delegations/owner"
+    assert task.delegation_ref == "workspaces/1/zof-neutral-scheduled-tasks/st_1/delegations/owner"
     stored = store.get(_uid("st_1"))
     assert stored is not None and stored.delegation_ref == task.delegation_ref
     assert task.state == "active"
@@ -207,11 +207,11 @@ def test_first_run_at_is_checked_against_the_saved_schedule(
 ) -> None:
     from datetime import UTC, datetime
 
-    from omnigent.stores.scheduled_task_store import (
+    from zof_neutral.stores.scheduled_task_store import (
         ScheduledTaskFirstRunMismatchError,
         sqlalchemy_store,
     )
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from zof_neutral.tools.builtins.scheduled_tasks import reminder_rrule
 
     store.configure_dispatch(True)
     fire_at = 1_800_000_000 + 7200 - (1_800_000_000 + 7200) % 60
@@ -761,9 +761,9 @@ def test_default_timezone_is_per_user_and_ignores_unusable_stored_values(
     from sqlalchemy import LargeBinary, literal, update
     from sqlalchemy.orm import Session
 
-    from omnigent.db.compression import encode
-    from omnigent.db.db_models import SqlPreference
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.db.compression import encode
+    from zof_neutral.db.db_models import SqlPreference
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     assert store.get_default_timezone(None) is None
     store.set_default_timezone(None, "America/Chicago")
@@ -1246,10 +1246,10 @@ def test_mcp_services_longer_than_the_column_are_rejected_on_every_write(
     }
     created = store.create(scheduled_task_id=_uid("st_mcp_fit"), mcp_services=fits, **common)
     assert created.mcp_services == fits
-    with pytest.raises(OmnigentError, match="Too many MCP services"):
+    with pytest.raises(ZofNeutralError, match="Too many MCP services"):
         store.create(scheduled_task_id=_uid("st_mcp_long"), mcp_services=too_long, **common)
     assert store.get(_uid("st_mcp_long")) is None
-    with pytest.raises(OmnigentError, match="Too many MCP services"):
+    with pytest.raises(ZofNeutralError, match="Too many MCP services"):
         store.update(_uid("st_mcp_fit"), mcp_services=too_long)
     kept = store.get(_uid("st_mcp_fit"))
     assert kept is not None
@@ -1272,7 +1272,7 @@ def test_update_from_a_stale_snapshot_conflicts_on_agent_or_mcp_changes(
     applied = store.update(snapshot.id, expected_schedule=snapshot, **first)
     assert applied is not None
 
-    with pytest.raises(OmnigentError, match="Reload and try again") as raised:
+    with pytest.raises(ZofNeutralError, match="Reload and try again") as raised:
         store.update(snapshot.id, expected_schedule=snapshot, **second)
 
     assert raised.value.code == ErrorCode.CONFLICT
@@ -1297,7 +1297,7 @@ def test_update_from_a_stale_snapshot_conflicts_on_schedule_changes(
     snapshot = _session_task(store, "st_stale_schedule")
     assert store.update(snapshot.id, expected_schedule=snapshot, **change) is not None
 
-    with pytest.raises(OmnigentError, match="Reload and try again") as raised:
+    with pytest.raises(ZofNeutralError, match="Reload and try again") as raised:
         store.update(snapshot.id, expected_schedule=snapshot, name="Renamed")
 
     assert raised.value.code == ErrorCode.CONFLICT
@@ -1314,9 +1314,9 @@ def test_update_guard_sees_the_locked_task_and_a_refusal_saves_nothing(
 
     def refuse(locked: Any) -> None:
         seen.append(locked)
-        raise OmnigentError("refused", code=ErrorCode.FORBIDDEN)
+        raise ZofNeutralError("refused", code=ErrorCode.FORBIDDEN)
 
-    with pytest.raises(OmnigentError, match="refused"):
+    with pytest.raises(ZofNeutralError, match="refused"):
         store.update(task.id, name="renamed", workspace="/elsewhere", guard=refuse)
 
     assert [(locked.id, locked.workspace) for locked in seen] == [(task.id, "/repo")]
@@ -1760,8 +1760,8 @@ def test_list_latest_run_status_work_stays_flat_as_run_history_grows(
     """Each task's lookup seeks its newest run on the history index, however many it has."""
     from sqlalchemy import event, insert
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
-    from omnigent.db.enum_codecs import encode_scheduled_task_run_status
+    from zof_neutral.db.db_models import SqlScheduledTaskRun
+    from zof_neutral.db.enum_codecs import encode_scheduled_task_run_status
 
     task = _session_task(store, "lst_history")
     store.create_run(
@@ -2035,7 +2035,7 @@ def test_dispatch_insert_failure_rolls_back_schedule(
     from sqlalchemy import event
     from sqlalchemy.exc import IntegrityError, StatementError
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from zof_neutral.db.db_models import SqlScheduledTaskRun
 
     def insert_duplicate(mapper, connection, run):
         connection.execute(
@@ -2071,7 +2071,7 @@ def test_dispatch_insert_failure_rolls_back_schedule(
 def test_dispatch_pagination_with_equal_times(store: SqlAlchemyScheduledTaskStore) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     tasks = []
     for workspace in (31, 32, 33):
@@ -2150,10 +2150,10 @@ def test_an_edit_that_changes_trigger_status_moves_the_next_poll(
     now: int,
     poll_in: int,
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: now)
-    trigger_prompt = "This automation watches Slack and starts one Omnigent session per message."
+    trigger_prompt = "This automation watches Slack and starts one Zof Neutral session per message."
     store.configure_dispatch(True)
     store.configure_trigger_polling(120)
     task = store.create(
@@ -2281,7 +2281,7 @@ def test_run_now_requests_for_a_deleted_task_never_start(
 def test_run_now_request_follows_a_target_change_before_its_claim(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.server.scheduled.schedule import sandbox_host_id
+    from zof_neutral.server.scheduled.schedule import sandbox_host_id
 
     task = _due_task(store)
     now = task.created_at + 10
@@ -2298,8 +2298,8 @@ def test_run_now_request_follows_a_target_change_before_its_claim(
 
 @pytest.mark.parametrize("phase", ["request", "claim", "retry"])
 def test_manual_requests_stay_bound_to_the_authorized_session(store, phase) -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.server.scheduled.schedule import manual_trigger_key, retry_trigger_key
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.server.scheduled.schedule import manual_trigger_key, retry_trigger_key
 
     task = store.update(
         _due_task(store).id, session_mode="continue", session_id=_uid("authorized")
@@ -2310,7 +2310,7 @@ def test_manual_requests_stay_bound_to_the_authorized_session(store, phase) -> N
         key = retry_trigger_key(key)
     if phase == "request":
         store.update(task.id, session_id=_uid("changed"))
-        with pytest.raises(OmnigentError, match="target changed"):
+        with pytest.raises(ZofNeutralError, match="target changed"):
             store.request_manual_run(task, now=now, trigger_key=key, host_id=task.host_id)
         assert store.list_pending_runs() == []
         return
@@ -2393,7 +2393,7 @@ def _assert_seeks(plan: str, index: str, *terms: str) -> None:
 def test_a_failed_startup_is_retried_until_its_retries_run_out(
     store: SqlAlchemyScheduledTaskStore, sandbox_session_mode: str | None
 ) -> None:
-    from omnigent.server.scheduled.schedule import continued_sandbox_host_id, sandbox_host_id
+    from zof_neutral.server.scheduled.schedule import continued_sandbox_host_id, sandbox_host_id
 
     task = store.update(_due_task(store).id, max_retries=2)
     if sandbox_session_mode is not None:
@@ -2622,7 +2622,7 @@ def test_a_late_retry_failure_is_judged_by_its_occurrence_not_its_own_date(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     task = store.update(_due_task(store).id, max_retries=2)
     first_at = task.next_run_at
@@ -2716,7 +2716,7 @@ def test_a_retry_that_never_started_leaves_its_failure_as_the_latest_run(
 def test_retry_bookkeeping_seeks_the_runs_it_needs_and_no_others(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _LATEST_RUN_CLASSES
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import _LATEST_RUN_CLASSES
 
     task = store.update(_due_task(store).id, max_retries=1)
 
@@ -3068,7 +3068,7 @@ def test_a_queued_occurrence_waits_for_a_run_that_started_after_the_scheduler_lo
 def test_a_queued_occurrence_waits_while_only_stale_runs_are_in_the_way(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     task = store.update(_due_task(store).id, overlap_mode="queue")
     queued = store.queue_overlapping_occurrence(
@@ -3112,7 +3112,7 @@ def test_unfinished_runs_are_those_starting_running_or_requested(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from zof_neutral.db.db_models import SqlScheduledTaskRun
 
     task = store.update(_due_task(store).id, max_retries=1)
     assert not store.has_unfinished_run(task.id, running_since=0)
@@ -3162,7 +3162,7 @@ def test_unfinished_runs_are_those_starting_running_or_requested(
 def test_the_unfinished_run_lookup_fails_stale_runs_it_cannot_read_past(
     store: SqlAlchemyScheduledTaskStore, recent: bool
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     task = _due_task(store)
     for index in range(_RUNNING_RUN_READ_LIMIT - 1):
@@ -3192,7 +3192,7 @@ def test_the_unfinished_run_lookup_fails_stale_runs_it_cannot_read_past(
 def test_an_occurrence_is_not_skipped_while_only_stale_runs_are_in_the_way(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     task = store.update(_due_task(store).id, overlap_mode="skip")
     for index in range(_RUNNING_RUN_READ_LIMIT):
@@ -3248,7 +3248,7 @@ def test_schedule_edits_and_run_now_metadata(store: SqlAlchemyScheduledTaskStore
 
 @pytest.mark.parametrize("dispatch_enabled", [False, True])
 def test_metadata_update_does_not_calculate_null_cursor(store, monkeypatch, dispatch_enabled):
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     task = _due_task(store)
     # A paused task has no next occurrence; neither metadata nor prompt edits
@@ -3269,7 +3269,7 @@ def test_metadata_update_does_not_calculate_null_cursor(store, monkeypatch, disp
 def test_duplicate_occurrence_advances_cursor_without_another_run(store):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     task = _due_task(store)
     now = task.next_run_at
@@ -3311,7 +3311,7 @@ def test_legacy_schedule_initialization_does_not_overwrite_edit(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     task = _due_task(store)
     with store._session_immediate("test_legacy_task") as session:
@@ -3411,9 +3411,9 @@ def test_delete_racing_claim_preserves_any_claim_that_won(
 def test_cursor_reset_commits_bounded_pages_and_can_resume(store, monkeypatch):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
-    from omnigent.db.enum_codecs import encode_scheduled_task_state
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.db.db_models import SqlScheduledTask
+    from zof_neutral.db.enum_codecs import encode_scheduled_task_state
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(store, "_cleanup_batch_size", 2)
     tasks = []
@@ -3551,9 +3551,9 @@ def test_dispatch_support_rejects_d1(store, monkeypatch):
 def test_deleted_running_claim_expires_without_a_read(store, monkeypatch, fired_at_present):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
-    from omnigent.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.db.db_models import SqlScheduledTaskRun
+    from zof_neutral.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     task = _due_task(store)
     scheduled = task.next_run_at
@@ -3750,7 +3750,7 @@ def test_final_claim_completes_schedule_and_schedule_edits_reopen_it(store):
 def test_final_claim_of_recorded_occurrence_still_completes_schedule(store):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     task = _due_task(store, "recorded_final")
     now = task.next_run_at
@@ -3774,7 +3774,7 @@ def test_final_claim_of_recorded_occurrence_still_completes_schedule(store):
 
 
 def test_schedule_completion_does_not_overwrite_edits_or_other_workspace(store, monkeypatch):
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     store.configure_dispatch(False)
     created = store.create(
@@ -3898,7 +3898,7 @@ def test_adopt_session_records_only_an_unchanged_continue_task_without_one(
     # An edit in the same second as the snapshot is still caught, for every
     # setting the session was created with and keeps. The clock is frozen so
     # updated_at cannot tell the edit apart.
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: 1_800_000_000)
     for name, value in (
@@ -3979,8 +3979,8 @@ def test_inbox_failures_latest_run_and_session_dedup(store, state, latest_status
 
 
 def test_inbox_failures_pages_examined_tasks_and_scopes_owner_workspace_generation(store):
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.account_authority import account_authority_scope
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     tasks = [_session_task(store, f"inbox-page-{i}") for i in range(4)]
     for task in tasks:
@@ -4094,7 +4094,7 @@ def test_inbox_mysql_deep_page_seeks_to_cursor(store):
 
     from sqlalchemy import event, insert
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     if store._engine.dialect.name != "mysql":
         pytest.skip("MySQL execution-plan regression")
@@ -4153,7 +4153,7 @@ def test_a_schedule_anchor_keeps_count_from_the_anchor(
     days_later: int,
     expected: tuple[int | None, str],
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     store.configure_dispatch(True)
     anchor = int(datetime(2026, 11, 18, 12, tzinfo=UTC).timestamp())

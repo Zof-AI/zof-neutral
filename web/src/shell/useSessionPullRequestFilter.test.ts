@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useSessionPullRequestFilter } from "./useSessionPullRequestFilter";
 
-const STORAGE_KEY = "omnigent:session-pull-request-filter";
+const STORAGE_KEY = "zof-neutral:session-pull-request-filter";
 
 afterEach(() => {
   localStorage.clear();

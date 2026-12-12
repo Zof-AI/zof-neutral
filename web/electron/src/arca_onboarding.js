@@ -20,7 +20,7 @@ function buildSetupArgs(serverUrl) {
 /** Keep OAuth tickets private while retaining known, constant diagnostics. */
 function describeSetupFailure(code, stdout, stderr) {
   const failure = describeConnectFailure({ code, stdout, stderr });
-  if (failure.errorKind !== "unknown" && failure.errorKind !== "omni-auth") return failure;
+  if (failure.errorKind !== "unknown" && failure.errorKind !== "zof-neutral-auth") return failure;
   if (code === 255) {
     return {
       ok: false,

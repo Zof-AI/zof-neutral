@@ -8,8 +8,8 @@ from dataclasses import replace
 
 import pytest
 
-import omnigent.extensions.registry as registry
-from omnigent.extensions import (
+import zof_neutral.extensions.registry as registry
+from zof_neutral.extensions import (
     EXTENSION_API_VERSION,
     CommandContribution,
     ExtensionEntrypoints,
@@ -81,10 +81,10 @@ def _manifest(
     return ExtensionManifest(
         id=extension_id,
         display_name="Acme Review",
-        distribution=f"omnigent-{extension_id.replace('.', '-')}",
+        distribution=f"zof-neutral-{extension_id.replace('.', '-')}",
         version="1.2.0",
         extension_api=EXTENSION_API_VERSION,
-        requires_omnigent=">=0.11,<1",
+        requires_zof_neutral=">=0.11,<1",
         entrypoints=ExtensionEntrypoints(
             browser="dist/extension.js",
             browser_css="dist/extension.css",
@@ -272,8 +272,8 @@ def test_does_not_record_unverified_or_core_asset_package(
             "core",
             core,
             distribution=core.distribution,
-            module="omnigent.extensions",
-            files=("omnigent/__init__.py",),
+            module="zof_neutral.extensions",
+            files=("zof_neutral/__init__.py",),
         ),
     )
 
@@ -316,12 +316,12 @@ def test_records_raising_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
         ({"id": "review"}, "publisher-qualified"),
         ({"id": "Acme.Review"}, "publisher-qualified"),
         ({"display_name": ""}, "display_name"),
-        ({"distribution": " omnigent-review"}, "distribution"),
+        ({"distribution": " zof-neutral-review"}, "distribution"),
         ({"version": "not a version"}, "invalid version"),
         ({"extension_api": EXTENSION_API_VERSION + 1}, "extension API"),
         ({"extension_api": True}, "extension API"),
-        ({"requires_omnigent": "definitely-not-a-range"}, "invalid Omnigent requirement"),
-        ({"requires_omnigent": "<0"}, "requires Omnigent"),
+        ({"requires_zof_neutral": "definitely-not-a-range"}, "invalid Zof Neutral requirement"),
+        ({"requires_zof_neutral": "<0"}, "requires Zof Neutral"),
     ],
 )
 def test_rejects_invalid_manifest_fields(
@@ -344,7 +344,7 @@ def test_rejects_invalid_manifest_fields(
         {"id": None},
         {"display_name": 123},
         {"version": b"1.0"},
-        {"requires_omnigent": None},
+        {"requires_zof_neutral": None},
     ],
 )
 def test_non_string_manifest_fields_raise_typed_error(change: dict[str, object]) -> None:
@@ -630,7 +630,7 @@ def test_core_compatibility_uses_release_line(
     accepted: bool,
 ) -> None:
     monkeypatch.setattr(registry, "VERSION", running_version)
-    manifest = replace(_manifest(), requires_omnigent=requirement)
+    manifest = replace(_manifest(), requires_zof_neutral=requirement)
     _install_entry_points(monkeypatch, _EntryPoint("review", manifest))
 
     state = registry.plugin_state()
@@ -641,7 +641,7 @@ def test_core_compatibility_uses_release_line(
 def test_invalid_running_core_version_has_typed_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(registry, "VERSION", "invalid")
 
-    with pytest.raises(registry.ExtensionValidationError, match="Omnigent has invalid version"):
+    with pytest.raises(registry.ExtensionValidationError, match="Zof Neutral has invalid version"):
         registry.validate_manifest(_manifest())
 
 
@@ -723,8 +723,8 @@ def test_rejects_community_collision_with_builtin(monkeypatch: pytest.MonkeyPatc
 def test_accepts_multiple_builtins_from_core_distribution(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    first = replace(_manifest("zeta.review"), distribution="omnigent")
-    second = replace(_manifest("acme.notes"), distribution="omnigent")
+    first = replace(_manifest("zeta.review"), distribution="zof-neutral")
+    second = replace(_manifest("acme.notes"), distribution="zof-neutral")
     monkeypatch.setattr(registry, "_builtin_manifests", lambda: (first, second))
     _install_entry_points(monkeypatch)
 

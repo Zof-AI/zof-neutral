@@ -491,7 +491,7 @@ describe("quick pin/unpin hover button", () => {
       "Unpin conversation",
     );
 
-    // Persisted server-side (the `omnigent.pinned` label) so the pin follows the
+    // Persisted server-side (the `zof_neutral.pinned` label) so the pin follows the
     // user across devices — same contract as the kebab's Pin item.
     expect(mocks.pinnedStore.ids).toContain("conv_1");
 
@@ -668,7 +668,7 @@ describe("rename shortcut", () => {
 
   it("falls back to the header title while the session's project folder is collapsed", () => {
     mocks.projects = ["Moonshot"];
-    mockConversations([{ ...CONV, labels: { omni_project: "Moonshot" } }]);
+    mockConversations([{ ...CONV, labels: { zof_neutral_project: "Moonshot" } }]);
     renderSidebar(undefined, undefined, { header });
     expect(screen.getByRole("button", { name: /^Moonshot/ })).toHaveAttribute(
       "aria-expanded",
@@ -903,7 +903,7 @@ describe("rename under the iOS soft keyboard", () => {
     const nativeListeners = new Set<() => void>();
     vi.stubGlobal("innerHeight", 844);
     vi.stubGlobal("visualViewport", viewport);
-    vi.stubGlobal("omnigentNative", {
+    vi.stubGlobal("zofNeutralNative", {
       kind: "ios",
       ...(source === "native" && {
         getKeyboardViewport: () => nativeViewport,
@@ -1042,7 +1042,7 @@ describe("leave a shared session", () => {
     // Single-user mode has one identity and no sharing, so an unowned-looking
     // row must not offer Leave — it falls back to Delete.
     mockConversations([{ ...CONV, owner: "other@example.com" }]);
-    localStorage.setItem("omnigent:sidebar-owner", "all");
+    localStorage.setItem("zof-neutral:sidebar-owner", "all");
     renderSidebar(undefined, serverInfo({ single_user: true }));
 
     fireEvent.contextMenu(screen.getByRole("link", { name: /My Session/ }));
@@ -1125,7 +1125,7 @@ describe("session row hover flyout", () => {
       const pinned = surface === "pinned";
       if (pinned) {
         mocks.pinnedStore.set(["conv_1"]);
-        mockConversations([{ ...CONV, labels: { omni_project: "Moonshot" } }]);
+        mockConversations([{ ...CONV, labels: { zof_neutral_project: "Moonshot" } }]);
       }
       renderSidebar();
       vi.useFakeTimers();
@@ -1352,7 +1352,7 @@ describe("session row hover flyout", () => {
       const pinned = surface === "pinned";
       if (pinned) {
         mocks.pinnedStore.set(["conv_1"]);
-        mockConversations([{ ...CONV, labels: { omni_project: "Moonshot" } }]);
+        mockConversations([{ ...CONV, labels: { zof_neutral_project: "Moonshot" } }]);
       }
       renderSidebar();
       const link = screen.getByRole("link", { name: "My Session" });
@@ -1435,7 +1435,7 @@ describe("pinned row project flyout", () => {
     mockConversations([
       {
         ...CONV,
-        labels: { omni_project: "Moonshot" },
+        labels: { zof_neutral_project: "Moonshot" },
         git_branch: "fix/sidebar-row-height",
       },
     ]);
@@ -1485,7 +1485,7 @@ describe("pinned row project flyout", () => {
     // A label-only project (no first-class id/icon) has no glyph to surface, so
     // the flyout keeps the folder icon — proving the emoji path is opt-in.
     mocks.pinnedStore.set(["conv_1"]);
-    mockConversations([{ ...CONV, labels: { omni_project: "Moonshot" } }]);
+    mockConversations([{ ...CONV, labels: { zof_neutral_project: "Moonshot" } }]);
     renderSidebar();
     expect(screen.getByText("Pinned")).toBeInTheDocument();
 
@@ -1515,7 +1515,7 @@ describe("pinned row project flyout", () => {
     // Mobile keeps the same row tree but never opens the hover card.
     mocks.isMobile = true;
     mocks.pinnedStore.set(["conv_1"]);
-    mockConversations([{ ...CONV, labels: { omni_project: "Moonshot" } }]);
+    mockConversations([{ ...CONV, labels: { zof_neutral_project: "Moonshot" } }]);
     renderSidebar();
     expect(screen.getByText("Pinned")).toBeInTheDocument();
 
@@ -1711,7 +1711,7 @@ describe("mobile in-place project picker", () => {
     mocks.isMobile = true;
     mocks.projects = ["Sprint 42", "Legacy project"];
     mocks.projectIcons = { "Sprint 42": "🚀" };
-    mockConversations([{ ...CONV, labels: { omni_project: "Sprint 42" } }]);
+    mockConversations([{ ...CONV, labels: { zof_neutral_project: "Sprint 42" } }]);
     mocks.pinnedStore.set([CONV.id]);
     renderSidebar();
 
@@ -1738,7 +1738,7 @@ describe("mobile in-place project picker", () => {
   it("uses project names and the Remove label for desktop picker typeahead", async () => {
     mocks.projects = ["Alpha", "Sprint 42"];
     mocks.projectIcons = { "Sprint 42": "🚀" };
-    mockConversations([{ ...CONV, labels: { omni_project: "Sprint 42" } }]);
+    mockConversations([{ ...CONV, labels: { zof_neutral_project: "Sprint 42" } }]);
     mocks.pinnedStore.set([CONV.id]);
     const view = renderSidebar();
 
@@ -1895,7 +1895,7 @@ describe("right-click context menu", () => {
   });
 
   it("offers Fork for a managed source", () => {
-    mockConversations([{ ...CONV, labels: { "omnigent.host_type": "managed" } }]);
+    mockConversations([{ ...CONV, labels: { "zof_neutral.host_type": "managed" } }]);
     renderSidebar();
     fireEvent.contextMenu(screen.getByRole("link", { name: /My Session/ }));
     expect(screen.getByRole("menu")).toHaveClass("menu-surface");
@@ -2007,7 +2007,7 @@ describe("right-click context menu", () => {
 
         expect(open).toHaveBeenCalledWith(
           "",
-          "omnigent-session-conv_1",
+          "zof-neutral-session-conv_1",
           "popup,width=960,height=820",
         );
         expect(popup.location.href).toBe("/c/conv_1?window=session");
@@ -2231,7 +2231,7 @@ describe("create automation from a session", () => {
     [
       "an automation already runs from the session",
       serverInfo(AUTOMATION_INFO),
-      { ...AGENT_SESSION, labels: { "omnigent.scheduled_task_source": "st_1" } },
+      { ...AGENT_SESSION, labels: { "zof_neutral.scheduled_task_source": "st_1" } },
     ],
     [
       "the viewer doesn't own the session",

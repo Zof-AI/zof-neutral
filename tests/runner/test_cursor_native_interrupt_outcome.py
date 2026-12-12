@@ -12,17 +12,17 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.entities import ConversationItem, MessageData, PagedList
-from omnigent.harnesses.cursor_native import bridge
-from omnigent.harnesses.cursor_native import forwarder as fwd
-from omnigent.harnesses.cursor_native import status as cursor_status
-from omnigent.runner import app as runner_app
-from omnigent.runner import subagent_work
-from omnigent.server.routes._sessions.orchestration import (
+from zof_neutral.entities import ConversationItem, MessageData, PagedList
+from zof_neutral.harnesses.cursor_native import bridge
+from zof_neutral.harnesses.cursor_native import forwarder as fwd
+from zof_neutral.harnesses.cursor_native import status as cursor_status
+from zof_neutral.runner import app as runner_app
+from zof_neutral.runner import subagent_work
+from zof_neutral.server.routes._sessions.orchestration import (
     _enrich_terminal_status_with_subagent_output,
 )
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.stores.conversation_store import ConversationStore
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.stores.conversation_store import ConversationStore
 from tests.budgets import budget
 from tests.runner.conftest import (
     _drain_session_event_queue,
@@ -162,14 +162,14 @@ async def test_cursor_interrupt_delivers_actual_stop_outcome(
     injected: list[object] = []
     monkeypatch.setattr(bridge, "inject_interrupt", lambda path, **kw: injected.append(path))
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_cursor_terminal", AsyncMock()
+        "zof_neutral.runner.native.orchestration._auto_create_cursor_terminal", AsyncMock()
     )
 
     async def resolve_spec(*_args: Any, **_kwargs: Any) -> AgentSpec:
         return AgentSpec(
             spec_version=1,
             name="research",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "cursor-native"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "cursor-native"}),
         )
 
     app = runner_app.create_runner_app(

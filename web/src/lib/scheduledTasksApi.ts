@@ -1,5 +1,5 @@
 // Hand-written client for the `/v1/scheduled-tasks` endpoints, mirroring
-// `omnigent/server/routes/scheduled_tasks.py`. Follows the same conventions as
+// `zof_neutral/server/routes/scheduled_tasks.py`. Follows the same conventions as
 // the sibling `sessionsApi.ts`: requests go through the Vite `/v1` proxy, the
 // wire is snake_case while the TS surface is camelCase, and non-OK responses
 // throw a typed error carrying the server's machine-readable `code`.
@@ -182,7 +182,7 @@ export interface ScheduledTaskRun {
   viewerUnread: boolean | null;
 }
 
-/** Fixed analytics labels; keep in sync with omnigent/server/scheduled/telemetry.py. */
+/** Fixed analytics labels; keep in sync with zof_neutral/server/scheduled/telemetry.py. */
 export const AUTOMATION_TEMPLATE_IDS = [
   "custom",
   "jira",
@@ -390,7 +390,7 @@ export class ScheduledTaskApiError extends Error {
 
 /**
  * Build a {@link ScheduledTaskApiError} from a non-OK response, preferring the
- * server's `error.message` / `error.code` (the `OmnigentError` shape) over the
+ * server's `error.message` / `error.code` (the `ZofNeutralError` shape) over the
  * bare status line.
  */
 async function errorFromResponse(res: Response): Promise<ScheduledTaskApiError> {
@@ -752,8 +752,8 @@ export async function createScheduledTask(input: CreateScheduledTaskInput): Prom
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-omnigent-automation-source": "ui",
-        "x-omnigent-automation-template": templateId,
+        "x-zof-neutral-automation-source": "ui",
+        "x-zof-neutral-automation-template": templateId,
         // The source copy takes its browser tools mode from this request.
         ...browserAgentToolsRequestHeaders(),
       },
@@ -791,7 +791,7 @@ export async function reportLocalTimezone(): Promise<void> {
 export function factoryWatcherTarget(
   prompt: string | undefined,
 ): { projectId: string; bindingId: string } | null {
-  const header = /^<!-- omnigent-trigger v1 ([^\n]*) -->\n/.exec(prompt ?? "");
+  const header = /^<!-- zof-neutral-trigger v1 ([^\n]*) -->\n/.exec(prompt ?? "");
   if (!header) return null;
   try {
     const config = JSON.parse(header[1]);
@@ -860,7 +860,7 @@ export async function cloneScheduledTask(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-omnigent-automation-source": "ui",
+      "x-zof-neutral-automation-source": "ui",
       // A copied source session takes its browser tools mode from this request.
       ...browserAgentToolsRequestHeaders(),
     },

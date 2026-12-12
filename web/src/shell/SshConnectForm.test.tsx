@@ -13,7 +13,7 @@ function renderForm(result: Record<string, unknown>) {
     kind: "electron",
     connectSshHost: vi.fn().mockResolvedValue(result),
   };
-  (window as unknown as { omnigentDesktop?: Desktop }).omnigentDesktop = desktop;
+  (window as unknown as { zofNeutralDesktop?: Desktop }).zofNeutralDesktop = desktop;
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   const onConnected = vi.fn();
@@ -34,7 +34,7 @@ function connect(destination: string) {
 
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { omnigentDesktop?: Desktop }).omnigentDesktop;
+  delete (window as unknown as { zofNeutralDesktop?: Desktop }).zofNeutralDesktop;
 });
 
 describe("SshConnectForm", () => {

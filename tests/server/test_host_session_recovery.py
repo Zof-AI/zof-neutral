@@ -11,17 +11,17 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.server.host_session_recovery import HostSessionRecoverer, record_turn
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.session_recovery import (
+from zof_neutral.db.utils import generate_agent_id
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.server.host_session_recovery import HostSessionRecoverer, record_turn
+from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from zof_neutral.session_recovery import (
     RECOVERY_MAX_AGE_S,
     RECOVERY_NOTICE,
     RECOVERY_PROMPT,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.fixture
@@ -84,17 +84,17 @@ def recovery(db_uri: str, monkeypatch: pytest.MonkeyPatch) -> Any:
         return SimpleNamespace(runner_id="new", error=None, error_code=None)
 
     launch_mock = AsyncMock(side_effect=launch)
-    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", launch_mock)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._launch_runner_on_host", launch_mock)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._query_host_runner_status", AsyncMock(return_value="dead")
+        "zof_neutral.server.routes.sessions._query_host_runner_status", AsyncMock(return_value="dead")
     )
     publish_status = Mock()
-    monkeypatch.setattr("omnigent.server.routes.sessions._publish_status", publish_status)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._publish_status", publish_status)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._persist_session_status_error_labels", AsyncMock()
+        "zof_neutral.server.routes.sessions._persist_session_status_error_labels", AsyncMock()
     )
     clock = [1000]
-    monkeypatch.setattr("omnigent.server.host_session_recovery.now_epoch", lambda: clock[0])
+    monkeypatch.setattr("zof_neutral.server.host_session_recovery.now_epoch", lambda: clock[0])
     service = HostSessionRecoverer(
         store,
         hosts,
@@ -239,7 +239,7 @@ async def test_ineligible_session_is_not_restarted(recovery: Any, reason: str) -
     elif reason == "survived":
         recovery.online.add("old")
     elif reason == "other_replica":
-        from omnigent.db.utils import now_epoch
+        from zof_neutral.db.utils import now_epoch
 
         recovery.store.touch_runner_liveness(["old"], now_epoch())
     elif reason == "other_owner":
@@ -530,7 +530,7 @@ async def test_failed_session_keeps_its_original_interruption_time(
 ) -> None:
     interrupted_at = recovery.clock[0] - age
     recovery.store.set_labels(
-        recovery.conv.id, {"omnigent.last_task_error_code": error_code}, updated_at=interrupted_at
+        recovery.conv.id, {"zof_neutral.last_task_error_code": error_code}, updated_at=interrupted_at
     )
     recovery.store.set_session_live_status(recovery.conv.id, "failed")
     await recovery.service.recover(recovery.connection, [])
@@ -569,7 +569,7 @@ async def test_persisted_running_session_does_not_receive_a_fresh_deadline(
 async def test_unresponsive_recovered_process_cannot_hold_failure_forever(
     recovery: Any, monkeypatch: pytest.MonkeyPatch, in_inventory: bool
 ) -> None:
-    from omnigent.server.routes._sessions.helpers import reconcile_orphaned_running_status
+    from zof_neutral.server.routes._sessions.helpers import reconcile_orphaned_running_status
 
     await recovery.service.recover(recovery.connection, [])
     state = recovery.store.get_session_recovery(recovery.conv.id)
@@ -577,7 +577,7 @@ async def test_unresponsive_recovered_process_cannot_hold_failure_forever(
     recovery.online.clear()
     recovery.store.clear_runner_liveness("new")
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._query_host_runner_status",
+        "zof_neutral.server.routes.sessions._query_host_runner_status",
         AsyncMock(return_value="alive"),
     )
     assert reconcile_orphaned_running_status(
@@ -692,12 +692,12 @@ async def test_terminal_intent_prevents_resurrection_even_offline(
     elif terminal == "stop":
         recovery.service.stop_recovery(conv)
     elif terminal == "closed":
-        store.set_labels(conv.id, {"omnigent.closed": "true"})
-        store.set_labels(conv.id, {"omnigent.closed": "false"})
+        store.set_labels(conv.id, {"zof_neutral.closed": "true"})
+        store.set_labels(conv.id, {"zof_neutral.closed": "false"})
     else:
         store.update_conversation(conv.id, archived=True)
         store.update_conversation(conv.id, archived=False)
-    store.set_labels(conv.id, {"omnigent.last_task_error_code": "runner_interrupted"})
+    store.set_labels(conv.id, {"zof_neutral.last_task_error_code": "runner_interrupted"})
     recovery.service.hosts.get = Mock(return_value=recovery.connection)
     await recovery.service.recover(recovery.connection, [])
     assert store.get_session_recovery(conv.id).phase == "stopped"
@@ -711,7 +711,7 @@ async def test_unwitnessed_running_status_and_old_error_are_not_turn_evidence(
 ) -> None:
     store, conv = recovery.store, recovery.conv
     store.replace_session_recovery(conv.id, store.get_session_recovery(conv.id), None)
-    store.set_labels(conv.id, {"omnigent.last_task_error_code": "runner_interrupted"})
+    store.set_labels(conv.id, {"zof_neutral.last_task_error_code": "runner_interrupted"})
     await recovery.service.recover(recovery.connection, [])
     recovery.launch.assert_not_awaited()
 

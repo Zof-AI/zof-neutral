@@ -1,6 +1,6 @@
 """Exercise terminal liveness with real tmux and a shell standing in for agy.
 
-No LLM, agy binary, or Omnigent server is required.
+No LLM, agy binary, or Zof Neutral server is required.
 """
 
 from __future__ import annotations
@@ -21,12 +21,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-import omnigent.inner.terminal as terminal_mod
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner import create_runner_app
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.terminals import TerminalRegistry
+import zof_neutral.inner.terminal as terminal_mod
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.terminals import TerminalRegistry
 
 pytestmark = pytest.mark.skipif(shutil.which("tmux") is None, reason="requires tmux on PATH")
 

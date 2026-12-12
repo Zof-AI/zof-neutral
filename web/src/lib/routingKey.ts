@@ -8,7 +8,7 @@ import { randomUUID } from "./randomUUID.ts";
 export const SLICE_KEY_HEADER = "X-Databricks-Omnigent-Slice-Key";
 export const SLICE_KEY_PARAM = "omnigent_slice_key";
 
-const STORAGE_KEY = "omnigent:routing-key";
+const STORAGE_KEY = "zof-neutral:routing-key";
 const KEY_RE = /^[0-9a-f]{32}$/;
 
 let clientKey: string | null = null;

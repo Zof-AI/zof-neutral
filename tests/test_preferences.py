@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from omnigent.preferences import (
+from zof_neutral.preferences import (
     PluginIdentity,
     PreferenceContext,
     PreferenceIdentity,

@@ -4,7 +4,7 @@ The sidebar's session filter (the funnel: All / My sessions / Shared /
 Archived) used to live only in React state, so every reload snapped the list
 back to the default — a viewer who picked a different slice had to
 re-pick it after each refresh. The pick is now persisted per-device
-(``omnigent:session-filter`` in ``localStorage``) and seeded back on mount.
+(``zof_neutral:session-filter`` in ``localStorage``) and seeded back on mount.
 
 These drive the real chain the ``Sidebar`` unit tests mock out, end-to-end
 against a live server: seed an owned session and a shared one over the REST
@@ -35,13 +35,13 @@ from tests.e2e_ui.collaboration._multi_user_server import (
 from tests.e2e_ui.sessions._sidebar_helpers import choose_session_filter, open_session_filters
 
 # Edit access (2): enough to share a session with a non-owner. Mirrors
-# LEVEL_EDIT in omnigent/server/auth.py.
+# LEVEL_EDIT in zof_neutral/server/auth.py.
 _LEVEL_EDIT = 2
 
 _FILTER = '[data-testid="session-filter"]'
 
 # Where the sidebar persists the pick (see web/src/lib/sessionFilterPreferences.ts).
-_STORAGE_KEY = "omnigent:session-filter"
+_STORAGE_KEY = "zof-neutral:session-filter"
 
 
 def _create_session(server: MultiUserServer, *, owner_email: str, title: str) -> str:

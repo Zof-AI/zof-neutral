@@ -19,8 +19,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
+from zof_neutral.runner.tool_dispatch import execute_tool
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio

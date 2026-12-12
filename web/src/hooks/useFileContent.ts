@@ -137,7 +137,7 @@ export async function fetchFileContentViaRest(
   const res = await authenticatedFetch(workspaceFileUrl(conversationId, path, query), { signal });
   if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`, res.status, null);
   // Older servers ignore scope; automatic previews must fail closed there.
-  if (query.scope && res.headers.get("X-Omnigent-File-Scope") !== query.scope) {
+  if (query.scope && res.headers.get("X-Zof-Neutral-File-Scope") !== query.scope) {
     throw new Error("Workspace-constrained file reads are unavailable");
   }
   return (await res.json()) as FileContentResponse;

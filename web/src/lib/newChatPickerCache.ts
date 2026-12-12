@@ -5,7 +5,7 @@ import { readRecentWorkspaces } from "@/hooks/useRecentWorkspaces";
 import { readLastAgentId } from "./agentPreferences";
 import { readDefaultBaseBranch } from "./baseBranchPreferences";
 import { readLastHarness } from "./harnessPreferences";
-import { getOmnigentServerIdentity } from "./host";
+import { getZofNeutralServerIdentity } from "./host";
 import { readLastHostChoice, readLastSandboxProvider } from "./hostPreferences";
 import { getCurrentUserId } from "./identity";
 import { readHarnessOptions } from "./modePreferences";
@@ -65,10 +65,10 @@ export type NewChatPickerOptions = z.infer<typeof pickerOptionsSchema>;
 
 export function getNewChatPickerCacheKey(project?: string, userId?: string | null): string | null {
   if (project === undefined) return null;
-  const server = getOmnigentServerIdentity();
+  const server = getZofNeutralServerIdentity();
   const user = userId === undefined ? getCurrentUserId() : userId;
   if (server === null || user === null) return null;
-  return `omnigent:new-chat-picker:v2:${JSON.stringify([server, user, project, isAdminViewEnabled()])}`;
+  return `zof-neutral:new-chat-picker:v2:${JSON.stringify([server, user, project, isAdminViewEnabled()])}`;
 }
 
 function preferenceSignature(preview: { agent: NewChatPickerPreview["agent"] }): string {

@@ -76,7 +76,7 @@ const PRIMARY_SERIES = {
 /** The host's refusal of an action that comes too long after a click. */
 function gateRefusal() {
   return Object.assign(
-    new Error("Omnigent runs an action only right after a click in the space."),
+    new Error("Zof Neutral runs an action only right after a click in the space."),
     {
       code: "PERMISSION_DENIED",
       operationId: "gate-operation",
@@ -181,7 +181,7 @@ function startClimber({
   }[] = [];
   /** Each request, with how many records the page had written before it. */
   const requests: { action: string; params: unknown; writesBefore: number }[] = [];
-  /** Omnigent's report of the sessions waiting for the viewer, and each Answer it was asked for. */
+  /** Zof Neutral's report of the sessions waiting for the viewer, and each Answer it was asked for. */
   const pendingInput = {
     starts: 0,
     listener: null as
@@ -233,7 +233,7 @@ function startClimber({
       ) => {
         const chip = document.createElement("button");
         chip.type = "button";
-        chip.setAttribute("data-omnigent-pending-input-chip", "");
+        chip.setAttribute("data-zof-neutral-pending-input-chip", "");
         chip.textContent = options?.label ?? "Needs response";
         chip.addEventListener("click", () => {
           pendingInput.shown.push({ sessionId, anchor: chip });
@@ -1845,7 +1845,7 @@ describe("hill climber template", () => {
       value: { status: "saved" },
     });
     await waitFor(() =>
-      expect(document.querySelector('[data-omnigent-ref="suggestions/g1"]')?.textContent).toContain(
+      expect(document.querySelector('[data-zof-neutral-ref="suggestions/g1"]')?.textContent).toContain(
         "Saved",
       ),
     );
@@ -1854,7 +1854,7 @@ describe("hill climber template", () => {
     await waitFor(() => expect(reloaded.ready()).toBe(true));
     await reloaded.load({ suggestions: { g1: restored, ...openSuggestions } });
     await waitFor(() =>
-      expect(document.querySelector('[data-omnigent-ref="suggestions/g1"]')?.textContent).toContain(
+      expect(document.querySelector('[data-zof-neutral-ref="suggestions/g1"]')?.textContent).toContain(
         "Saved",
       ),
     );
@@ -1886,7 +1886,7 @@ describe("hill climber template", () => {
       value: { status: "saved" },
     });
     await waitFor(() =>
-      expect(document.querySelector('[data-omnigent-ref="suggestions/g1"]')?.textContent).toContain(
+      expect(document.querySelector('[data-zof-neutral-ref="suggestions/g1"]')?.textContent).toContain(
         "Saved",
       ),
     );
@@ -1992,7 +1992,7 @@ describe("hill climber template", () => {
     expect(intervals.climbs).toBe(Math.min(...Object.values(intervals)));
   });
 
-  it("shows Answer for a task whose session Omnigent reports waiting, and Answer shows its question", async () => {
+  it("shows Answer for a task whose session Zof Neutral reports waiting, and Answer shows its question", async () => {
     const { load, requests, writes, pendingInput, ready } = startClimber();
     await waitFor(() => expect(ready()).toBe(true));
     await load({ climbs: { c1: CLIMBING }, tasks: { t1: { ...WAITING_TASK, session_id: "w1" } } });
@@ -2000,14 +2000,14 @@ describe("hill climber template", () => {
     await waitFor(() => expect(button("Show what to answer")).toBeDefined());
     // Clicking the SDK-provided Needs approval chip opens the session's answer UI directly.
     const chip = byId("needs-t1").querySelector<HTMLButtonElement>(
-      "button[data-omnigent-pending-input-chip]",
+      "button[data-zof-neutral-pending-input-chip]",
     );
     expect(chip?.textContent).toBe("Needs approval");
     chip?.click();
     expect(pendingInput.shown).toEqual([{ sessionId: "w1", anchor: chip }]);
     pendingInput.shown.length = 0;
 
-    // Seeing which sessions wait starts on a click, where Omnigent asks the viewer.
+    // Seeing which sessions wait starts on a click, where Zof Neutral asks the viewer.
     expect(pendingInput.starts).toBe(0);
     expect(button("Answer")).toBeUndefined();
     button("Show what to answer")?.click();
@@ -2072,13 +2072,13 @@ describe("hill climber template", () => {
     );
   });
 
-  it("keeps the task's own record in charge until Omnigent has reported its waiting sessions", async () => {
+  it("keeps the task's own record in charge until Zof Neutral has reported its waiting sessions", async () => {
     const { load, pendingInput, ready } = startClimber();
     await waitFor(() => expect(ready()).toBe(true));
     await load({ climbs: { c1: CLIMBING }, tasks: { t1: { ...WAITING_TASK, session_id: "w1" } } });
     await waitFor(() => expect(button("Show what to answer")).toBeDefined());
     button("Show what to answer")?.click();
-    // Omnigent has not reported yet, so an empty list says nothing about the session.
+    // Zof Neutral has not reported yet, so an empty list says nothing about the session.
     expect(pendingInput.starts).toBe(1);
     await waitFor(() => expect(document.body.textContent).toContain("Waiting on you (1)"));
     expect(button("Answer")).toBeUndefined();
@@ -2653,10 +2653,10 @@ describe("hill climber page order and counts", () => {
       },
     });
     await waitFor(() =>
-      expect(document.querySelector('[data-omnigent-ref="hypotheses/h3"]')).not.toBeNull(),
+      expect(document.querySelector('[data-zof-neutral-ref="hypotheses/h3"]')).not.toBeNull(),
     );
-    const upNext = [...document.querySelectorAll('[data-omnigent-ref^="hypotheses/"]')].map(
-      (element) => element.getAttribute("data-omnigent-ref"),
+    const upNext = [...document.querySelectorAll('[data-zof-neutral-ref^="hypotheses/"]')].map(
+      (element) => element.getAttribute("data-zof-neutral-ref"),
     );
     expect(upNext).toEqual(["hypotheses/h3", "hypotheses/h4", "hypotheses/h1", "hypotheses/h2"]);
   });
@@ -2672,7 +2672,7 @@ describe("hill climber page order and counts", () => {
     });
     await waitFor(() => expect(document.body.textContent).toContain("Saved · 1"));
     expect(document.body.textContent).toContain("Suggestions · 1");
-    expect(document.querySelector('[data-omnigent-ref="suggestions/g2"]')).not.toBeNull();
+    expect(document.querySelector('[data-zof-neutral-ref="suggestions/g2"]')).not.toBeNull();
   });
 
   it("lists saved suggestions apart from open ones once a target exists", async () => {
@@ -2709,7 +2709,7 @@ describe("hill climber plan step ideas", () => {
     await waitFor(() => expect(document.body.textContent).toContain("Batch run lookups"));
     expect(document.body.textContent).toContain("Index runs");
     expect(button("Go: start climbing")).toBeDefined();
-    expect(document.querySelector('[data-omnigent-ref="hypotheses/h1"]')).not.toBeNull();
+    expect(document.querySelector('[data-zof-neutral-ref="hypotheses/h1"]')).not.toBeNull();
 
     typeInto("#hyp-new", "Stream the JSON instead");
     button("Add")?.click();

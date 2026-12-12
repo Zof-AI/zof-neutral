@@ -89,7 +89,7 @@ export function isCostRoutingEligible(
  * A native sub-agent child (a Claude Code Task, a Codex collab thread) reads
  * as its vendor's product name ("Claude Code"), matching the Agents rail's
  * main row. Its ``sub_agent_name`` is the VENDOR's agent type — Claude's
- * ``subagent_type``, e.g. ``"general-purpose"`` — not an Omnigent agent, so
+ * ``subagent_type``, e.g. ``"general-purpose"`` — not a Zof Neutral agent, so
  * the wrapper label has to win over the name-based path below; the instance
  * itself is already named in the "Chatting with sub-agent …" tray.
  *
@@ -98,7 +98,7 @@ export function isCostRoutingEligible(
  * @param agentName - Bound agent name (lowercase slug), if any.
  * @param sessionHarness - Effective brain harness id (override-aware).
  * @param harnessLabels - harness id → picker label.
- * @param wrapper - The session's ``omnigent.wrapper`` label, if any.
+ * @param wrapper - The session's ``zof_neutral.wrapper`` label, if any.
  * @returns Display label, or ``null`` when nothing is known.
  */
 export function composerHarnessLabel(

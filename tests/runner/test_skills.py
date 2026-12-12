@@ -10,10 +10,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import ResolvedSpec
-from omnigent.runner.journal_tools import invalidate_server_workflow_flag
-from omnigent.spec.types import AgentSpec, ExecutorSpec, SkillSpec, ToolGroupsConfig
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.app import ResolvedSpec
+from zof_neutral.runner.journal_tools import invalidate_server_workflow_flag
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec, SkillSpec, ToolGroupsConfig
 
 
 @pytest.fixture(autouse=True)
@@ -40,7 +40,7 @@ def _skill_md(name: str, description: str) -> str:
 
 class _ServerClient:
     """
-    Fake Omnigent server client whose session snapshot carries an agent_id and
+    Fake Zof Neutral server client whose session snapshot carries an agent_id and
     (optionally) the session's workspace.
 
     The runner reads ``agent_id`` from ``GET /v1/sessions/{id}`` to drive
@@ -362,7 +362,7 @@ async def test_resolve_accepts_frontmatter_name_from_older_server(tmp_path: Path
 async def test_resolve_session_skill_unknown_returns_404_with_available(tmp_path: Path) -> None:
     """
     Resolving a skill the session does not expose returns 404 plus the
-    sorted list of available skill names (the error the Omnigent server
+    sorted list of available skill names (the error the Zof Neutral server
     surfaces to the user).
     """
     bundle = tmp_path / "bundle"
@@ -483,7 +483,7 @@ async def test_session_skills_cache_ttl_expiry_rediscovers(
     home = tmp_path / "home"
     (home / ".claude" / "skills").mkdir(parents=True)
     monkeypatch.setattr("pathlib.Path.home", lambda: home)
-    monkeypatch.setattr("omnigent.runner.app._SESSION_SKILLS_CACHE_TTL_SECONDS", 0.0)
+    monkeypatch.setattr("zof_neutral.runner.app._SESSION_SKILLS_CACHE_TTL_SECONDS", 0.0)
 
     workspace = tmp_path / "workspace"
     first_skill = workspace / ".claude" / "skills" / "first"

@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.stores.space_store.local as local_module
-from omnigent.stores.space_store import (
+import zof_neutral.stores.space_store.local as local_module
+from zof_neutral.stores.space_store import (
     MAX_FILE_BYTES,
     CapacityExceeded,
     Conflict,
@@ -20,7 +20,7 @@ from omnigent.stores.space_store import (
     NotFound,
     is_space_id,
 )
-from omnigent.stores.space_store.local import LocalSpaceStore
+from zof_neutral.stores.space_store.local import LocalSpaceStore
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"
@@ -322,7 +322,7 @@ def test_a_create_succeeds_when_its_cleanup_of_an_old_note_finds_a_busy_index(
 ) -> None:
     # After the create commits, its sweep repairs another owner's stopped create, whose
     # index another process holds: that repair waits for a later sweep; the create stands.
-    from omnigent.stores.space_store import local
+    from zof_neutral.stores.space_store import local
 
     location = tmp_path / "spaces"
     store = LocalSpaceStore(str(location))
@@ -346,7 +346,7 @@ def test_a_create_succeeds_when_its_cleanup_of_an_old_note_finds_a_busy_index(
 def test_a_delete_succeeds_when_retiring_its_emptied_segment_finds_a_busy_index(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores.space_store import local
+    from zof_neutral.stores.space_store import local
 
     monkeypatch.setattr(local, "_OWNER_SEGMENT_SIZE", 1)
     location = tmp_path / "spaces"
@@ -365,7 +365,7 @@ def test_a_delete_succeeds_when_retiring_its_emptied_segment_finds_a_busy_index(
 def test_a_start_cleans_up_a_bounded_amount_and_never_lists_every_space(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores.space_store import local
+    from zof_neutral.stores.space_store import local
 
     location = tmp_path / "spaces"
     store = LocalSpaceStore(str(location))
@@ -453,7 +453,7 @@ def test_delete_tree_removes_a_file_or_a_directory_at_once(store: LocalSpaceStor
 def test_delete_tree_detaches_at_once_and_removes_files_a_step_at_a_time(
     store: LocalSpaceStore, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.stores.space_store import local
+    from zof_neutral.stores.space_store import local
 
     monkeypatch.setattr(local, "_TRASH_ENTRIES_PER_CALL", 5)
     files = store.space_files(store.create(ALICE, "Board").id)

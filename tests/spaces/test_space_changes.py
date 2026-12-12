@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-import omnigent.spaces.changes as changes_module
-from omnigent.spaces.changes import ChangeLog
-from omnigent.spaces.documents import ImmutableDocumentStore, StoreLimits
-from omnigent.spaces.service import SpaceService, SpaceViewer
-from omnigent.stores.space_store import Conflict, NotFound, SpaceFiles
-from omnigent.stores.space_store.local import LocalSpaceStore
+import zof_neutral.spaces.changes as changes_module
+from zof_neutral.spaces.changes import ChangeLog
+from zof_neutral.spaces.documents import ImmutableDocumentStore, StoreLimits
+from zof_neutral.spaces.service import SpaceService, SpaceViewer
+from zof_neutral.stores.space_store import Conflict, NotFound, SpaceFiles
+from zof_neutral.stores.space_store.local import LocalSpaceStore
 from tests.spaces.conftest import READ, Fixture, person
 from tests.spaces.test_space_viewer_scope import call, publish
 

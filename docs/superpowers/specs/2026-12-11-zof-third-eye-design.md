@@ -4,9 +4,9 @@
 
 The server answers a leading `@Zof` itself (`zof_speaker.direct_question` → `answer_as_zof`). It
 can only reply "Zof isn't set up on this server yet." when `load_settings()` is `None`
-(`omnigent/server/zof_speaker.py:299`, `omnigent/zof/copilot_client.py:29`). The client sees that
+(`zof_neutral/server/zof_speaker.py:299`, `zof_neutral/zof/copilot_client.py:29`). The client sees that
 fact without anything new: `GET /v1/harnesses` drops the `zof` row exactly then
-(`omnigent/harness_plugins.py:1296`). `ask_zof_available` is runner-only and not exposed to the web.
+(`zof_neutral/harness_plugins.py:1296`). `ask_zof_available` is runner-only and not exposed to the web.
 
 | `zof` harness row         | `enabled_connections` has `zof` | `/v1/connections/zof/status`  | Card                                        |
 | ------------------------- | ------------------------------- | ----------------------------- | ------------------------------------------- |

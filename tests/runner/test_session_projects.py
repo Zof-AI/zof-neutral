@@ -5,8 +5,8 @@ import json
 import httpx
 import pytest
 
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.session_projects import (
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.runner.session_projects import (
     execute_project_list,
     execute_project_update,
     execute_session_update,
@@ -147,7 +147,7 @@ async def test_update_files_the_session_and_sends_the_source_header():
     assert patched.headers[ORCHESTRATION_SOURCE_HEADER] == SOURCE
     assert json.loads(patched.content) == {
         "project_id": PROJECT_ID,
-        "labels": {"omni_project": ""},
+        "labels": {"zof_neutral_project": ""},
     }
 
 
@@ -191,7 +191,7 @@ async def test_list_pages_projects_and_sessions_until_the_last_page():
             {
                 "id": FAMILY_MEMBER,
                 "status": "idle",
-                "labels": {"omni_project": "Legacy folder"},
+                "labels": {"zof_neutral_project": "Legacy folder"},
                 "family": {"id": SOURCE, "representative_id": SOURCE},
             },
         ]
@@ -297,7 +297,7 @@ async def test_update_renames_pins_and_archives_in_one_patch_with_the_source_hea
     assert first.headers[ORCHESTRATION_SOURCE_HEADER] == SOURCE
     body = json.loads(first.content)
     assert body["title"] == "Release notes"
-    assert set(body) == {"title", "labels"} and int(body["labels"]["omnigent.pinned"]) > 0
+    assert set(body) == {"title", "labels"} and int(body["labels"]["zof_neutral.pinned"]) > 0
     assert json.loads(second.content) == {"archived": True}
 
 
@@ -307,7 +307,7 @@ async def test_update_skips_the_patch_when_nothing_changes():
         "id": PARENT,
         "title": "Same",
         "archived": True,
-        "labels": {"omnigent.pinned": "1700000000000"},
+        "labels": {"zof_neutral.pinned": "1700000000000"},
     }
     async with _client(_organize_server(requests, snapshot)) as client:
         result = json.loads(
@@ -323,7 +323,7 @@ async def test_update_skips_the_patch_when_nothing_changes():
     assert result["status"] == "unchanged"
     assert unpinned["status"] == "updated"
     (patched,) = [r for r in requests if r.method == "PATCH"]
-    assert json.loads(patched.content) == {"labels": {"omnigent.pinned": ""}}
+    assert json.loads(patched.content) == {"labels": {"zof_neutral.pinned": ""}}
 
 
 async def test_update_lets_a_family_member_rename_but_not_refile():
@@ -449,7 +449,7 @@ async def test_list_forwards_search_and_filters_and_marks_pinned_and_archived():
             return httpx.Response(200, json={"data": []})
         seen.append(request.url.params)
         rows = [
-            {"id": PARENT, "status": "idle", "labels": {"omnigent.pinned": "1"}},
+            {"id": PARENT, "status": "idle", "labels": {"zof_neutral.pinned": "1"}},
             {"id": FAMILY_MEMBER, "status": "idle", "archived": True},
         ]
         return httpx.Response(200, json={"data": rows, "has_more": False})
@@ -513,10 +513,10 @@ async def test_update_refuses_to_archive_a_session_on_the_callers_runner():
 async def test_project_rename_refiles_members_that_belong_through_the_legacy_label():
     requests: list[httpx.Request] = []
     members = [
-        {"id": PARENT, "labels": {"omni_project": "Q3"}},
+        {"id": PARENT, "labels": {"zof_neutral_project": "Q3"}},
         {
             "id": FAMILY_MEMBER,
-            "labels": {"omni_project": "Q3"},
+            "labels": {"zof_neutral_project": "Q3"},
             "family": {"representative_id": PARENT},
         },
         {"id": SUB_AGENT, "project_id": PROJECT_ID},
@@ -534,7 +534,7 @@ async def test_project_rename_refiles_members_that_belong_through_the_legacy_lab
     assert refiled.headers[ORCHESTRATION_SOURCE_HEADER] == SOURCE
     assert json.loads(refiled.content) == {
         "project_id": PROJECT_ID,
-        "labels": {"omni_project": ""},
+        "labels": {"zof_neutral_project": ""},
     }
 
 
@@ -562,7 +562,7 @@ def _label_folder_server(requests: list[httpx.Request], *, create_status: int = 
             body = json.loads(request.content)
             return httpx.Response(200, json={**created, **body})
         if path == "/v1/sessions":
-            row = {"id": PARENT, "labels": {"omni_project": "Q3"}}
+            row = {"id": PARENT, "labels": {"zof_neutral_project": "Q3"}}
             return httpx.Response(200, json={"data": [row], "has_more": False})
         return httpx.Response(200, json={})
 
@@ -606,7 +606,7 @@ async def test_label_only_promotion_reuses_a_concurrent_promotion_found_on_a_lat
     patched = [(r.url.path, json.loads(r.content)) for r in requests if r.method == "PATCH"]
     assert patched == [
         (f"/v1/projects/{PROJECT_ID}", {"config": {"icon": "🧪"}}),
-        (f"/v1/sessions/{PARENT}", {"project_id": PROJECT_ID, "labels": {"omni_project": ""}}),
+        (f"/v1/sessions/{PARENT}", {"project_id": PROJECT_ID, "labels": {"zof_neutral_project": ""}}),
     ]
 
 
@@ -615,9 +615,9 @@ async def test_project_rename_reports_members_it_could_not_move_across_pages():
     pages = [
         [],
         [
-            {"id": PARENT, "labels": {"omni_project": "Q3"}},
-            {"id": FAILING, "labels": {"omni_project": "Q3"}},
-            {"id": READ_SHARED, "labels": {"omni_project": "Q3"}},
+            {"id": PARENT, "labels": {"zof_neutral_project": "Q3"}},
+            {"id": FAILING, "labels": {"zof_neutral_project": "Q3"}},
+            {"id": READ_SHARED, "labels": {"zof_neutral_project": "Q3"}},
         ],
     ]
     base = _project_server(requests, pages=pages)
@@ -655,7 +655,7 @@ async def test_project_rename_reports_members_it_could_not_move_across_pages():
 
 
 async def test_project_rename_warns_when_the_member_walk_hits_its_page_cap(monkeypatch):
-    from omnigent.runner import session_projects
+    from zof_neutral.runner import session_projects
 
     monkeypatch.setattr(session_projects, "_MAX_LOOKUP_PAGES", 2)
     requests: list[httpx.Request] = []
@@ -702,14 +702,14 @@ async def test_update_sends_title_archive_and_an_existing_project_in_one_patch()
         "project_id": PROJECT_ID,
         "title": "Done",
         "archived": True,
-        "labels": {"omni_project": ""},
+        "labels": {"zof_neutral_project": ""},
     }
     assert not [r for r in requests if r.method == "POST"]
 
 
 @pytest.mark.parametrize("failure", ["http-503", "page-cap"])
 async def test_project_update_writes_nothing_when_project_discovery_fails(failure, monkeypatch):
-    from omnigent.runner import session_projects
+    from zof_neutral.runner import session_projects
 
     monkeypatch.setattr(session_projects, "_MAX_LOOKUP_PAGES", 2)
     requests: list[httpx.Request] = []
@@ -725,7 +725,7 @@ async def test_project_update_writes_nothing_when_project_discovery_fails(failur
             page = {"data": [{"id": "1" * 32, "name": "Other"}], "has_more": True}
             return httpx.Response(200, json={**page, "last_id": "1" * 32})
         if path == "/v1/sessions":
-            row = {"id": PARENT, "labels": {"omni_project": "Q3"}}
+            row = {"id": PARENT, "labels": {"zof_neutral_project": "Q3"}}
             return httpx.Response(200, json={"data": [row], "has_more": False})
         return httpx.Response(200, json={})
 
@@ -859,8 +859,8 @@ async def test_project_rename_does_not_move_sessions_from_a_reused_old_name():
     # After the rename, "Q3" names another project, and the listing returns its sessions.
     members = [
         {"id": FAMILY_MEMBER, "project_id": other_project, "labels": {}},
-        {"id": SUB_AGENT, "project_id": other_project, "labels": {"omni_project": "Q3"}},
-        {"id": PARENT, "labels": {"omni_project": "Q3"}},
+        {"id": SUB_AGENT, "project_id": other_project, "labels": {"zof_neutral_project": "Q3"}},
+        {"id": PARENT, "labels": {"zof_neutral_project": "Q3"}},
     ]
     async with _client(_project_server(requests, pages=[members])) as client:
         result = json.loads(
@@ -910,7 +910,7 @@ async def test_update_archives_and_closes_a_sub_agent_on_the_callers_runner(titl
     (patch,) = [r for r in requests if r.method == "PATCH"]
     assert patch.url.path == f"/v1/sessions/{SUB_AGENT}"
     assert patch.headers[ORCHESTRATION_SOURCE_HEADER] == SOURCE
-    expected = {"archived": True, "labels": {"omnigent.closed": "true"}}
+    expected = {"archived": True, "labels": {"zof_neutral.closed": "true"}}
     if stored_title is not None:
         expected["title"] = stored_title
         assert len(stored_title) <= 200
@@ -957,7 +957,7 @@ async def test_update_tombstones_a_label_only_closed_sub_agent(archived):
         "parent_session_id": PARENT,
         "title": "researcher:auth",
         "archived": archived,
-        "labels": {"omnigent.closed": "true"},
+        "labels": {"zof_neutral.closed": "true"},
     }
     async with _client(_organize_server(requests, snapshot)) as client:
         result = json.loads(
@@ -970,7 +970,7 @@ async def test_update_tombstones_a_label_only_closed_sub_agent(archived):
     expected = {
         "archived": True,
         "title": f"researcher:auth:closed:{SUB_AGENT}",
-        "labels": {"omnigent.closed": "true"},
+        "labels": {"zof_neutral.closed": "true"},
     }
     assert json.loads(patch.content) == expected
 

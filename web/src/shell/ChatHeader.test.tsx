@@ -8,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Agent } from "@/hooks/useAgents";
 import type { Conversation } from "@/hooks/useConversations";
 import type * as NativeBridgeModule from "@/lib/nativeBridge";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setZofNeutralHostConfig } from "@/lib/host";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { SERVER_INFO_OFFLINE_FALLBACK } from "@/lib/bootCapabilities";
 import type { ServerInfo } from "@/lib/capabilities";
@@ -163,7 +163,7 @@ afterEach(() => {
   resetUiFeatureOverridesForTests();
   useFeatureFlagsPickerStore.setState({ open: false, replaced: false });
   vi.restoreAllMocks();
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
   isIOSShellMock.mockReturnValue(false);
   isAndroidShellMock.mockReturnValue(false);
   isMobileMock.mockReturnValue(false);
@@ -521,7 +521,7 @@ describe("ChatHeader — conversation breadcrumb", () => {
 
   it("names the product, not the internal wrapper row, on a native sub-agent", () => {
     // A Claude Code Task child is bound to its parent's `claude-native-ui`
-    // agent — an Omnigent internal the server hides everywhere else
+    // agent — a Zof Neutral internal the server hides everywhere else
     // (`public_agent_name`). The wrapper label names the product instead.
     renderHeader({
       sidebarOpen: true,
@@ -767,9 +767,9 @@ describe("ChatHeader — floating mobile controls", () => {
       expect(surface).toHaveClass("[&>.glass-surface\\_\\_sheen]:opacity-0");
       expect(surface.querySelector(".glass-surface__sheen")).not.toBeNull();
       expect(surface.style.getPropertyValue("--glass-frost")).toBe("0");
-      expect(surface.style.background).toBe("var(--omni-glass-background, hsl(0 0% 100% / 0%))");
+      expect(surface.style.background).toBe("var(--zof-neutral-glass-background, hsl(0 0% 100% / 0%))");
       expect(surface.style.backdropFilter).toBe(
-        "blur(var(--omni-glass-blur, 8px)) saturate(calc(var(--glass-saturation, 1) * 1.4)) brightness(var(--omni-glass-brightness, 1.04))",
+        "blur(var(--zof-neutral-glass-blur, 8px)) saturate(calc(var(--glass-saturation, 1) * 1.4)) brightness(var(--zof-neutral-glass-brightness, 1.04))",
       );
       expect(surface.querySelector('feDisplacementMap[result="dispRed"]')).toHaveAttribute(
         "scale",
@@ -893,7 +893,7 @@ describe("ChatHeader — floating mobile controls", () => {
     renderHeader({
       sidebarOpen: true,
       conversationId: "conv-1",
-      workingDirectory: "/Users/ajay/projects/omni",
+      workingDirectory: "/Users/ajay/projects/zof-neutral",
       canShare: true,
       hasHeaderMenu: true,
     });
@@ -903,8 +903,8 @@ describe("ChatHeader — floating mobile controls", () => {
       "max-md:bg-background/70",
       "max-md:backdrop-blur-xl",
     );
-    expect(screen.getByLabelText("Working directory: /Users/ajay/projects/omni")).toHaveTextContent(
-      "omni",
+    expect(screen.getByLabelText("Working directory: /Users/ajay/projects/zof-neutral")).toHaveTextContent(
+      "zof-neutral",
     );
   });
 
@@ -994,7 +994,7 @@ describe("ChatHeader — title-adjacent conversation actions", () => {
     // The owner-managed session hides the legacy Share · Agent info menu that
     // used to report these ids, so the kebab it yields to must report them.
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setZofNeutralHostConfig({ analytics });
     isMobileMock.mockReturnValue(true);
     renderHeader({
       sidebarOpen: true,

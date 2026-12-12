@@ -18,20 +18,20 @@ from pathlib import Path
 import psutil
 import pytest
 
-from omnigent.inner import _posix_shell_request as shell_request
-from omnigent.inner._posix_shell_request import StandaloneShellRequest
-from omnigent.inner._proc import process_alive
-from omnigent.inner.async_utils import run_sync_cleanup
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import (
+from zof_neutral.inner import _posix_shell_request as shell_request
+from zof_neutral.inner._posix_shell_request import StandaloneShellRequest
+from zof_neutral.inner._proc import process_alive
+from zof_neutral.inner.async_utils import run_sync_cleanup
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from zof_neutral.inner.os_env import (
     CallerProcessOSEnvironment,
     _HelperProcessClient,
     create_os_environment,
 )
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runner.tool_dispatch import _execute_os_env_tool
-from omnigent.runtime.filesystem_registry import AgentEditFilesystemRegistry
-from omnigent.spec.types import AgentSpec
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
+from zof_neutral.runtime.filesystem_registry import AgentEditFilesystemRegistry
+from zof_neutral.spec.types import AgentSpec
 from tests._helpers.polling import poll_until_async
 from tests._helpers.shell_lifecycle import detached_output_command
 
@@ -362,7 +362,7 @@ async def test_real_standalone_shells_refresh_cwd_environment_and_masks(
     other.mkdir()
     spec = _spec(workspace, backend)
     assert spec.os_env is not None and spec.os_env.sandbox is not None
-    spec.os_env.sandbox.env_passthrough = ["OMNIGENT_TEST_SHELL_VALUE", "SHLVL"]
+    spec.os_env.sandbox.env_passthrough = ["ZOF_NEUTRAL_TEST_SHELL_VALUE", "SHLVL"]
     monkeypatch.setenv("SHLVL", "7")
     registry = SessionResourceRegistry()
     execute = partial(
@@ -370,8 +370,8 @@ async def test_real_standalone_shells_refresh_cwd_environment_and_masks(
     )
     try:
         for value in ("first", "second"):
-            monkeypatch.setenv("OMNIGENT_TEST_SHELL_VALUE", value)
-            command = 'printf "%s|%s" "$OMNIGENT_TEST_SHELL_VALUE" "$SHLVL"'
+            monkeypatch.setenv("ZOF_NEUTRAL_TEST_SHELL_VALUE", value)
+            command = 'printf "%s|%s" "$ZOF_NEUTRAL_TEST_SHELL_VALUE" "$SHLVL"'
             legacy = create_os_environment(spec.os_env)
             assert legacy is not None
             try:

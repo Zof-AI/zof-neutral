@@ -13,9 +13,9 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from omnigent.inner import sandbox as sb
-from omnigent.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
-from omnigent.sandbox.copy_on_write import SHARED_ENVIRONMENT_VAR
+from zof_neutral.inner import sandbox as sb
+from zof_neutral.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
+from zof_neutral.sandbox.copy_on_write import SHARED_ENVIRONMENT_VAR
 
 _SENTINEL = "inert-target-environment-value"
 _TARGET = "/fixture/tools/bin/claude"

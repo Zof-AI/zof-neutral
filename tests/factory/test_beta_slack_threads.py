@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.beta.slack_threads import parse_permalink
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory.beta.slack_threads import parse_permalink
 
 
 @pytest.mark.parametrize(
@@ -43,6 +43,6 @@ def test_permalink_grammar_and_root_selection(permalink: str, accepted: bool) ->
     if accepted:
         assert parse_permalink(permalink) == ("C0FACTORY", "1700000000.000100")
     else:
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(ZofNeutralError) as caught:
             parse_permalink(permalink)
         assert caught.value.code == ErrorCode.INVALID_INPUT

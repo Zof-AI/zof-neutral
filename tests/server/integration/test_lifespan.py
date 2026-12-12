@@ -1,8 +1,8 @@
 """Tests for the FastAPI app lifespan hook.
 
 Exercises the ``_lifespan`` context manager in
-``omnigent.server.app`` to verify shutdown wiring for the
-:class:`TerminalRegistry`. Per ``designs/OMNIGENT_TERMINAL_BRIDGE.md``
+``zof_neutral.server.app`` to verify shutdown wiring for the
+:class:`TerminalRegistry`. Per ``designs/ZOF_NEUTRAL_TERMINAL_BRIDGE.md``
 §4.4, every live tmux session must be closed when the server's
 lifespan exits.
 """
@@ -31,18 +31,18 @@ async def test_lifespan_usage_telemetry_uses_server_ci_environment(
     ci: bool,
 ) -> None:
     """Server CI suppresses usage telemetry without a runner or host opt-out."""
-    import omnigent.telemetry.client as telemetry
-    from omnigent.telemetry.environment import CI_ENV_VARS
-    from omnigent.telemetry.events import SessionStoppedEvent
+    import zof_neutral.telemetry.client as telemetry
+    from zof_neutral.telemetry.environment import CI_ENV_VARS
+    from zof_neutral.telemetry.events import SessionStoppedEvent
 
     for name in CI_ENV_VARS | {
-        "OMNIGENT_ANALYTICS",
+        "ZOF_NEUTRAL_ANALYTICS",
         "DISABLE_TELEMETRY",
-        "OMNIGENT_DISABLE_TELEMETRY",
+        "ZOF_NEUTRAL_DISABLE_TELEMETRY",
         "DO_NOT_TRACK",
     }:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     if ci:
         monkeypatch.setenv("CI", "true")
     monkeypatch.setattr(telemetry, "_CLIENT", None)
@@ -50,7 +50,7 @@ async def test_lifespan_usage_telemetry_uses_server_ci_environment(
     client_factory = Mock()
     monkeypatch.setattr(telemetry, "TelemetryClient", client_factory)
     installation_id = Mock(return_value="server-installation")
-    monkeypatch.setattr("omnigent.telemetry.installation_id.get_installation_id", installation_id)
+    monkeypatch.setattr("zof_neutral.telemetry.installation_id.get_installation_id", installation_id)
     event = SessionStoppedEvent("server-installation", "test-session", None)
 
     async with app.router.lifespan_context(app):
@@ -89,7 +89,7 @@ async def test_lifespan_shutdown_invokes_registry_shutdown(
     verifying the *call*. The terminal-side cleanup behavior
     itself is covered by ``tests/terminals/test_registry.py``.
     """
-    from omnigent.runtime import get_terminal_registry
+    from zof_neutral.runtime import get_terminal_registry
 
     registry = get_terminal_registry()
     real_shutdown = registry.shutdown
@@ -128,8 +128,8 @@ async def test_lifespan_starts_periodic_metrics_otel_publisher(
     If this wiring regresses, request/resource gauges stop exporting
     even though per-request duration histograms still work.
     """
-    from omnigent.server import app as server_app
-    from omnigent.server.performance_metrics import (
+    from zof_neutral.server import app as server_app
+    from zof_neutral.server.performance_metrics import (
         ServerMetricsOtelPublisher,
         ServerPerformanceMetrics,
     )
@@ -169,7 +169,7 @@ async def test_lifespan_starts_periodic_metrics_otel_publisher(
         watchdogs = [
             thread
             for thread in set(threading.enumerate()) - threads_before
-            if thread.name == "omnigent-event-loop-watchdog"
+            if thread.name == "zof-neutral-event-loop-watchdog"
         ]
         assert len(watchdogs) == 1
     watchdogs[0].join(timeout=budget(3))

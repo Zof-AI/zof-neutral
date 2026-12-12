@@ -14,7 +14,7 @@ export const MAX_REQUESTED_REVIEWERS = 20;
 type RequestedReviewer = Pick<Person, "login" | "kind">;
 
 const list = createDeviceRecentList<RequestedReviewer>({
-  storagePrefix: "omnigent:requested-reviewers",
+  storagePrefix: "zof-neutral:requested-reviewers",
   field: "reviewers",
   maxItems: MAX_REQUESTED_REVIEWERS,
   maxScopes: 50,

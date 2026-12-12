@@ -21,7 +21,7 @@ pins that round-trip end to end:
      agent (which edits the source) can locate it.
 
 If this goes red, the regression is most likely in the bridge handshake or the
-selection relay: iframe load → MessageChannel init → ``omni:selection`` →
+selection relay: iframe load → MessageChannel init → ``zof_neutral:selection`` →
 parent offset resolution → ``onSetActiveSelection`` → add-comment POST.
 """
 
@@ -202,7 +202,7 @@ def test_html_comment_external_runtime_connects_under_strict_csp(
     """The emitted external bridge connects when inherited CSP blocks inline JS."""
     del built_spa
     assets = list(
-        (_REPO_ROOT / "omnigent/server/static/web-ui/assets").glob("htmlCommentBridgeRuntime-*.js")
+        (_REPO_ROOT / "zof_neutral/server/static/web-ui/assets").glob("htmlCommentBridgeRuntime-*.js")
     )
     assert len(assets) == 1, f"expected one emitted bridge asset, found {assets}"
 
@@ -227,17 +227,17 @@ def test_html_comment_external_runtime_connects_under_strict_csp(
         r"""
         ({ assetUrl, nonce }) => {
           const protocol = JSON.stringify({
-            source: "omni-html-comment",
+            source: "zof-neutral-html-comment",
             types: {
-              init: "omni:init",
-              ready: "omni:ready",
-              setComments: "omni:setComments",
-              setActive: "omni:setActive",
-              selection: "omni:selection",
-              commentClick: "omni:commentClick",
-              selectionCleared: "omni:selectionCleared",
-              zoom: "omni:zoom",
-              scroll: "omni:scroll",
+              init: "zof-neutral:init",
+              ready: "zof-neutral:ready",
+              setComments: "zof-neutral:setComments",
+              setActive: "zof-neutral:setActive",
+              selection: "zof-neutral:selection",
+              commentClick: "zof-neutral:commentClick",
+              selectionCleared: "zof-neutral:selectionCleared",
+              zoom: "zof-neutral:zoom",
+              scroll: "zof-neutral:scroll",
             },
           }).replaceAll("&", "&amp;").replaceAll('"', "&quot;");
           const iframe = document.createElement("iframe");
@@ -249,23 +249,23 @@ def test_html_comment_external_runtime_connects_under_strict_csp(
             channel.port1.onmessage = (event) => {
               const message = event.data;
               if (
-                message?.source === "omni-html-comment" &&
+                message?.source === "zof-neutral-html-comment" &&
                 message?.nonce === nonce &&
-                message?.type === "omni:ready"
+                message?.type === "zof-neutral:ready"
               ) {
                 iframe.dataset.ready = "true";
               }
             };
             iframe.contentWindow.postMessage(
-              { source: "omni-html-comment", nonce, type: "omni:init" },
+              { source: "zof-neutral-html-comment", nonce, type: "zof-neutral:init" },
               "*",
               [channel.port2],
             );
           });
           iframe.srcdoc = `<!doctype html><html><body>
-            <script>window.__omniCspInlineCanary = true;<\/script>
-            <script src="${assetUrl}" data-omni-nonce="${nonce}"
-              data-omni-protocol="${protocol}"><\/script>
+            <script>window.__zofNeutralCspInlineCanary = true;<\/script>
+            <script src="${assetUrl}" data-zof-neutral-nonce="${nonce}"
+              data-zof-neutral-protocol="${protocol}"><\/script>
           </body></html>`;
           document.body.append(iframe);
         }
@@ -276,10 +276,10 @@ def test_html_comment_external_runtime_connects_under_strict_csp(
     iframe_el = page.locator("#external-bridge-probe")
     expect(iframe_el).to_have_attribute("data-ready", "true", timeout=10_000)
     preview = page.frame_locator("#external-bridge-probe")
-    expect(preview.locator(f'script[src="{asset_url}"][data-omni-nonce="{nonce}"]')).to_have_count(
+    expect(preview.locator(f'script[src="{asset_url}"][data-zof-neutral-nonce="{nonce}"]')).to_have_count(
         1
     )
-    canary_ran = preview.locator("body").evaluate("() => window.__omniCspInlineCanary === true")
+    canary_ran = preview.locator("body").evaluate("() => window.__zofNeutralCspInlineCanary === true")
     assert not canary_ran, "inline canary ran; CSP did not reach the srcdoc frame"
 
 
@@ -530,5 +530,5 @@ def _highlight_count(preview) -> int:
     """Number of ranges the bridge registered under the base comment highlight."""
     return preview.locator("body").evaluate(
         "() => { const h = (typeof CSS !== 'undefined' && CSS.highlights)"
-        " ? CSS.highlights.get('omni-comment') : null; return h ? h.size : 0; }"
+        " ? CSS.highlights.get('zof-neutral-comment') : null; return h ? h.size : 0; }"
     )

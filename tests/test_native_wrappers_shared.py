@@ -1,7 +1,7 @@
 """Unit tests for the CLI-side orchestration shared by the goose/kimi/pi native wrappers.
 
-``omnigent.harnesses.{goose,kimi,pi}_native.main`` are structurally identical: resolve
-the vendor CLI, create or resume an Omnigent session through a daemon runner, wait for
+``zof_neutral.harnesses.{goose,kimi,pi}_native.main`` are structurally identical: resolve
+the vendor CLI, create or resume a Zof Neutral session through a daemon runner, wait for
 the runner-owned tmux terminal, and attach. Every test here runs once per wrapper, with
 the few behavioral differences (pi has no cold-resume state and a legacy path env var)
 carried on :class:`_Wrapper`. The server is an ``httpx.MockTransport`` and the daemon
@@ -41,7 +41,7 @@ class _Wrapper:
 
     @property
     def env_var(self) -> str:
-        return f"OMNIGENT_{self.key.upper()}_PATH"
+        return f"ZOF_NEUTRAL_{self.key.upper()}_PATH"
 
 
 def _wrapper(
@@ -52,7 +52,7 @@ def _wrapper(
     reattached_on_resume: bool,
     host_scoped_picker: bool = False,
 ) -> _Wrapper:
-    module = importlib.import_module(f"omnigent.harnesses.{key}_native.main")
+    module = importlib.import_module(f"zof_neutral.harnesses.{key}_native.main")
     return _Wrapper(key, label, module, cold_resume, reattached_on_resume, host_scoped_picker)
 
 
@@ -321,10 +321,10 @@ def test_resolve_session_id_runs_the_picker(
         return "conv_picked"
 
     identity = SimpleNamespace(host_id=host_id, name="laptop") if host_id else None
-    monkeypatch.setattr("omnigent_client.OmnigentClient", _Client)
-    monkeypatch.setattr("omnigent.host.identity.load_host_identity_if_present", lambda: identity)
+    monkeypatch.setattr("zof_neutral_client.ZofNeutralClient", _Client)
+    monkeypatch.setattr("zof_neutral.host.identity.load_host_identity_if_present", lambda: identity)
     monkeypatch.setattr(
-        "omnigent.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk", fake_picker
+        "zof_neutral.repl._resume_picker.pick_conversation_by_wrapper_label_from_sdk", fake_picker
     )
 
     result = w.module._resolve_session_id_for_resume(
@@ -359,7 +359,7 @@ async def test_create_session_posts_bundle_with_labels_and_launch_args(w: _Wrapp
     body = request.read()
     assert session_id == "conv_new"
     assert request.method == "POST" and request.url.path == "/v1/sessions"
-    assert b"bundle-bytes" in body and b"omnigent.ui" in body and b"--fast" in body
+    assert b"bundle-bytes" in body and b"zof_neutral.ui" in body and b"--fast" in body
     assert f"{w.key}-native-ui.tar.gz".encode() in body
 
 
@@ -755,7 +755,7 @@ async def test_prepare_surfaces_launch_arg_update_failures(w: _Wrapper, daemon: 
 def test_run_native_requires_a_server(w: _Wrapper, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(w.module, "_preflight_local_tools", lambda: None)
 
-    with pytest.raises(click.ClickException, match="requires a resolved Omnigent server URL"):
+    with pytest.raises(click.ClickException, match="requires a resolved Zof Neutral server URL"):
         w.fn("run_{k}_native")(server=None, session_id=None)
 
 
@@ -825,13 +825,13 @@ def remote(w: _Wrapper, monkeypatch: pytest.MonkeyPatch) -> _RemoteHarness:
     events: list[tuple[Any, ...]] = []
     prepared = replace(_prepared(w, Path("/tmp/s"), "t:0"), session_id="conv_prepared")
 
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda **kw: {"X-Auth": "1"})
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundled")
+    monkeypatch.setattr("zof_neutral.chat._remote_headers", lambda **kw: {"X-Auth": "1"})
+    monkeypatch.setattr("zof_neutral.chat._bundle_agent", lambda path: b"bundled")
     monkeypatch.setattr(
-        "omnigent.cli._ensure_host_daemon", lambda url: events.append(("daemon", url))
+        "zof_neutral.cli._ensure_host_daemon", lambda url: events.append(("daemon", url))
     )
     monkeypatch.setattr(
-        "omnigent.host.identity.load_or_create_host_identity",
+        "zof_neutral.host.identity.load_or_create_host_identity",
         lambda: SimpleNamespace(host_id="host_1"),
     )
 
@@ -936,7 +936,7 @@ def test_remote_connection_failure_names_the_server(
     monkeypatch.setattr(w.module, f"_prepare_{w.key}_terminal_via_daemon", unreachable)
 
     with pytest.raises(
-        click.ClickException, match=r"Could not reach the omnigent server at http://server\.test"
+        click.ClickException, match=r"Could not reach the zof-neutral server at http://server\.test"
     ):
         _run_remote(w)
 
@@ -946,11 +946,11 @@ def test_remote_connection_failure_names_the_server(
 
 @pytest.fixture()
 def pi() -> ModuleType:
-    return importlib.import_module("omnigent.harnesses.pi_native.main")
+    return importlib.import_module("zof_neutral.harnesses.pi_native.main")
 
 
 def test_pi_prefers_canonical_path_env_over_legacy(pi: ModuleType) -> None:
-    env = {"OMNIGENT_PI_PATH": " /new/pi ", "HARNESS_PI_PATH": "/old/pi"}
+    env = {"ZOF_NEUTRAL_PI_PATH": " /new/pi ", "HARNESS_PI_PATH": "/old/pi"}
 
     assert pi._configured_pi_command(env) == "/new/pi"
 
@@ -960,14 +960,14 @@ def test_pi_falls_back_to_deprecated_env_with_a_warning(
 ) -> None:
     warned: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        "omnigent.harness_startup_config._warn_legacy_path",
+        "zof_neutral.harness_startup_config._warn_legacy_path",
         lambda legacy, canonical: warned.append((legacy, canonical)),
     )
 
     assert pi._configured_pi_command({"HARNESS_PI_PATH": " /old/pi "}) == "/old/pi"
-    assert warned == [("HARNESS_PI_PATH", "OMNIGENT_PI_PATH")]
+    assert warned == [("HARNESS_PI_PATH", "ZOF_NEUTRAL_PI_PATH")]
     assert pi._configured_pi_command({}) == "pi"
-    assert warned == [("HARNESS_PI_PATH", "OMNIGENT_PI_PATH")]
+    assert warned == [("HARNESS_PI_PATH", "ZOF_NEUTRAL_PI_PATH")]
 
 
 class _Completed:
@@ -982,10 +982,10 @@ class _Completed:
         ("", "@earendil-works/pi-coding-agent v1.2.3", (1, 2, 3)),
         (
             "",
-            "[omnigent-sandbox] activated; spawning target=/opt/pi/1.2.3/bin/pi\n0.68.0\n",
+            "[zof-neutral-sandbox] activated; spawning target=/opt/pi/1.2.3/bin/pi\n0.68.0\n",
             (0, 68, 0),
         ),
-        ("", "[omnigent-sandbox] target=/opt/pi/1.2.3/bin/pi\n", None),
+        ("", "[zof-neutral-sandbox] target=/opt/pi/1.2.3/bin/pi\n", None),
         ("no version here", "", None),
         ("", "", None),
     ],
@@ -999,7 +999,7 @@ def test_pi_version_parses_cli_output(
         calls.append(argv)
         return _Completed(stdout, stderr)
 
-    monkeypatch.setattr("omnigent.inner._proc.run_isolated", fake_run)
+    monkeypatch.setattr("zof_neutral.inner._proc.run_isolated", fake_run)
 
     assert pi.pi_version("/bin/pi") == expected
     assert calls == [["/bin/pi", "--version"]]
@@ -1011,7 +1011,7 @@ def test_pi_version_is_none_when_the_probe_fails(
     def failing(argv: list[str], **kwargs: object) -> None:
         raise OSError("not executable")
 
-    monkeypatch.setattr("omnigent.inner._proc.run_isolated", failing)
+    monkeypatch.setattr("zof_neutral.inner._proc.run_isolated", failing)
 
     assert pi.pi_version("/bin/pi") is None
 

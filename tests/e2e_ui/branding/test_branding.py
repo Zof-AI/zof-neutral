@@ -80,7 +80,7 @@ def test_custom_branding_reshapes_the_landing(page: Page, live_server: str) -> N
     )
 
     # The legacy powered_by flag no longer shows a credit.
-    expect(page.get_by_test_id("powered-by-omnigent")).to_have_count(0)
+    expect(page.get_by_test_id("powered-by-zof-neutral")).to_have_count(0)
 
 
 def test_empty_heading_hides_the_hero_line(page: Page, live_server: str) -> None:
@@ -110,7 +110,7 @@ def test_powered_by_false_shows_no_credit(page: Page, live_server: str) -> None:
     _open_landing(page, base_url)
 
     expect(page.get_by_role("heading", name="Acme Corp")).to_be_visible()
-    expect(page.get_by_test_id("powered-by-omnigent")).to_have_count(0)
+    expect(page.get_by_test_id("powered-by-zof-neutral")).to_have_count(0)
 
 
 def test_unbranded_keeps_defaults_and_hides_credit(page: Page, live_server: str) -> None:
@@ -122,4 +122,4 @@ def test_unbranded_keeps_defaults_and_hides_credit(page: Page, live_server: str)
     expect(page.get_by_role("heading", name="What should we build?")).to_be_visible()
     # Exact, so a project another test created can't match.
     expect(page.get_by_role("link", name="Zof Neutral", exact=True)).to_be_visible()
-    expect(page.get_by_test_id("powered-by-omnigent")).to_have_count(0)
+    expect(page.get_by_test_id("powered-by-zof-neutral")).to_have_count(0)

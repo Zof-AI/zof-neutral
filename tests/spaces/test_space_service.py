@@ -11,20 +11,20 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.spaces import constraints as constraints_module
-from omnigent.spaces import documents as documents_module
-from omnigent.spaces import service as service_module
-from omnigent.spaces.constraints import ConstraintGuard, ConstraintViolation
-from omnigent.spaces.documents import StoreLimits, WriteOutcome
-from omnigent.spaces.service import SpaceError, SpaceService, SpaceViewer
-from omnigent.stores.space_store import (
+from zof_neutral.spaces import constraints as constraints_module
+from zof_neutral.spaces import documents as documents_module
+from zof_neutral.spaces import service as service_module
+from zof_neutral.spaces.constraints import ConstraintGuard, ConstraintViolation
+from zof_neutral.spaces.documents import StoreLimits, WriteOutcome
+from zof_neutral.spaces.service import SpaceError, SpaceService, SpaceViewer
+from zof_neutral.stores.space_store import (
     CapacityExceeded,
     Conflict,
     CorruptData,
     InvalidInput,
     NotFound,
 )
-from omnigent.stores.space_store.local import LocalSpaceFiles
+from zof_neutral.stores.space_store.local import LocalSpaceFiles
 from tests.spaces.conftest import DATA_EDIT, EDIT, READ, Fixture, HookedFiles, person
 
 CARDS = {
@@ -834,7 +834,7 @@ def test_publishing_waits_out_a_discard_that_is_checking(
 ) -> None:
     # Another tab publishes while the discard has checked and is deleting: the publish
     # can't land between the two, so it is told the space is busy, not silently lost.
-    import omnigent.stores.space_store.local as local_module
+    import zof_neutral.stores.space_store.local as local_module
 
     monkeypatch.setattr(local_module, "_EXCLUSIVE_WAIT_S", 0.05)
     service = spaces.service()

@@ -15,7 +15,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio

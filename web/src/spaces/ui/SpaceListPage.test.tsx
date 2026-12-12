@@ -86,7 +86,7 @@ describe("Space page", () => {
 
     fireEvent.click(within(yours).getByRole("button", { name: "Open Launch board" }));
     expect(screen.getByLabelText("location")).toHaveTextContent("/space/board");
-    // Opened from inside Omnigent, whatever key the host's router gives the entry.
+    // Opened from inside Zof Neutral, whatever key the host's router gives the entry.
     expect(screen.getByLabelText("location")).toHaveAttribute(
       "data-state",
       JSON.stringify({ keepSidebar: true }),

@@ -1,4 +1,4 @@
-"""Tests for ``_build_acp_spawn_env`` in ``omnigent/runtime/workflow.py``.
+"""Tests for ``_build_acp_spawn_env`` in ``zof_neutral/runtime/workflow.py``.
 
 The builder resolves the picked ``acp:<slug>`` (carried in
 ``spec.executor.config["harness"]``) to a user-configured agent in the ``acp:``
@@ -17,9 +17,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runtime.workflow import _build_acp_spawn_env
-from omnigent.spec.types import AgentSpec, ExecutorSpec, LLMConfig, ProviderAuth
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.runtime.workflow import _build_acp_spawn_env
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec, LLMConfig, ProviderAuth
 
 _AGENTS = [
     {"name": "Gemini CLI", "command": "gemini --experimental-acp"},
@@ -27,7 +27,7 @@ _AGENTS = [
     {
         "name": "OpenClaw",
         "command": "openclaw acp --url https://gateway --token token",
-        "omnigent_mcp": False,
+        "zof_neutral_mcp": False,
     },
 ]
 _MISSING = object()
@@ -35,8 +35,8 @@ _MISSING = object()
 
 @pytest.fixture(autouse=True)
 def _isolate_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """Point OMNIGENT_CONFIG_HOME at a temp dir so the real config can't leak in."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    """Point ZOF_NEUTRAL_CONFIG_HOME at a temp dir so the real config can't leak in."""
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -66,7 +66,7 @@ def _make_spec(
         name="test-acp",
         instructions="You are a test agent.",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config=config,
             model=model,
             auth=ProviderAuth(name=provider) if provider else None,
@@ -81,7 +81,7 @@ def test_slug_resolves_to_command(_isolate_config: Path) -> None:
     assert env["HARNESS_ACP_COMMAND"] == "goose acp"
     assert env["HARNESS_ACP_NAME"] == "Goose"
     assert env["HARNESS_ACP_SESSION_ID_MODE"] == "client"
-    assert env["HARNESS_ACP_OMNIGENT_MCP"] == "1"
+    assert env["HARNESS_ACP_ZOF_NEUTRAL_MCP"] == "1"
     # Per-agent model applies when the spec pins none.
     assert env["HARNESS_ACP_MODEL"] == "gpt-5.3"
 
@@ -105,7 +105,7 @@ def test_unknown_slug_fails_instead_of_launching_first_agent(
     _isolate_config: Path, harness: str
 ) -> None:
     _write_acp_config(_isolate_config)
-    with pytest.raises(OmnigentError, match="not configured on this runner"):
+    with pytest.raises(ZofNeutralError, match="not configured on this runner"):
         _build_acp_spawn_env(_make_spec(harness=harness))
 
 
@@ -139,25 +139,25 @@ def test_send_model_flag_forwarded(_isolate_config: Path) -> None:
     assert env["HARNESS_ACP_SEND_MODEL"] == "1"
 
 
-def test_omnigent_mcp_flag_forwarded(_isolate_config: Path) -> None:
+def test_zof_neutral_mcp_flag_forwarded(_isolate_config: Path) -> None:
     _write_acp_config(_isolate_config)
     env = _build_acp_spawn_env(_make_spec(harness="acp:openclaw"))
     assert env["HARNESS_ACP_COMMAND"] == "openclaw acp --url https://gateway --token token"
-    assert env["HARNESS_ACP_OMNIGENT_MCP"] == "0"
+    assert env["HARNESS_ACP_ZOF_NEUTRAL_MCP"] == "0"
 
 
-def test_embedded_omnigent_mcp_flag_forwarded() -> None:
+def test_embedded_zof_neutral_mcp_flag_forwarded() -> None:
     env = _build_acp_spawn_env(
         _make_spec(
             harness="acp:openclaw",
             acp_agent={
                 "name": "OpenClaw",
                 "command": "openclaw acp",
-                "omnigent_mcp": False,
+                "zof_neutral_mcp": False,
             },
         )
     )
-    assert env["HARNESS_ACP_OMNIGENT_MCP"] == "0"
+    assert env["HARNESS_ACP_ZOF_NEUTRAL_MCP"] == "0"
 
 
 @pytest.mark.parametrize(
@@ -168,7 +168,7 @@ def test_embedded_omnigent_mcp_flag_forwarded() -> None:
         {},
         {"name": "Helper"},
         {"name": "Helper", "command": " "},
-        {"name": "Helper", "command": "helper", "omnigent_mcp": "false"},
+        {"name": "Helper", "command": "helper", "zof_neutral_mcp": "false"},
     ],
 )
 def test_malformed_embedded_agent_fails_loudly(acp_agent: object) -> None:
@@ -256,8 +256,8 @@ def test_embedded_agent_overrides_config_lookup(_isolate_config: Path) -> None:
         {
             "name": "Custom",
             "command": "custom acp",
-            "omnigent_mcp": False,
-            "expected_omnigent_mcp": False,
+            "zof_neutral_mcp": False,
+            "expected_zof_neutral_mcp": False,
         },
         # Agent with environment passthrough
         {
@@ -282,7 +282,7 @@ def test_embedded_agent_round_trip_preserves_all_fields(
 
     What breaks if this fails: an agent configured with non-default values
     (e.g. Qwen with `session_id_mode: client`, OpenClaw with
-    `omnigent_mcp: false`) silently loses these settings when launched via
+    `zof_neutral_mcp: false`) silently loses these settings when launched via
     `--harness acp:<slug>`, causing incorrect spawn behavior at runtime.
     Example: Qwen expects the runner to generate the session id but switches
     to server mode, fails to send the model, and breaks Qwen's response
@@ -293,7 +293,7 @@ def test_embedded_agent_round_trip_preserves_all_fields(
         "command": agent_fields["command"],
     }
     # Add optional fields that were declared
-    for field in ("model", "session_id_mode", "send_model", "omnigent_mcp", "env_passthrough"):
+    for field in ("model", "session_id_mode", "send_model", "zof_neutral_mcp", "env_passthrough"):
         if field in agent_fields:
             agent_dict[field] = agent_fields[field]
 
@@ -316,10 +316,10 @@ def test_embedded_agent_round_trip_preserves_all_fields(
         else:
             assert "HARNESS_ACP_SEND_MODEL" not in env
 
-    # omnigent_mcp preservation
-    if "expected_omnigent_mcp" in agent_fields:
-        expected_mcp = "1" if agent_fields["expected_omnigent_mcp"] else "0"
-        assert env["HARNESS_ACP_OMNIGENT_MCP"] == expected_mcp
+    # zof_neutral_mcp preservation
+    if "expected_zof_neutral_mcp" in agent_fields:
+        expected_mcp = "1" if agent_fields["expected_zof_neutral_mcp"] else "0"
+        assert env["HARNESS_ACP_ZOF_NEUTRAL_MCP"] == expected_mcp
 
     # model preservation
     if "expected_model" in agent_fields:
@@ -419,7 +419,7 @@ def test_default_only_provider_does_not_restrict_agent_models(_isolate_config: P
 
 def test_curated_spawn_rejects_unlisted_model(_isolate_config: Path) -> None:
     _write_provider_config(_isolate_config, {"default": "model-a", "small": "model-b"})
-    with pytest.raises(OmnigentError, match="configured model list"):
+    with pytest.raises(ZofNeutralError, match="configured model list"):
         _build_acp_spawn_env(_make_spec(harness="acp:goose", model="model-c", provider="bifrost"))
 
 
@@ -464,7 +464,7 @@ def test_runner_rejects_unlisted_default_even_with_valid_override(
     model_override: str | None,
 ) -> None:
     """A valid pick cannot hide an invalid model that clearing the override would restore."""
-    from omnigent.runner.app import _build_spawn_env_from_spec
+    from zof_neutral.runner.app import _build_spawn_env_from_spec
 
     _write_provider_config(_isolate_config, {"default": "model-a", "large": "model-b"})
     spec = _make_spec(
@@ -477,14 +477,14 @@ def test_runner_rejects_unlisted_default_even_with_valid_override(
             else _MISSING
         ),
     )
-    with pytest.raises(OmnigentError, match="configured model list") as exc_info:
+    with pytest.raises(ZofNeutralError, match="configured model list") as exc_info:
         _build_spawn_env_from_spec(spec, "acp", model_override=model_override)
     rejected_model = "gpt-5.3" if default_source == "configured-agent" else "old-model"
     assert rejected_model in str(exc_info.value)
 
 
 def test_runner_valid_override_preserves_original_default(_isolate_config: Path) -> None:
-    from omnigent.runner.app import _build_spawn_env_from_spec
+    from zof_neutral.runner.app import _build_spawn_env_from_spec
 
     _write_provider_config(_isolate_config, {"default": "model-a", "large": "model-b"})
     spec = _make_spec(harness="acp:goose", model="model-a", provider="bifrost")
@@ -505,7 +505,7 @@ def test_runner_rejects_failed_explicit_provider_resolution(
     model_override: str | None,
 ) -> None:
     """Neither a pinned model nor an override permits launch without resolving its policy."""
-    from omnigent.runner.app import _build_spawn_env_from_spec
+    from zof_neutral.runner.app import _build_spawn_env_from_spec
 
     _write_acp_config(_isolate_config)
     if failure == "resolution-error":
@@ -514,16 +514,16 @@ def test_runner_rejects_failed_explicit_provider_resolution(
             raise RuntimeError("provider configuration unavailable")
 
         monkeypatch.setattr(
-            "omnigent.runtime.workflow._resolve_provider_for_build", fail_resolution
+            "zof_neutral.runtime.workflow._resolve_provider_for_build", fail_resolution
         )
     spec = _make_spec(harness="acp:goose", model="model-a", provider="bifrost")
     expected_code = (
         ErrorCode.INVALID_INPUT if failure == "missing-provider" else ErrorCode.INTERNAL_ERROR
     )
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(ZofNeutralError) as error:
         _build_spawn_env_from_spec(spec, "acp", model_override=model_override)
     assert error.value.code == expected_code
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         _build_acp_spawn_env(spec)
 
 
@@ -537,9 +537,9 @@ def test_curated_model_list_absent_when_nothing_curated(_isolate_config: Path) -
 def test_env_unset_denylist_forwarded(
     monkeypatch: pytest.MonkeyPatch, _isolate_config: Path
 ) -> None:
-    """OMNIGENT_ACP_ENV_UNSET rides the spawn env so the wrap can scrub the CLI env."""
+    """ZOF_NEUTRAL_ACP_ENV_UNSET rides the spawn env so the wrap can scrub the CLI env."""
     _write_acp_config(_isolate_config)
-    monkeypatch.setenv("OMNIGENT_ACP_ENV_UNSET", "ANTHROPIC_AUTH_TOKEN,OPENAI_API_KEY")
+    monkeypatch.setenv("ZOF_NEUTRAL_ACP_ENV_UNSET", "ANTHROPIC_AUTH_TOKEN,OPENAI_API_KEY")
     env = _build_acp_spawn_env(_make_spec(harness="acp:goose"))
     assert env["HARNESS_ACP_ENV_UNSET"] == "ANTHROPIC_AUTH_TOKEN,OPENAI_API_KEY"
 
@@ -556,7 +556,7 @@ def test_env_unset_absent_by_default(_isolate_config: Path) -> None:
 def test_runner_override_selects_command_and_default_model(
     _isolate_config: Path, model_override: str | None, declared_harness: str
 ) -> None:
-    from omnigent.runner.app import _build_spawn_env_from_spec
+    from zof_neutral.runner.app import _build_spawn_env_from_spec
 
     _write_acp_config(_isolate_config)
     spec = _make_spec(harness=declared_harness)
@@ -571,7 +571,7 @@ def test_runner_override_selects_command_and_default_model(
 
 @pytest.mark.asyncio
 async def test_runner_config_resolution_preserves_acp_selection(_isolate_config: Path) -> None:
-    from omnigent.runner.app import _resolve_harness_config
+    from zof_neutral.runner.app import _resolve_harness_config
 
     _write_acp_config(_isolate_config)
     spec = _make_spec(harness="pi")

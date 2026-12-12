@@ -57,7 +57,7 @@ import { cn } from "@/lib/utils";
 import { describeSchedule, formatNextRunAt } from "@/lib/scheduleText";
 import { isTriggerPrompt } from "./triggerTemplates";
 import { automationOwnerName, isSharedWithViewer, OWNER_ONLY_REASONS } from "./ownerOnlyActions";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { useZofNeutralAnalytics } from "@/lib/analytics";
 import {
   FactoryWatcherProvider,
   useFactoryWatcher,
@@ -364,7 +364,7 @@ function TaskMenuItems({
   shareDisabledReason?: string;
   onClone?: (task: ScheduledTask) => void;
 }) {
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   // One action: disabled with the owner-only reason on a shared automation.
   function action(
     testId: string,

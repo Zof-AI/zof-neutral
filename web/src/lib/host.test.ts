@@ -7,44 +7,44 @@ import {
   hostFetch,
   resolveMediaUrl,
   resolveWebSocketUrl,
-  setOmnigentHostConfig,
+  setZofNeutralHostConfig,
   withRoutingKey,
 } from "./host";
 
 afterEach(() => {
-  setOmnigentHostConfig({});
-  delete window.__OMNIGENT_BASE_PATH__;
+  setZofNeutralHostConfig({});
+  delete window.__ZOF_NEUTRAL_BASE_PATH__;
   vi.restoreAllMocks();
 });
 
 describe("getCliServerUrl", () => {
   it("returns window.location.origin when no suffix is configured", () => {
-    setOmnigentHostConfig({});
+    setZofNeutralHostConfig({});
     const url = getCliServerUrl();
     expect(url).toBe(window.location.origin);
   });
 
   it("appends the configured cliServerUrlSuffix", () => {
-    setOmnigentHostConfig({ cliServerUrlSuffix: "/api/2.0/omnigent" });
+    setZofNeutralHostConfig({ cliServerUrlSuffix: "/api/2.0/omnigent" });
     const url = getCliServerUrl();
     expect(url).toBe(`${window.location.origin}/api/2.0/omnigent`);
   });
 
   it("handles an empty string suffix the same as no suffix", () => {
-    setOmnigentHostConfig({ cliServerUrlSuffix: "" });
+    setZofNeutralHostConfig({ cliServerUrlSuffix: "" });
     expect(getCliServerUrl()).toBe(window.location.origin);
   });
 
   it("includes the base path before the suffix when one is configured", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
-    setOmnigentHostConfig({ cliServerUrlSuffix: "/api" });
+    window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767";
+    setZofNeutralHostConfig({ cliServerUrlSuffix: "/api" });
     expect(getCliServerUrl()).toBe(`${window.location.origin}/proxy/6767/api`);
   });
 });
 
 describe("hostFetch base path", () => {
   it("prepends the base path to standalone fetch calls", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767";
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response(null, { status: 200 }));
@@ -53,14 +53,14 @@ describe("hostFetch base path", () => {
   });
 
   it("does not rebase when embedded (a host fetcher is installed)", async () => {
-    // A real fetcher can't be cleared by `setOmnigentHostConfig({})` (the
+    // A real fetcher can't be cleared by `setZofNeutralHostConfig({})` (the
     // guard that stops a Suspense/concurrent re-render from wiping an
     // installed host transport — see `host.ts`), so this uses its own fresh
     // module instance rather than the shared top-of-file import, to avoid
     // leaking an installed fetcher into later tests.
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767";
     vi.resetModules();
-    const { hostFetch: freshHostFetch, setOmnigentHostConfig: setConfig } = await import("./host");
+    const { hostFetch: freshHostFetch, setZofNeutralHostConfig: setConfig } = await import("./host");
     const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     setConfig({ fetcher });
     vi.resetModules();
@@ -79,7 +79,7 @@ describe("routing key", () => {
   async function routedHost() {
     vi.resetModules();
     const host = await import("./host");
-    host.setOmnigentHostConfig({
+    host.setZofNeutralHostConfig({
       fetcher: vi.fn().mockResolvedValue(new Response(null, { status: 200 })),
     });
     vi.resetModules();
@@ -101,7 +101,7 @@ describe("routing key", () => {
     vi.resetModules();
     const sessionHost = await import("./sessionHost");
     const host = await import("./host");
-    host.setOmnigentHostConfig({
+    host.setZofNeutralHostConfig({
       fetcher: vi.fn().mockResolvedValue(new Response(null, { status: 200 })),
     });
     sessionHost.setSessionHost("session-a", "host_modal");
@@ -140,7 +140,7 @@ describe("routing key", () => {
 
 describe("resolveWebSocketUrl base path", () => {
   it("prepends the base path to the standalone WebSocket URL", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767";
     const url = resolveWebSocketUrl("/v1/sessions/abc/stream");
     expect(url).toBe(
       `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/proxy/6767/v1/sessions/abc/stream`,
@@ -154,7 +154,7 @@ describe("resolveMediaUrl", () => {
   });
 
   it("delegates to the host resolver", () => {
-    setOmnigentHostConfig({ resolveMediaUrl: (path) => `/host${path}&csrf=t` });
+    setZofNeutralHostConfig({ resolveMediaUrl: (path) => `/host${path}&csrf=t` });
     expect(resolveMediaUrl("/v1/sessions/abc/demo.mp4?download=true")).toBe(
       "/host/v1/sessions/abc/demo.mp4?download=true&csrf=t",
     );
@@ -163,7 +163,7 @@ describe("resolveMediaUrl", () => {
 
 describe("isDatabricksWorkspace", () => {
   // `hostConfig` and the inlined `import.meta.env` are module state, so each case
-  // resets modules and re-imports for a clean slate (the `setOmnigentHostConfig`
+  // resets modules and re-imports for a clean slate (the `setZofNeutralHostConfig`
   // guard won't let an empty config clear an installed fetcher otherwise).
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -176,7 +176,7 @@ describe("isDatabricksWorkspace", () => {
   });
 
   it("is true when embedded (a host fetcher is installed)", async () => {
-    const { isDatabricksWorkspace, setOmnigentHostConfig: setConfig } = await import("./host");
+    const { isDatabricksWorkspace, setZofNeutralHostConfig: setConfig } = await import("./host");
     setConfig({ fetcher: (path, init) => fetch(path, init) });
     expect(isDatabricksWorkspace()).toBe(true);
   });
@@ -202,7 +202,7 @@ describe("isHostRoutingEnabled", () => {
   });
 
   it("enables OSS host routing without enabling Databricks behavior", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_ZOF_NEUTRAL_HOST_ROUTING", "true");
     const { isHostRoutingEnabled, isDatabricksWorkspace } = await import("./host");
     expect(isHostRoutingEnabled()).toBe(true);
     expect(isDatabricksWorkspace()).toBe(false);
@@ -300,7 +300,7 @@ describe("hostFetch upload progress", () => {
     vi.resetModules();
     const fresh = await import("./host");
     const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
-    fresh.setOmnigentHostConfig({ fetcher });
+    fresh.setZofNeutralHostConfig({ fetcher });
     const sentBefore = sentXhrs.length;
     const onUploadProgress = vi.fn();
 

@@ -7,7 +7,7 @@ import hashlib
 
 import pytest
 
-from omnigent.server.databricks_app import (
+from zof_neutral.server.databricks_app import (
     DatabricksAppError,
     DatabricksConfig,
     authorize_url,
@@ -21,7 +21,7 @@ def _config() -> DatabricksConfig:
     return DatabricksConfig(
         client_id="cid",
         client_secret="sekret",
-        redirect_uri="https://omni.example/v1/connections/databricks/callback",
+        redirect_uri="https://zof-neutral.example/v1/connections/databricks/callback",
         scopes="all-apis offline_access",
     )
 
@@ -79,7 +79,7 @@ def test_normalize_workspace_host_honors_operator_suffix_allowlist(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # An operator on a private/gov region can extend the allowed suffixes.
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_ALLOWED_HOST_SUFFIXES", ".internal.example.com")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_ALLOWED_HOST_SUFFIXES", ".internal.example.com")
     assert (
         normalize_workspace_host("https://ws.internal.example.com")
         == "https://ws.internal.example.com"
@@ -93,7 +93,7 @@ def test_operator_suffix_allowlist_forces_leading_dot(
 ) -> None:
     # A bare (no-dot) operator suffix must be normalized to dot-prefixed so it
     # can't match a look-alike registrable domain (evilinternal.example.com).
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_ALLOWED_HOST_SUFFIXES", "internal.example.com")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_ALLOWED_HOST_SUFFIXES", "internal.example.com")
     assert (
         normalize_workspace_host("https://ws.internal.example.com")
         == "https://ws.internal.example.com"
@@ -144,19 +144,19 @@ def test_token_set_from_payload() -> None:
 
 def test_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for k in (
-        "OMNIGENT_DATABRICKS_CLIENT_ID",
-        "OMNIGENT_DATABRICKS_CLIENT_SECRET",
-        "OMNIGENT_DATABRICKS_REDIRECT_URI",
-        "OMNIGENT_DOMAIN",
-        "OMNIGENT_DATABRICKS_SCOPES",
+        "ZOF_NEUTRAL_DATABRICKS_CLIENT_ID",
+        "ZOF_NEUTRAL_DATABRICKS_CLIENT_SECRET",
+        "ZOF_NEUTRAL_DATABRICKS_REDIRECT_URI",
+        "ZOF_NEUTRAL_DOMAIN",
+        "ZOF_NEUTRAL_DATABRICKS_SCOPES",
     ):
         monkeypatch.delenv(k, raising=False)
     assert DatabricksConfig.from_env() is None  # unconfigured → dormant
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_CLIENT_ID", "cid")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_CLIENT_SECRET", "sek")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_CLIENT_ID", "cid")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_CLIENT_SECRET", "sek")
     assert DatabricksConfig.from_env() is None  # no redirect and no domain
-    monkeypatch.setenv("OMNIGENT_DOMAIN", "omni.example")
+    monkeypatch.setenv("ZOF_NEUTRAL_DOMAIN", "zof-neutral.example")
     cfg = DatabricksConfig.from_env()
     assert cfg is not None
-    assert cfg.redirect_uri == "https://omni.example/v1/connections/databricks/callback"
+    assert cfg.redirect_uri == "https://zof-neutral.example/v1/connections/databricks/callback"
     assert cfg.scopes == "all-apis offline_access"

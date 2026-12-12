@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.host.workspace_git import snapshot_capture, snapshot_store, snapshot_subscriptions
-from omnigent.host.workspace_git.runner import GitError, GitProblem, GitRepository
-from omnigent.host.workspace_git.snapshot_capture import HeadMoved, WorkingCopySnapshots
-from omnigent.host.workspace_git.snapshot_store import SnapshotStores
-from omnigent.host.workspace_git.snapshot_subscriptions import (
+from zof_neutral.host.workspace_git import snapshot_capture, snapshot_store, snapshot_subscriptions
+from zof_neutral.host.workspace_git.runner import GitError, GitProblem, GitRepository
+from zof_neutral.host.workspace_git.snapshot_capture import HeadMoved, WorkingCopySnapshots
+from zof_neutral.host.workspace_git.snapshot_store import SnapshotStores
+from zof_neutral.host.workspace_git.snapshot_subscriptions import (
     CaptureHandle,
     CapturePhase,
     CaptureProblem,

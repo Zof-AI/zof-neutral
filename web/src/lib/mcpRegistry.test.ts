@@ -24,20 +24,20 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__ZOF_NEUTRAL_BASE_PATH__;
 });
 
 it("waits for the server callback, honors a base path, and isolates the opener", async () => {
-  window.__OMNIGENT_BASE_PATH__ = "/omni";
+  window.__ZOF_NEUTRAL_BASE_PATH__ = "/zof-neutral";
   const result = authorizeRegistryService(service, new AbortController().signal);
   expect(popup.opener).toBeNull();
   expect(popup.location.href).toContain(
-    "/omni/v1/connections/mcp-tracker/connect?return_to=%2Fomni%2Fsettings%2Fmcp",
+    "/zof-neutral/v1/connections/mcp-tracker/connect?return_to=%2Fzof-neutral%2Fsettings%2Fmcp",
   );
   popup.location.href = "https://provider.example/authorize?mcp-tracker=connected";
   await vi.advanceTimersByTimeAsync(500);
   expect(popup.close).not.toHaveBeenCalled();
-  popup.location.href = `${window.location.origin}/omni/settings/mcp?mcp-tracker=connected`;
+  popup.location.href = `${window.location.origin}/zof-neutral/settings/mcp?mcp-tracker=connected`;
   await vi.advanceTimersByTimeAsync(500);
   await expect(result).resolves.toBeUndefined();
   expect(popup.close).toHaveBeenCalledOnce();

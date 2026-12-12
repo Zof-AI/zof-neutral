@@ -1,10 +1,10 @@
-"""Tests for ``omnigent login`` against Databricks-fronted servers.
+"""Tests for ``zof-neutral login`` against Databricks-fronted servers.
 
 Covers the two Databricks deployment shapes the login probe detects:
 
 - Databricks Apps (the edge 302s unauthenticated requests to the
   workspace OIDC authorize endpoint), and
-- workspace-hosted omnigent (the API proxy answers 401 with a
+- workspace-hosted zof-neutral (the API proxy answers 401 with a
   ``WWW-Authenticate: Bearer realm="DatabricksRealm"`` challenge),
 
 plus the guard rails: the ``databricks`` extra gate, the
@@ -25,7 +25,7 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-import omnigent.cli as cli_mod
+import zof_neutral.cli as cli_mod
 
 cli_group = cli_mod.cli
 
@@ -57,7 +57,7 @@ class _FakeHttpx:
         """
         headers = kwargs.get("headers")
         auth = headers.get("Authorization") if isinstance(headers, dict) else None
-        verifier = headers.get("X-Omnigent-Code-Verifier") if isinstance(headers, dict) else None
+        verifier = headers.get("X-Zof-Neutral-Code-Verifier") if isinstance(headers, dict) else None
         self.requests.append(
             {
                 "url": url,
@@ -97,19 +97,19 @@ def token_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     Logging in stores an auth record (auth_tokens.json, same seam as
     test_cli_auth) and, on success, persists the just-logged-in server as
-    the user-level default (config.yaml, via OMNIGENT_CONFIG_HOME). Both
+    the user-level default (config.yaml, via ZOF_NEUTRAL_CONFIG_HOME). Both
     are redirected here so tests never touch the developer's real
-    ``~/.omnigent``.
+    ``~/.zof-neutral``.
 
     :param tmp_path: Pytest temp directory.
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: The temp directory path.
     """
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "zof_neutral.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -157,7 +157,7 @@ def _patch_login_env(
         cli_mod, "_databricks_default_workspace_id", lambda workspace_host: default_workspace_id
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "zof_neutral.onboarding.databricks_config.databricks_sdk_installed",
         lambda: sdk_installed,
     )
     tokens = list(cached_tokens if cached_tokens is not None else ["tok-cached"])
@@ -204,7 +204,7 @@ def test_login_apps_redirect_stores_pointer_record(
     The record (not a bearer) is what later commands resolve to fresh
     workspace tokens — this is the core of the no-profile Apps CUJ.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -230,11 +230,11 @@ def test_login_workspace_hosted_401_uses_url_host(
 ) -> None:
     """A DatabricksRealm 401 (workspace API path) logs in to the URL's host.
 
-    Hosted omnigent lives at ``https://<workspace>/api/2.0/omnigent`` —
+    Hosted zof-neutral lives at ``https://<workspace>/api/2.0/omnigent`` —
     the workspace IS the server host, and the record must key on the full
     server URL (path included).
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -267,7 +267,7 @@ def test_login_account_host_inherits_cli_selected_workspace(
     it back and routes the account token to it (``params o=…``), succeeding
     unattended — and records the inherited id for later commands.
     """
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -301,7 +301,7 @@ def test_login_workspace_hosted_uses_cli_workspace_id_without_metadata(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path
 ) -> None:
     """Workspace-hosted login can route with only the CLI profile workspace id."""
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -383,7 +383,7 @@ def test_login_workspace_hosted_with_selector_binds_and_succeeds(
     binds the grant to the workspace) and the verify probe (``params o=<id>``,
     which routes to it), and is recorded for later commands.
     """
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -419,7 +419,7 @@ def test_login_rejects_workspace_mismatch_without_changing_login(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, auth_path: str
 ) -> None:
     """Even an HTTP 200 must not replace a login with a different workspace."""
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     store_databricks_auth(
         _WORKSPACE_API_URL, _WORKSPACE, user_id="previous@example.com", org_id="123456"
@@ -451,8 +451,8 @@ def test_login_rejects_workspace_mismatch_without_changing_login(
     assert "Requested workspace 123," in result.output
     assert "reports workspace 123456." in result.output
     assert "truncated" in result.output
-    assert "Saved Omnigent login details were not changed" in result.output
-    assert "omnigent stop" not in result.output
+    assert "Saved Zof Neutral login details were not changed" in result.output
+    assert "zof-neutral stop" not in result.output
     assert fake.requests[-1]["params"] == {"o": "123"}
     assert auth_file.read_bytes() == original_auth
     assert config_file.read_bytes() == original_config
@@ -468,7 +468,7 @@ def test_login_saves_selector_only_after_successful_verification(
     auth_path: str,
 ) -> None:
     """An accepted selector can switch workspaces, including on older servers."""
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     store_databricks_auth(
         _WORKSPACE_API_URL, _WORKSPACE, user_id="previous@example.com", org_id="123456"
@@ -504,24 +504,24 @@ def test_verified_selector_write_failure_is_actionable(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, entry_point: str
 ) -> None:
     """A failed post-verification write reports how to fix it and preserves the login."""
-    from omnigent.cli_auth import store_databricks_auth
-    from omnigent.cli_diagnostics import SUPPRESS_RECOVERY_HINT_ATTR
+    from zof_neutral.cli_auth import store_databricks_auth
+    from zof_neutral.cli_diagnostics import SUPPRESS_RECOVERY_HINT_ATTR
 
     store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="123456")
     auth_file = token_dir / "auth_tokens.json"
     original_auth = auth_file.read_bytes()
     fake = _FakeHttpx(responses=[_response(200, headers={"x-databricks-org-id": "123"})])
     _patch_login_env(monkeypatch, fake_httpx=fake)
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda **kwargs: {})
+    monkeypatch.setattr("zof_neutral.chat._remote_headers", lambda **kwargs: {})
 
     def fail_to_write(*args: object) -> None:
         raise PermissionError("read-only data directory")
 
-    monkeypatch.setattr("omnigent.cli_auth._write_tokens_file", fail_to_write)
+    monkeypatch.setattr("zof_neutral.cli_auth._write_tokens_file", fail_to_write)
     if entry_point == "login":
         result = CliRunner().invoke(cli_group, ["login", f"{_WORKSPACE_API_URL}?o=123"])
         assert result.exit_code != 0
-        assert "omnigent stop" not in result.output
+        assert "zof-neutral stop" not in result.output
         error_message = result.output
     else:
         resolved = cli_mod._resolve_server_url(f"{_WORKSPACE_API_URL}?o=123")
@@ -540,7 +540,7 @@ def test_rejected_login_preserves_saved_workspace(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path
 ) -> None:
     """A failed token verification cannot save the URL's proposed selector."""
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="123456")
     auth_file = token_dir / "auth_tokens.json"
@@ -569,7 +569,7 @@ def test_login_apps_fails_loud_without_databricks_extra(
     fallback to the OIDC flow would produce a baffling ticket-endpoint
     error instead.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(responses=[_response(302, headers={"location": _APPS_REDIRECT})])
     _patch_login_env(monkeypatch, fake_httpx=fake, sdk_installed=False)
@@ -578,7 +578,7 @@ def test_login_apps_fails_loud_without_databricks_extra(
 
     assert result.exit_code != 0
     # The error must carry the canonical install hint, not a generic failure.
-    assert "omnigent[databricks]" in result.output
+    assert "zof-neutral[databricks]" in result.output
     assert load_databricks_workspace_host(_APPS_URL) is None
 
 
@@ -586,8 +586,8 @@ def test_login_apps_fails_loud_without_databricks_cli(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The Python extra alone cannot complete a fresh workspace browser login."""
-    from omnigent.cli_auth import load_databricks_workspace_host
-    from omnigent.cli_diagnostics import suppresses_recovery_hint
+    from zof_neutral.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_diagnostics import suppresses_recovery_hint
 
     fake = _FakeHttpx(responses=[_response(302, headers={"location": _APPS_REDIRECT})])
     login_calls = _patch_login_env(monkeypatch, fake_httpx=fake, cached_tokens=[None])
@@ -621,7 +621,7 @@ def test_login_runs_databricks_auth_login_when_no_cached_grant(
     isn't consulted anywhere. After login the token resolves and the
     record is stored.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -654,7 +654,7 @@ def test_login_fails_loud_when_app_rejects_workspace_token(
     can't reach the app; storing the record anyway would make every later
     command fail with the same opaque 403.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -677,7 +677,7 @@ def test_login_accounts_mode_not_hijacked_by_databricks_detection(
     """A plain accounts-mode 401 (login_url=/login) still routes to accounts.
 
     The Databricks 401 branch keys on the DatabricksRealm challenge; an
-    omnigent accounts server has no such header and must keep its
+    zof-neutral accounts server has no such header and must keep its
     username/password flow.
     """
 
@@ -703,7 +703,7 @@ def test_login_stale_cached_grant_triggers_fresh_login_and_retry(
     server 302s/403s. Failing outright would strand the user; the fresh
     login replaces the bad cache entry and the retry succeeds.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -831,7 +831,7 @@ def test_login_threads_org_id_through_workspace_login_and_verify(
     workspace (else it defaults to the account → HTTP 503). The selector is
     also persisted so later commands replay it.
     """
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -872,7 +872,7 @@ def test_login_sets_default_server(monkeypatch: pytest.MonkeyPatch, token_dir: P
     """
     A successful login records the server as the user-level default.
 
-    Without this, a freshly-logged-in user who runs a bare ``omnigent`` is
+    Without this, a freshly-logged-in user who runs a bare ``zof-neutral`` is
     still routed at whatever default ``setup`` baked in — the "logged in,
     yet asked to log in again to a different server" CUJ. The
     just-logged-in server must become the configured default so the next
@@ -898,9 +898,9 @@ def test_login_header_mode_sets_default_server(
     """
     Header-auth mode logs in nothing but still records the default.
 
-    ``omnigent login <url>`` against a header-mode server needs no
+    ``zof-neutral login <url>`` against a header-mode server needs no
     credentials (a proxy injects identity), but the user's intent — "make
-    this my server" — is the same, so a bare ``omnigent`` afterwards
+    this my server" — is the same, so a bare ``zof-neutral`` afterwards
     targets it. This also proves the default is set for a non-Databricks
     posture, not just the Apps branch.
     """
@@ -929,12 +929,12 @@ def test_login_accounts_mode_sets_default_server(
     """
     fake = _FakeHttpx(responses=[_response(401, body={"login_url": "/login"})])
     _patch_login_env(monkeypatch, fake_httpx=fake)
-    monkeypatch.setattr("omnigent.cli._accounts_login", lambda server: None)
+    monkeypatch.setattr("zof_neutral.cli._accounts_login", lambda server: None)
 
-    result = CliRunner().invoke(cli_group, ["login", "http://omni.internal:6767"])
+    result = CliRunner().invoke(cli_group, ["login", "http://zof-neutral.internal:6767"])
 
     assert result.exit_code == 0, result.output
-    assert cli_mod._load_global_config().get("server") == "http://omni.internal:6767"
+    assert cli_mod._load_global_config().get("server") == "http://zof-neutral.internal:6767"
 
 
 def test_login_oidc_mode_sets_default_server(
@@ -950,7 +950,7 @@ def test_login_oidc_mode_sets_default_server(
     import time
     import webbrowser
 
-    server = "http://omni-oidc.internal:6767"
+    server = "http://zof-neutral-oidc.internal:6767"
     fake = _FakeHttpx(
         responses=[
             # Probe: OIDC 401 (login_url present but not "/login").
@@ -1000,7 +1000,7 @@ def test_login_oidc_failure_leaves_default_server_unchanged(
     import time
     import webbrowser
 
-    server = "http://omni-oidc.internal:6767"
+    server = "http://zof-neutral-oidc.internal:6767"
     cli_mod._save_global_config({"server": "https://existing.example.com"})
     error = "Login request rejected"
     responses = [_response(401, body={"login_url": "/auth/login"})]
@@ -1033,7 +1033,7 @@ def test_login_failure_leaves_default_server_unchanged(
 
     The default is persisted only after the server accepts the token —
     otherwise a failed login against a server the user can't actually
-    reach would strand every later bare ``omnigent`` on that dead URL.
+    reach would strand every later bare ``zof-neutral`` on that dead URL.
     """
     # Seed an existing default so we can prove it survives a failed login.
     cli_mod._save_global_config({"server": "https://existing.example.com"})
@@ -1100,7 +1100,7 @@ def test_azure_vanity_url_falls_back_to_probed_canonical_host(
             f"{vanity_root}/v1/me": _response(303, headers={"location": "/login"}),
             f"{canonical_root}/v1/me": _response(404, headers={"server": "databricks"}),
             f"{canonical_root}/api/2.0/omnigent/v1/me": _response(
-                401, headers={"www-authenticate": 'DatabricksRealm realm="omnigent"'}
+                401, headers={"www-authenticate": 'DatabricksRealm realm="zof-neutral"'}
             ),
         },
     )
@@ -1201,7 +1201,7 @@ def test_workspace_url_names_the_requested_workspace_not_the_stored_one(
     One host fronts several workspaces; the stored record holds whichever was
     logged into last, so falling back to it named the wrong workspace.
     """
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="111")
     _scripted_normalizer_httpx(
@@ -1223,7 +1223,7 @@ def test_workspace_auth_info_asks_the_resolver_for_the_requested_workspace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The CLI helper forwards the ``?o=`` workspace to the profile walk."""
-    from omnigent.inner import databricks_executor
+    from zof_neutral.inner import databricks_executor
 
     calls: list[dict[str, object]] = []
 
@@ -1257,12 +1257,12 @@ def test_workspace_url_leaves_oss_server_alone(
     _scripted_normalizer_httpx(
         monkeypatch,
         {
-            "https://omni.example.com/v1/me": _response(401, body={"login_url": "/login"}),
+            "https://zof-neutral.example.com/v1/me": _response(401, body={"login_url": "/login"}),
         },
     )
 
     assert (
-        cli_mod._workspace_api_server_url("https://omni.example.com") == "https://omni.example.com"
+        cli_mod._workspace_api_server_url("https://zof-neutral.example.com") == "https://zof-neutral.example.com"
     )
 
 
@@ -1278,11 +1278,11 @@ def test_workspace_url_keeps_input_when_probe_cannot_connect(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An optional workspace probe leaves connection errors to the requesting command."""
-    server = f"https://omni.example.com{suffix}"
-    probed = _scripted_normalizer_httpx(monkeypatch, {"https://omni.example.com/v1/me": failure})
+    server = f"https://zof-neutral.example.com{suffix}"
+    probed = _scripted_normalizer_httpx(monkeypatch, {"https://zof-neutral.example.com/v1/me": failure})
 
     assert cli_mod._workspace_api_server_url(server) == server
-    assert probed == ["https://omni.example.com/v1/me"]
+    assert probed == ["https://zof-neutral.example.com/v1/me"]
 
 
 def test_workspace_url_leaves_apps_edge_alone(
@@ -1346,13 +1346,13 @@ def test_workspace_url_expands_when_mount_hidden_from_anonymous_probe(
             _response(404, headers={"server": "databricks"}),
             # Mount, anonymous: hidden — plain 404, no realm challenge.
             _response(404, headers={"server": "databricks"}),
-            # Mount, authenticated: omnigent answers.
+            # Mount, authenticated: zof-neutral answers.
             _response(200, body={"user_id": "alice"}),
         ]
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "zof_neutral.onboarding.databricks_config.databricks_sdk_installed",
         lambda: True,
     )
     minted_for: list[str] = []
@@ -1382,7 +1382,7 @@ def test_workspace_url_expands_when_mount_hidden_from_anonymous_probe(
     assert [r["authorization"] for r in fake.requests] == [None, None, "Bearer tok-ws"]
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "(Databricks workspace-hosted omnigent)." in captured.err
+    assert "(Databricks workspace-hosted zof-neutral)." in captured.err
 
 
 def test_workspace_url_hints_when_mount_dark_and_no_cached_grant(
@@ -1405,7 +1405,7 @@ def test_workspace_url_hints_when_mount_dark_and_no_cached_grant(
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "zof_neutral.onboarding.databricks_config.databricks_sdk_installed",
         lambda: True,
     )
     monkeypatch.setattr(cli_mod, "_databricks_workspace_token", lambda workspace_host: None)
@@ -1431,7 +1431,7 @@ def test_workspace_url_hints_when_authed_probe_also_misses(
 ) -> None:
     """A mount dark even to authenticated probes declines with a hint.
 
-    A 404 with valid credentials means omnigent is genuinely not
+    A 404 with valid credentials means zof-neutral is genuinely not
     served on this workspace (or the grant is stale) — the URL is left
     as given, and the message distinguishes this from the
     never-logged-in case so the user doesn't loop on `auth login`.
@@ -1447,7 +1447,7 @@ def test_workspace_url_hints_when_authed_probe_also_misses(
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "zof_neutral.onboarding.databricks_config.databricks_sdk_installed",
         lambda: True,
     )
     monkeypatch.setattr(cli_mod, "_databricks_workspace_token", lambda workspace_host: "tok-ws")
@@ -1484,7 +1484,7 @@ def test_workspace_url_skips_authed_probe_without_databricks_extra(
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "zof_neutral.onboarding.databricks_config.databricks_sdk_installed",
         lambda: False,
     )
 
@@ -1571,7 +1571,7 @@ def test_resolve_server_url_strips_query_and_expands(
     """A bare workspace URL carrying ``?o=`` still expands to the API mount.
 
     The ``?o=`` selector on the input must not corrupt the probe or defeat
-    expansion — ``omnigent run --server https://<ws>/?o=<id>`` has to reach
+    expansion — ``zof-neutral run --server https://<ws>/?o=<id>`` has to reach
     ``/api/2.0/omnigent`` (the selector rides via the login record /
     ``X-Databricks-Org-Id``, never the base URL). A regression sends every
     request to the workspace root, which bounces to ``/login``.
@@ -1589,7 +1589,7 @@ def test_resolve_server_url_strips_query_and_expands(
     resolved = cli_mod._resolve_server_url(f"{_WORKSPACE}/?o=2850744067564480")
     assert resolved.api_base == _WORKSPACE_API_URL
     assert resolved.org_id == "2850744067564480"
-    from omnigent.cli_auth import databricks_request_headers
+    from zof_neutral.cli_auth import databricks_request_headers
 
     assert databricks_request_headers(resolved.api_base)["X-Databricks-Org-Id"] == (
         "2850744067564480"
@@ -1612,7 +1612,7 @@ def test_resolve_server_url_strips_query_on_full_mount(
     resolved = cli_mod._resolve_server_url(f"{_WORKSPACE_API_URL}?o=2850744067564480")
     assert resolved.api_base == _WORKSPACE_API_URL
     assert resolved.org_id == "2850744067564480"
-    from omnigent.cli_auth import databricks_request_headers
+    from zof_neutral.cli_auth import databricks_request_headers
 
     assert databricks_request_headers(resolved.api_base)["X-Databricks-Org-Id"] == (
         "2850744067564480"
@@ -1626,7 +1626,7 @@ def test_resolve_server_url_does_not_store_selector_off_managed_mount(
     """An arbitrary server query must not create managed routing state."""
     stored: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        "omnigent.cli_auth.store_databricks_org_id",
+        "zof_neutral.cli_auth.store_databricks_org_id",
         lambda server, org_id: stored.append((server, org_id)),
     )
 
@@ -1642,7 +1642,7 @@ def test_resolve_server_url_keeps_selector_process_local(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, saved_login: bool
 ) -> None:
     """Parsing routes the command without creating or replacing a saved login."""
-    from omnigent.cli_auth import databricks_request_headers, store_databricks_auth
+    from zof_neutral.cli_auth import databricks_request_headers, store_databricks_auth
 
     if saved_login:
         store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="123456")
@@ -1661,7 +1661,7 @@ def test_resolve_server_url_works_without_writable_auth_state(
 ) -> None:
     """URL parsing needs no disk write even when the command has a selector."""
     monkeypatch.setattr(
-        "omnigent.cli_auth.store_databricks_org_id",
+        "zof_neutral.cli_auth.store_databricks_org_id",
         lambda *_args: pytest.fail("URL parsing must not save an unverified selector"),
     )
     assert cli_mod._resolve_server_url(f"{_WORKSPACE_API_URL}?o=123").org_id == "123"
@@ -1674,7 +1674,7 @@ def test_workspace_url_expands_web_ui_path_to_api_mount(
     """The guide's web-UI URL (``<ws>/omnigent``) expands to the API mount.
 
     The user guide hands out ``<ws>/omnigent`` for the browser;
-    a user who pastes it into ``omnigent login`` must reach the API mount
+    a user who pastes it into ``zof-neutral login`` must reach the API mount
     (``/api/2.0/omnigent``), not 404 the UI path's own /v1/me probe. The
     desktop passes this URL to ``host status --json`` and parses its
     stdout, so the expansion notice must stay on stderr.
@@ -1695,7 +1695,7 @@ def test_workspace_url_expands_web_ui_path_to_api_mount(
     assert f"{_WORKSPACE}/omnigent/v1/me" not in probed
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "(Databricks workspace-hosted omnigent)." in captured.err
+    assert "(Databricks workspace-hosted zof-neutral)." in captured.err
 
 
 def test_workspace_url_web_ui_path_left_alone_off_workspace(
@@ -1711,13 +1711,13 @@ def test_workspace_url_web_ui_path_left_alone_off_workspace(
     _scripted_normalizer_httpx(
         monkeypatch,
         {
-            "https://omni.example.com/v1/me": _response(401, body={"login_url": "/login"}),
+            "https://zof-neutral.example.com/v1/me": _response(401, body={"login_url": "/login"}),
         },
     )
 
     assert (
-        cli_mod._workspace_api_server_url("https://omni.example.com/omnigent")
-        == "https://omni.example.com/omnigent"
+        cli_mod._workspace_api_server_url("https://zof-neutral.example.com/omnigent")
+        == "https://zof-neutral.example.com/omnigent"
     )
 
 
@@ -1728,7 +1728,7 @@ def test_login_defaults_scheme_to_https(monkeypatch: pytest.MonkeyPatch, token_d
     to https so the probe reaches the workspace API proxy and the stored
     record keys on the https URL.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from zof_neutral.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[

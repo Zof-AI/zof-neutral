@@ -12,26 +12,26 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.server.scheduled.dispatch_scheduler import (
+from zof_neutral.db.db_models import current_workspace_id, workspace_scope
+from zof_neutral.server.scheduled.dispatch_scheduler import (
     TRIGGER_POLL_SECONDS,
     PersistentTaskScheduler,
     ScheduledTaskDispatchHooks,
     StartupLease,
     StartupLeaseLost,
 )
-from omnigent.server.scheduled.schedule import (
+from zof_neutral.server.scheduled.schedule import (
     next_scheduled_time,
     occurrence_host_id,
     sandbox_host_id,
     scheduled_trigger_key,
     timer_rule,
 )
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.polling import poll_until_async
 from tests.server.scheduled.test_scheduler import FakeClock
 
-_SCHEDULER_LOGGER = "omnigent.server.scheduled.dispatch_scheduler"
+_SCHEDULER_LOGGER = "zof_neutral.server.scheduled.dispatch_scheduler"
 
 
 @pytest.fixture
@@ -68,7 +68,7 @@ def _create_tasks_half_past_the_hour(monkeypatch) -> None:
     ``created_at`` reaches the next hourly occurrence whenever the test runs in the
     last minute of an hour, and that occurrence fires beside the run under test.
     """
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: 1_800_000_000 + 30 * 60)
 
@@ -88,7 +88,7 @@ async def _drain(scheduler: PersistentTaskScheduler) -> None:
 
 
 async def test_enabling_dispatch_does_not_replay_legacy_timer_occurrences(store, monkeypatch):
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     store.configure_dispatch(False)
     task = _task(store)
@@ -196,7 +196,7 @@ async def test_two_pollers_fire_once_and_do_not_catch_up_outage(store, rrule) ->
 async def test_a_pending_reminder_survives_a_restart_and_fires_once(db_uri, store) -> None:
     from datetime import UTC, datetime, timedelta
 
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from zof_neutral.tools.builtins.scheduled_tasks import reminder_rrule
 
     when = (datetime.now(UTC) + timedelta(hours=2)).replace(second=0, microsecond=0)
     task = _task(
@@ -246,7 +246,7 @@ async def test_a_pending_reminder_survives_a_restart_and_fires_once(db_uri, stor
 async def test_scan_pages_past_unowned_tasks_and_ownership_errors(
     store, caplog, monkeypatch
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     caplog.set_level(logging.INFO)
     clock = FakeClock()
@@ -1266,7 +1266,7 @@ def test_d1_dispatch_is_rejected_before_polling(store, monkeypatch) -> None:
 async def test_subminimum_legacy_schedule_is_paused(store, bootstrap, caplog) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     task = _task(store)
     invalid = store.update(task.id, rrule="FREQ=MINUTELY")
@@ -1297,7 +1297,7 @@ async def test_lease_expiring_while_waiting_for_row_lock_is_not_revived(
 ) -> None:
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from zof_neutral.db.db_models import SqlScheduledTaskRun
 
     task = _task(store)
     clock = FakeClock(task.next_run_at)
@@ -1384,9 +1384,9 @@ async def test_schedule_search_failure_preserves_next_run_at_and_retries(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
-    from omnigent.server.scheduled import dispatch_scheduler, schedule
-    from omnigent.server.scheduled.rrule import RRuleSearchError
+    from zof_neutral.db.db_models import SqlScheduledTask
+    from zof_neutral.server.scheduled import dispatch_scheduler, schedule
+    from zof_neutral.server.scheduled.rrule import RRuleSearchError
 
     task = _task(store)
     healthy = _task(store, "healthy")
@@ -1448,7 +1448,7 @@ async def test_initialization_advances_pages_past_bad_rows_while_work_continues(
 ):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     legacy = sorted([_task(store, f"legacy-{i}") for i in range(5)], key=lambda task: task.id)
     due = _task(store, "due")
@@ -1636,7 +1636,7 @@ async def test_restart_after_stop_starts_recovery_scan_from_the_beginning(store)
 async def test_debug_events_cover_fire_success_delays_and_recovery(store, caplog):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     caplog.set_level(logging.INFO, logger=_SCHEDULER_LOGGER)
     pinned = {"execution_target": "connected_host", "host_id": uuid.uuid4().hex}
@@ -1749,7 +1749,7 @@ async def test_debug_events_cover_fire_success_delays_and_recovery(store, caplog
 async def test_failed_operations_log_debug_events(store, monkeypatch, caplog, failure):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from zof_neutral.db.db_models import SqlScheduledTask
 
     caplog.set_level(logging.INFO, logger=_SCHEDULER_LOGGER)
     task = _task(store)
@@ -1845,7 +1845,7 @@ async def test_failed_operations_log_debug_events(store, monkeypatch, caplog, fa
 
 
 async def test_failed_outcome_log_does_not_fail_committed_finish(store, monkeypatch, caplog):
-    from omnigent.server.scheduled import dispatch_scheduler
+    from zof_neutral.server.scheduled import dispatch_scheduler
 
     task = _task(store)
     clock = FakeClock(task.next_run_at)
@@ -2020,7 +2020,7 @@ async def test_recovery_failure_after_stop_is_still_logged(store, monkeypatch, c
 
 
 async def test_failing_claim_log_still_starts_the_claimed_run(store, monkeypatch, caplog):
-    from omnigent.server.scheduled import dispatch_scheduler
+    from zof_neutral.server.scheduled import dispatch_scheduler
 
     caplog.set_level(logging.INFO, logger=_SCHEDULER_LOGGER)
     task = _task(store)
@@ -2165,7 +2165,7 @@ async def test_run_now_records_a_manual_run_that_the_next_poll_starts(store, sco
     assert state == "paused"
     assert (started.id, started.status) == (run.id, "starting")
     assert started.trigger_key.startswith("manual:")
-    from omnigent.server.scheduled.schedule import manual_session_id
+    from zof_neutral.server.scheduled.schedule import manual_session_id
 
     assert manual_session_id(started.trigger_key) == (task.session_id if scoped else None)
     assert started.host_id == occurrence_host_id(task, started.trigger_key)
@@ -2278,7 +2278,7 @@ async def test_a_due_occurrence_follows_the_overlap_mode(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from zof_neutral.db.db_models import SqlScheduledTaskRun
 
     _create_tasks_half_past_the_hour(monkeypatch)
     task = _task(store, overlap_mode=mode)
@@ -2335,7 +2335,7 @@ async def test_a_due_occurrence_follows_the_overlap_mode(
 
 
 async def test_stale_runs_do_not_keep_a_skip_automation_from_running(store, monkeypatch) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     _create_tasks_half_past_the_hour(monkeypatch)
     task = _task(store, overlap_mode="skip")
@@ -2483,7 +2483,7 @@ async def test_only_a_scheduled_automation_follows_the_overlap_mode(
     """A trigger has its own busy check, and a reminder fires once."""
     from datetime import timedelta
 
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from zof_neutral.tools.builtins.scheduled_tasks import reminder_rrule
 
     when = (datetime.now(UTC) + timedelta(hours=2)).replace(second=0, microsecond=0)
     settings = {
@@ -3087,7 +3087,7 @@ async def test_ten_minute_persisted_schedule_by_execution(store, session_mode, e
     assert executor.await_count == 2
 
 
-_TRIGGER_PROMPT = "This automation watches Slack and starts one Omnigent session per message."
+_TRIGGER_PROMPT = "This automation watches Slack and starts one Zof Neutral session per message."
 
 
 async def test_busy_trigger_automation_skips_its_poll_without_a_run(store, caplog) -> None:
@@ -3141,7 +3141,7 @@ async def test_trigger_automations_poll_every_two_minutes_whatever_their_schedul
 async def test_an_uninitialized_trigger_automation_polls_within_two_minutes(
     store, monkeypatch
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     # Half past the hour, so the hourly schedule's next occurrence is not sooner.
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: 1_800_000_000 + 30 * 60)
@@ -3165,7 +3165,7 @@ async def test_an_uninitialized_trigger_automation_polls_within_two_minutes(
 async def test_a_saved_trigger_polls_two_minutes_out_only_with_a_busy_check(
     store, busy_check, monkeypatch
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from zof_neutral.stores.scheduled_task_store import sqlalchemy_store
 
     # Half past the hour, so the hourly schedule's next occurrence is not sooner.
     clock = FakeClock(1_800_000_000 + 30 * 60)

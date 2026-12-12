@@ -34,9 +34,9 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.harnesses.cursor_native import bridge as cnb
-from omnigent.harnesses.cursor_native import permissions as cnp
-from omnigent.harnesses.cursor_native.permissions import (
+from zof_neutral.harnesses.cursor_native import bridge as cnb
+from zof_neutral.harnesses.cursor_native import permissions as cnp
+from zof_neutral.harnesses.cursor_native.permissions import (
     CursorApprovalPrompt,
     CursorPendingToolCall,
     cursor_tool_call_elicitation_id,
@@ -93,7 +93,7 @@ async def test_run_one_approval_posts_then_sends_verdict_keystroke(
     prompt = CursorApprovalPrompt(
         operation_type="shell",
         message="Cursor wants to run Shell",
-        preview="echo omnigent_probe > out.txt",
+        preview="echo zof_neutral_probe > out.txt",
         accept_key="y",
         decline_key="Escape",
     )
@@ -240,7 +240,7 @@ def test_iter_embedded_json_recovers_from_enclosing_garbage() -> None:
     jump past the whole failed span (which dropped genuinely-pending tool calls,
     e.g. MCP, in big frames).
     """
-    inner = _json.dumps(_pending_tool_call_obj("call_mcp\nfc", "omnigent-list_comments", {"x": 1}))
+    inner = _json.dumps(_pending_tool_call_obj("call_mcp\nfc", "zof-neutral-list_comments", {"x": 1}))
     # Leading "{"k": … <inner> … bad}" balances at the trailing brace but fails
     # to parse; the genuine object is nested inside it.
     raw = b'{"k": ' + inner.encode("utf-8") + b" trailing-bad}"
@@ -251,7 +251,7 @@ def test_iter_embedded_json_recovers_from_enclosing_garbage() -> None:
         for p in (o.get("content") or [])
         if isinstance(p, dict) and p.get("type") == "tool-call"
     ]
-    assert "omnigent-list_comments" in names
+    assert "zof-neutral-list_comments" in names
 
 
 def test_read_pending_detects_framed_gated_tool_call(tmp_path: Path) -> None:
@@ -430,7 +430,7 @@ async def test_supervise_transcript_parks_call_in_cold_resumed_chat(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A resumed chat predating the launch is found via the pre-seeded bridge state."""
-    from omnigent.harnesses.cursor_native import forwarder as cnf
+    from zof_neutral.harnesses.cursor_native import forwarder as cnf
 
     chats_root = tmp_path / "chats"
     monkeypatch.setattr(cnf, "_cursor_chats_root", lambda: chats_root)
@@ -697,7 +697,7 @@ async def test_supervise_transcript_yolo_auto_accepts_without_card(
     """Under yolo, a settled tool gate is accepted in-pane — no web card.
 
     cursor-agent's Run Everything mode still sometimes leaves a pending marker
-    long enough for Omnigent to otherwise mirror an ApprovalCard and stall a
+    long enough for Zof Neutral to otherwise mirror an ApprovalCard and stall a
     piloted parent. Auto-accept must send ``y`` and never POST the permission
     hook.
     """

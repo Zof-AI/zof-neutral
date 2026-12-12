@@ -6,8 +6,8 @@ binding never runs. Unless the bot cleans up, the created session is orphaned:
 nothing references it, and the user's retry mints a *second* brand-new session
 — one leaked session per failed launch attempt.
 
-This drives the REAL ``SlackOmnigentService`` + REAL ``OmnigentClient`` (real
-httpx) against the shared ``FakeOmnigentServer`` respx contract, exactly like
+This drives the REAL ``SlackZofNeutralService`` + REAL ``ZofNeutralClient`` (real
+httpx) against the shared ``FakeZofNeutralServer`` respx contract, exactly like
 ``test_integration.py``, with ``launch_status = 409`` (host offline). Slack is
 mocked with a ``RecordingSlackClient``.
 
@@ -23,13 +23,13 @@ import asyncio
 from pathlib import Path
 
 import respx
-from fakes import FakeOmnigentServer, RecordingSlackClient, resolve_test_auth
-from omnigent_slack.models import ThreadKey, UserConfig
-from omnigent_slack.omnigent import OmnigentClientPool
-from omnigent_slack.service import SlackOmnigentService
-from omnigent_slack.store import SQLiteStore
+from fakes import FakeZofNeutralServer, RecordingSlackClient, resolve_test_auth
+from zof_neutral_slack.models import ThreadKey, UserConfig
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
+from zof_neutral_slack.service import SlackZofNeutralService
+from zof_neutral_slack.store import SQLiteStore
 
-_SERVER = "http://omnigent.test"
+_SERVER = "http://zof-neutral.test"
 _WAIT_TIMEOUT_S = 10.0
 
 
@@ -64,7 +64,7 @@ class _NoopSetup:
         return True
 
 
-async def _wait_for_turns(service: SlackOmnigentService, timeout: float = _WAIT_TIMEOUT_S) -> None:
+async def _wait_for_turns(service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S) -> None:
     """Await the spawned turn tasks (event-driven; timeout only bounds a hang)."""
     tasks = list(service._turn_tasks)
     if not tasks:
@@ -81,7 +81,7 @@ async def test_failed_launch_after_create_does_not_leak_orphan_session(tmp_path:
     be either recorded (so a retry reuses it) or deleted (cleaned up) — never
     left orphaned.
     """
-    server = FakeOmnigentServer(_SERVER)
+    server = FakeZofNeutralServer(_SERVER)
     server.launch_status = 409  # host offline: launch raises AFTER create succeeds
     server.install(respx.mock)
 
@@ -89,8 +89,8 @@ async def test_failed_launch_after_create_does_not_leak_orphan_session(tmp_path:
     await _configure_user(store, "T1", "U1")
     key = ThreadKey(team_id="T1", channel_id="C1", thread_ts="100.1")
 
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
-    service = SlackOmnigentService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
+    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
     client = RecordingSlackClient()
 
     try:
@@ -135,7 +135,7 @@ async def test_retry_after_failed_launch_does_not_accumulate_orphans(tmp_path: P
     session on retry (one create) or cleans each orphan up (delete per create),
     so no created session is ever left orphaned.
     """
-    server = FakeOmnigentServer(_SERVER)
+    server = FakeZofNeutralServer(_SERVER)
     server.launch_status = 409
     server.install(respx.mock)
 
@@ -143,8 +143,8 @@ async def test_retry_after_failed_launch_does_not_accumulate_orphans(tmp_path: P
     await _configure_user(store, "T1", "U1")
     key = ThreadKey(team_id="T1", channel_id="C1", thread_ts="100.1")
 
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
-    service = SlackOmnigentService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
+    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
     client = RecordingSlackClient()
 
     try:

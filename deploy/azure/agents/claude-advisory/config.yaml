@@ -2,7 +2,7 @@ spec_version: 1
 name: claude-advisory
 description: Advisory diff reviews. Requires a pilot-managed connection on your assigned host.
 executor:
-  type: omnigent
+  type: zof-neutral
   config:
     harness: claude-sdk
 prompt: |

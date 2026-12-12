@@ -6,15 +6,15 @@ import httpx
 import pytest
 from fastapi import APIRouter, FastAPI
 
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.runner.session_message import execute_message_tool
-from omnigent.runtime import get_runner_client, set_runner_client
-from omnigent.server.auth import LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.server.routes.sessions.routes_events import register_events_routes
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.util import http_retry
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.runner.session_message import execute_message_tool
+from zof_neutral.runtime import get_runner_client, set_runner_client
+from zof_neutral.server.auth import LEVEL_OWNER, UnifiedAuthProvider
+from zof_neutral.server.routes.sessions.routes_events import register_events_routes
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.util import http_retry
 
 
 async def test_persisted_peer_send_is_accepted_once(auth_app, db_uri):
@@ -94,9 +94,9 @@ async def test_pre_save_route_refusals_store_no_input(
     # Real admission paths document that each pre-save code leaves no saved peer input.
     from uuid import uuid4
 
-    from omnigent._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-    from omnigent.server.routes import sessions
-    from omnigent.stores.host_store import HostStore
+    from zof_neutral._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+    from zof_neutral.server.routes import sessions
+    from zof_neutral.stores.host_store import HostStore
     from tests.server.helpers import build_agent_bundle, register_test_runner
 
     owner = "owner@example.test"

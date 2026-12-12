@@ -12,29 +12,29 @@ import pytest_asyncio
 from fastapi import FastAPI
 from pydantic.version import version_short
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.errors import OmnigentError
-from omnigent.native._native_supersession import clear_replacement_create_body
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.server.routes._session_create_validation import (
+from zof_neutral.db.utils import builtin_agent_id
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.native._native_supersession import clear_replacement_create_body
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from zof_neutral.server.managed_hosts import parse_sandbox_config
+from zof_neutral.server.routes._session_create_validation import (
     resolve_project_session_create,
 )
-from omnigent.server.routes.sessions import routes_core
-from omnigent.server.schemas import (
+from zof_neutral.server.routes.sessions import routes_core
+from zof_neutral.server.schemas import (
     ProjectSessionCreateRequest,
     SessionCreateRequest,
     SessionResponse,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests.server.helpers import build_agent_bundle
 
@@ -121,7 +121,7 @@ async def test_full_session_family_reuses_archived_workers(
     # Admission spans concurrent requests; detached workers must remain readable in the archive.
     import asyncio
 
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         ARCHIVED_AT_LABEL_KEY,
         MAX_SESSION_FAMILY_MEMBERS,
         family_pinned_label_key,
@@ -646,7 +646,7 @@ async def test_a_project_default_cannot_bind_the_proactive_agent(
     project_create_client: httpx.AsyncClient, db_uri: str
 ) -> None:
     """The hidden agent runs only on its schedule, whichever way a create names it."""
-    from omnigent.server.proactive_agent import PROACTIVE_AGENT_ID
+    from zof_neutral.server.proactive_agent import PROACTIVE_AGENT_ID
 
     # Seeded at boot, so a create that names it would otherwise find it.
     SqlAlchemyAgentStore(db_uri).create(
@@ -665,7 +665,7 @@ async def test_a_project_default_cannot_bind_the_proactive_agent(
     # Uploads and imports resolve project defaults through the same chokepoint.
     project = SqlAlchemyProjectStore(db_uri).get(project_id, user_id=ALICE)
     assert project is not None
-    with pytest.raises(OmnigentError, match="built-in schedule"):
+    with pytest.raises(ZofNeutralError, match="built-in schedule"):
         await resolve_project_session_create(
             body=ProjectSessionCreateRequest(project_id=project_id),
             user_id=ALICE,
@@ -720,13 +720,13 @@ async def test_import_with_project_defaults_workspace_and_files_session(
     assert session.json()["workspace"] == "/work/import"
     assert session.json()["project_id"] == project_id
 
-    from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-    from omnigent.server.feature_flags import resolve_feature_flags
+    from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+    from zof_neutral.server.feature_flags import resolve_feature_flags
     from tests.server.integration.test_sessions_attribution import _bind_runner
 
     source_id = response.json()["session_id"]
     project_create_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory"}
+        {"ZOF_NEUTRAL_FEATURES": "factory"}
     )
     agent_headers = {
         **_headers(),

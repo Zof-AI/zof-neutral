@@ -1,7 +1,7 @@
 """A managed create from the SDK names its new host, and the session routes by it.
 
-Drives a real :class:`OmnigentClient` through the
-:class:`~omnigent.session_host.SessionRoutingTransport` against a mock network on
+Drives a real :class:`ZofNeutralClient` through the
+:class:`~zof_neutral.session_host.SessionRoutingTransport` against a mock network on
 a host-sharded mount, so each test sees the routing key every request carries.
 """
 
@@ -14,10 +14,10 @@ from typing import Any
 
 import httpx
 import pytest
-from omnigent_client import OmnigentClient
+from zof_neutral_client import ZofNeutralClient
 
-from omnigent.cli_auth import DATABRICKS_ORG_ID_HEADER, OMNIGENT_SLICE_KEY_HEADER
-from omnigent.session_host import SessionRoutingTransport, set_session_host
+from zof_neutral.cli_auth import DATABRICKS_ORG_ID_HEADER, ZOF_NEUTRAL_SLICE_KEY_HEADER
+from zof_neutral.session_host import SessionRoutingTransport, set_session_host
 from tests.frontends.sdk.test_sessions_namespace import _session_response_body
 
 # The workspace API mount is what makes a deployment host-sharded.
@@ -35,7 +35,7 @@ def _forget_session_host() -> Iterator[None]:
 
 def _client(
     seen: list[httpx.Request], *, accepts_host_id: bool, headers: dict[str, str] | None = None
-) -> OmnigentClient:
+) -> ZofNeutralClient:
     """A client whose server reports *accepts_host_id* and records every request."""
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -47,7 +47,7 @@ def _client(
         return httpx.Response(200, json=_session_response_body(session_id=SESSION_ID))
 
     transport = SessionRoutingTransport(transport=httpx.MockTransport(handler))
-    return OmnigentClient(BASE_URL, headers=headers, transport=transport)
+    return ZofNeutralClient(BASE_URL, headers=headers, transport=transport)
 
 
 def _creates(seen: list[httpx.Request]) -> list[httpx.Request]:
@@ -72,10 +72,10 @@ async def test_managed_json_create_names_its_host_and_routes_by_it() -> None:
     (create,) = _creates(seen)
     host_id = json.loads(create.content)["host_id"]
     assert HEX_ID.fullmatch(host_id), host_id
-    assert create.headers[OMNIGENT_SLICE_KEY_HEADER] == host_id
+    assert create.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == host_id
     # A server-minted host id would not extend the read timeout for a host launch.
     assert create.extensions["timeout"]["read"] == 30.0
-    assert seen[-1].headers[OMNIGENT_SLICE_KEY_HEADER] == host_id
+    assert seen[-1].headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == host_id
 
 
 @pytest.mark.asyncio
@@ -87,10 +87,10 @@ async def test_managed_bundle_create_names_its_host_and_routes_by_it() -> None:
     (create,) = _creates(seen)
     host_id = _multipart_metadata(create)["host_id"]
     assert HEX_ID.fullmatch(host_id), host_id
-    assert create.headers[OMNIGENT_SLICE_KEY_HEADER] == host_id
+    assert create.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == host_id
     # The snapshot read right after the create is keyed by the new host too.
     assert seen[-1].method == "GET"
-    assert seen[-1].headers[OMNIGENT_SLICE_KEY_HEADER] == host_id
+    assert seen[-1].headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == host_id
 
 
 @pytest.mark.asyncio
@@ -120,7 +120,7 @@ async def test_routing_keeps_the_callers_workspace_selector_and_user_agent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keying a request by its host changes only the routing key."""
-    from omnigent import cli_auth
+    from zof_neutral import cli_auth
 
     monkeypatch.setattr(cli_auth, "load_databricks_org_id", lambda _url: "100")
     seen: list[httpx.Request] = []
@@ -134,9 +134,9 @@ async def test_routing_keeps_the_callers_workspace_selector_and_user_agent(
     for request in (create, snapshot):
         assert request.headers[DATABRICKS_ORG_ID_HEADER] == "200"
         assert request.headers["User-Agent"] == info.headers["User-Agent"]
-        assert HEX_ID.fullmatch(request.headers[OMNIGENT_SLICE_KEY_HEADER])
+        assert HEX_ID.fullmatch(request.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER])
 
 
 def test_a_default_client_routes_session_requests() -> None:
-    client = OmnigentClient(BASE_URL)
+    client = ZofNeutralClient(BASE_URL)
     assert isinstance(client._http._transport, SessionRoutingTransport)

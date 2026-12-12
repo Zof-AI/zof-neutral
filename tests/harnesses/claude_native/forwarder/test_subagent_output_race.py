@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import record_hook_event
+import zof_neutral.harnesses.claude_native.forwarder as forwarder
+from zof_neutral.harnesses.claude_native.bridge import record_hook_event
 from tests.harnesses.claude_native.forwarder._support import (
     _start_recording_server_with_responses,
 )

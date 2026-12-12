@@ -16,19 +16,19 @@ import httpx
 import pytest
 from websockets.asyncio.server import Server, ServerConnection, serve
 
-from omnigent.entities.session_resources import SessionResourceView, terminal_resource_id
-from omnigent.harnesses.codex_native import app_server, bridge
-from omnigent.native import native_cost_popup
-from omnigent.runner import app as runner_app
-from omnigent.runner import native_controls
-from omnigent.runner.native import orchestration as native_runtime
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runtime import session_stream
-from omnigent.server.routes.sessions import routes_core
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.terminals.pane_reaper import NativePaneReaper
-from omnigent.terminals.registry import TerminalRegistry
+from zof_neutral.entities.session_resources import SessionResourceView, terminal_resource_id
+from zof_neutral.harnesses.codex_native import app_server, bridge
+from zof_neutral.native import native_cost_popup
+from zof_neutral.runner import app as runner_app
+from zof_neutral.runner import native_controls
+from zof_neutral.runner.native import orchestration as native_runtime
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.runtime import session_stream
+from zof_neutral.server.routes.sessions import routes_core
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.terminals.pane_reaper import NativePaneReaper
+from zof_neutral.terminals.registry import TerminalRegistry
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.runner.conftest import (
@@ -263,7 +263,7 @@ async def native_session(
         "/v1/sessions",
         json={
             "agent_id": agent["id"],
-            "labels": {"omnigent.wrapper": "codex-native-ui"},
+            "labels": {"zof_neutral.wrapper": "codex-native-ui"},
             "model_override": _PREVIOUS_MODEL,
             "reasoning_effort": "high",
         },
@@ -340,7 +340,7 @@ async def native_session(
             )
             assert initialized.status_code == 201, initialized.text
             monkeypatch.setattr(
-                "omnigent.server.routes.sessions._get_runner_client",
+                "zof_neutral.server.routes.sessions._get_runner_client",
                 AsyncMock(return_value=runner),
             )
             monkeypatch.setattr(
@@ -466,7 +466,7 @@ async def test_goal_read_after_idle_reap_does_not_wake_codex(
 
     response = await client.get(
         f"/v1/sessions/{session.session_id}/codex_goal",
-        headers={"X-Omnigent-Codex-Goal-Read": "strict"} if strict else {},
+        headers={"X-Zof-Neutral-Codex-Goal-Read": "strict"} if strict else {},
     )
 
     if strict:

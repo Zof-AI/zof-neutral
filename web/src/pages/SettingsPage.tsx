@@ -217,7 +217,7 @@ import {
   settingsIntegrationTitle,
 } from "@/lib/capabilities";
 import { isBootFallbackInfo } from "@/lib/bootCapabilities";
-import { useOmnigentAnalytics, useOmnigentPageView } from "@/lib/analytics";
+import { useZofNeutralAnalytics, useZofNeutralPageView } from "@/lib/analytics";
 import {
   type Conversation,
   useArchiveConversation,
@@ -400,7 +400,7 @@ import {
   writeCustomTheme,
 } from "@/lib/customTheme";
 import { useHostTheme } from "@/lib/embedded";
-import { getOmnigentThemeSettingsUrl } from "@/lib/host";
+import { getZofNeutralThemeSettingsUrl } from "@/lib/host";
 import {
   applyImportedSettings,
   collectSettings,
@@ -479,7 +479,7 @@ export function SettingsPage() {
   // Per-section page view: `settings.appearance`, `settings.account`, etc. The
   // hook re-keys on pathname, so switching sections re-fires under the new id.
   // `section` is a closed SettingsSectionId union (no PII / unbounded values).
-  useOmnigentPageView(`settings.${section}`);
+  useZofNeutralPageView(`settings.${section}`);
 
   // Members / Policies are admin-only management surfaces that own their full
   // layout (their own PageScroll + admin gating), so they render directly —
@@ -664,7 +664,7 @@ function ModeControl() {
   const { theme, setTheme } = useTheme();
   const mode = normalizeThemeMode(theme);
   const followsHost = useHostTheme() !== undefined;
-  const themeSettingsUrl = followsHost ? getOmnigentThemeSettingsUrl() : undefined;
+  const themeSettingsUrl = followsHost ? getZofNeutralThemeSettingsUrl() : undefined;
   return (
     <SettingsItem entry={THEME_MODE_ENTRY} className="flex items-center justify-between gap-4">
       <div className="flex-1">
@@ -1021,7 +1021,7 @@ function ColorThemeControl() {
       : selectedPalette!;
   const paletteDescription =
     selection === "custom"
-      ? `Based on ${PALETTES.find((palette) => palette.id === customTheme.basePalette)?.label ?? "Omnigent"}`
+      ? `Based on ${PALETTES.find((palette) => palette.id === customTheme.basePalette)?.label ?? "Zof Neutral"}`
       : selectedPalette?.blurb;
 
   return (
@@ -1350,20 +1350,20 @@ function AppearanceSection() {
     if (typeof window !== "undefined") {
       try {
         for (const key of [
-          "omnigent:ui-font-size",
-          "omnigent:ui-font-family",
-          "omnigent:code-font-size",
-          "omnigent:code-font-family",
-          "omnigent:code-font-weight",
+          "zof-neutral:ui-font-size",
+          "zof-neutral:ui-font-family",
+          "zof-neutral:code-font-size",
+          "zof-neutral:code-font-family",
+          "zof-neutral:code-font-weight",
           CODE_BLOCK_WORD_WRAP_STORAGE_KEY,
-          "omnigent:terminal-theme",
-          "omnigent:ui-theme-palette",
-          "omnigent:custom-theme",
-          "omnigent:default-transcript-view",
-          "omnigent:default-workspace-panel",
-          "omnigent:default-workspace-tab",
+          "zof-neutral:terminal-theme",
+          "zof-neutral:ui-theme-palette",
+          "zof-neutral:custom-theme",
+          "zof-neutral:default-transcript-view",
+          "zof-neutral:default-workspace-panel",
+          "zof-neutral:default-workspace-tab",
           PINNED_WORKSPACE_TABS_STORAGE_KEY,
-          "omnigent:hide-unconfigured-harnesses",
+          "zof-neutral:hide-unconfigured-harnesses",
           FOLD_ASSISTANT_NARRATION_STORAGE_KEY,
           PROJECT_FOLDER_COLLAPSE_STORAGE_KEY,
           PROJECT_FOLDER_PAGE_SIZE_STORAGE_KEY,
@@ -1418,7 +1418,7 @@ function AppearanceSection() {
   };
 
   return (
-    <Section title="Appearance" description="Choose how Omnigent looks on this device.">
+    <Section title="Appearance" description="Choose how Zof Neutral looks on this device.">
       <div className="flex flex-col gap-6">
         <div key={resetKey} className="flex flex-col gap-6">
           <SettingsGroup title="Theme" testId="settings-group-theme">
@@ -1567,7 +1567,7 @@ function AppearanceSection() {
           <DialogHeader>
             <DialogTitle>Import settings</DialogTitle>
             <DialogDescription>
-              Choose an exported Omnigent settings file to apply. This will overwrite your current
+              Choose an exported Zof Neutral settings file to apply. This will overwrite your current
               appearance and preference settings.
             </DialogDescription>
           </DialogHeader>
@@ -1605,7 +1605,7 @@ function GitSection() {
   const info = useServerInfo();
   const archiveWorktreeCleanup = info !== "loading" && info.archive_worktree_cleanup === true;
   return (
-    <Section title="Git" description="Configure how Omnigent works with Git.">
+    <Section title="Git" description="Configure how Zof Neutral works with Git.">
       <SettingsGroup title="Worktrees" testId="settings-group-worktrees">
         <AlwaysUseWorktreeControl />
         <div className="mt-4 border-t border-border pt-4">
@@ -2141,7 +2141,7 @@ function PullRequestOpenDestinationControl() {
 }
 
 /**
- * Where omnigent opens a page for the user, with the Chrome browser on: chat links and the
+ * Where zof-neutral opens a page for the user, with the Chrome browser on: chat links and the
  * workspace's new browser tab. A plain browser has no in-app browser, so it offers two choices,
  * and a choice this build can't use shows as the one it falls back to.
  */
@@ -2387,7 +2387,7 @@ function AdminViewControl() {
 }
 
 /** App-wide behavior settings. */
-/** The viewer's Omni Advisor switch, where the server offers it. */
+/** The viewer's Zof Neutral Advisor switch, where the server offers it. */
 function ProactiveAgentGroup() {
   const { available } = useProactiveAgentSettings();
   if (!available) return null;
@@ -2406,7 +2406,7 @@ function GeneralSection() {
   const widenWindowForRightSidebar = supportsWidenWindowForRightSidebar();
   const pullRequestsV2 = usePullRequestsV2();
   return (
-    <Section title="General" description="Configure general Omnigent behavior.">
+    <Section title="General" description="Configure general Zof Neutral behavior.">
       <div className="flex flex-col gap-6">
         <SettingsGroup title="Composer" testId="settings-group-composer">
           <ComposerSendShortcutControl />
@@ -2879,7 +2879,7 @@ function StepperButton({
   componentId?: string;
   children: ReactNode;
 }) {
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   const owned = useSettingsOwnership();
   return (
     <button
@@ -2911,7 +2911,7 @@ function ShortcutsSection() {
 }
 
 /**
- * Desktop-only: shows which Omnigent CLI binary the shell resolved
+ * Desktop-only: shows which Zof Neutral CLI binary the shell resolved
  * (auto-detected or a custom override). Read-only — setting a custom path is
  * done on the connect/setup screen (the trusted surface that allows free-text
  * entry); the SPA exposes no path setter. A safe "reset to auto-detected" stays

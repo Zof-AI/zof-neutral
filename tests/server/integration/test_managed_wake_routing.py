@@ -16,19 +16,19 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-from omnigent.host.frames import HostHelloFrame
-from omnigent.server import managed_hosts
-from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
-from omnigent.server.routes import _host_launch
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes._sessions.common import (
+from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
+from zof_neutral.host.frames import HostHelloFrame
+from zof_neutral.server import managed_hosts
+from zof_neutral.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+from zof_neutral.server.routes import _host_launch
+from zof_neutral.server.routes import sessions as sessions_module
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.server.routes._sessions.common import (
     _CLAUDE_NATIVE_WRAPPER_LABEL_KEY,
     _CLAUDE_NATIVE_WRAPPER_LABEL_VALUE,
     _COMPACT_TYPE,
 )
-from omnigent.stores.host_store import HostStore
+from zof_neutral.stores.host_store import HostStore
 from tests._helpers.polling import poll_until
 from tests.server.helpers import build_agent_bundle
 from tests.server.integration.test_sessions_subagent_context import (
@@ -62,7 +62,7 @@ async def _create_session(client: Any) -> str:
 def _headers(slice_key: str | None) -> dict[str, str]:
     headers = {"X-Forwarded-Email": OWNER}
     if slice_key is not None:
-        headers[OMNIGENT_SLICE_KEY_HEADER] = slice_key
+        headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] = slice_key
     return headers
 
 
@@ -362,7 +362,7 @@ async def test_concurrent_requests_waiting_on_the_provider_share_one_wake(
     monkeypatch.setattr(orchestration, "host_sandbox_is_running", slow_stopped)
 
     def host_keyed_request() -> Request:
-        header = (OMNIGENT_SLICE_KEY_HEADER.lower().encode(), HOST_ID.encode())
+        header = (ZOF_NEUTRAL_SLICE_KEY_HEADER.lower().encode(), HOST_ID.encode())
         return Request({"type": "http", "method": "POST", "path": "/", "headers": [header]})
 
     settled = await asyncio.gather(
@@ -516,7 +516,7 @@ async def test_non_resumable_relaunch_is_rerouted_before_the_kick(
     two_replica_stack: Any, managed_wake: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A non-resumable host reaches the guard inside the relaunch helper."""
-    from omnigent.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes import sessions as sessions_module
 
     arrange, events = managed_wake
     # Non-resumable hosts skip the stale-wake check, so only the relaunch guard runs.

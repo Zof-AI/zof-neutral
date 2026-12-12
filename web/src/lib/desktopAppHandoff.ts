@@ -1,4 +1,4 @@
-// Hands a conversation opened in an ordinary browser to the Omnigent desktop
+// Hands a conversation opened in an ordinary browser to the Zof Neutral desktop
 // app when it is running. The app listens on a loopback port and accepts only
 // pages of servers it is connected to (electron/src/desktopOpenServer.js).
 
@@ -10,11 +10,11 @@ import { isSessionWindow } from "./sessionWindow";
 /** Loopback ports the desktop app may listen on, tried in order. Mirrors the app's own list. */
 export const DESKTOP_OPEN_PORTS = [28417, 28418, 28419];
 
-const PREFERENCE_KEY = "omnigent:open-in-desktop-app";
+const PREFERENCE_KEY = "zof-neutral:open-in-desktop-app";
 /** Set once this browser has been asked, so a user who ignores the question isn't asked again. */
-const OFFERED_KEY = "omnigent:open-in-desktop-app-offered";
+const OFFERED_KEY = "zof-neutral:open-in-desktop-app-offered";
 /** Set once this tab handed its conversation over, so a reload stays in the browser. */
-const HANDED_OVER_KEY = "omnigent:open-in-desktop-app-done";
+const HANDED_OVER_KEY = "zof-neutral:open-in-desktop-app-done";
 
 /** Long enough for an app on this machine to answer, short enough to go unnoticed. */
 const AUTOMATIC_TIMEOUT_MS = 1500;
@@ -24,7 +24,7 @@ const REQUESTED_TIMEOUT_MS = 60_000;
 const OPEN_TIMEOUT_MS = 12_000;
 
 /** Set on every answer from the app's listener; another program on the port doesn't send it. */
-const LISTENER_HEADER = "X-Omnigent-Desktop";
+const LISTENER_HEADER = "X-Zof-Neutral-Desktop";
 
 /** Names browsers have used for the permission that guards requests to this machine. */
 const LOOPBACK_PERMISSIONS = ["loopback-network", "local-network-access"];
@@ -198,16 +198,16 @@ export function continueInBrowser(): void {
 }
 
 /**
- * The `omnigent://` link for a conversation on this page's server.
+ * The `zof-neutral://` link for a conversation on this page's server.
  *
  * @param conversationId - e.g. `"e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9"`.
- * @returns e.g. `"omnigent://omnigent.example.com/c/e4f5…"`; null for a remote
+ * @returns e.g. `"zof-neutral://zof-neutral.example.com/c/e4f5…"`; null for a remote
  *   server over plain http, which a link can't express.
  */
 export function desktopAppDeepLink(conversationId: string): string | null {
   const { protocol, hostname, host } = window.location;
   const expected = LOCAL_HOSTNAMES.includes(hostname) ? "http:" : "https:";
-  return protocol === expected ? `omnigent://${host}/c/${conversationId}` : null;
+  return protocol === expected ? `zof-neutral://${host}/c/${conversationId}` : null;
 }
 
 function announceOpened(conversationId: string): void {
@@ -221,7 +221,7 @@ function announceOpened(conversationId: string): void {
  * where it has one, follows the click.
  */
 function offerDesktopApp(conversationId: string, browserWillAsk: boolean): void {
-  toast("Open conversations in the Omnigent desktop app?", {
+  toast("Open conversations in the Zof Neutral desktop app?", {
     description: browserWillAsk
       ? "Your browser will ask to let this site reach apps on this device."
       : "Links you open in this browser will move to the app when it's running.",
@@ -233,7 +233,7 @@ function offerDesktopApp(conversationId: string, browserWillAsk: boolean): void 
         writeOpenInDesktopApp(true);
         void openInDesktopApp(conversationId, REQUESTED_TIMEOUT_MS).then((opened) => {
           if (opened) announceOpened(conversationId);
-          else toast("Couldn't open this conversation in the Omnigent desktop app.");
+          else toast("Couldn't open this conversation in the Zof Neutral desktop app.");
         });
       },
     },

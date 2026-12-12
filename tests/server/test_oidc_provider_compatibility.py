@@ -15,11 +15,11 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.server.admin_list import AdminList
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.oidc import OIDCConfig, derive_code_challenge, generate_code_verifier
-from omnigent.server.routes.auth import create_auth_router
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.server.admin_list import AdminList
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.oidc import OIDCConfig, derive_code_challenge, generate_code_verifier
+from zof_neutral.server.routes.auth import create_auth_router
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _ISSUER = "https://issuer.example.test"
 _ENDPOINTS = {
@@ -33,15 +33,15 @@ _ENDPOINTS = {
 def oidc_env(monkeypatch):
     """Isolate operator configuration from the developer's login environment."""
     for name in list(os.environ):
-        if name.startswith("OMNIGENT_OIDC_"):
+        if name.startswith("ZOF_NEUTRAL_OIDC_"):
             monkeypatch.delenv(name)
-    monkeypatch.setenv("OMNIGENT_OIDC_ISSUER", _ISSUER)
-    monkeypatch.setenv("OMNIGENT_OIDC_CLIENT_ID", "test-client")
-    monkeypatch.setenv("OMNIGENT_OIDC_REDIRECT_URI", "http://testserver/auth/callback")
-    monkeypatch.setenv("OMNIGENT_OIDC_COOKIE_SECRET", "aa" * 32)
-    monkeypatch.setenv("OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", "none")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_ISSUER", _ISSUER)
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_CLIENT_ID", "test-client")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_REDIRECT_URI", "http://testserver/auth/callback")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_COOKIE_SECRET", "aa" * 32)
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", "none")
     for name, endpoint in _ENDPOINTS.items():
-        monkeypatch.setenv(f"OMNIGENT_OIDC_{name.upper()}", endpoint)
+        monkeypatch.setenv(f"ZOF_NEUTRAL_OIDC_{name.upper()}", endpoint)
 
 
 @pytest.mark.usefixtures("oidc_env")
@@ -63,11 +63,11 @@ def test_public_client_with_explicit_endpoints_skips_discovery(monkeypatch):
 @pytest.mark.parametrize("auth_method", ["none", "client_secret_post"])
 def test_discovery_remains_available(monkeypatch, auth_method):
     """Both client types can keep using standard discovery."""
-    monkeypatch.setenv("OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", auth_method)
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", auth_method)
     if auth_method == "client_secret_post":
-        monkeypatch.setenv("OMNIGENT_OIDC_CLIENT_SECRET", "secret")
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_CLIENT_SECRET", "secret")
     for name in _ENDPOINTS:
-        monkeypatch.setenv(f"OMNIGENT_OIDC_{name.upper()}", "")
+        monkeypatch.setenv(f"ZOF_NEUTRAL_OIDC_{name.upper()}", "")
     requested = []
 
     def discovery(url, **kwargs):
@@ -84,10 +84,10 @@ def test_discovery_remains_available(monkeypatch, auth_method):
 def test_confidential_client_still_requires_secret(monkeypatch, auth_method):
     """A missing secret never silently selects public-client authentication."""
     if auth_method is None:
-        monkeypatch.delenv("OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD")
+        monkeypatch.delenv("ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT_AUTH_METHOD")
     else:
-        monkeypatch.setenv("OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", auth_method)
-    with pytest.raises(RuntimeError, match="OMNIGENT_OIDC_CLIENT_SECRET"):
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", auth_method)
+    with pytest.raises(RuntimeError, match="ZOF_NEUTRAL_OIDC_CLIENT_SECRET"):
         OIDCConfig.from_env()
 
 
@@ -96,19 +96,19 @@ def test_confidential_client_still_requires_secret(monkeypatch, auth_method):
     ("setting", "value", "error"),
     [
         ("TOKEN_ENDPOINT_AUTH_METHOD", "unsupported", "client_secret_post or none"),
-        ("CLIENT_SECRET", "unexpected-secret", "Unset OMNIGENT_OIDC_CLIENT_SECRET"),
+        ("CLIENT_SECRET", "unexpected-secret", "Unset ZOF_NEUTRAL_OIDC_CLIENT_SECRET"),
         ("ISSUER", "https://github.com", "GitHub login requires"),
         ("TOKEN_ENDPOINT", "", "Set all three"),
         ("AUTHORIZATION_ENDPOINT", "", "Set all three"),
         ("JWKS_URI", "", "Set all three"),
-        ("REQUIRE_REAUTH", "of", "OMNIGENT_OIDC_REQUIRE_REAUTH must be"),
-        ("REAUTH_PROMPT", "of", "OMNIGENT_OIDC_REAUTH_PROMPT must be"),
-        ("REAUTH_PROMPT", "0", "requires OMNIGENT_OIDC_REQUIRE_REAUTH=0"),
+        ("REQUIRE_REAUTH", "of", "ZOF_NEUTRAL_OIDC_REQUIRE_REAUTH must be"),
+        ("REAUTH_PROMPT", "of", "ZOF_NEUTRAL_OIDC_REAUTH_PROMPT must be"),
+        ("REAUTH_PROMPT", "0", "requires ZOF_NEUTRAL_OIDC_REQUIRE_REAUTH=0"),
     ],
 )
 def test_invalid_provider_configuration_fails_at_startup(monkeypatch, setting, value, error):
     """Reject ambiguous authentication modes and incomplete manual configuration."""
-    monkeypatch.setenv(f"OMNIGENT_OIDC_{setting}", value)
+    monkeypatch.setenv(f"ZOF_NEUTRAL_OIDC_{setting}", value)
     with pytest.raises(RuntimeError, match=error):
         OIDCConfig.from_env()
 
@@ -131,16 +131,16 @@ def test_invalid_provider_configuration_fails_at_startup(monkeypatch, setting, v
 def test_reauth_verification_setting(monkeypatch, caplog, value, required, github):
     """Re-authentication stays verified unless the operator explicitly opts out."""
     if github:
-        monkeypatch.setenv("OMNIGENT_OIDC_ISSUER", "https://github.com")
-        monkeypatch.setenv("OMNIGENT_OIDC_CLIENT_SECRET", "secret")
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_ISSUER", "https://github.com")
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_CLIENT_SECRET", "secret")
         for name in ("TOKEN_ENDPOINT_AUTH_METHOD", *(name.upper() for name in _ENDPOINTS)):
-            monkeypatch.delenv(f"OMNIGENT_OIDC_{name}")
+            monkeypatch.delenv(f"ZOF_NEUTRAL_OIDC_{name}")
     if value is not None:
-        monkeypatch.setenv("OMNIGENT_OIDC_REQUIRE_REAUTH", value)
-    with caplog.at_level("WARNING", logger="omnigent.server.oidc"):
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_REQUIRE_REAUTH", value)
+    with caplog.at_level("WARNING", logger="zof_neutral.server.oidc"):
         assert OIDCConfig.from_env().require_reauth is required
     # GitHub never forces re-authentication, so the opt-out changes nothing there.
-    warned = "OMNIGENT_OIDC_REQUIRE_REAUTH is disabled" in caplog.text
+    warned = "ZOF_NEUTRAL_OIDC_REQUIRE_REAUTH is disabled" in caplog.text
     assert warned is (not required and not github)
 
 
@@ -148,13 +148,13 @@ def test_reauth_verification_setting(monkeypatch, caplog, value, required, githu
 @pytest.mark.parametrize(("value", "prompt"), [(None, True), ("1", True), (" No ", False)])
 def test_reauth_prompt_setting(monkeypatch, caplog, value, prompt):
     """Without auth_time verification, the operator can also stop asking for re-authentication."""
-    monkeypatch.setenv("OMNIGENT_OIDC_REQUIRE_REAUTH", "0")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_REQUIRE_REAUTH", "0")
     if value is not None:
-        monkeypatch.setenv("OMNIGENT_OIDC_REAUTH_PROMPT", value)
-    with caplog.at_level("WARNING", logger="omnigent.server.oidc"):
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_REAUTH_PROMPT", value)
+    with caplog.at_level("WARNING", logger="zof_neutral.server.oidc"):
         assert OIDCConfig.from_env().reauth_prompt is prompt
-    assert ("OMNIGENT_OIDC_REAUTH_PROMPT is disabled" in caplog.text) is not prompt
-    assert ("OMNIGENT_OIDC_REQUIRE_REAUTH is disabled" in caplog.text) is prompt
+    assert ("ZOF_NEUTRAL_OIDC_REAUTH_PROMPT is disabled" in caplog.text) is not prompt
+    assert ("ZOF_NEUTRAL_OIDC_REQUIRE_REAUTH is disabled" in caplog.text) is prompt
 
 
 @pytest.mark.usefixtures("oidc_env")
@@ -177,8 +177,8 @@ def test_reauth_prompt_setting(monkeypatch, caplog, value, prompt):
 )
 def test_endpoint_overrides_reject_unsafe_urls(monkeypatch, endpoint_name, endpoint):
     """Manual endpoints must be transport-safe URLs, not user-controlled redirects."""
-    monkeypatch.setenv(f"OMNIGENT_OIDC_{endpoint_name.upper()}", endpoint)
-    with pytest.raises(RuntimeError, match=f"OMNIGENT_OIDC_{endpoint_name.upper()}"):
+    monkeypatch.setenv(f"ZOF_NEUTRAL_OIDC_{endpoint_name.upper()}", endpoint)
+    with pytest.raises(RuntimeError, match=f"ZOF_NEUTRAL_OIDC_{endpoint_name.upper()}"):
         OIDCConfig.from_env()
 
 
@@ -187,20 +187,20 @@ def test_endpoint_overrides_reject_unsafe_urls(monkeypatch, endpoint_name, endpo
 def test_loopback_http_endpoints_support_local_testing(monkeypatch, host):
     """Permit a local test IdP without weakening remote transport requirements."""
     for name in _ENDPOINTS:
-        monkeypatch.setenv(f"OMNIGENT_OIDC_{name.upper()}", f"http://{host}:8080/{name}")
+        monkeypatch.setenv(f"ZOF_NEUTRAL_OIDC_{name.upper()}", f"http://{host}:8080/{name}")
     assert OIDCConfig.from_env().token_endpoint == f"http://{host}:8080/token_endpoint"
 
 
 @pytest.mark.usefixtures("oidc_env")
 def test_github_configuration_keeps_fixed_endpoints(monkeypatch):
     """OIDC overrides must not redirect GitHub's credential exchange elsewhere."""
-    monkeypatch.setenv("OMNIGENT_OIDC_ISSUER", "https://github.com")
-    monkeypatch.setenv("OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", "client_secret_post")
-    monkeypatch.setenv("OMNIGENT_OIDC_CLIENT_SECRET", "secret")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_ISSUER", "https://github.com")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT_AUTH_METHOD", "client_secret_post")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_CLIENT_SECRET", "secret")
     with pytest.raises(RuntimeError, match="overrides are not supported for GitHub"):
         OIDCConfig.from_env()
     for name in _ENDPOINTS:
-        monkeypatch.delenv(f"OMNIGENT_OIDC_{name.upper()}")
+        monkeypatch.delenv(f"ZOF_NEUTRAL_OIDC_{name.upper()}")
     config = OIDCConfig.from_env()
     assert config.token_endpoint == "https://github.com/login/oauth/access_token"
     assert config.client_secret == "secret"
@@ -295,10 +295,10 @@ def test_authorization_override_preserves_provider_query(
         "&redirect_uri=https%3A%2F%2Fwrong.example.test&scope=wrong&prompt=select_account&max_age=3600",
     )
     request.getfixturevalue("oidc_env")
-    monkeypatch.setenv("OMNIGENT_OIDC_REAUTH_MAX_AGE", "120")
+    monkeypatch.setenv("ZOF_NEUTRAL_OIDC_REAUTH_MAX_AGE", "120")
     if not reauth_prompt:
-        monkeypatch.setenv("OMNIGENT_OIDC_REQUIRE_REAUTH", "0")
-        monkeypatch.setenv("OMNIGENT_OIDC_REAUTH_PROMPT", "0")
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_REQUIRE_REAUTH", "0")
+        monkeypatch.setenv("ZOF_NEUTRAL_OIDC_REAUTH_PROMPT", "0")
     client, _, _, _, _ = request.getfixturevalue("provider_client")
     response = client.get(
         "/auth/login", params={"reauth": "1"} if reauth else {}, follow_redirects=False
@@ -384,7 +384,7 @@ def test_public_pkce_login_fulfills_cli_ticket(provider_client):
     consent = client.get(response.headers["location"])
     assert consent.status_code == 200, consent.text
     assert ticket["user_code"] in consent.text
-    poll_headers = {"X-Omnigent-Code-Verifier": verifier}
+    poll_headers = {"X-Zof-Neutral-Code-Verifier": verifier}
     pending = client.get(
         "/auth/cli-poll", params={"ticket": ticket["ticket"]}, headers=poll_headers
     )

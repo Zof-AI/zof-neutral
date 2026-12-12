@@ -15,30 +15,30 @@ import pytest_asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from omnigent.onboarding.sandboxes.base import SandboxGoneError
-from omnigent.onboarding.sandboxes.profiles import (
+from zof_neutral.onboarding.sandboxes.base import SandboxGoneError
+from zof_neutral.onboarding.sandboxes.profiles import (
     ProviderSandboxProfile,
     SandboxProfileAccessDenied,
     SandboxProfileChanged,
     SandboxProfileContext,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.managed_hosts import (
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
 )
-from omnigent.server.routes._sessions.helpers import cancel_managed_launch_tasks
-from omnigent.server.routes._sessions.orchestration import _run_managed_wake
-from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from zof_neutral.server.routes._sessions.helpers import cancel_managed_launch_tasks
+from zof_neutral.server.routes._sessions.orchestration import _run_managed_wake
+from zof_neutral.server.sandbox_profiles import SandboxProfileCatalog
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
 from tests.server.helpers import (
     FakeSandboxLauncher,
     HostStartInvocation,
@@ -46,7 +46,7 @@ from tests.server.helpers import (
     create_test_agent,
 )
 
-_EXECUTOR = {"type": "omnigent", "config": {"harness": "codex"}}
+_EXECUTOR = {"type": "zof-neutral", "config": {"harness": "codex"}}
 _OWNER = "owner@example.test"
 _OTHER_USER = "other@example.test"
 _PROVIDER_PROFILE = ProviderSandboxProfile(

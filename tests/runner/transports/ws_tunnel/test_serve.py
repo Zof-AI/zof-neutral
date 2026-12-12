@@ -25,13 +25,13 @@ from websockets.exceptions import (
 from websockets.frames import Close
 from websockets.http11 import Response
 
-from omnigent.runner.identity import (
-    OMNIGENT_INTERNAL_WS_ORIGIN,
+from zof_neutral.runner.identity import (
+    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     RUNNER_TUNNEL_TOKEN_HEADER,
 )
-from omnigent.runner.transports.ws_tunnel import serve as serve_module
-from omnigent.runner.transports.ws_tunnel.diagnostics import TunnelDiagnostics
-from omnigent.runner.transports.ws_tunnel.frames import (
+from zof_neutral.runner.transports.ws_tunnel import serve as serve_module
+from zof_neutral.runner.transports.ws_tunnel.diagnostics import TunnelDiagnostics
+from zof_neutral.runner.transports.ws_tunnel.frames import (
     RUNNER_IDLE_SHUTDOWN_CLOSE_REASON,
     PingFrame,
     PongFrame,
@@ -43,7 +43,7 @@ from omnigent.runner.transports.ws_tunnel.frames import (
     decode_frame,
     encode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.serve import (
+from zof_neutral.runner.transports.ws_tunnel.serve import (
     _handle_tunnel_frame,
     _serve_tunnel_once,
     _websocket_auth_redirect_url,
@@ -51,7 +51,7 @@ from omnigent.runner.transports.ws_tunnel.serve import (
     _websocket_http_status,
     serve_tunnel,
 )
-from omnigent.telemetry.request_headers import client_user_agent
+from zof_neutral.telemetry.request_headers import client_user_agent
 
 
 @dataclass
@@ -374,7 +374,7 @@ async def test_serve_tunnel_fails_loud_on_http_auth_rejection(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runner.transports.ws_tunnel.serve import (
+    from zof_neutral.runner.transports.ws_tunnel.serve import (
         _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS,
     )
 
@@ -464,11 +464,11 @@ async def test_serve_tunnel_no_credential_error_after_streak(
     :param make_factory: Builds a token source that never yields a bearer.
     :returns: None.
     """
-    from omnigent.runner.transports.ws_tunnel.serve import (
+    from zof_neutral.runner.transports.ws_tunnel.serve import (
         _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS,
     )
 
-    monkeypatch.delenv("OMNIGENT_WRAPPER_COMMAND", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_WRAPPER_COMMAND", raising=False)
     attempt = 0
 
     async def _serve_once(app: Any, *, auth_token: str | None = None, **_kwargs: Any) -> None:
@@ -552,7 +552,7 @@ async def test_serve_tunnel_waits_for_a_pending_sign_in_then_connects(
     tmp_path,
 ) -> None:
     """A never-connected runner polls a pending sign-in instead of upgrading without a token."""
-    from omnigent.runner.identity import RUNNER_CONNECT_MARKER_ENV_VAR, sign_in_pending_marker_path
+    from zof_neutral.runner.identity import RUNNER_CONNECT_MARKER_ENV_VAR, sign_in_pending_marker_path
 
     marker = tmp_path / "runner.connected"
     monkeypatch.setenv(RUNNER_CONNECT_MARKER_ENV_VAR, str(marker))
@@ -663,7 +663,7 @@ async def test_serve_tunnel_fails_once_the_sign_in_is_no_longer_pending(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A sign-in that stops being pending without a token fails like any missing credential."""
-    from omnigent.runner.transports.ws_tunnel.serve import _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS
+    from zof_neutral.runner.transports.ws_tunnel.serve import _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS
 
     factory = _SignInFactory(pending_calls=2, token=None)
     attempts = 0
@@ -695,7 +695,7 @@ async def test_serve_tunnel_bounds_the_wait_for_a_pending_sign_in(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A sign-in still pending at the budget fails the launch as before."""
-    from omnigent.runner.transports.ws_tunnel.serve import (
+    from zof_neutral.runner.transports.ws_tunnel.serve import (
         _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS,
         _SIGN_IN_PENDING_POLL_INTERVAL_S,
         _SIGN_IN_PENDING_WAIT_S,
@@ -784,12 +784,12 @@ async def test_serve_tunnel_reads_sign_in_pending_off_the_event_loop(
 async def test_serve_tunnel_reauth_hint_uses_wrapper_command(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``OMNIGENT_WRAPPER_COMMAND`` names the wrapper CLI in the login hint.
+    """``ZOF_NEUTRAL_WRAPPER_COMMAND`` names the wrapper CLI in the login hint.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_WRAPPER_COMMAND", "isaac omni")
+    monkeypatch.setenv("ZOF_NEUTRAL_WRAPPER_COMMAND", "isaac omni")
 
     async def _serve_once(app: Any, **_kwargs: Any) -> None:
         """Raise 401.
@@ -962,19 +962,19 @@ async def test_serve_tunnel_fails_loud_on_auth_redirect(
     # what the server is asking for.
     assert login_url in message
     # User-actionable next step.
-    assert "omnigent setup" in message
+    assert "zof-neutral setup" in message
 
 
 @pytest.mark.asyncio
 async def test_serve_tunnel_auth_redirect_hint_uses_wrapper_command(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``OMNIGENT_WRAPPER_COMMAND`` names the wrapper CLI in the redirect hints.
+    """``ZOF_NEUTRAL_WRAPPER_COMMAND`` names the wrapper CLI in the redirect hints.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_WRAPPER_COMMAND", "isaac omni")
+    monkeypatch.setenv("ZOF_NEUTRAL_WRAPPER_COMMAND", "isaac omni")
 
     async def _serve_once(app: Any, **_kwargs: Any) -> None:
         """Redirect every upgrade to the OAuth login page.
@@ -1009,7 +1009,7 @@ async def test_serve_tunnel_auth_redirect_hint_uses_wrapper_command(
     # Both hints name the wrapper the user actually runs, not the naked binary.
     assert "`isaac omni login https://example.databricksapps.com` to re-authenticate" in message
     assert "run `isaac omni setup` to configure credentials" in message
-    assert "`omnigent " not in message
+    assert "`zof-neutral " not in message
 
 
 @pytest.mark.asyncio
@@ -1249,12 +1249,12 @@ async def test_serve_tunnel_once_sends_bearer_header(
     monkeypatch.setattr(websockets, "connect", _fake_connect)
     # No recorded ?o= selector, so no workspace-routing header rides the
     # handshake (keeps the asserted header set exact).
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _server_url: None)
+    monkeypatch.setattr("zof_neutral.cli_auth.load_databricks_org_id", lambda _server_url: None)
 
     import logging
 
-    caplog.set_level(logging.INFO, logger="omnigent.runner.transports.ws_tunnel.serve")
-    monkeypatch.setenv("OMNIGENT_RUNNER_PRIMARY_SESSION_ID", "session_auth")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.transports.ws_tunnel.serve")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_PRIMARY_SESSION_ID", "session_auth")
     connected: list[int] = []
     close = await _serve_tunnel_once(
         _noop_app,
@@ -1307,7 +1307,7 @@ async def test_serve_tunnel_once_sends_bearer_header(
     # addition to the bearer and tunnel-binding token.
     assert kwargs == {
         "additional_headers": {
-            "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+            "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
             "Authorization": "Bearer tok-auth",
             RUNNER_TUNNEL_TOKEN_HEADER: "bind-token",
         },
@@ -1320,19 +1320,19 @@ async def test_serve_tunnel_once_sends_bearer_header(
         "ping_timeout": serve_module.TUNNEL_KEEPALIVE_PING_TIMEOUT_S,
     }
     assert isinstance(captured["sent"], str)
-    from omnigent.inner.native_attachments import CAP_FILESYSTEM_ATTACHMENTS
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame, decode_frame
+    from zof_neutral.inner.native_attachments import CAP_FILESYSTEM_ATTACHMENTS
+    from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame, decode_frame
 
     hello = decode_frame(captured["sent"])
     assert isinstance(hello, HelloFrame)
     assert CAP_FILESYSTEM_ATTACHMENTS in hello.capabilities
-    from omnigent.harnesses.codex_native.side_chat import CAP_SIDE_CHAT_SETTINGS
+    from zof_neutral.harnesses.codex_native.side_chat import CAP_SIDE_CHAT_SETTINGS
 
     assert CAP_SIDE_CHAT_SETTINGS in hello.capabilities
-    from omnigent.host.frames import CAP_CODEX_SIDE_CHAT_RESUME
+    from zof_neutral.host.frames import CAP_CODEX_SIDE_CHAT_RESUME
 
     assert CAP_CODEX_SIDE_CHAT_RESUME in hello.capabilities
-    from omnigent.runner.background_titles.service import CAP_LONG_BACKGROUND_TITLE_INSTRUCTIONS
+    from zof_neutral.runner.background_titles.service import CAP_LONG_BACKGROUND_TITLE_INSTRUCTIONS
 
     assert CAP_LONG_BACKGROUND_TITLE_INSTRUCTIONS in hello.capabilities
 
@@ -1396,7 +1396,7 @@ async def test_serve_tunnel_once_sends_org_header(
 
     monkeypatch.setattr(websockets, "connect", _fake_connect)
     monkeypatch.setattr(
-        "omnigent.cli_auth.load_databricks_org_id", lambda _server_url: "2850744067564480"
+        "zof_neutral.cli_auth.load_databricks_org_id", lambda _server_url: "2850744067564480"
     )
 
     await _serve_tunnel_once(
@@ -1496,7 +1496,7 @@ async def test_runner_close_freezes_pending_response_send(
     """Cancelling dispatch tasks during disconnect cannot hide an outstanding send."""
     import websockets
 
-    from omnigent.runner.transports.ws_tunnel import diagnostics as diagnostics_module
+    from zof_neutral.runner.transports.ws_tunnel import diagnostics as diagnostics_module
 
     monkeypatch.setattr(diagnostics_module, "_SAMPLE_INTERVAL_S", 0.005)
     monkeypatch.setattr(diagnostics_module, "_SLOW_OPERATION_S", 0.01)
@@ -1645,7 +1645,7 @@ async def test_serve_tunnel_once_reraises_received_recycle_close_code(
     import websockets
 
     monkeypatch.setattr(websockets, "connect", lambda *_a, **_kw: _CleanCloseCtx(1001))
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _url: None)
+    monkeypatch.setattr("zof_neutral.cli_auth.load_databricks_org_id", lambda _url: None)
 
     with pytest.raises(ConnectionClosedOK):
         await _serve_tunnel_once(
@@ -1669,7 +1669,7 @@ async def test_serve_tunnel_once_swallows_non_recycle_clean_close(
     import websockets
 
     monkeypatch.setattr(websockets, "connect", lambda *_a, **_kw: _CleanCloseCtx(1000))
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _url: None)
+    monkeypatch.setattr("zof_neutral.cli_auth.load_databricks_org_id", lambda _url: None)
 
     # No exception -> the function returned normally, same as today's
     # ``async for`` swallow of an ordinary clean close.
@@ -1792,7 +1792,7 @@ def _install_shutdown_fake_ws(monkeypatch: pytest.MonkeyPatch) -> _ShutdownFakeW
         return _Ctx()
 
     monkeypatch.setattr(websockets, "connect", _fake_connect)
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _server_url: None)
+    monkeypatch.setattr("zof_neutral.cli_auth.load_databricks_org_id", lambda _server_url: None)
     return ws
 
 
@@ -1952,7 +1952,7 @@ async def test_serve_tunnel_disconnect_row_names_local_shutdown(
     """
     import logging
 
-    caplog.set_level(logging.INFO, logger="omnigent.runner.transports.ws_tunnel.serve")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.transports.ws_tunnel.serve")
     shutdown_event = asyncio.Event()
 
     async def _serve_once(app: Any, *, on_connected: Any = None, **_kwargs: Any) -> None:
@@ -2005,7 +2005,7 @@ async def test_serve_tunnel_disconnect_row_names_clean_close_frames(
     """
     import logging
 
-    caplog.set_level(logging.INFO, logger="omnigent.runner.transports.ws_tunnel.serve")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.transports.ws_tunnel.serve")
     outcomes = iter(["clean_close", "stop"])
 
     async def _serve_once(app: Any, *, on_connected: Any = None, **_kwargs: Any) -> Any:
@@ -2469,7 +2469,7 @@ async def test_serve_tunnel_401_without_factory_is_fatal(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runner.transports.ws_tunnel.serve import (
+    from zof_neutral.runner.transports.ws_tunnel.serve import (
         _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS,
     )
 
@@ -2621,7 +2621,7 @@ async def test_serve_tunnel_403_persistent_is_fatal_with_factory(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runner.transports.ws_tunnel.serve import (
+    from zof_neutral.runner.transports.ws_tunnel.serve import (
         _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS,
     )
 
@@ -2693,7 +2693,7 @@ async def test_serve_tunnel_403_without_factory_is_fatal(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runner.transports.ws_tunnel.serve import (
+    from zof_neutral.runner.transports.ws_tunnel.serve import (
         _HTTP_AUTH_REJECTION_FATAL_ATTEMPTS,
     )
 
@@ -2878,7 +2878,7 @@ async def _capture_connect_kwargs(
 
     captured: dict[str, Any] = {}
     monkeypatch.setattr(websockets, "connect", _StubConnect(captured))
-    monkeypatch.setattr("omnigent.cli_auth.databricks_request_headers", lambda *_a, **_k: {})
+    monkeypatch.setattr("zof_neutral.cli_auth.databricks_request_headers", lambda *_a, **_k: {})
     await _serve_tunnel_once(
         None,  # type: ignore[arg-type]  # app unused: the stub ws closes immediately
         tunnel_url=tunnel_url,
@@ -3092,7 +3092,7 @@ async def test_server_silence_reconnects_despite_protocol_pongs(
     protocol_pong = asyncio.Event()
     timeout_s = 0.4 if application_traffic else 0.1
     monkeypatch.setattr(serve_module, "RUNNER_TUNNEL_SILENCE_TIMEOUT_S", timeout_s, raising=False)
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _url: None)
+    monkeypatch.setattr("zof_neutral.cli_auth.load_databricks_org_id", lambda _url: None)
 
     async def peer(ws: ServerConnection) -> None:
         await ws.recv()  # Runner hello.
@@ -3146,7 +3146,7 @@ async def test_server_silence_reconnects_the_runner(
     hellos: list[dict[str, Any]] = []
     reconnects: list[bool] = []
     monkeypatch.setattr(serve_module, "RUNNER_TUNNEL_SILENCE_TIMEOUT_S", 0.1, raising=False)
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _url: None)
+    monkeypatch.setattr("zof_neutral.cli_auth.load_databricks_org_id", lambda _url: None)
 
     async def reconnected() -> None:
         reconnects.append(True)
@@ -3263,7 +3263,7 @@ async def test_serve_tunnel_once_suspend_resume_aborts_tunnel(
         await asyncio.Event().wait()
 
     monkeypatch.setattr(websockets, "connect", lambda *_a, **_kw: _Ctx())
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _url: None)
+    monkeypatch.setattr("zof_neutral.cli_auth.load_databricks_org_id", lambda _url: None)
     monkeypatch.setattr(serve_module, "watch_for_resume", _fake_watch)
 
     noted: list[bool] = []
@@ -3569,7 +3569,7 @@ async def test_serve_tunnel_resets_backoff_after_stable_connection_drops(
     """
     import logging
 
-    caplog.set_level(logging.INFO, logger="omnigent.runner.transports.ws_tunnel.serve")
+    caplog.set_level(logging.INFO, logger="zof_neutral.runner.transports.ws_tunnel.serve")
     outcomes = iter(["error", "error", "stable_drop", "stop"])
     sleeps: list[float] = []
     handshakes: list[tuple[int, bool, float | None]] = []
@@ -3951,7 +3951,7 @@ async def test_application_silence_preserves_connection_owned_requests(
 
 @pytest.mark.asyncio
 async def test_pending_sign_in_cancellation_clears_launch_marker(tmp_path, monkeypatch) -> None:
-    from omnigent.runner.identity import RUNNER_CONNECT_MARKER_ENV_VAR, sign_in_pending_marker_path
+    from zof_neutral.runner.identity import RUNNER_CONNECT_MARKER_ENV_VAR, sign_in_pending_marker_path
 
     marker = tmp_path / "runner.connected"
     monkeypatch.setenv(RUNNER_CONNECT_MARKER_ENV_VAR, str(marker))

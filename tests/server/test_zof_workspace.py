@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from omnigent.server.zof_workspace import ConsoleTurns, WorkspaceUnavailable
+from zof_neutral.server.zof_workspace import ConsoleTurns, WorkspaceUnavailable
 
 QUESTION = "Which runs failed in my workspace?"
 PRIVATE = "Only the original editor may see this answer."
@@ -106,12 +106,12 @@ async def test_unlinked_workspace_request_needs_connection_but_generic_chat_rema
 
     from fastapi import FastAPI, Request
 
-    from omnigent.server.zof_console_connection import ZofConsoleConnectionError
-    from omnigent.server.zof_workspace_answers import CONNECT, workspace_turn
+    from zof_neutral.server.zof_console_connection import ZofConsoleConnectionError
+    from zof_neutral.server.zof_workspace_answers import CONNECT, workspace_turn
 
     app = FastAPI()
     lookup = AsyncMock(side_effect=ZofConsoleConnectionError("not_linked"))
-    monkeypatch.setattr("omnigent.server.zof_workspace_answers.resolve_zof_console_grant", lookup)
+    monkeypatch.setattr("zof_neutral.server.zof_workspace_answers.resolve_zof_console_grant", lookup)
     app.state.zof_console_connection = object() if configured else None
     request = Request({"type": "http", "app": app, "headers": []})
     expected_workspace = (

@@ -15,26 +15,26 @@ import httpx
 import jsonschema
 import pytest
 
-from omnigent.entities.workflow_questions import workflow_elicitation_id
-from omnigent.runner import journal_tools, pending_approvals
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runner.journal_tools import (
+from zof_neutral.entities.workflow_questions import workflow_elicitation_id
+from zof_neutral.runner import journal_tools, pending_approvals
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from zof_neutral.runner.journal_tools import (
     JOURNAL_TOOL_NAMES,
     execute_journal_tool,
     invalidate_server_workflow_flag,
     server_workflows_enabled,
 )
-from omnigent.runner.tool_dispatch import (
+from zof_neutral.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
     build_native_relay_tool_schemas,
     filter_workflow_tool_schemas,
 )
-from omnigent.runtime import pending_elicitations
-from omnigent.spec.parser import parse_tool_groups
-from omnigent.spec.types import AgentSpec
-from omnigent.tools import ToolManager
-from omnigent.tools.builtins.journal import JOURNAL_TOOLS
+from zof_neutral.runtime import pending_elicitations
+from zof_neutral.spec.parser import parse_tool_groups
+from zof_neutral.spec.types import AgentSpec
+from zof_neutral.tools import ToolManager
+from zof_neutral.tools.builtins.journal import JOURNAL_TOOLS
 from tests._helpers.polling import poll_until_async
 
 SESSION = "4e92b5a0c0ee6db3f874f9c4a3f855a5"
@@ -97,7 +97,7 @@ def _client(handler) -> httpx.AsyncClient:
 async def test_workflow_tool_advertisement_follows_the_server_not_the_host(
     monkeypatch: pytest.MonkeyPatch, info: dict, enabled: bool, native: bool
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", "workflows" if not enabled else "-workflows")
+    monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "workflows" if not enabled else "-workflows")
     spec = AgentSpec(spec_version=1)
     schemas = (
         build_native_relay_tool_schemas(spec) if native else ToolManager(spec).get_tool_schemas()
@@ -172,7 +172,7 @@ async def _run(client: httpx.AsyncClient, tool: str, args: dict[str, object], **
 
 
 async def test_a_write_retries_a_dropped_tunnel_with_the_same_key(monkeypatch) -> None:
-    monkeypatch.setattr("omnigent.runner.journal_tools._sleep", _no_sleep)
+    monkeypatch.setattr("zof_neutral.runner.journal_tools._sleep", _no_sleep)
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -235,8 +235,8 @@ async def test_an_older_server_without_the_journal_says_so(body: dict[str, objec
     async with _client(lambda request: httpx.Response(404, json=body)) as client:
         write = await _run(client, "sys_journal_write_note", {"body": "hi"})
         read = await _run(client, "sys_journal_read", {})
-    assert write["error"] == "sys_journal_write_note: this Omnigent server has no session journal"
-    assert read["error"] == "sys_journal_read: this Omnigent server has no session journal"
+    assert write["error"] == "sys_journal_write_note: this Zof Neutral server has no session journal"
+    assert read["error"] == "sys_journal_read: this Zof Neutral server has no session journal"
 
 
 async def test_an_older_server_takes_the_plan_without_its_description() -> None:
@@ -486,7 +486,7 @@ async def test_a_dismissed_question_tells_the_agent_not_to_ask_again() -> None:
 
 def test_a_question_returns_to_its_agent_before_the_native_tool_relay_gives_up() -> None:
     """The relay can't pause its budget for a wait past the server hop, so the call ends first."""
-    from omnigent.harnesses.claude_native import bridge
+    from zof_neutral.harnesses.claude_native import bridge
 
     assert journal_tools._ANSWER_WAIT_IN_TURN_S < bridge._TOOL_CALL_TIMEOUT_S
 
@@ -540,7 +540,7 @@ async def test_an_answer_after_the_call_returned_reaches_the_session_as_a_messag
     notice: str,
     reconnect: bool,
 ) -> None:
-    from omnigent.runner import create_runner_app
+    from zof_neutral.runner import create_runner_app
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
 
@@ -668,7 +668,7 @@ async def test_deleting_the_session_stops_an_answer_on_its_way(
 async def test_a_late_answer_outlasts_a_failed_delivery(
     monkeypatch: pytest.MonkeyPatch, then: str
 ) -> None:
-    from omnigent.runner import subagent_work
+    from zof_neutral.runner import subagent_work
 
     async def no_backoff(_seconds: float) -> None:
         return None
@@ -1098,6 +1098,6 @@ async def test_an_older_server_without_workflows_says_so() -> None:
         save = await _run(client, "sys_workflow_save", _SAVE_ARGS)
         load = await _run(client, "sys_workflow_load", {"workflow": "Triage flaky tests"})
         listed = await _run(client, "sys_workflow_list", {})
-    assert save["error"] == "sys_workflow_save: this Omnigent server has no saved workflows"
-    assert load["error"] == "sys_workflow_load: this Omnigent server has no saved workflows"
-    assert listed["error"] == "sys_workflow_list: this Omnigent server has no saved workflows"
+    assert save["error"] == "sys_workflow_save: this Zof Neutral server has no saved workflows"
+    assert load["error"] == "sys_workflow_load: this Zof Neutral server has no saved workflows"
+    assert listed["error"] == "sys_workflow_list: this Zof Neutral server has no saved workflows"

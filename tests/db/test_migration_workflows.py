@@ -10,11 +10,11 @@ import sqlalchemy as sa
 from alembic import command
 from sqlalchemy.dialects.mysql import VARBINARY
 
-from omnigent.db import compression
-from omnigent.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
-from omnigent.db.db_models import SqlWorkflow
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
-from omnigent.stores.workflow_store import WorkflowStore
+from zof_neutral.db import compression
+from zof_neutral.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
+from zof_neutral.db.db_models import SqlWorkflow
+from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
+from zof_neutral.stores.workflow_store import WorkflowStore
 
 _ROLLBACK_TARGET = "ce12af3da168@5d872cd6632a"
 _TABLE = "workflows"

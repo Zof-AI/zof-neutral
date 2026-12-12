@@ -14,8 +14,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import (
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.host.frames import (
     CAP_CHROME_PROFILE_SETUP,
     CAP_HARNESS_ACCOUNTS,
     CAP_HARNESS_LOGIN,
@@ -31,20 +31,20 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup
-from omnigent.server.auth import LEVEL_OWNER, RESERVED_USER_LOCAL
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._host_launch import HostLaunchTarget, resolve_host_launch
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.server.routes.skills import create_skills_router
-from omnigent.server.sharing_settings import SiblingSessionDestinations
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.runner.chrome_browser_profile import ChromeBrowserProfileSetup
+from zof_neutral.server.auth import LEVEL_OWNER, RESERVED_USER_LOCAL
+from zof_neutral.server.host_registry import HostRegistry
+from zof_neutral.server.routes._host_launch import HostLaunchTarget, resolve_host_launch
+from zof_neutral.server.routes.host_tunnel import create_host_tunnel_router
+from zof_neutral.server.routes.hosts import create_hosts_router
+from zof_neutral.server.routes.skills import create_skills_router
+from zof_neutral.server.sharing_settings import SiblingSessionDestinations
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
 from tests.budgets import budget
 from tests.server.helpers import websocket_scope as _websocket_scope
 
@@ -140,10 +140,10 @@ def _build_host_api_app(
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @app.exception_handler(ZofNeutralError)
+    async def _handle_zof_neutral_error(
         request: Request,
-        exc: OmnigentError,
+        exc: ZofNeutralError,
     ) -> JSONResponse:
         """Convert application errors to structured JSON responses."""
         return JSONResponse(
@@ -570,8 +570,8 @@ async def test_gateway_inference_reconverges_after_a_server_restart(
     host reconnects and re-reports "claude is off-gateway", selection drops back
     to the built-in judge — permanently, with nothing to migrate or backfill.
     """
-    from omnigent.server.routes._sessions.common import set_server_host_registry
-    from omnigent.server.routing_backend import RoutingBackends, gateway_backs_all, select_router
+    from zof_neutral.server.routes._sessions.common import set_server_host_registry
+    from zof_neutral.server.routing_backend import RoutingBackends, gateway_backs_all, select_router
 
     external = object()
     local = object()
@@ -780,7 +780,7 @@ async def test_launch_runner_happy_path(
     If the host never receives the frame, the send_text path is broken.
     If the future doesn't resolve, the receive loop routing is broken.
     """
-    monkeypatch.setenv("OMNIGENT_FEATURES", "sibling_sessions" if enabled else "-sibling_sessions")
+    monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "sibling_sessions" if enabled else "-sibling_sessions")
     app, registry, _hs, conv_store = _build_host_api_app(db_uri)
     app.state.sibling_session_destinations = lambda: SiblingSessionDestinations(policy)
     comm = await _connect_host(app, registry)
@@ -800,7 +800,7 @@ async def test_launch_runner_happy_path(
         assert conn is not None
         # Drain until we find the launch frame (skip pings).
 
-        from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame
+        from zof_neutral.host.frames import HostLaunchRunnerFrame, decode_host_frame
 
         for _ in range(20):
             output = await comm.receive_output(timeout=budget(_LAUNCH_FRAME_TIMEOUT_S))
@@ -871,10 +871,10 @@ async def test_launch_runner_happy_path(
     [
         (
             HARNESS_NOT_CONFIGURED_ERROR_CODE,
-            "harness 'codex' is not configured — run `omnigent setup`",
+            "harness 'codex' is not configured — run `zof-neutral setup`",
             412,
             HARNESS_NOT_CONFIGURED_ERROR_CODE,
-            "omnigent setup",
+            "zof-neutral setup",
         ),
         (
             WORKSPACE_MISSING_ERROR_CODE,
@@ -912,18 +912,18 @@ async def test_launch_runner_categorical_failure_returns_specific_status(
     missing workspace, the message must be rebuilt from the authorized
     request path rather than reflecting arbitrary host output.
     """
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "sibling_sessions")
+    monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "sibling_sessions")
     app, registry, _hs, conv_store = _build_host_api_app(db_uri)
     app.state.sibling_session_destinations = lambda: SiblingSessionDestinations.CURRENT_HOST
 
     # The bare test app has no exception handlers; register the same
-    # OmnigentError → JSON handler create_app installs (app.py), so the
+    # ZofNeutralError → JSON handler create_app installs (app.py), so the
     # route's raise surfaces exactly as it would in production wiring.
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: object, exc: OmnigentError) -> JSONResponse:
-        """Convert OmnigentError to the production JSON error shape.
+    @app.exception_handler(ZofNeutralError)
+    async def _handle(request: object, exc: ZofNeutralError) -> JSONResponse:
+        """Convert ZofNeutralError to the production JSON error shape.
 
         :param request: The incoming request (unused).
         :param exc: The application error raised by the route.
@@ -955,7 +955,7 @@ async def test_launch_runner_categorical_failure_returns_specific_status(
 
     async def _refuse_launch() -> None:
         """Reply ``failed`` with the parameterized structured code."""
-        from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame
+        from zof_neutral.host.frames import HostLaunchRunnerFrame, decode_host_frame
 
         for _ in range(20):
             output = await comm.receive_output(timeout=budget(_LAUNCH_FRAME_TIMEOUT_S))
@@ -1139,7 +1139,7 @@ def multi_user_app(
         # local_single_user=False: this fixture models a deployed
         # multi-user server, so host_id re-own must be refused (the
         # behavior under test). Override the suite-wide single-user
-        # default from tests/conftest.py (OMNIGENT_LOCAL_SINGLE_USER=1),
+        # default from tests/conftest.py (ZOF_NEUTRAL_LOCAL_SINGLE_USER=1),
         # which create_host_tunnel_router would otherwise read from env.
         create_host_tunnel_router(
             registry, host_store, auth_provider=auth, local_single_user=False
@@ -1265,12 +1265,12 @@ async def test_host_skills_requires_owner(
 ) -> None:
     from fastapi.responses import JSONResponse
 
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     app, registry, host_store, _cs = multi_user_app
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def handle_error(request: Request, exc: ZofNeutralError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"detail": exc.message})
 
     host_id = "294391bc835cde1130ef2a02dcd2b7b3"
@@ -1303,7 +1303,7 @@ async def test_launch_runner_403_wrong_owner(
     host_store.upsert_on_connect(
         "a20f57f124c33161e2e17a8998af5b1f", "alice-laptop", "alice@test.com"
     )
-    from omnigent.host.frames import HostHelloFrame
+    from zof_neutral.host.frames import HostHelloFrame
 
     registry.register(
         "a20f57f124c33161e2e17a8998af5b1f",
@@ -1349,10 +1349,10 @@ async def test_launch_runner_validates_workspace_boundary(
     is covered by the session-create + e2e suites; here we assert the
     endpoint wires it in and maps failures to 400 before binding.
     """
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.routes import _workspace_validation
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.server.routes import _workspace_validation
+    from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 
     registry = HostRegistry()
     host_store = HostStore(db_uri)
@@ -1586,7 +1586,7 @@ async def test_resolve_host_launch_enforces_host_and_session_ownership(
     # Host known but offline (in the store, no live connection) → 409.
     host_store.upsert_on_connect("3d9665477127e41f42de3f4109418173", "alice-old", "alice@test.com")
     host_store.set_offline("3d9665477127e41f42de3f4109418173")
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(ZofNeutralError) as exc:
         resolve_host_launch(
             user_id="alice@test.com",
             host_id="3d9665477127e41f42de3f4109418173",
@@ -1696,9 +1696,9 @@ async def test_runner_exited_report_surfaces_in_runner_status(
     here means crashed runners regress to the blind 60s timeout with
     "check the logs directory".
     """
-    from omnigent.host.frames import HostRunnerExitedFrame
-    from omnigent.server.host_registry import RunnerExitReports
-    from omnigent.server.routes.runner_tunnel import create_runner_tunnel_router
+    from zof_neutral.host.frames import HostRunnerExitedFrame
+    from zof_neutral.server.host_registry import RunnerExitReports
+    from zof_neutral.server.routes.runner_tunnel import create_runner_tunnel_router
 
     registry = HostRegistry()
     host_store = HostStore(db_uri)
@@ -1708,7 +1708,7 @@ async def test_runner_exited_report_surfaces_in_runner_status(
         create_host_tunnel_router(registry, host_store, runner_exit_reports=reports),
         prefix="/v1",
     )
-    from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
+    from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
 
     app.include_router(
         create_runner_tunnel_router(TunnelRegistry(), runner_exit_reports=reports),
@@ -1719,7 +1719,7 @@ async def test_runner_exited_report_surfaces_in_runner_status(
         "runner process exited with code 1 (log on host: ~/x.log)\n"
         "--- runner log tail ---\nModuleNotFoundError: No module named 'claude_agent_sdk'"
     )
-    caplog.set_level("WARNING", logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level("WARNING", logger="zof_neutral.server.routes.host_tunnel")
     _comm = await _connect_host(app, registry)
     await _comm.send_input(
         {
@@ -1770,7 +1770,7 @@ async def test_runner_exited_invokes_callback_with_runner_and_error(
     sessions stay stuck "starting" with no error — the exact desktop
     bug this fixes.
     """
-    from omnigent.host.frames import HostRunnerExitedFrame
+    from zof_neutral.host.frames import HostRunnerExitedFrame
 
     registry = HostRegistry()
     host_store = HostStore(db_uri)
@@ -1780,7 +1780,7 @@ async def test_runner_exited_invokes_callback_with_runner_and_error(
         received.append((host_id, runner_id, error))
 
     app = FastAPI()
-    caplog.set_level("WARNING", logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level("WARNING", logger="zof_neutral.server.routes.host_tunnel")
     app.include_router(
         create_host_tunnel_router(registry, host_store, on_runner_exited=_record),
         prefix="/v1",
@@ -1813,8 +1813,8 @@ async def test_disk_warning_clears_after_host_reports_recovery(
     # A real tunnel-to-REST journey guards stale warnings and old-host compatibility.
     import shutil
 
-    from omnigent.host.disk_status import read_disk_volumes
-    from omnigent.host.frames import HostDiskStatusFrame
+    from zof_neutral.host.disk_status import read_disk_volumes
+    from zof_neutral.host.frames import HostDiskStatusFrame
 
     app, registry, _hs, _cs = host_api_app
     comm = await _connect_host(app, registry)

@@ -44,7 +44,7 @@ import { resetDesktopCommandsForTests, useDesktopCommand } from "@/lib/desktopCo
 import { useEffect } from "react";
 import { GridSessionsProvider } from "@/grid/GridSessionsContext";
 import * as readStateHooks from "@/hooks/useUnseenConversations";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getZofNeutralServerIdentity } from "@/lib/host";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ARIA_MOD_KEY, MOD_KEY, SHIFT_KEY } from "@/components/KeyboardShortcut";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -190,7 +190,7 @@ vi.mock("@/hooks/useConversations", async () => {
         : (override ??
           conversationsRef.current.filter(
             (c) =>
-              (c.labels?.omni_project ?? null) === project && (c.archived === true) === archived,
+              (c.labels?.zof_neutral_project ?? null) === project && (c.archived === true) === archived,
           ));
       return {
         data:
@@ -260,7 +260,7 @@ function conv(id: string, agentName: string, partial: Partial<Conversation> = {}
 }
 
 // The server's latest-activity label: the sole source of the sidebar error badge.
-const ERROR_LABELS = { "omnigent.latest_activity_error": "error" };
+const ERROR_LABELS = { "zof_neutral.latest_activity_error": "error" };
 
 // Three distinct agent types, mirroring the user's report
 // (databricks_coding_agent / Claude Code / Codex).
@@ -518,7 +518,7 @@ describe("Sidebar session list", () => {
   it("keeps role avatars consistent with the chat across renames, refusals and Factory off", async () => {
     const projectId = "0123456789abcdef0123456789abcdef";
     const roleId = "11111111111111111111111111111111";
-    const roleLabels = { "omnigent.project_identity_id": roleId };
+    const roleLabels = { "zof_neutral.project_identity_id": roleId };
     const role = conv("review_session", "codex-native-ui", {
       title: "Review work",
       project_id: projectId,
@@ -526,7 +526,7 @@ describe("Sidebar session list", () => {
     });
     const lead = conv("lead_session", "claude-native-ui", {
       project_id: projectId,
-      labels: { "omnigent.project_identity_id": "00000000000000000000000000000001" },
+      labels: { "zof_neutral.project_identity_id": "00000000000000000000000000000001" },
     });
     const ordinary = conv("ordinary_session", "codex-native-ui", { project_id: projectId });
     const personal = conv("personal_session", "codex-native-ui", { labels: roleLabels });
@@ -868,7 +868,7 @@ describe("Sidebar session list", () => {
             conv(id, "Codex", {
               owner: "viewer@example.com",
               shared_with_others: shared,
-              labels: pinned ? { omni_project: "Customer X" } : {},
+              labels: pinned ? { zof_neutral_project: "Customer X" } : {},
             }),
           ]);
           if (surface === "grouping") renderGroupingSidebar();
@@ -906,7 +906,7 @@ describe("Sidebar session list", () => {
     mockConversations([
       conv("conv_opt", "Claude Code", {
         title: null,
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       }),
     ]);
     renderSidebar();
@@ -963,7 +963,7 @@ describe("Sidebar session list", () => {
     projectsMock.push("Work");
     mockConversations([
       conv("pinned-session", "Claude Code"),
-      conv("filed-session", "Claude Code", { labels: { omni_project: "Work" } }),
+      conv("filed-session", "Claude Code", { labels: { zof_neutral_project: "Work" } }),
     ]);
     seedPins(["pinned-session"]);
     const original = useConvMock.getMockImplementation()!;
@@ -1244,7 +1244,7 @@ describe("Sidebar session list", () => {
   });
 
   it("leaves Shared when runtime policy makes it unavailable", () => {
-    localStorage.setItem("omnigent:session-filter", "shared");
+    localStorage.setItem("zof-neutral:session-filter", "shared");
     mockConversations([
       conv("conv_mine", "Claude Code"),
       conv("conv_shared", "Claude Code", { owner: "other@example.com" }),
@@ -1270,7 +1270,7 @@ describe("Sidebar session list", () => {
 
     expect(screen.getByText("conv_mine")).toBeInTheDocument();
     expect(screen.queryByText("conv_shared")).toBeNull();
-    expect(localStorage.getItem("omnigent:session-filter")).toBe("mine");
+    expect(localStorage.getItem("zof-neutral:session-filter")).toBe("mine");
     fireEvent.pointerDown(screen.getByTestId("session-filter"), {
       button: 0,
       ctrlKey: false,
@@ -1283,7 +1283,7 @@ describe("Sidebar session list", () => {
 
   it("drops a persisted Shared filter on a single-user server", () => {
     // A backend without sharing drops a saved Others-only scope.
-    localStorage.setItem("omnigent:session-filter", "shared");
+    localStorage.setItem("zof-neutral:session-filter", "shared");
     isServerLocalMock.mockReturnValue(true);
     mockConversations([conv("conv_mine", "Claude Code")]);
     renderSidebar(true, "/", undefined, undefined, [], undefined, {
@@ -2230,7 +2230,7 @@ describe("Sidebar failed session indicator", () => {
     const viewer = vi.spyOn(identity, "getCurrentUserId").mockReturnValue("local");
     const resolve = vi.spyOn(identity, "resolveIdentity").mockResolvedValue("local");
     const readState = vi.spyOn(readStateHooks, "useConversationReadState");
-    const key = `omnigent:session-grids:${getOmnigentServerIdentity() ?? "default"}:local`;
+    const key = `zof-neutral:session-grids:${getZofNeutralServerIdentity() ?? "default"}:local`;
     const grid = {
       id: "saved",
       name: "Original",
@@ -2485,7 +2485,7 @@ describe("Sidebar failed session indicator", () => {
         conv(id, "Codex", {
           status: state === "running" ? "running" : "idle",
           pending_elicitations_count: state === "awaiting" ? 1 : 0,
-          labels: { ...(pinned ? { omni_project: "Customer X" } : {}), ...ERROR_LABELS },
+          labels: { ...(pinned ? { zof_neutral_project: "Customer X" } : {}), ...ERROR_LABELS },
         }),
       ]);
       if (state === "starting") {
@@ -2548,7 +2548,7 @@ describe("Sidebar latest-activity error label", () => {
         status: "idle",
         updated_at: 100 - i,
         labels: {
-          omni_project: "Customer X",
+          zof_neutral_project: "Customer X",
           ...(i === PROJECT_FOLDER_PAGE_SIZE ? ERROR_LABELS : {}),
         },
       }),
@@ -2572,7 +2572,7 @@ describe("Sidebar latest-activity error label", () => {
     mockConversations([
       conv("conv_idle_error", "Claude Code", {
         status: "idle",
-        labels: { omni_project: "Customer X", ...ERROR_LABELS },
+        labels: { zof_neutral_project: "Customer X", ...ERROR_LABELS },
       }),
     ]);
     renderSidebar();
@@ -2681,7 +2681,7 @@ describe("Sidebar sections", () => {
         pinned: scope.startsWith("pinned") && scope !== "pinned-legacy",
       };
       const labels: Record<string, string> = scope.startsWith("project")
-        ? { omni_project: "Example project" }
+        ? { zof_neutral_project: "Example project" }
         : {};
       if (scope.startsWith("project")) projectsMock.push("Example project");
       if (scope === "pinned-legacy") labels[PINNED_LABEL_KEY] = "1";
@@ -2856,7 +2856,7 @@ describe("Sidebar sections", () => {
     ({ inProject, legacyRepresentative }) => {
       const family = { id: "family", representative_id: "conv_parent", pinned: false };
       if (inProject) projectsMock.push("Example project");
-      const labels: Record<string, string> = inProject ? { omni_project: "Example project" } : {};
+      const labels: Record<string, string> = inProject ? { zof_neutral_project: "Example project" } : {};
       const members = ["conv_parent", "conv_peer", "conv_nested"].map((id, index) =>
         conv(id, "Claude Code", {
           family,
@@ -2864,7 +2864,7 @@ describe("Sidebar sections", () => {
           labels: {
             ...labels,
             ...(id === "conv_nested" || (legacyRepresentative && id === "conv_parent")
-              ? { "omnigent.pinned": "1" }
+              ? { "zof_neutral.pinned": "1" }
               : {}),
           },
         }),
@@ -2911,7 +2911,7 @@ describe("Sidebar sections", () => {
     (inProject) => {
       const family = { id: "family", representative_id: "conv_parent", pinned: false };
       if (inProject) projectsMock.push("Customer X");
-      const labels: Record<string, string> = inProject ? { omni_project: "Customer X" } : {};
+      const labels: Record<string, string> = inProject ? { zof_neutral_project: "Customer X" } : {};
       const members = ["conv_parent", "conv_peer", "conv_last"].map((id, index) =>
         conv(id, "Claude Code", { family, labels, created_at: index + 1 }),
       );
@@ -2950,7 +2950,7 @@ describe("Sidebar sections", () => {
             created_at: index,
             updated_at: index,
             family,
-            labels: inProject ? { omni_project: "Customer X" } : {},
+            labels: inProject ? { zof_neutral_project: "Customer X" } : {},
           }),
         ),
       );
@@ -3154,7 +3154,7 @@ describe("Sidebar tabs", () => {
     async (failureStatus) => {
       projectsMock.push("Alpha");
       mockConversations([
-        conv("conv_mine", "Claude Code", { labels: { omni_project: "Alpha" } }),
+        conv("conv_mine", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
         conv("conv_shared", "Claude Code", { owner: "other@example.com" }),
       ]);
       const first = { id: "a".repeat(32), name: "Shared planning" };
@@ -3221,18 +3221,18 @@ describe("Sidebar tabs", () => {
   it("keeps a shared session in the flat list on a project-name collision", () => {
     // Filing is owner-only (UNLIKE pins), so `projectGroups` membership is
     // ownership-gated. A session shared with the viewer that carries its own
-    // owner's `omni_project` label colliding with one of the viewer's folder
+    // owner's `zof_neutral_project` label colliding with one of the viewer's folder
     // names must NOT be treated as filed — otherwise `filedIds` would swallow
     // it and it would vanish from the flat Sessions list. (The folder's own
     // expanded contents come from the owner-scoped `?project=` server fetch,
     // so this asserts the parent-level flat-list scoping the fix changed.)
     projectsMock.push("Alpha");
     mockConversations([
-      conv("conv_owned", "Claude Code", { labels: { omni_project: "Alpha" } }),
+      conv("conv_owned", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
       // Shared (owner set) with the SAME project-name label — the collision.
       conv("conv_shared_alpha", "Claude Code", {
         owner: "other@example.com",
-        labels: { omni_project: "Alpha" },
+        labels: { zof_neutral_project: "Alpha" },
       }),
     ]);
     renderSidebar();
@@ -3349,7 +3349,7 @@ describe("Sidebar load-more vs collapsed Sessions", () => {
     // fire on mount (it only runs on "mine"/"shared" tabs). The default tab is
     // "mine" (DEFAULT_SESSION_FILTER), so force "all" via localStorage before
     // rendering. This isolates the test to sentinel-triggered pagination only.
-    localStorage.setItem("omnigent:session-filter", "all");
+    localStorage.setItem("zof-neutral:session-filter", "all");
 
     // Capture the IntersectionObserver callback so the test can simulate the
     // sentinel entering the scroll viewport.
@@ -3392,7 +3392,7 @@ describe("Sidebar load-more vs collapsed Sessions", () => {
 // The sidebar uses two queries: an all-sessions query for inbox/WS and a
 // tab-scoped query for display on the "mine" and "shared" tabs. The tab-scoped
 // query passes `visibility` to the server so the server paginates only the
-// relevant sessions (proper fix for OMNI-6002).
+// relevant sessions (proper fix for ZOF_NEUTRAL-6002).
 describe("Sidebar visibility filter (server-side mine/shared split)", () => {
   it('calls useConversations with visibility="mine" when on the mine tab', () => {
     mockConversations([conv("conv_mine", "Claude Code")]);
@@ -3453,7 +3453,7 @@ describe("Sidebar project sections", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_unfiled", "Claude Code"),
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     renderSidebar();
 
@@ -3478,8 +3478,8 @@ describe("Sidebar project sections", () => {
     // until you scrolled). The folder fetches them itself via useProjectSessions.
     mockConversations([conv("conv_unfiled", "Claude Code")]);
     projectSessionsMock.current["Customer X"] = [
-      conv("conv_far_1", "Claude Code", { labels: { omni_project: "Customer X" } }),
-      conv("conv_far_2", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_far_1", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
+      conv("conv_far_2", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ];
     renderSidebar();
 
@@ -3500,14 +3500,14 @@ describe("Sidebar project sections", () => {
     try {
       projectsMock.push("Customer X");
       const owned = { owner: "viewer@example.com", permission_level: 4 };
-      const filed = { ...owned, labels: { omni_project: "Customer X" } };
+      const filed = { ...owned, labels: { zof_neutral_project: "Customer X" } };
       mockConversations([
         conv("conv_unfiled", "Claude Code", owned),
         conv("conv_filed", "Claude Code", filed),
         conv("conv_shared_filed", "Claude Code", {
           owner: "other@example.com",
           permission_level: 1,
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
         }),
       ]);
       projectSessionsMock.current["Customer X"] = [conv("conv_far", "Claude Code", filed)];
@@ -3535,7 +3535,7 @@ describe("Sidebar project sections", () => {
         conv("conv_far", "Claude Code", {
           owner: "viewer@example.com",
           permission_level: 4,
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
         }),
       ];
       renderSidebar();
@@ -3565,7 +3565,7 @@ describe("Sidebar project sections", () => {
 
     projectSessionsErrorRef.current = null;
     projectSessionsMock.current["Customer X"] = [
-      conv("conv_far", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_far", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ];
     refresh();
     expect(within(projectSection).getByText("conv_far")).toBeInTheDocument();
@@ -3575,7 +3575,7 @@ describe("Sidebar project sections", () => {
   it("keeps a folder's listed sessions alongside the retry when its fetch fails", () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     projectSessionsErrorRef.current = new Error("503 Service Unavailable");
     renderSidebar();
@@ -3628,7 +3628,7 @@ describe("Sidebar project sections", () => {
   it("closes the mobile overlay when New session is selected from the project menu", async () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     const onClose = vi.fn();
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -3652,7 +3652,7 @@ describe("Sidebar project sections", () => {
   it("starts a project folder collapsed with its rows hidden", () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     renderSidebar();
 
@@ -3667,7 +3667,7 @@ describe("Sidebar project sections", () => {
   it("holds the selected session under its collapsed project folder", () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     // Render with the filed session active (a matched /c/:conversationId route
     // so useParams resolves), instead of the default renderSidebar() which
@@ -3698,9 +3698,9 @@ describe("Sidebar project sections", () => {
     projectsMock.push("Customer X");
     const family = { id: "family", representative_id: "conv_pinned", pinned: true };
     mockConversations([
-      conv("conv_plain", "Claude Code", { labels: { omni_project: "Customer X" } }),
-      conv("conv_pinned", "Claude Code", { labels: { omni_project: "Customer X" }, family }),
-      conv("conv_peer", "Codex", { labels: { omni_project: "Customer X" }, family }),
+      conv("conv_plain", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
+      conv("conv_pinned", "Claude Code", { labels: { zof_neutral_project: "Customer X" }, family }),
+      conv("conv_peer", "Codex", { labels: { zof_neutral_project: "Customer X" }, family }),
     ]);
     // Pin one of the filed sessions via localStorage (client-side pins).
     seedPins(["conv_pinned"]);
@@ -3726,7 +3726,7 @@ describe("Sidebar project sections", () => {
   it("does not render a project section when useProjects returns nothing", () => {
     // A session with a stale project label but no matching project entry stays
     // in Sessions — projects are driven by the project list, not the labels alone.
-    mockConversations([conv("conv_filed", "Claude Code", { labels: { omni_project: "Ghost" } })]);
+    mockConversations([conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Ghost" } })]);
     renderSidebar();
 
     expect(screen.queryByText("Ghost")).toBeNull();
@@ -3737,8 +3737,8 @@ describe("Sidebar project sections", () => {
   it("expands all project folders at once, then hides the now-redundant control", () => {
     projectsMock.push("Alpha", "Beta");
     mockConversations([
-      conv("conv_a", "Claude Code", { labels: { omni_project: "Alpha" } }),
-      conv("conv_b", "Claude Code", { labels: { omni_project: "Beta" } }),
+      conv("conv_a", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("conv_b", "Claude Code", { labels: { zof_neutral_project: "Beta" } }),
     ]);
     renderSidebar();
 
@@ -3766,8 +3766,8 @@ describe("Sidebar project sections", () => {
   it("offers both Expand all and Collapse all while folders are in mixed states", () => {
     projectsMock.push("Alpha", "Beta");
     mockConversations([
-      conv("conv_a", "Claude Code", { labels: { omni_project: "Alpha" } }),
-      conv("conv_b", "Claude Code", { labels: { omni_project: "Beta" } }),
+      conv("conv_a", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("conv_b", "Claude Code", { labels: { zof_neutral_project: "Beta" } }),
     ]);
     renderSidebar();
 
@@ -3796,8 +3796,8 @@ describe("Sidebar project sections", () => {
   it("collapses every folder regardless of how they were opened", () => {
     projectsMock.push("Alpha", "Beta");
     mockConversations([
-      conv("conv_a", "Claude Code", { labels: { omni_project: "Alpha" } }),
-      conv("conv_b", "Claude Code", { labels: { omni_project: "Beta" } }),
+      conv("conv_a", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("conv_b", "Claude Code", { labels: { zof_neutral_project: "Beta" } }),
     ]);
     renderSidebar();
 
@@ -3825,8 +3825,8 @@ describe("Sidebar project sections", () => {
     // expand-all / revert would be a no-op — the control must not show.
     projectsMock.push("Alpha", "Beta");
     mockConversations([
-      conv("conv_a", "Claude Code", { labels: { omni_project: "Alpha" } }),
-      conv("conv_b", "Claude Code", { labels: { omni_project: "Beta" } }),
+      conv("conv_a", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
+      conv("conv_b", "Claude Code", { labels: { zof_neutral_project: "Beta" } }),
     ]);
     renderSidebar();
 
@@ -3851,7 +3851,7 @@ describe("Sidebar project sections", () => {
   it("enters session-selection mode from the Projects header kebab", () => {
     projectsMock.push("Alpha");
     mockConversations([
-      conv("conv_a", "Claude Code", { labels: { omni_project: "Alpha" } }),
+      conv("conv_a", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
       conv("conv_loose", "Claude Code"),
     ]);
     renderSidebar();
@@ -3869,11 +3869,11 @@ describe("Sidebar project sections", () => {
   it("bulk-deletes a folder session as its lists last fetched it", () => {
     projectsMock.push("Alpha");
     const fetched = (labels: Record<string, string>) => {
-      const row = conv("conv_a", "Claude Code", { labels: { omni_project: "Alpha", ...labels } });
+      const row = conv("conv_a", "Claude Code", { labels: { zof_neutral_project: "Alpha", ...labels } });
       mockConversations([row, conv("conv_loose", "Claude Code")]);
       projectSessionsMock.current.Alpha = [row];
     };
-    fetched({ "omnigent.scheduled_task_source": "st_1" });
+    fetched({ "zof_neutral.scheduled_task_source": "st_1" });
     const view = renderSidebar();
     fireEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
     openProjectsMenu();
@@ -3897,7 +3897,7 @@ describe("Sidebar project sections", () => {
   it("deletes a project (and all its sessions) from the folder kebab after confirming", async () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     renderSidebar();
 
@@ -3921,7 +3921,7 @@ describe("Sidebar project sections", () => {
   it("offers a desktop New session shortcut while keeping the mobile menu accessible", async () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     renderSidebar();
 
@@ -3945,7 +3945,7 @@ describe("Sidebar project sections", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_running", "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         status: "running",
       }),
     ]);
@@ -3968,7 +3968,7 @@ describe("Sidebar project Show more", () => {
   const filedSessions = (count: number) =>
     Array.from({ length: count }, (_, i) =>
       conv(`conv_filed_${i}`, "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         updated_at: 100 - i,
       }),
     );
@@ -3979,7 +3979,7 @@ describe("Sidebar project Show more", () => {
     return ["conv_parent", ...Array.from({ length: 14 }, (_, i) => `conv_nested_${i}`)].map(
       (id, index) =>
         conv(id, "Claude Code", {
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
           family,
           created_at: index + 1,
           updated_at: 150,
@@ -4020,7 +4020,7 @@ describe("Sidebar project Show more", () => {
 
   it("keeps a folder's own members in Custom order across Show more", () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "zof-neutral:sidebar-view",
       JSON.stringify({ ordering: "custom", custom: { base: "updated", since: 1000, ids: [] } }),
     );
     projectsMock.push("Customer X");
@@ -4042,7 +4042,7 @@ describe("Sidebar project Show more", () => {
 
   it("lists and reorders every member of a Custom-order folder listing all sessions", () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "zof-neutral:sidebar-view",
       JSON.stringify({ ordering: "custom", custom: { base: "updated", since: 1000, ids: [] } }),
     );
     projectsMock.push("Customer X");
@@ -4068,7 +4068,7 @@ describe("Sidebar project Show more", () => {
 
   // A fork filed with its source, created after Custom started.
   const fork = conv("conv_fork", "Claude Code", {
-    labels: { omni_project: "Customer X" },
+    labels: { zof_neutral_project: "Customer X" },
     created_at: 2000,
     updated_at: 2000,
   });
@@ -4080,7 +4080,7 @@ describe("Sidebar project Show more", () => {
   };
   const startCustom = () =>
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "zof-neutral:sidebar-view",
       JSON.stringify({ ordering: "custom", custom: { base: "updated", since: 1000, ids: [] } }),
     );
 
@@ -4120,7 +4120,7 @@ describe("Sidebar project Show more", () => {
 
     // Created in this tab in the second Custom started, then listed with the fork.
     const cutoff = conv("conv_cutoff", "Claude Code", {
-      labels: { omni_project: "Customer X" },
+      labels: { zof_neutral_project: "Customer X" },
       created_at: 1000,
       updated_at: 1000,
     });
@@ -4147,7 +4147,7 @@ describe("Sidebar project Show more", () => {
 
     forkArrives(refresh);
     expect(folderRowIds()).toEqual(["conv_fork", ...filedIds(3)]);
-    expect(localStorage.getItem("omnigent:sidebar-view")).toBeNull();
+    expect(localStorage.getItem("zof-neutral:sidebar-view")).toBeNull();
     // Used up once listed, so switching to Custom later doesn't move the fork.
     expect(takeListedForkSources(() => true).size).toBe(0);
   });
@@ -4237,7 +4237,7 @@ describe("Sidebar project Show more", () => {
   it("lists a full page of visible sessions per Show more past a collapsed family", () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_top", "Claude Code", { labels: { omni_project: "Customer X" }, updated_at: 200 }),
+      conv("conv_top", "Claude Code", { labels: { zof_neutral_project: "Customer X" }, updated_at: 200 }),
       ...familySessions(),
       ...filedSessions(10),
     ]);
@@ -4343,7 +4343,7 @@ describe("Sidebar project Show more", () => {
     mockConversations([
       ...filedSessions(5),
       conv("conv_awaiting", "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         updated_at: 1,
         pending_elicitations_count: 1,
       }),
@@ -4372,7 +4372,7 @@ describe("Sidebar project Show more", () => {
   });
 
   it("lists the desktop Session chords in the open session's row menu while they work", async () => {
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("zofNeutralDesktop", {
       kind: "electron",
       onDesktopCommand: () => () => {},
       setDesktopCommandState: () => {},
@@ -4425,7 +4425,7 @@ describe("Sidebar project Show more", () => {
     expect(folderRowIds()).toEqual(filedIds(5));
 
     // Filing keeps updated_at, so the moved session sorts below the folder's six.
-    mockConversations([...filedSessions(6), { ...older, labels: { omni_project: "Customer X" } }]);
+    mockConversations([...filedSessions(6), { ...older, labels: { zof_neutral_project: "Customer X" } }]);
     const row = screen.getByRole("link", { name: /conv_older/ }).closest("li")!;
     fireEvent.pointerDown(within(row).getByRole("button", { name: "Conversation actions" }), {
       button: 0,
@@ -4447,7 +4447,7 @@ describe("Sidebar project Show more", () => {
     mockConversations([
       ...filedSessions(7),
       conv("conv_other_folder", "Claude Code", {
-        labels: { omni_project: "Customer Y" },
+        labels: { zof_neutral_project: "Customer Y" },
         updated_at: 1,
       }),
     ]);
@@ -4483,17 +4483,17 @@ describe("Sidebar collapsed project marker", () => {
       ]);
       mockConversations([
         conv("conv_read", "Codex", {
-          labels: { omni_project: "Example project" },
+          labels: { zof_neutral_project: "Example project" },
           status: "idle",
           updated_at: 300,
         }),
         conv("conv_muted", "Codex", {
-          labels: { omni_project: "Example project", [MUTED_LABEL_KEY]: "1" },
+          labels: { zof_neutral_project: "Example project", [MUTED_LABEL_KEY]: "1" },
           status: "idle",
           updated_at: 200,
         }),
         conv("conv_sibling", "Codex", {
-          labels: { omni_project: "Example project" },
+          labels: { zof_neutral_project: "Example project" },
           status: "idle",
           updated_at: 200,
         }),
@@ -4523,12 +4523,12 @@ describe("Sidebar collapsed project marker", () => {
       ]);
       mockConversations([
         conv("conv_read", "Codex", {
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
           status: "idle",
           updated_at: 300,
         }),
         conv("conv_background", "Claude Code", {
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
           status: "idle",
           background_work_running: true,
           updated_at: 200,
@@ -4558,13 +4558,13 @@ describe("Sidebar collapsed project marker", () => {
     ]);
     mockConversations([
       conv("conv_background", "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         status: "idle",
         background_work_running: true,
         updated_at: 200,
       }),
       conv("conv_running", "Codex", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         status: "running",
         updated_at: 200,
       }),
@@ -4582,11 +4582,11 @@ describe("Sidebar collapsed project marker", () => {
     seedReadState([{ id: "conv_unread", viewer_last_seen: 199 }]);
     mockConversations([
       conv("conv_error", "Codex", {
-        labels: { omni_project: "Customer X", ...ERROR_LABELS },
+        labels: { zof_neutral_project: "Customer X", ...ERROR_LABELS },
         status: "idle",
       }),
       conv("conv_unread", "Codex", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         status: "idle",
         updated_at: 200,
       }),
@@ -4620,12 +4620,12 @@ describe("Sidebar collapsed project marker", () => {
       ]);
       mockConversations([
         conv("conv_other", "Codex", {
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
           status,
           updated_at: 200,
         }),
         conv("conv_running", "Codex", {
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
           status: "running",
           updated_at: 200,
         }),
@@ -4648,7 +4648,7 @@ describe("Sidebar collapsed project marker", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_error", "Codex", {
-        labels: { omni_project: "Customer X", ...ERROR_LABELS },
+        labels: { zof_neutral_project: "Customer X", ...ERROR_LABELS },
         status: "idle",
       }),
     ]);
@@ -4672,15 +4672,15 @@ describe("Sidebar collapsed project marker", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_error", "Codex", {
-        labels: { omni_project: "Customer X", ...ERROR_LABELS },
+        labels: { zof_neutral_project: "Customer X", ...ERROR_LABELS },
         status: "idle",
       }),
       conv("conv_awaiting", "Codex", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         pending_elicitations_count: 2,
       }),
       conv("conv_running", "Codex", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         status: "running",
       }),
     ]);
@@ -4701,7 +4701,7 @@ describe("Sidebar collapsed project marker", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_awaiting", "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         pending_elicitations_count: 1,
       }),
     ]);
@@ -4718,7 +4718,7 @@ describe("Sidebar collapsed project marker", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_awaiting", "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         pending_elicitations_count: 1,
       }),
     ]);
@@ -4734,7 +4734,7 @@ describe("Sidebar collapsed project marker", () => {
   it("shows no header marker when no filed row has one", () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_plain", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_plain", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     renderSidebar();
 
@@ -4750,7 +4750,7 @@ describe("Sidebar collapsed project marker", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_running", "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         status: "running",
       }),
     ]);
@@ -4776,7 +4776,7 @@ describe("Sidebar collapsed project marker", () => {
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_awaiting", "Claude Code", {
-        labels: { omni_project: "Customer X" },
+        labels: { zof_neutral_project: "Customer X" },
         pending_elicitations_count: 1,
       }),
     ]);
@@ -4805,7 +4805,7 @@ describe("Sidebar default section collapse", () => {
   it("honors a persisted collapse of the Sessions list across remount", () => {
     // "Chats" is the persisted collapse key (kept stable across the label
     // rename); the header it collapses now reads "Sessions".
-    localStorage.setItem("omnigent:collapsed-sidebar-sections", JSON.stringify(["Chats"]));
+    localStorage.setItem("zof-neutral:collapsed-sidebar-sections", JSON.stringify(["Chats"]));
     mockConversations([conv("conv_recent", "Claude Code")]);
     renderSidebar();
 
@@ -4821,7 +4821,7 @@ describe("Sidebar default section collapse", () => {
 // the just-pinned chat can't silently hide inside the collapsed group.
 describe("Sidebar auto-expand Pinned on pin", () => {
   it("expands a collapsed Pinned section when a session is newly pinned", () => {
-    localStorage.setItem("omnigent:collapsed-sidebar-sections", JSON.stringify(["Pinned"]));
+    localStorage.setItem("zof-neutral:collapsed-sidebar-sections", JSON.stringify(["Pinned"]));
     // Start with one already-pinned session (so the Pinned section renders) and
     // one unpinned session to pin.
     seedPins(["conv_pinned"]);
@@ -4858,7 +4858,7 @@ describe("Sidebar auto-expand Pinned on pin", () => {
     // The Pinned section auto-expands so the freshly-pinned session is visible,
     // and the expansion is persisted (dropped from the collapsed list).
     expect(screen.getByRole("button", { name: /Pinned/ })).toHaveAttribute("aria-expanded", "true");
-    expect(JSON.parse(localStorage.getItem("omnigent:collapsed-sidebar-sections")!)).not.toContain(
+    expect(JSON.parse(localStorage.getItem("zof-neutral:collapsed-sidebar-sections")!)).not.toContain(
       "Pinned",
     );
   });
@@ -4921,7 +4921,7 @@ describe("Sidebar move-to-project action", () => {
     // last-session check, no confirmation dialog.
     projectsMock.push("Sprint 42");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Sprint 42" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Sprint 42" } }),
     ]);
     renderSidebar();
 
@@ -4956,9 +4956,9 @@ describe("Sidebar mobile overlay background", () => {
       renderSidebar();
 
       const aside = screen.getByRole("complementary", { name: "Conversations" });
-      const surface = aside.querySelector<HTMLElement>(".omni-glass-surface")!;
+      const surface = aside.querySelector<HTMLElement>(".zof-neutral-glass-surface")!;
       expect(surface).not.toBeNull();
-      expect(surface.style.background).toBe("var(--omni-glass-background, hsl(0 0% 100% / 0%))");
+      expect(surface.style.background).toBe("var(--zof-neutral-glass-background, hsl(0 0% 100% / 0%))");
       expect(surface.style.backdropFilter).toContain("32px");
     } finally {
       matchMedia.mockRestore();
@@ -5282,7 +5282,7 @@ describe("Sidebar view options", () => {
   const groupSection = (title: string) => screen.getByText(title).closest("section")!;
 
   it("keeps muted unread sessions out of the Unread status group", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping: "status" }));
     const mutedLabels = { [MUTED_LABEL_KEY]: "1" };
     const rows = [
       conv("muted_idle", "Codex", { status: "idle", updated_at: 200, labels: mutedLabels }),
@@ -5306,7 +5306,7 @@ describe("Sidebar view options", () => {
   });
 
   it("restores Status grouping from a saved selection and offers it in the menu", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping: "status" }));
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_running", "Codex", { status: "running" }),
@@ -5343,7 +5343,7 @@ describe("Sidebar view options", () => {
     "groups by harness across agents, projects and sharing with %s ordering",
     (ordering) => {
       localStorage.setItem(
-        "omnigent:sidebar-view",
+        "zof-neutral:sidebar-view",
         JSON.stringify({ grouping: "harness", ordering }),
       );
       projectsMock.push("Customer X");
@@ -5353,7 +5353,7 @@ describe("Sidebar view options", () => {
           harness: "codex-native",
           created_at: 1,
           updated_at: 300,
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
         }),
         conv("conv_shared_sdk", "shared_reviewer", {
           harness: "codex",
@@ -5367,7 +5367,7 @@ describe("Sidebar view options", () => {
           updated_at: 200,
         }),
         conv("conv_wrapper", "custom_name", {
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
         }),
         conv("conv_claude_sdk", "custom_claude", { harness: "claude-sdk" }),
         conv("conv_raw", "custom_acp", { harness: "acp:private" }),
@@ -5408,7 +5408,7 @@ describe("Sidebar view options", () => {
   );
 
   it.each(["empty", "loading", "error"])("keeps Working visible while %s", (state) => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping: "status" }));
     mockConversations([]);
     const original = useConvMock.getMockImplementation()!;
     useConvMock.mockImplementation(
@@ -5443,7 +5443,7 @@ describe("Sidebar view options", () => {
   ])("holds startup for grouping while row status stays live: %j", (startup) => {
     vi.useFakeTimers();
     try {
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+      localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping: "status" }));
       mockConversations([conv("conv_new", "Codex", { status: "idle" })]);
       renderGroupingSidebar();
       expect(groupHeaders()).toEqual(["Working", "Done"]);
@@ -5465,7 +5465,7 @@ describe("Sidebar view options", () => {
   });
 
   it("updates read and draft groups live while preserving the hover hold", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping: "status" }));
     seedReadState([{ id: "conv_idle", viewer_last_seen: 100 }]);
     mockConversations([conv("conv_idle", "Codex", { status: "idle", updated_at: 200 })]);
     renderGroupingSidebar();
@@ -5481,7 +5481,7 @@ describe("Sidebar view options", () => {
   });
 
   it.each(["status", "updated"])("folds shared sessions into %s groups", (grouping) => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping }));
     mockConversations([
       conv("conv_mine", "Claude Code", { status: "running", updated_at: Date.now() / 1000 }),
       conv("conv_shared", "Claude Code", {
@@ -5507,7 +5507,7 @@ describe("Sidebar view options", () => {
   it.each(["updated", "harness"])(
     "keeps the filter reachable when %s has nothing to group",
     (grouping) => {
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping }));
+      localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping }));
       mockConversations([]);
       renderGroupingSidebar();
 
@@ -5518,7 +5518,7 @@ describe("Sidebar view options", () => {
   );
 
   it("keeps Load more while any group is expanded", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "updated" }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping: "updated" }));
     const rows = [
       conv("conv_running", "Codex", { status: "running", updated_at: Date.now() / 1000 }),
       conv("conv_done", "Codex", { status: "idle", updated_at: 0 }),
@@ -5552,7 +5552,7 @@ describe("Sidebar view options", () => {
   it("leaves selection when the grouping changes", () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Customer X" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Customer X" } }),
     ]);
     renderGroupingSidebar();
     fireEvent.click(screen.getByRole("button", { name: /^Customer X/ }));
@@ -5572,7 +5572,7 @@ describe("Sidebar view options", () => {
   ])(
     "groups by %s day independently of %s ordering, including project sessions",
     (grouping, ordering) => {
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping, ordering }));
+      localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping, ordering }));
       projectsMock.push("Customer X");
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
@@ -5585,7 +5585,7 @@ describe("Sidebar view options", () => {
         conv("conv_filed", "Codex", {
           created_at: 0,
           updated_at: 0,
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
         }),
       ]);
       renderGroupingSidebar();
@@ -5615,9 +5615,9 @@ describe("Sidebar view options", () => {
     "prefixes the first available %s group and preserves collapse keys",
     (grouping) => {
       const prefix = grouping === "created" ? "Created" : "Updated";
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping }));
+      localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ grouping }));
       localStorage.setItem(
-        "omnigent:collapsed-sidebar-sections",
+        "zof-neutral:collapsed-sidebar-sections",
         JSON.stringify([`${prefix} earlier`]),
       );
       const now = new Date();
@@ -5654,7 +5654,7 @@ describe("Sidebar view options", () => {
     expect(screen.getByTestId("sidebar-conversation-list")).not.toContainElement(created);
     fireEvent.mouseOver(created);
     fireEvent.click(created);
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).ordering).toBe("created");
+    expect(JSON.parse(localStorage.getItem("zof-neutral:sidebar-view")!).ordering).toBe("created");
     const links = within(groupSection("Sessions")).getAllByRole("link", { name: /^conv_/ });
     expect(links.map((link) => link.textContent)).toEqual([
       "conv_done_new",
@@ -5716,7 +5716,7 @@ describe("Sidebar view options", () => {
       fireEvent.click(within(menu).getByTestId("session-ordering-menu"));
       fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Created" }));
       expect(screen.queryByRole("menu")).toBeNull();
-      expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!)).toMatchObject({
+      expect(JSON.parse(localStorage.getItem("zof-neutral:sidebar-view")!)).toMatchObject({
         ordering: "created",
         show: ["branch"],
       });
@@ -5735,7 +5735,7 @@ describe("Sidebar view options", () => {
     "uses Created for saved %s grouping and project folders",
     (grouping) => {
       localStorage.setItem(
-        "omnigent:sidebar-view",
+        "zof-neutral:sidebar-view",
         JSON.stringify({ ordering: "created", grouping }),
       );
       projectsMock.push("Customer X");
@@ -5745,12 +5745,12 @@ describe("Sidebar view options", () => {
         conv("conv_project_old", "Codex", {
           created_at: 3,
           updated_at: 400,
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
         }),
         conv("conv_project_new", "Codex", {
           created_at: 4,
           updated_at: 300,
-          labels: { omni_project: "Customer X" },
+          labels: { zof_neutral_project: "Customer X" },
         }),
       ]);
       renderGroupingSidebar();
@@ -5799,7 +5799,7 @@ describe("Sidebar view options", () => {
     const bare = screen.getByText("conv_no_branch").closest("li")!;
     expect(within(bare).getByTestId("session-row-meta")).toHaveTextContent(/^Local machine$/);
     expect(within(bare).getByText("Local machine")).toHaveClass("sr-only");
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).show).toEqual([
+    expect(JSON.parse(localStorage.getItem("zof-neutral:sidebar-view")!).show).toEqual([
       "updated",
       "environment",
       "branch",
@@ -5807,14 +5807,14 @@ describe("Sidebar view options", () => {
   });
 
   it("names each row's project under its title when Project is shown, except in its folder", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["project"] }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ show: ["project"] }));
     projectRowsRef.current = [
       { id: "p_Alpha", name: "Alpha", icon: "🧪" },
       { id: "p_Plain", name: "Plain" },
     ];
     const filed = (project: string) => ({
       project_id: `p_${project}`,
-      labels: { omni_project: project },
+      labels: { zof_neutral_project: project },
     });
     seedPins(["conv_pinned"]);
     mockConversations([
@@ -5845,13 +5845,13 @@ describe("Sidebar view options", () => {
     openViewSubmenu("session-property-visibility-menu");
     fireEvent.click(screen.getByTestId("session-show-project"));
     expect(meta("conv_alpha")).toBeNull();
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).show).toEqual([]);
+    expect(JSON.parse(localStorage.getItem("zof-neutral:sidebar-view")!).show).toEqual([]);
   });
 
   it("leads each row with its harness icon when Harness is shown", () => {
     mockConversations([
       conv("conv_claude", "claude-native-ui", {
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       }),
       conv("conv_custom", "custom_acp", { harness: "acp:private" }),
     ]);
@@ -5870,7 +5870,7 @@ describe("Sidebar view options", () => {
     const link = claude.getByTestId("session-row-harness").closest("a");
     expect(link).toHaveClass("items-center");
     expect(link).not.toHaveClass("flex-col");
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).show).toEqual(["harness"]);
+    expect(JSON.parse(localStorage.getItem("zof-neutral:sidebar-view")!).show).toEqual(["harness"]);
   });
 
   it("resolves an unrecorded branch only when Branch is shown, without a GitHub lookup", () => {
@@ -5920,7 +5920,7 @@ describe("Sidebar view options", () => {
     { status: "ok", worktrees: [] },
     { status: "ok", worktrees: [{ path: "/repo", branch: "HEAD", detached: true }] },
   ])("omits unresolved or detached workspace branches: %j", (data) => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["branch"] }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ show: ["branch"] }));
     useSessionWorktreesMock.mockReturnValue({ data });
     mockConversations([conv("conv_workspace", "Codex", { host_id: "host", workspace: "/repo" })]);
     renderGroupingSidebar();
@@ -5928,7 +5928,7 @@ describe("Sidebar view options", () => {
   });
 
   it("keeps the device name accessible on the environment icon", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["environment"] }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ show: ["environment"] }));
     // A loopback server with one online host: that host is this machine.
     isServerLocalMock.mockReturnValue(true);
     useHostsMock.mockReturnValue({
@@ -5948,7 +5948,7 @@ describe("Sidebar view options", () => {
     mockConversations([
       conv("conv_sandbox", "Codex", {
         status: "idle",
-        labels: { "omnigent.sandbox.repo.0": "https://github.com/omnigent-ai/omnigent#main" },
+        labels: { "zof_neutral.sandbox.repo.0": "https://github.com/Zof-AI/zof-neutral#main" },
       }),
       conv("conv_local", "Codex", { status: "idle" }),
     ]);
@@ -5958,7 +5958,7 @@ describe("Sidebar view options", () => {
     fireEvent.click(screen.getByTestId("session-show-repo"));
 
     const sandbox = screen.getByText("conv_sandbox").closest("li")!;
-    expect(within(sandbox).getByTestId("session-row-meta")).toHaveTextContent(/^omnigent$/);
+    expect(within(sandbox).getByTestId("session-row-meta")).toHaveTextContent(/^zof-neutral$/);
     // A session with no repo label omits the row entirely.
     const local = screen.getByText("conv_local").closest("li")!;
     expect(within(local).queryByTestId("session-row-meta")).toBeNull();
@@ -5970,14 +5970,14 @@ describe("Sidebar view options", () => {
         object: "session.github.info",
         available: true,
         branch: "onboarding-flow",
-        repo: { name_with_owner: "omnigent-ai/omnigent" },
+        repo: { name_with_owner: "Zof-AI/zof-neutral" },
         pr: { number: 419, state: "OPEN", is_draft: true },
       },
     });
     mockConversations([
       conv("conv_gh", "claude-native-ui", {
-        workspace: "/Users/me/omnigent",
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        workspace: "/Users/me/zof-neutral",
+        labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
       }),
       conv("conv_no_workspace", "Codex"),
     ]);
@@ -5989,7 +5989,7 @@ describe("Sidebar view options", () => {
     await waitFor(() => {
       const tooltip = screen.getByTestId("session-tooltip-content");
       expect(within(tooltip).getByRole("img", { name: "Claude Code harness" })).toBeTruthy();
-      expect(within(tooltip).getByTestId("session-tooltip-repo")).toHaveTextContent("Repoomnigent");
+      expect(within(tooltip).getByTestId("session-tooltip-repo")).toHaveTextContent("Repozof-neutral");
       expect(within(tooltip).getByTestId("session-tooltip-pr")).toHaveTextContent("PR#419 · Draft");
       expect(within(tooltip).getByTestId("session-tooltip-branch")).toHaveTextContent(
         "Branchonboarding-flow",
@@ -6026,7 +6026,7 @@ describe("Sidebar view options", () => {
   ])(
     "keeps live PR status when a newer stored summary has the same lifecycle: $label",
     async ({ label, icon, ...status }) => {
-      const url = "https://github.com/omnigent-ai/omnigent/pull/419";
+      const url = "https://github.com/Zof-AI/zof-neutral/pull/419";
       const checkedAt = Date.now() / 1000 - 600;
       usePullRequestInfoMock.mockReturnValue({
         dataUpdatedAt: (checkedAt - 60) * 1000,
@@ -6038,11 +6038,11 @@ describe("Sidebar view options", () => {
       });
       mockConversations([
         conv("conv_gh", "Codex", {
-          workspace: "/Users/me/omnigent",
+          workspace: "/Users/me/zof-neutral",
           pull_request: {
             url,
             provider: "github",
-            repository: "omnigent-ai/omnigent",
+            repository: "Zof-AI/zof-neutral",
             number: 419,
             state: "open",
             state_checked_at: checkedAt,
@@ -6072,7 +6072,7 @@ describe("Sidebar view options", () => {
           pr: { number: 419, state: "OPEN", is_draft: false, merge_state_status: "CLEAN" },
         },
       });
-      mockConversations([conv("conv_gh", "Codex", { workspace: "/Users/me/omnigent" })]);
+      mockConversations([conv("conv_gh", "Codex", { workspace: "/Users/me/zof-neutral" })]);
       renderGroupingSidebar();
 
       fireEvent.pointerEnter(screen.getByRole("link", { name: "conv_gh" }), {
@@ -6121,7 +6121,7 @@ describe("Sidebar view options", () => {
           object: "session.github.info",
           available: true,
           pr: {
-            url: "https://github.com/omnigent-ai/omnigent/pull/419",
+            url: "https://github.com/Zof-AI/zof-neutral/pull/419",
             number: 419,
             state: liveState,
             is_draft: false,
@@ -6131,11 +6131,11 @@ describe("Sidebar view options", () => {
       });
       mockConversations([
         conv("conv_gh", "Codex", {
-          workspace: "/Users/me/omnigent",
+          workspace: "/Users/me/zof-neutral",
           pull_request: {
-            url: `https://github.com/omnigent-ai/omnigent/pull/${storedNumber}`,
+            url: `https://github.com/Zof-AI/zof-neutral/pull/${storedNumber}`,
             provider: "github",
-            repository: "omnigent-ai/omnigent",
+            repository: "Zof-AI/zof-neutral",
             number: storedNumber,
             state: storedState,
             is_draft: storedDraft,
@@ -6161,21 +6161,21 @@ describe("Sidebar view options", () => {
         object: "session.github.info",
         available: true,
         authenticated: false,
-        repo: { name_with_owner: "omnigent-ai/omnigent" },
+        repo: { name_with_owner: "Zof-AI/zof-neutral" },
         pr: null,
-        selected_pr_url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+        selected_pr_url: "https://github.com/Zof-AI/zof-neutral/pull/7918",
         prs: [
           {
-            url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+            url: "https://github.com/Zof-AI/zof-neutral/pull/7918",
             host: "github.com",
-            repository: "omnigent-ai/omnigent",
+            repository: "Zof-AI/zof-neutral",
             number: 7918,
             relationship: "created",
           },
         ],
       },
     });
-    mockConversations([conv("conv_assoc", "Codex", { workspace: "/Users/me/omnigent" })]);
+    mockConversations([conv("conv_assoc", "Codex", { workspace: "/Users/me/zof-neutral" })]);
     renderGroupingSidebar();
 
     fireEvent.pointerEnter(screen.getByRole("link", { name: "conv_assoc" }), {
@@ -6191,11 +6191,11 @@ describe("Sidebar view options", () => {
     usePullRequestInfoMock.mockReturnValue({ data: undefined });
     mockConversations([
       conv("conv_offline", "Codex", {
-        workspace: "/Users/me/omnigent",
+        workspace: "/Users/me/zof-neutral",
         pull_request: {
-          url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+          url: "https://github.com/Zof-AI/zof-neutral/pull/7918",
           provider: "github",
-          repository: "omnigent-ai/omnigent",
+          repository: "Zof-AI/zof-neutral",
           number: 7918,
           title: "Ship it",
           state: "MERGED",
@@ -6209,7 +6209,7 @@ describe("Sidebar view options", () => {
       pointerType: "mouse",
     });
     await waitFor(() => {
-      expect(screen.getByTestId("session-tooltip-repo")).toHaveTextContent("Repoomnigent");
+      expect(screen.getByTestId("session-tooltip-repo")).toHaveTextContent("Repozof-neutral");
       expect(screen.getByTestId("session-tooltip-pr")).toHaveTextContent("PR#7918 · Merged");
     });
   });
@@ -6218,11 +6218,11 @@ describe("Sidebar view options", () => {
     usePullRequestInfoMock.mockReturnValue({ data: undefined });
     mockConversations([
       conv("conv_stale", "Codex", {
-        workspace: "/Users/me/omnigent",
+        workspace: "/Users/me/zof-neutral",
         pull_request: {
-          url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+          url: "https://github.com/Zof-AI/zof-neutral/pull/7918",
           provider: "github",
-          repository: "omnigent-ai/omnigent",
+          repository: "Zof-AI/zof-neutral",
           number: 7918,
           state: "OPEN",
           is_draft: false,
@@ -6373,7 +6373,7 @@ describe("Sidebar view options", () => {
     "keeps Nested in on the %s card, which doesn't name the creator",
     async (surface) => {
       const pinned = surface === "pinned";
-      const project: Record<string, string> = pinned ? { omni_project: "Customer X" } : {};
+      const project: Record<string, string> = pinned ? { zof_neutral_project: "Customer X" } : {};
       if (pinned) {
         projectsMock.push("Customer X");
         seedPins(["conv_manager"]);
@@ -6425,7 +6425,7 @@ describe("sidebar_grouping_ui release flag", () => {
     "ignores saved %s grouping while the flag is off",
     async (grouping) => {
       localStorage.setItem(
-        "omnigent:sidebar-view",
+        "zof-neutral:sidebar-view",
         JSON.stringify({
           grouping,
           ordering: "created",
@@ -6558,7 +6558,7 @@ describe("sidebar_grouping_ui release flag", () => {
   it("selects project, Shared and Sessions rows together from the Projects header", () => {
     projectsMock.push("Alpha");
     mockConversations([
-      conv("conv_filed", "Claude Code", { labels: { omni_project: "Alpha" } }),
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
       conv("conv_mine", "Claude Code"),
       conv("conv_shared", "Claude Code", { owner: "other@example.com" }),
     ]);
@@ -6676,7 +6676,7 @@ describe("sidebar_grouping_ui release flag", () => {
       const filed =
         membership === "first-class"
           ? { project_id: "p_Alpha" }
-          : { labels: { omni_project: "Alpha" } };
+          : { labels: { zof_neutral_project: "Alpha" } };
       const live = conv("live_filed", "Claude Code", filed);
       const archived = conv("archived_filed", "Claude Code", {
         ...filed,
@@ -6740,10 +6740,10 @@ describe("sidebar_grouping_ui release flag", () => {
   it("keeps a shared session with a colliding project label in the Shared list", () => {
     projectsMock.push("Alpha");
     mockConversations([
-      conv("conv_owned", "Claude Code", { labels: { omni_project: "Alpha" } }),
+      conv("conv_owned", "Claude Code", { labels: { zof_neutral_project: "Alpha" } }),
       conv("conv_shared_alpha", "Claude Code", {
         owner: "other@example.com",
-        labels: { omni_project: "Alpha" },
+        labels: { zof_neutral_project: "Alpha" },
       }),
     ]);
     renderGroupingSidebar();
@@ -6756,29 +6756,29 @@ describe("sidebar_grouping_ui release flag", () => {
 
   // Server-owned labels on the session an automation's run created.
   const RUN_LABELS = {
-    "omnigent.scheduled_task_origin": "st_1",
-    "omnigent.scheduled_task_initial_run": "run_1",
+    "zof_neutral.scheduled_task_origin": "st_1",
+    "zof_neutral.scheduled_task_initial_run": "run_1",
   };
   const ALICE = "alice@example.com";
   const SHARED_RUNS = [
     // Alice filed her automation's runs into her own project.
     conv("conv_shared_run", "Claude Code", {
       owner: ALICE,
-      labels: { ...RUN_LABELS, omni_project: "Alpha" },
+      labels: { ...RUN_LABELS, zof_neutral_project: "Alpha" },
     }),
     conv("conv_shared_launch", "Claude Code", {
       owner: ALICE,
-      labels: { "omnigent.scheduled_task_launch": "st_1" },
+      labels: { "zof_neutral.scheduled_task_launch": "st_1" },
     }),
     // A fork keeps the origin but drops the initial run, so it's an ordinary share.
     conv("conv_shared_fork", "Claude Code", {
       owner: ALICE,
-      labels: { "omnigent.scheduled_task_origin": "st_1" },
+      labels: { "zof_neutral.scheduled_task_origin": "st_1" },
     }),
     conv("conv_shared_other", "Claude Code", { owner: ALICE }),
   ];
   const automationFolder = () =>
-    screen.getByRole("button", { name: /^Omnigent Automation/ }).closest("section")!;
+    screen.getByRole("button", { name: /^Zof Neutral Automation/ }).closest("section")!;
   // Each scope serves only its own rows, as the server splits them.
   const mockScopedConversations = (rows: Conversation[]) => {
     mockConversations(rows);
@@ -6790,17 +6790,17 @@ describe("sidebar_grouping_ui release flag", () => {
     );
   };
 
-  it("files other users' automation runs in the viewer's Omnigent Automation folder", () => {
-    projectsMock.push("Alpha", "Omnigent Automation");
+  it("files other users' automation runs in the viewer's Zof Neutral Automation folder", () => {
+    projectsMock.push("Alpha", "Zof Neutral Automation");
     mockScopedConversations([
       conv("conv_own_run", "Claude Code", {
-        labels: { ...RUN_LABELS, omni_project: "Omnigent Automation" },
+        labels: { ...RUN_LABELS, zof_neutral_project: "Zof Neutral Automation" },
       }),
       ...SHARED_RUNS,
     ]);
     renderGroupingSidebar();
     selectSessionFilter("all");
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Zof Neutral Automation/ }));
     fireEvent.click(screen.getByRole("button", { name: "Alpha" }));
 
     const folder = automationFolder();
@@ -6845,17 +6845,17 @@ describe("sidebar_grouping_ui release flag", () => {
   });
 
   it("names a shared run's own project in the automation folder when Project is shown", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["project"] }));
-    projectsMock.push("Alpha", "Omnigent Automation");
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ show: ["project"] }));
+    projectsMock.push("Alpha", "Zof Neutral Automation");
     mockScopedConversations([
       conv("conv_own_run", "Claude Code", {
-        labels: { ...RUN_LABELS, omni_project: "Omnigent Automation" },
+        labels: { ...RUN_LABELS, zof_neutral_project: "Zof Neutral Automation" },
       }),
       ...SHARED_RUNS,
     ]);
     renderGroupingSidebar();
     selectSessionFilter("all");
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Zof Neutral Automation/ }));
     const meta = (id: string) =>
       within(within(automationFolder()).getByText(id).closest("li")!).queryByTestId(
         "session-row-meta",
@@ -6873,26 +6873,26 @@ describe("sidebar_grouping_ui release flag", () => {
     selectSessionFilter("all");
     const folderNames = () =>
       screen
-        .getAllByRole("button", { name: /^(Alpha|Zeta|Omnigent Automation)/ })
+        .getAllByRole("button", { name: /^(Alpha|Zeta|Zof Neutral Automation)/ })
         .map((button) => button.textContent);
-    expect(folderNames()).toEqual(["Alpha", "Omnigent Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zeta"]);
     // Nothing to rename, delete or start a session in: it isn't a project yet.
     expect(
-      screen.queryByRole("button", { name: "Project actions for Omnigent Automation" }),
+      screen.queryByRole("button", { name: "Project actions for Zof Neutral Automation" }),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "New session in Omnigent Automation" })).toBeNull();
-    fireEvent.doubleClick(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    expect(screen.queryByRole("button", { name: "New session in Zof Neutral Automation" })).toBeNull();
+    fireEvent.doubleClick(screen.getByRole("button", { name: /^Zof Neutral Automation/ }));
     expect(screen.queryByTestId("rename-project-inline-input")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Zof Neutral Automation/ }));
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
 
     // The viewer's own first automation creates the project, which takes its place.
-    projectsMock.splice(1, 0, "Omnigent Automation");
+    projectsMock.splice(1, 0, "Zof Neutral Automation");
     view.refresh();
-    expect(folderNames()).toEqual(["Alpha", "Omnigent Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zeta"]);
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Project actions for Omnigent Automation" }),
+      screen.getByRole("button", { name: "Project actions for Zof Neutral Automation" }),
     ).toBeInTheDocument();
 
     // My sessions shows it too, while a pinned run stays in Pinned.
@@ -6900,7 +6900,7 @@ describe("sidebar_grouping_ui release flag", () => {
     seedPins(["conv_shared_launch"]);
     view.refresh();
     selectSessionFilter("mine");
-    expect(folderNames()).toEqual(["Alpha", "Omnigent Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zeta"]);
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
     const pinned = screen.getByText("Pinned").closest("section")!;
     expect(within(pinned).getByText("conv_shared_launch")).toBeInTheDocument();
@@ -6909,9 +6909,9 @@ describe("sidebar_grouping_ui release flag", () => {
     // Without a shared run to file, there is no placeholder.
     mockScopedConversations([SHARED_RUNS[2]!, SHARED_RUNS[3]!]);
     view.refresh();
-    expect(screen.queryByRole("button", { name: /^Omnigent Automation/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Zof Neutral Automation/ })).toBeNull();
     selectSessionFilter("all");
-    expect(screen.queryByRole("button", { name: /^Omnigent Automation/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Zof Neutral Automation/ })).toBeNull();
   });
 
   it("files no shared runs on My sessions when it doesn't load shared sessions", () => {
@@ -6919,14 +6919,14 @@ describe("sidebar_grouping_ui release flag", () => {
     mockScopedConversations(SHARED_RUNS);
     const view = renderGroupingSidebar({ ...sidebarConfig, inboxIncludesShared: false });
     selectSessionFilter("mine");
-    expect(screen.queryByRole("button", { name: /^Omnigent Automation/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Zof Neutral Automation/ })).toBeNull();
     expect(screen.queryByText("conv_shared_run")).toBeNull();
 
     // Nor from the folder's own page, and the shared scope stays unfetched.
-    projectsMock.push("Omnigent Automation");
-    projectSessionsMock.current["Omnigent Automation"] = [SHARED_RUNS[1]!];
+    projectsMock.push("Zof Neutral Automation");
+    projectSessionsMock.current["Zof Neutral Automation"] = [SHARED_RUNS[1]!];
     view.refresh();
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Zof Neutral Automation/ }));
     expect(within(automationFolder()).queryByText("conv_shared_launch")).toBeNull();
     expect(automationFolder()).toHaveTextContent("No sessions");
     const sharedScopeCalls = useConvMock.mock.calls.filter((args) => args[4] === "shared");
@@ -6938,7 +6938,7 @@ it.each(["default", "updated", "shared"])(
   "keeps import status on the first list heading in the %s view",
   (view) => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "zof-neutral:sidebar-view",
       JSON.stringify({ grouping: view === "updated" ? "updated" : "default" }),
     );
     mockConversations([

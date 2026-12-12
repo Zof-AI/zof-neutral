@@ -10,7 +10,7 @@ import { ReplySpeakerHeader, speakerHue } from "./ReplySpeakerLogo";
 
 afterEach(cleanup);
 
-// Relative to the vitest root (web/), as in omniTheme.test.ts.
+// Relative to the vitest root (web/), as in zofNeutralTheme.test.ts.
 const indexCssSource = readFileSync("src/index.css", "utf8");
 
 function declarations(selector: string): Record<string, string> {
@@ -87,12 +87,12 @@ describe("speakerHue for other agents", () => {
 });
 
 describe("agent hues", () => {
-  const omni = PALETTES.find((palette) => palette.id === "omni")!;
+  const zofNeutral = PALETTES.find((palette) => palette.id === "zof-neutral")!;
   it.each([
     ["light", ":root"],
     ["dark", ".dark"],
   ] as const)("pass AA on every %s surface", (mode, selector) => {
-    const tokens = omni.tokens[mode];
+    const tokens = zofNeutral.tokens[mode];
     const css = declarations(selector);
     for (const token of [
       "--agent-claude",

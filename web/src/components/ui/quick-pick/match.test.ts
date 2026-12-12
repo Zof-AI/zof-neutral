@@ -182,12 +182,12 @@ describe("matchField with words", () => {
 describe("matchCandidate", () => {
   const fields = prepareFields([
     { key: "label", text: "Fix login redirect", weight: 30 },
-    { key: "description", text: "omnigent-ai/omnigent", weight: 20 },
+    { key: "description", text: "Zof-AI/zof-neutral", weight: 20 },
     { text: "12101", weight: 10 },
   ]);
 
   it("requires every token to match some field and merges ranges per field", () => {
-    const match = matchCandidate(tokenizeQuery("login omni"), fields);
+    const match = matchCandidate(tokenizeQuery("login zof-neutral"), fields);
     expect(match?.ranges.label).toEqual([{ start: 4, end: 9 }]);
     expect(match?.ranges.description).toEqual([{ start: 0, end: 4 }]);
     expect(matchCandidate(tokenizeQuery("login nothing"), fields)).toBeNull();

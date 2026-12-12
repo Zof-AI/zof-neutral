@@ -181,7 +181,7 @@ describe("serverDisplayLabel", () => {
 describe("isDatabricksManagedServerUrl", () => {
   it("accepts Databricks Apps and workspace domains, https only", () => {
     assert.equal(
-      isDatabricksManagedServerUrl("https://omnigent-x-123.aws.databricksapps.com"),
+      isDatabricksManagedServerUrl("https://zof-neutral-x-123.aws.databricksapps.com"),
       true,
     );
     assert.equal(
@@ -190,7 +190,7 @@ describe("isDatabricksManagedServerUrl", () => {
     );
     assert.equal(isDatabricksManagedServerUrl("https://adb-1.2.azuredatabricks.net"), true);
     // Not Databricks-hosted, https or not:
-    assert.equal(isDatabricksManagedServerUrl("https://omnigent.example.com"), false);
+    assert.equal(isDatabricksManagedServerUrl("https://zof-neutral.example.com"), false);
     assert.equal(isDatabricksManagedServerUrl("http://localhost:8000"), false);
     // A lookalike suffix must not pass, and neither may plain http:
     assert.equal(isDatabricksManagedServerUrl("https://evildatabricks.com"), false);
@@ -314,7 +314,7 @@ function fakeResponse(serverHeader) {
 }
 
 describe("databricksWorkspaceUiUrl", () => {
-  it("maps AWS and Azure workspace roots to /omnigent", () => {
+  it("maps AWS and Azure workspace roots to /zof-neutral", () => {
     assert.equal(
       databricksWorkspaceUiUrl("https://ws.cloud.databricks.com/"),
       "https://ws.cloud.databricks.com/omnigent",
@@ -469,7 +469,7 @@ describe("fetchServerManifest", () => {
   it("reads a well-formed manifest", async () => {
     await withFetch(
       async (url) => {
-        assert.equal(url, "http://localhost:6767/.well-known/omnigent.json");
+        assert.equal(url, "http://localhost:6767/.well-known/zof-neutral.json");
         return fakeJsonResponse({
           manifest_version: 1,
           server_version: "0.6.0",
@@ -615,7 +615,7 @@ describe("fetchServerManifest", () => {
           server_name: "Acme Engineering",
         }),
       async () => {
-        const m = await fetchServerManifest("https://omni.example/");
+        const m = await fetchServerManifest("https://zof-neutral.example/");
         assert.deepEqual(m.auth, { mode: "oidc", sessionCookie: "__Host-ap_session" });
         assert.equal(m.serverName, "Acme Engineering");
       },
@@ -626,7 +626,7 @@ describe("fetchServerManifest", () => {
     await withFetch(
       async () => fakeJsonResponse({ manifest_version: 1 }),
       async () => {
-        const m = await fetchServerManifest("https://omni.example/");
+        const m = await fetchServerManifest("https://zof-neutral.example/");
         assert.equal(m.auth, null);
         assert.equal(m.serverName, null);
       },
@@ -638,11 +638,11 @@ describe("fetchServerManifest", () => {
   });
 
   it("requests the manifest at the origin root, ignoring any path", async () => {
-    // A workspace-mounted server (…/omnigent) still serves the manifest at
+    // A workspace-mounted server (…/zof-neutral) still serves the manifest at
     // the ORIGIN root — well-known URIs are origin-scoped by RFC 8615.
     await withFetch(
       async (url) => {
-        assert.equal(url, "https://ws.example.com/.well-known/omnigent.json");
+        assert.equal(url, "https://ws.example.com/.well-known/zof-neutral.json");
         return fakeJsonResponse({ manifest_version: 1 });
       },
       async () => {

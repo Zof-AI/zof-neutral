@@ -18,8 +18,8 @@ function loadPreload({ platform = "linux", fullScreen = false } = {}) {
   const ipcRenderer = {
     invoke: async (channel, args, ...rest) => {
       invokes.push({ channel, args, ...(rest.some((arg) => arg !== undefined) ? { rest } : {}) });
-      if (channel === "omnigent:get-update-status") return updateStatus;
-      if (channel === "omnigent:is-full-screen") return fullScreen;
+      if (channel === "zof-neutral:get-update-status") return updateStatus;
+      if (channel === "zof-neutral:is-full-screen") return fullScreen;
       return null;
     },
     send: (channel, args) => sends.push({ channel, args }),
@@ -56,7 +56,7 @@ function loadPreload({ platform = "linux", fullScreen = false } = {}) {
     },
   });
   return {
-    desktop: exposed.get("omnigentDesktop"),
+    desktop: exposed.get("zofNeutralDesktop"),
     setStatus: (status) => {
       updateStatus = status;
     },
@@ -72,8 +72,8 @@ function loadPreload({ platform = "linux", fullScreen = false } = {}) {
 }
 
 describe("floating panel launch offers", () => {
-  const OFFER = "omnigent:floating-composer:launch-offer";
-  const TAKERS = "omnigent:floating-composer:launch-takers";
+  const OFFER = "zof-neutral:floating-composer:launch-offer";
+  const TAKERS = "zof-neutral:floating-composer:launch-takers";
   const takerSignals = (h) =>
     h.sends.filter((send) => send.channel === TAKERS).map((send) => send.args);
 
@@ -124,7 +124,7 @@ describe("macOS fullscreen titlebar bridge", () => {
     await Promise.resolve();
     assert.equal(h.hasAttribute("data-electron-full-screen"), true);
 
-    h.emit("omnigent:full-screen-changed", false);
+    h.emit("zof-neutral:full-screen-changed", false);
     assert.equal(h.hasAttribute("data-electron-full-screen"), false);
   });
 });
@@ -133,11 +133,11 @@ describe("local folder bridge", () => {
   it("forwards the folder chooser and resolves dropped file paths", async () => {
     const h = loadPreload();
     await h.desktop.chooseDirectory("/Users/me");
-    assert.deepEqual(h.invokes.at(-1), { channel: "omnigent:choose-directory", args: "/Users/me" });
+    assert.deepEqual(h.invokes.at(-1), { channel: "zof-neutral:choose-directory", args: "/Users/me" });
     // main, not the preload, decides whether the page may see the path.
     await h.desktop.getPathForFile({ path: "/Users/me/app" });
     assert.deepEqual(h.invokes.at(-1), {
-      channel: "omnigent:dropped-file-path",
+      channel: "zof-neutral:dropped-file-path",
       args: "/Users/me/app",
     });
   });
@@ -159,7 +159,7 @@ describe("terminal local paths bridge", () => {
 
     // Copies in this realm: the preload builds its values in the harness's context.
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:terminal-local-paths",
+      channel: "zof-neutral:terminal-local-paths",
       args: {
         requestId: "drop-1",
         sessionHostId: "host_1",
@@ -190,7 +190,7 @@ describe("terminal local paths bridge", () => {
       });
     }
     assert.equal(
-      h.invokes.filter((invoke) => invoke.channel === "omnigent:terminal-local-paths").length,
+      h.invokes.filter((invoke) => invoke.channel === "zof-neutral:terminal-local-paths").length,
       0,
     );
   });
@@ -199,7 +199,7 @@ describe("terminal local paths bridge", () => {
     const h = loadPreload();
     h.desktop.cancelTerminalLocalPaths("drop-1");
     assert.deepEqual(h.sends.at(-1), {
-      channel: "omnigent:terminal-local-paths-cancel",
+      channel: "zof-neutral:terminal-local-paths-cancel",
       args: "drop-1",
     });
   });
@@ -211,12 +211,12 @@ describe("browser action bridge", () => {
     const params = { ref: 2, text: "hello" };
     await h.desktop.browserPerformAction("conversation", "type", params);
     const { channel, args } = h.invokes.at(-1);
-    assert.equal(channel, "omnigent:browser-perform-action");
+    assert.equal(channel, "zof-neutral:browser-perform-action");
     assert.equal(args.conversationId, "conversation");
     assert.equal(args.action, "type");
     assert.deepEqual(args.params, params);
     await h.desktop.browserExecute("conversation", "legacy input");
-    assert.equal(h.invokes.at(-1).channel, "omnigent:browser-execute");
+    assert.equal(h.invokes.at(-1).channel, "zof-neutral:browser-execute");
     assert.equal(h.invokes.at(-1).args.js, "legacy input");
   });
 });
@@ -256,7 +256,7 @@ describe("server-page update bridge", () => {
     await h.desktop.browserSetForwardedChords([chord]);
     assert.deepEqual(
       h.invokes
-        .filter(({ channel }) => channel === "omnigent:browser-set-forwarded-chords")
+        .filter(({ channel }) => channel === "zof-neutral:browser-set-forwarded-chords")
         // The preload builds the payload in its own realm; compare its plain values.
         .map(({ args }) => JSON.parse(JSON.stringify(args))),
       [{ chords: [chord] }],
@@ -276,7 +276,7 @@ describe("server-page update bridge", () => {
     await h.desktop.browserCancelRecentSessionSwitch();
 
     assert.ok(
-      h.invokes.some(({ channel }) => channel === "omnigent:browser-cancel-recent-session-switch"),
+      h.invokes.some(({ channel }) => channel === "zof-neutral:browser-cancel-recent-session-switch"),
     );
   });
 
@@ -288,7 +288,7 @@ describe("server-page update bridge", () => {
 
     assert.deepEqual(
       h.invokes
-        .filter(({ channel }) => channel === "omnigent:browser-set-recent-session-switch-supported")
+        .filter(({ channel }) => channel === "zof-neutral:browser-set-recent-session-switch-supported")
         .map(({ args }) => args.supported),
       [true, false],
     );
@@ -310,7 +310,7 @@ describe("server-page update bridge", () => {
     await h.desktop.browserSetOpenTabSupported(false);
     assert.deepEqual(
       h.invokes
-        .filter(({ channel }) => channel === "omnigent:browser-set-open-tab-supported")
+        .filter(({ channel }) => channel === "zof-neutral:browser-set-open-tab-supported")
         .map(({ args }) => args.supported),
       [true, false],
     );
@@ -323,19 +323,19 @@ describe("desktop command bridge", () => {
     const received = [];
     const unsubscribe = h.desktop.onDesktopCommand((payload) => received.push(payload));
 
-    h.emit("omnigent:desktop-command", {
+    h.emit("zof-neutral:desktop-command", {
       command: "close",
       browserViewId: "browser-tab:s:t",
       closingQuits: true,
     });
-    h.emit("omnigent:desktop-command", { command: "new-terminal", browserViewId: 7 });
-    h.emit("omnigent:desktop-command", {
+    h.emit("zof-neutral:desktop-command", { command: "new-terminal", browserViewId: 7 });
+    h.emit("zof-neutral:desktop-command", {
       command: "quit",
       quitDetail: "The local server will stop.",
     });
-    h.emit("omnigent:desktop-command", { command: "quit", quitDetail: 1 });
-    h.emit("omnigent:desktop-command", { command: 5 });
-    h.emit("omnigent:desktop-command", null);
+    h.emit("zof-neutral:desktop-command", { command: "quit", quitDetail: 1 });
+    h.emit("zof-neutral:desktop-command", { command: 5 });
+    h.emit("zof-neutral:desktop-command", null);
     assert.deepEqual(JSON.parse(JSON.stringify(received)), [
       {
         command: "close",
@@ -354,7 +354,7 @@ describe("desktop command bridge", () => {
     ]);
 
     unsubscribe();
-    assert.equal(h.hasListener("omnigent:desktop-command"), false);
+    assert.equal(h.hasListener("zof-neutral:desktop-command"), false);
   });
 
   it("advertises exactly the menu commands main routes to the page", () => {
@@ -374,7 +374,7 @@ describe("desktop command bridge", () => {
     h.desktop.setDesktopCommandState(undefined);
     assert.deepEqual(JSON.parse(JSON.stringify(h.sends)), [
       {
-        channel: "omnigent:set-desktop-command-state",
+        channel: "zof-neutral:set-desktop-command-state",
         args: {
           commands: ["close", "3"],
           sessionPinned: false,
@@ -383,7 +383,7 @@ describe("desktop command bridge", () => {
         },
       },
       {
-        channel: "omnigent:set-desktop-command-state",
+        channel: "zof-neutral:set-desktop-command-state",
         args: {
           commands: ["go-back"],
           sessionPinned: false,
@@ -392,7 +392,7 @@ describe("desktop command bridge", () => {
         },
       },
       {
-        channel: "omnigent:set-desktop-command-state",
+        channel: "zof-neutral:set-desktop-command-state",
         args: {
           commands: [],
           sessionPinned: false,
@@ -403,14 +403,14 @@ describe("desktop command bridge", () => {
     ]);
 
     await h.desktop.closeWindow();
-    assert.deepEqual(h.invokes.at(-1), { channel: "omnigent:close-window", args: undefined });
+    assert.deepEqual(h.invokes.at(-1), { channel: "zof-neutral:close-window", args: undefined });
 
     await h.desktop.openSessionWindow("conv_1");
-    assert.deepEqual(h.invokes.at(-1), { channel: "omnigent:open-session-window", args: "conv_1" });
+    assert.deepEqual(h.invokes.at(-1), { channel: "zof-neutral:open-session-window", args: "conv_1" });
 
     await h.desktop.confirmQuit({ dontAskAgain: "yes" });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:confirm-quit",
+      channel: "zof-neutral:confirm-quit",
       args: { dontAskAgain: false },
     });
   });
@@ -423,11 +423,11 @@ describe("browser view bridge", () => {
     await h.desktop.browserSetActive("browser-tab:s:t", { focus: true });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.slice(-2))), [
       {
-        channel: "omnigent:browser-set-active",
+        channel: "zof-neutral:browser-set-active",
         args: { conversationId: "browser-tab:s:t", focus: false },
       },
       {
-        channel: "omnigent:browser-set-active",
+        channel: "zof-neutral:browser-set-active",
         args: { conversationId: "browser-tab:s:t", focus: true },
       },
     ]);
@@ -436,7 +436,7 @@ describe("browser view bridge", () => {
   it("asks main which page has keyboard focus", async () => {
     const h = loadPreload();
     await h.desktop.browserFocusedView();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:browser-focused-view");
+    assert.equal(h.invokes.at(-1).channel, "zof-neutral:browser-focused-view");
   });
 });
 
@@ -445,17 +445,17 @@ describe("global show shortcut bridge", () => {
     const h = loadPreload();
 
     await h.desktop.getGlobalShortcut();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:get-global-shortcut");
+    assert.equal(h.invokes.at(-1).channel, "zof-neutral:get-global-shortcut");
 
     await h.desktop.setGlobalShortcut({ enabled: true, accelerator: "Control+Shift+K", extra: 1 });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:set-global-shortcut",
+      channel: "zof-neutral:set-global-shortcut",
       args: { enabled: true, accelerator: "Control+Shift+K" },
     });
     // Turning off sends no chord, so the shell keeps its saved one.
     await h.desktop.setGlobalShortcut({ enabled: false, extra: 1 });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:set-global-shortcut",
+      channel: "zof-neutral:set-global-shortcut",
       args: { enabled: false },
     });
     await h.desktop.setGlobalShortcut({ enabled: false, accelerator: "Alt+J" });
@@ -465,14 +465,14 @@ describe("global show shortcut bridge", () => {
     });
 
     await h.desktop.recordGlobalShortcut();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:record-global-shortcut");
+    assert.equal(h.invokes.at(-1).channel, "zof-neutral:record-global-shortcut");
     await h.desktop.cancelGlobalShortcutRecording();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:cancel-global-shortcut-recording");
+    assert.equal(h.invokes.at(-1).channel, "zof-neutral:cancel-global-shortcut-recording");
   });
 
   it("lets the floating panel hear that it took the keyboard, until it stops listening", () => {
     const h = loadPreload({ platform: "darwin" });
-    const channel = "omnigent:floating-composer:shown";
+    const channel = "zof-neutral:floating-composer:shown";
     assert.equal(typeof h.desktop.floatingComposer.onShown("not a function"), "function");
     assert.equal(h.hasListener(channel), false);
     let heard = 0;
@@ -486,7 +486,7 @@ describe("global show shortcut bridge", () => {
   it("forwards the floating panel's ready signal on its own channel", () => {
     const h = loadPreload({ platform: "darwin" });
     h.desktop.floatingComposer.ready();
-    assert.equal(h.sends.at(-1).channel, "omnigent:floating-composer:ready");
+    assert.equal(h.sends.at(-1).channel, "zof-neutral:floating-composer:ready");
   });
 
   it("names the shortcut by id for the shell to check, and drops ids that aren't strings", async () => {
@@ -494,20 +494,20 @@ describe("global show shortcut bridge", () => {
     const sent = () => JSON.parse(JSON.stringify(h.invokes.at(-1)));
 
     await h.desktop.getGlobalShortcut("floatingComposer");
-    assert.deepEqual(sent(), { channel: "omnigent:get-global-shortcut", args: "floatingComposer" });
+    assert.deepEqual(sent(), { channel: "zof-neutral:get-global-shortcut", args: "floatingComposer" });
     await h.desktop.setGlobalShortcut({ enabled: false }, "floatingComposer");
     assert.deepEqual(sent(), {
-      channel: "omnigent:set-global-shortcut",
+      channel: "zof-neutral:set-global-shortcut",
       args: { enabled: false },
       rest: ["floatingComposer"],
     });
     await h.desktop.recordGlobalShortcut("floatingComposer");
     assert.deepEqual(sent(), {
-      channel: "omnigent:record-global-shortcut",
+      channel: "zof-neutral:record-global-shortcut",
       args: "floatingComposer",
     });
     await h.desktop.getGlobalShortcut({ id: "floatingComposer" });
-    assert.deepEqual(sent(), { channel: "omnigent:get-global-shortcut" });
+    assert.deepEqual(sent(), { channel: "zof-neutral:get-global-shortcut" });
   });
 });
 
@@ -519,7 +519,7 @@ describe("system dictation bridge", () => {
     const h = loadPreload({ platform: "darwin" });
     await h.desktop.startSystemDictation();
     assert.deepEqual(h.invokes.at(-1), {
-      channel: "omnigent:start-system-dictation",
+      channel: "zof-neutral:start-system-dictation",
       args: undefined,
     });
   });

@@ -20,7 +20,7 @@ import {
   useNavigate as useAppNavigate,
   useReplaceSearchParams,
 } from "./routing";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setZofNeutralHostConfig } from "@/lib/host";
 
 describe("scoped event navigation", () => {
   afterEach(cleanup);
@@ -355,7 +355,7 @@ describe("rebasePath primitive", () => {
 describe("Link analytics (componentId)", () => {
   afterEach(() => {
     cleanup();
-    setOmnigentHostConfig({});
+    setZofNeutralHostConfig({});
   });
 
   function renderLink(props: { componentId?: string; onClick?: () => void }) {
@@ -370,7 +370,7 @@ describe("Link analytics (componentId)", () => {
 
   it("reports a click to the host sink and still calls the caller's onClick", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setZofNeutralHostConfig({ analytics });
     const onClick = vi.fn();
     renderLink({ componentId: "sidebar.tasks", onClick });
     fireEvent.click(screen.getByRole("link", { name: "Tasks" }));
@@ -383,7 +383,7 @@ describe("Link analytics (componentId)", () => {
   });
 
   it("does not leak componentId onto the rendered <a>", () => {
-    setOmnigentHostConfig({ analytics: vi.fn() });
+    setZofNeutralHostConfig({ analytics: vi.fn() });
     renderLink({ componentId: "sidebar.tasks" });
     // React would warn on an unknown DOM attribute; also assert it isn't present.
     expect(screen.getByRole("link", { name: "Tasks" })).not.toHaveAttribute("componentId");
@@ -391,7 +391,7 @@ describe("Link analytics (componentId)", () => {
 
   it("emits nothing when componentId is absent", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setZofNeutralHostConfig({ analytics });
     renderLink({});
     fireEvent.click(screen.getByRole("link", { name: "Tasks" }));
     expect(analytics).not.toHaveBeenCalled();

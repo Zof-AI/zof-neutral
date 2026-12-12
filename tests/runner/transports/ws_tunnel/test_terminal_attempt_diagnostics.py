@@ -5,7 +5,7 @@ import logging
 
 import pytest
 
-from omnigent.runner.transports.ws_tunnel import serve
+from zof_neutral.runner.transports.ws_tunnel import serve
 from tests.runner.transports.ws_tunnel.test_serve import _Closed, _noop_app
 
 

@@ -19,9 +19,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent._platform import stable_user_id
-from omnigent.harnesses.claude_native import hook as claude_native_hook
-from omnigent.harnesses.claude_native.bridge import (
+from zof_neutral._platform import stable_user_id
+from zof_neutral.harnesses.claude_native import hook as claude_native_hook
+from zof_neutral.harnesses.claude_native.bridge import (
     OBSERVER_HOOK_STDERR_FILE,
     ClaudeNativeHookInterpreterMismatchError,
     approval_wait_is_fresh,
@@ -35,9 +35,9 @@ from omnigent.harnesses.claude_native.bridge import (
     validate_claude_hook_interpreter_compatibility,
     write_active_session_id,
 )
-from omnigent.native import native_policy_hook, policy_allow_cache
-from omnigent.native.elicitation_reattach import PRE_RESOLVED_ELICITATION_TTL_S
-from omnigent.telemetry.request_headers import client_user_agent
+from zof_neutral.native import native_policy_hook, policy_allow_cache
+from zof_neutral.native.elicitation_reattach import PRE_RESOLVED_ELICITATION_TTL_S
+from zof_neutral.telemetry.request_headers import client_user_agent
 from tests.native_hook_helpers import make_failing_client, make_verdict_client
 
 
@@ -50,8 +50,8 @@ def _trust_tmp_bridge_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> N
     :param tmp_path: Per-test temp directory.
     :returns: None.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
 
 
 def test_wsl_rejects_windows_native_claude_for_hook_interpreter() -> None:
@@ -134,7 +134,7 @@ def test_session_start_hook_records_transcript_state_without_output(
     """
     SessionStart records Claude state without printing hook output.
 
-    This fails if the ``omnigent claude`` hook reintroduces
+    This fails if the ``zof-neutral claude`` hook reintroduces
     ``systemMessage`` output, which Claude renders with the noisy
     ``SessionStart:startup says:`` prefix.
     """
@@ -144,7 +144,7 @@ def test_session_start_hook_records_transcript_state_without_output(
         "hook_event_name": "SessionStart",
         "transcript_path": str(transcript_path),
     }
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
 
     exit_code = claude_native_hook.main(
@@ -169,12 +169,12 @@ def test_session_start_hook_emits_conversation_url_system_message(
     """
     SessionStart emits Claude hook output when a conversation URL exists.
 
-    This fails if ``omnigent claude`` stops routing the web URL
+    This fails if ``zof-neutral claude`` stops routing the web URL
     through Claude's hook output path, leaving users with no startup
-    pointer back to the Omnigent conversation.
+    pointer back to the Zof Neutral conversation.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_abc",
         bridge_id="bridge_shared",
@@ -198,7 +198,7 @@ def test_session_start_hook_emits_conversation_url_system_message(
     captured = capsys.readouterr()
     assert exit_code == 0
     assert json.loads(captured.out) == {
-        "systemMessage": "Open this session in Omnigent: http://127.0.0.1:8787/c/conv_abc"
+        "systemMessage": "Open this session in Zof Neutral: http://127.0.0.1:8787/c/conv_abc"
     }
     assert captured.err == ""
     assert read_transcript_path(bridge_dir) == transcript_path
@@ -218,12 +218,12 @@ def test_session_start_hook_maps_workspace_hosted_server_to_ui_mount(
     with the ``?o=<org>`` selector — matching the CLI's ``Web UI:``
     line and the tmux status bar.
     """
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "zof_neutral.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
     server = "https://example.databricks.com/api/2.0/omnigent"
@@ -250,7 +250,7 @@ def test_session_start_hook_maps_workspace_hosted_server_to_ui_mount(
     assert exit_code == 0
     assert json.loads(captured.out) == {
         "systemMessage": (
-            "Open this session in Omnigent: "
+            "Open this session in Zof Neutral: "
             "https://example.databricks.com/omnigent/c/conv_abc?o=2850744067564480"
         )
     }
@@ -264,7 +264,7 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
     as_role: bool,
 ) -> None:
     """
-    ``/clear`` SessionStart prints the URL for the replacement Omnigent session.
+    ``/clear`` SessionStart prints the URL for the replacement Zof Neutral session.
 
     Claude renders hook stdout immediately, before the background
     forwarder can poll the hook log. This test fails if the banner
@@ -273,9 +273,9 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
     """
     role_labels = (
         {
-            "omnigent.project_identity_id": "identity_role",
-            "omnigent.role_approval_required": "1",
-            "omnigent.role_continuation_source": "conv_old",
+            "zof_neutral.project_identity_id": "identity_role",
+            "zof_neutral.role_approval_required": "1",
+            "zof_neutral.role_continuation_source": "conv_old",
         }
         if as_role
         else {}
@@ -326,7 +326,7 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
             """
             Return the old session snapshot.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :returns: HTTP response object.
             """
             import httpx
@@ -339,7 +339,7 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
                     "agent_id": "ag_claude",
                     "runner_id": "runner_one",
                     "labels": {
-                        "omnigent.claude_native.bridge_id": "bridge_shared",
+                        "zof_neutral.claude_native.bridge_id": "bridge_shared",
                         **role_labels,
                     },
                     "title": "Fix login flow",
@@ -352,7 +352,7 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
             """
             Create the replacement session or transfer the terminal.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body.
             :returns: HTTP response object.
             """
@@ -375,7 +375,7 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
             """
             Bind the new session or clear the old runner binding.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body.
             :returns: HTTP response object.
             """
@@ -388,8 +388,8 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
                 request=httpx.Request("PATCH", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FakeHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -413,7 +413,7 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
     captured = capsys.readouterr()
     assert exit_code == 0
     assert json.loads(captured.out) == {
-        "systemMessage": "Open this session in Omnigent: http://127.0.0.1:8787/c/conv_new"
+        "systemMessage": "Open this session in Zof Neutral: http://127.0.0.1:8787/c/conv_new"
     }
     assert captured.err == ""
     assert requests == [
@@ -424,7 +424,7 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
             {
                 "agent_id": "ag_claude",
                 "labels": {
-                    "omnigent.claude_native.bridge_id": "bridge_shared",
+                    "zof_neutral.claude_native.bridge_id": "bridge_shared",
                     **role_labels,
                 },
                 "title": "Fix login flow",
@@ -447,18 +447,18 @@ def test_clear_session_start_hook_rotates_before_printing_conversation_url(
             "http://127.0.0.1:8787/v1/sessions/conv_old",
             {
                 "runner_id": "",
-                "labels": {"omnigent.claude_native.bridge_id": "conv_old-cleared"},
+                "labels": {"zof_neutral.claude_native.bridge_id": "conv_old-cleared"},
             },
         ),
     ]
     recorded = (bridge_dir / "hooks.jsonl").read_text(encoding="utf-8")
-    assert '"omnigent_clear_rotated_to":"conv_new"' in recorded
+    assert '"zof_neutral_clear_rotated_to":"conv_new"' in recorded
     # Loopback rotations must bypass ambient proxies, or they fail closed.
     assert _FakeHttpxClient.captured_trust_env == [False]
     # The /clear rotation gates Claude's welcome banner and must fail
     # fast — it uses _SESSION_ROTATION_TIMEOUT_S, NOT the day-long
     # permission long-poll budget. If this regresses to
-    # _PERMISSION_TIMEOUT_S (86400) an unresponsive Omnigent server would hang
+    # _PERMISSION_TIMEOUT_S (86400) an unresponsive Zof Neutral server would hang
     # the banner for a full day instead of returning None so the
     # background forwarder can rotate.
     rotation_timeout = _FakeHttpxClient.captured_timeouts[0]
@@ -484,7 +484,7 @@ def test_clear_session_start_hook_stops_when_the_unfiled_retry_fails(
         Mock rotation endpoints whose creates are all rejected.
 
         :param request: Incoming request.
-        :returns: Canned Omnigent response.
+        :returns: Canned Zof Neutral response.
         """
         requests.append((request.method, request.url.path))
         if request.method == "GET":
@@ -509,8 +509,8 @@ def test_clear_session_start_hook_stops_when_the_unfiled_retry_fails(
     monkeypatch.setattr(
         httpx, "Client", lambda **kwargs: real_client(transport=transport, **kwargs)
     )
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_old", bridge_id="bridge_shared", workspace=tmp_path)
     build_hook_settings(bridge_dir, ap_server_url="http://127.0.0.1:8787")
 
@@ -522,7 +522,7 @@ def test_clear_session_start_hook_stops_when_the_unfiled_retry_fails(
         ("POST", "/v1/sessions"),
     ]
     assert read_active_session_id(bridge_dir) == "conv_old"
-    assert "Omnigent rotation failed" in capsys.readouterr().err
+    assert "Zof Neutral rotation failed" in capsys.readouterr().err
 
 
 def test_fork_session_start_hook_forks_before_printing_conversation_url(
@@ -531,7 +531,7 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    Claude ``/fork`` SessionStart prints the URL for the forked Omnigent session.
+    Claude ``/fork`` SessionStart prints the URL for the forked Zof Neutral session.
 
     Claude reports ``/fork``/``/branch`` as ``SessionStart`` with
     ``source=resume``. This test fails if the hook no longer detects
@@ -584,7 +584,7 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
             """
             Return the old session snapshot.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :returns: HTTP response object.
             """
             import httpx
@@ -596,16 +596,16 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
                     "id": "conv_old",
                     "agent_id": "ag_claude",
                     "runner_id": "runner_one",
-                    "labels": {"omnigent.claude_native.bridge_id": "bridge_shared"},
+                    "labels": {"zof_neutral.claude_native.bridge_id": "bridge_shared"},
                 },
                 request=httpx.Request("GET", url),
             )
 
         def post(self, url: str, *, json: dict[str, object]) -> object:
             """
-            Fork the Omnigent session or transfer the terminal.
+            Fork the Zof Neutral session or transfer the terminal.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body.
             :returns: HTTP response object.
             """
@@ -628,7 +628,7 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
             """
             Bind the forked session or clear the old runner binding.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body.
             :returns: HTTP response object.
             """
@@ -641,8 +641,8 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
                 request=httpx.Request("PATCH", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FakeHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -689,7 +689,7 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
     captured = capsys.readouterr()
     assert exit_code == 0
     assert json.loads(captured.out) == {
-        "systemMessage": "Open this session in Omnigent: http://127.0.0.1:8787/c/conv_fork"
+        "systemMessage": "Open this session in Zof Neutral: http://127.0.0.1:8787/c/conv_fork"
     }
     assert captured.err == ""
     assert requests == [
@@ -707,16 +707,16 @@ def test_fork_session_start_hook_forks_before_printing_conversation_url(
         ("PATCH", "http://127.0.0.1:8787/v1/sessions/conv_old", {"runner_id": ""}),
     ]
     recorded = (bridge_dir / "hooks.jsonl").read_text(encoding="utf-8")
-    assert '"omnigent_previous_claude_session_id":"claude_old"' in recorded
-    assert '"omnigent_claude_session_was_seen":false' in recorded
-    assert '"omnigent_fork_detected":true' in recorded
-    assert '"omnigent_fork_rotated_to":"conv_fork"' in recorded
+    assert '"zof_neutral_previous_claude_session_id":"claude_old"' in recorded
+    assert '"zof_neutral_claude_session_was_seen":false' in recorded
+    assert '"zof_neutral_fork_detected":true' in recorded
+    assert '"zof_neutral_fork_rotated_to":"conv_fork"' in recorded
     # Loopback rotations must bypass ambient proxies, or they fail closed.
     assert _FakeHttpxClient.captured_trust_env == [False]
     # The /fork rotation gates Claude's welcome banner and must fail
     # fast — it uses _SESSION_ROTATION_TIMEOUT_S, NOT the day-long
     # permission long-poll budget. If this regresses to
-    # _PERMISSION_TIMEOUT_S (86400) an unresponsive Omnigent server would hang
+    # _PERMISSION_TIMEOUT_S (86400) an unresponsive Zof Neutral server would hang
     # the banner for a full day instead of returning None so the
     # background forwarder can fork.
     rotation_timeout = _FakeHttpxClient.captured_timeouts[0]
@@ -767,12 +767,12 @@ def test_session_rotation_honours_ambient_proxy_for_a_remote_server(
         def patch(self, url: str, *, json: dict[str, object]) -> httpx.Response:
             return httpx.Response(200, json={"id": "patched"}, request=httpx.Request("PATCH", url))
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _Client)
     bridge_dir = prepare_bridge_dir("conv_old", bridge_id="bridge_shared", workspace=tmp_path)
     build_hook_settings(
         bridge_dir,
-        ap_server_url="https://omnigent.example.com",
+        ap_server_url="https://zof-neutral.example.com",
         ap_auth_headers={"Authorization": "Bearer xyz"},
     )
     write_active_session_id(bridge_dir, "conv_old")
@@ -791,15 +791,15 @@ def test_resume_session_start_without_branch_marker_does_not_fork(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    Ordinary Claude resumes do not create Omnigent forks.
+    Ordinary Claude resumes do not create Zof Neutral forks.
 
     This fails if every ``SessionStart source=resume`` starts forking
-    Omnigent sessions, which would break normal Claude resume flows.
+    Zof Neutral sessions, which would break normal Claude resume flows.
     """
 
     class _FailingHttpxClient:
         """
-        HTTP client stub that fails if fork detection makes Omnigent calls.
+        HTTP client stub that fails if fork detection makes Zof Neutral calls.
 
         :param headers: Headers passed to :class:`httpx.Client`.
         :param timeout: Timeout passed to :class:`httpx.Client`.
@@ -832,8 +832,8 @@ def test_resume_session_start_without_branch_marker_does_not_fork(
             """
             del args
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FailingHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -861,11 +861,11 @@ def test_resume_session_start_without_branch_marker_does_not_fork(
     captured = capsys.readouterr()
     assert exit_code == 0
     assert json.loads(captured.out) == {
-        "systemMessage": "Open this session in Omnigent: http://127.0.0.1:8787/c/conv_old"
+        "systemMessage": "Open this session in Zof Neutral: http://127.0.0.1:8787/c/conv_old"
     }
     recorded = (bridge_dir / "hooks.jsonl").read_text(encoding="utf-8")
-    assert "omnigent_fork_detected" not in recorded
-    assert "omnigent_fork_rotated_to" not in recorded
+    assert "zof_neutral_fork_detected" not in recorded
+    assert "zof_neutral_fork_rotated_to" not in recorded
 
 
 def test_non_session_start_hook_does_not_emit_conversation_url_context(
@@ -878,11 +878,11 @@ def test_non_session_start_hook_does_not_emit_conversation_url_context(
 
     This fails if Stop/UserPromptSubmit hooks start producing stdout,
     which Claude could interpret as hook output for events that are only
-    supposed to update Omnigent bridge state.
+    supposed to update Zof Neutral bridge state.
     """
     bridge_dir = tmp_path / "bridge"
     payload = {"hook_event_name": "Stop"}
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
 
     exit_code = claude_native_hook.main(
@@ -905,7 +905,7 @@ def test_non_session_start_hook_does_not_emit_conversation_url_context(
     [
         {"Authorization": "Bearer xyz"},
         # The launching CLI's httpx snapshot lowercases its User-Agent.
-        {"Authorization": "Bearer xyz", "user-agent": "omnigent-cli/0.22.0 python-httpx/0.28.1"},
+        {"Authorization": "Bearer xyz", "user-agent": "zof-neutral-cli/0.22.0 python-httpx/0.28.1"},
     ],
     ids=["title-case-only", "persisted-lowercase-user-agent"],
 )
@@ -916,10 +916,10 @@ def test_permission_request_hook_posts_to_active_session_from_bridge_config(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    Permission command hook routes to the current active Omnigent session.
+    Permission command hook routes to the current active Zof Neutral session.
 
     This fails if the hook bakes in the launch conversation id: after
-    Claude ``/clear`` rotates the bridge to a new Omnigent session, approval
+    Claude ``/clear`` rotates the bridge to a new Zof Neutral session, approval
     requests would still appear on the old conversation.
     """
     posted: dict[str, object] = {}
@@ -962,9 +962,9 @@ def test_permission_request_hook_posts_to_active_session_from_bridge_config(
 
         def post(self, url: str, *, json: dict[str, object]) -> object:
             """
-            Record the outgoing Omnigent request.
+            Record the outgoing Zof Neutral request.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body.
             :returns: HTTP response object.
             """
@@ -978,8 +978,8 @@ def test_permission_request_hook_posts_to_active_session_from_bridge_config(
                 request=httpx.Request("POST", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FakeHttpxClient)
     bridge_dir = prepare_bridge_dir(
         "conv_old",
@@ -1010,9 +1010,9 @@ def test_permission_request_hook_posts_to_active_session_from_bridge_config(
     assert isinstance(sent, dict)
     # The hook payload is forwarded verbatim, plus the minted re-attach
     # id the server uses to re-park the prompt across severed polls.
-    assert {k: v for k, v in sent.items() if k != "_omnigent_elicitation_id"} == payload
-    assert re.fullmatch(r"elicit_claude_[0-9a-f]{32}", sent["_omnigent_elicitation_id"]), (
-        f"re-attach id outside the claude-hook namespace: {sent.get('_omnigent_elicitation_id')!r}"
+    assert {k: v for k, v in sent.items() if k != "_zof_neutral_elicitation_id"} == payload
+    assert re.fullmatch(r"elicit_claude_[0-9a-f]{32}", sent["_zof_neutral_elicitation_id"]), (
+        f"re-attach id outside the claude-hook namespace: {sent.get('_zof_neutral_elicitation_id')!r}"
     )
     # Exactly one User-Agent, the hook process's own, whatever casing was persisted.
     assert posted["headers"] == {"Authorization": "Bearer xyz", "User-Agent": client_user_agent()}
@@ -1025,7 +1025,7 @@ def test_permission_request_hook_posts_to_active_session_from_bridge_config(
     [
         ("http://127.0.0.1:8787/v1/sessions/conv_x/hooks/permission-request", False),
         (
-            "https://omnigents.example.databricksapps.com/v1/sessions/conv_x/hooks/permission-request",
+            "https://zof-neutral.example.databricksapps.com/v1/sessions/conv_x/hooks/permission-request",
             True,
         ),
     ],
@@ -1068,7 +1068,7 @@ def _prepare_permission_bridge(tmp_path: Path, session_id: str) -> Path:
 
     :param tmp_path: Test-scoped temp directory (already patched as the
         trusted bridge parent by the caller).
-    :param session_id: Active Omnigent session id, e.g. ``"conv_x"``.
+    :param session_id: Active Zof Neutral session id, e.g. ``"conv_x"``.
     :returns: The prepared bridge directory.
     """
     bridge_dir = prepare_bridge_dir(
@@ -1095,7 +1095,7 @@ def test_permission_request_hook_retries_transport_cut_with_same_id(
     This is the proxy-cut path that used to fail-ask into an invisible
     terminal prompt for headless sub-agents: one transport error ended
     the hook. The retry must reuse the minted
-    ``_omnigent_elicitation_id`` — a fresh id per attempt would park a
+    ``_zof_neutral_elicitation_id`` — a fresh id per attempt would park a
     NEW elicitation and orphan the card the server kept alive through
     the re-park grace.
     """
@@ -1140,7 +1140,7 @@ def test_permission_request_hook_retries_transport_cut_with_same_id(
             """
             Fail the first attempt at the transport layer, then succeed.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body.
             :returns: HTTP 200 with a decision on the second attempt.
             :raises httpx.ReadError: On the first attempt.
@@ -1160,8 +1160,8 @@ def test_permission_request_hook_retries_transport_cut_with_same_id(
                 request=httpx.Request("POST", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _FlakyHttpxClient)
     # Zero backoff keeps the retry loop instant in tests; production
     # waits between attempts.
@@ -1178,11 +1178,11 @@ def test_permission_request_hook_retries_transport_cut_with_same_id(
     # transport error fail-asked without retrying (the production bug);
     # 3+ would mean a success was retried.
     assert len(attempts) == 2, f"expected 2 attempts, got {len(attempts)}"
-    first_id = attempts[0]["_omnigent_elicitation_id"]
+    first_id = attempts[0]["_zof_neutral_elicitation_id"]
     assert re.fullmatch(r"elicit_claude_[0-9a-f]{32}", str(first_id))
     # Same id on the retry is the whole re-attach contract — a new id
     # would orphan the elicitation the server kept pending.
-    assert attempts[1]["_omnigent_elicitation_id"] == first_id
+    assert attempts[1]["_zof_neutral_elicitation_id"] == first_id
     # The verdict from the successful retry reaches Claude on stdout.
     decision = json.loads(captured.out)["hookSpecificOutput"]["decision"]
     assert decision == {"behavior": "allow"}
@@ -1194,7 +1194,7 @@ def test_permission_request_hook_does_not_retry_rejections(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    A 4xx from the Omnigent server is a deliberate answer — no retry.
+    A 4xx from the Zof Neutral server is a deliberate answer — no retry.
 
     Retrying a rejection (bad payload, foreign elicitation id) would
     hammer the server with a request it already refused; the hook must
@@ -1241,7 +1241,7 @@ def test_permission_request_hook_does_not_retry_rejections(
             """
             Reject every attempt with HTTP 400.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body.
             :returns: HTTP 400 response.
             """
@@ -1253,8 +1253,8 @@ def test_permission_request_hook_does_not_retry_rejections(
                 request=httpx.Request("POST", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(native_policy_hook.httpx, "Client", _RejectingHttpxClient)
     monkeypatch.setattr(claude_native_hook, "_PERMISSION_RETRY_INITIAL_BACKOFF_S", 0.0)
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_reject")
@@ -1287,8 +1287,8 @@ def test_permission_request_hook_moves_unforwarded_question_to_chat_text(
     Without a decision, Claude leaves the question in its terminal picker
     and the web UI shows only a spinning tool call nobody can answer.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     windows: list[object] = []
 
     def _no_verdict(*_args: object, **kwargs: object) -> httpx.Response | None:
@@ -1330,8 +1330,8 @@ def test_permission_request_hook_leaves_other_unforwarded_tools_to_the_terminal(
     Denying them would block an edit or command the terminal user could
     still approve.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     windows: list[object] = []
 
     def _no_verdict(*_args: object, **kwargs: object) -> httpx.Response | None:
@@ -1391,8 +1391,8 @@ def _run_scripted_permission_hook(
     :param script: Per-attempt plan for :func:`_scripted_client`.
     :returns: The scripted client class, whose ``.calls`` holds attempt times.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_outage")
     payload = {"hook_event_name": "PermissionRequest", "tool_name": tool_name, "tool_input": {}}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -1416,8 +1416,8 @@ def test_parked_permission_prompt_takes_the_runner_refreshed_token(
     The hook cannot mint a token of its own, and resending the expired bearer
     would lose the approval answer.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_lapse")
     payload = {"hook_event_name": "PermissionRequest", "tool_name": "Read", "tool_input": {}}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -1469,11 +1469,11 @@ def test_parked_permission_prompt_without_a_runner_refresh_mints_its_own_token(
     """
     A parked prompt whose token lapses, with no newer runner snapshot, still mints one.
 
-    A hook launched outside the runner (``omnigent claude``) never sees its
+    A hook launched outside the runner (``zof-neutral claude``) never sees its
     header snapshot refreshed, so it must keep renewing the way it always has.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_cli_lapse")
     payload = {"hook_event_name": "PermissionRequest", "tool_name": "Read", "tool_input": {}}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
@@ -1545,8 +1545,8 @@ def test_permission_hook_reauth_takes_only_a_matching_unsent_snapshot(
     renewed_with: str,
 ) -> None:
     """The runner's snapshot renews only a hook that started from it, for its own server."""
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = _prepare_permission_bridge(tmp_path, "conv_unsent")
     monkeypatch.setattr(
         native_policy_hook,
@@ -1734,7 +1734,7 @@ def test_permission_request_hook_answers_a_question_before_claudes_hook_timeout(
     assert client.clock["t"] <= claude_native_hook._PERMISSION_TIMEOUT_S - 30.0
 
 
-def test_build_hook_settings_registers_policy_hooks_when_omnigent_server_url_set(
+def test_build_hook_settings_registers_policy_hooks_when_zof_neutral_server_url_set(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1746,8 +1746,8 @@ def test_build_hook_settings_registers_policy_hooks_when_omnigent_server_url_set
     be gated. This fails if the hook registration is dropped or guarded
     behind a different condition than ``ap_server_url``.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_abc",
         bridge_id="bridge_test",
@@ -1833,8 +1833,8 @@ def test_build_hook_settings_registers_message_display_hook(
     works for local servers too). Fails if the registration is dropped
     or pointed at something heavier.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
 
     # No ap_server_url: streaming must still be registered.
@@ -1853,18 +1853,18 @@ def test_build_hook_settings_registers_message_display_hook(
     assert "permission-request" not in command
 
 
-def test_build_hook_settings_omits_policy_hooks_without_omnigent_server_url(
+def test_build_hook_settings_omits_policy_hooks_without_zof_neutral_server_url(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    ``build_hook_settings`` omits policy hooks when no Omnigent URL is set.
+    ``build_hook_settings`` omits policy hooks when no Zof Neutral URL is set.
 
-    Without an Omnigent server there are no policies to evaluate; registering
+    Without a Zof Neutral server there are no policies to evaluate; registering
     the hooks would cause no-op subprocesses on every tool call.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_abc",
         bridge_id="bridge_test",
@@ -1879,7 +1879,7 @@ def test_build_hook_settings_omits_policy_hooks_without_omnigent_server_url(
     for entry in hooks.get("PostToolUse", []):
         cmd = entry["hooks"][0]["command"]
         assert "evaluate-policy" not in cmd, (
-            "Policy evaluation hook should not be registered without Omnigent URL"
+            "Policy evaluation hook should not be registered without Zof Neutral URL"
         )
 
 
@@ -1956,9 +1956,9 @@ def test_evaluate_policy_pre_tool_use_converts_and_returns_deny(
 
         def post(self, url: str, *, json: dict[str, object]) -> object:
             """
-            Record the outgoing Omnigent request and return a DENY verdict.
+            Record the outgoing Zof Neutral request and return a DENY verdict.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body (EvaluationRequest).
             :returns: HTTP response object with EvaluationResponse.
             """
@@ -1972,8 +1972,8 @@ def test_evaluate_policy_pre_tool_use_converts_and_returns_deny(
                 request=httpx.Request("POST", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_FakeHttpxClient)
     )
@@ -2035,8 +2035,8 @@ def test_evaluate_policy_answer_for_a_switched_session_opens_no_window(
     request, so the server answers for the old session while the bridge
     already belongs to the new one.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2075,8 +2075,8 @@ def test_evaluate_policy_no_policy_allow_lets_installed_command_answer_in_shell(
     relay nor the server is reachable, so a call that got past the guard
     would fail closed with deny output instead of exiting silently.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2147,8 +2147,8 @@ def test_evaluate_policy_stamps_live_model_from_context_json(
                 request=httpx.Request("POST", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_FakeHttpxClient)
     )
@@ -2223,9 +2223,9 @@ def test_evaluate_policy_post_tool_use_converts_and_returns_context(
 
         def post(self, url: str, *, json: dict[str, object]) -> object:
             """
-            Record the outgoing Omnigent request and return a DENY verdict.
+            Record the outgoing Zof Neutral request and return a DENY verdict.
 
-            :param url: Target Omnigent URL.
+            :param url: Target Zof Neutral URL.
             :param json: Request JSON body (EvaluationRequest).
             :returns: HTTP response with EvaluationResponse.
             """
@@ -2239,8 +2239,8 @@ def test_evaluate_policy_post_tool_use_converts_and_returns_context(
                 request=httpx.Request("POST", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_FakeHttpxClient)
     )
@@ -2331,8 +2331,8 @@ def test_evaluate_policy_pre_tool_use_fails_closed_when_verdict_unavailable(
     so a server outage / non-2xx / empty / malformed response must fail
     CLOSED (deny) instead of "no opinion" — the bypass reported in #536.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(make_failing_client(mode))
     )
@@ -2368,8 +2368,8 @@ def test_evaluate_policy_user_prompt_submit_fails_closed_on_error(
     sessions — a server outage must not let an over-budget or otherwise-
     blocked request proceed. The output must be ``decision: "block"``.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2404,8 +2404,8 @@ def test_evaluate_policy_post_tool_use_fails_open_on_error(
 
     Mirroring the runner-side ``FAIL_CLOSED_PHASES``.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx,
         "AsyncClient",
@@ -2442,8 +2442,8 @@ def test_build_hook_settings_omits_apikeyhelper_when_none(
     never write the string ``"None"`` — a regression to an unconditional
     assignment would also corrupt the existing key/gateway/local flows.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
 
     assert "apiKeyHelper" not in build_hook_settings(bridge_dir, api_key_helper=None)
@@ -2456,8 +2456,8 @@ def test_build_hook_settings_merges_model_overrides_next_to_apikeyhelper(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Canonical-to-served rewrites land next to ``apiKeyHelper``."""
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
     overrides = {"claude-opus-4-8": "databricks-claude-opus-4-8"}
 
@@ -2476,8 +2476,8 @@ def test_build_hook_settings_omits_model_overrides_when_empty(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An empty map leaves Claude Code as it behaves today."""
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_test", workspace=tmp_path)
 
     assert "modelOverrides" not in build_hook_settings(bridge_dir)
@@ -2536,8 +2536,8 @@ def test_evaluate_policy_retries_transient_server_errors_and_succeeds(
                 request=req,
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     # Sleep is a no-op so retries are instant.
     monkeypatch.setattr(native_policy_hook.time, "sleep", lambda _: None)
     monkeypatch.setattr(
@@ -2602,21 +2602,21 @@ def test_evaluate_policy_reauths_on_expired_token_instead_of_failing_closed(
                 )
             return httpx.Response(200, text='{"result":"POLICY_ACTION_ALLOW"}', request=req)
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_RedirectThenOkClient)
     )
     # The hook re-mints through the runner's token factory; stub a fresh token.
     monkeypatch.setattr(
-        "omnigent.runner._entry._make_auth_token_factory",
+        "zof_neutral.runner._entry._make_auth_token_factory",
         lambda server_url=None, **_kwargs: lambda: "fresh-token",
     )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_shared", workspace=tmp_path)
     write_active_session_id(bridge_dir, "conv_active")
     build_hook_settings(
         bridge_dir,
-        ap_server_url="https://omnigents.example.databricksapps.com",
+        ap_server_url="https://zof-neutral.example.databricksapps.com",
         ap_auth_headers={"Authorization": "Bearer stale-token", "X-Databricks-Org-Id": "o1"},
     )
     payload = {
@@ -2675,20 +2675,20 @@ def test_evaluate_policy_reauths_on_403_invalid_token(
                 return httpx.Response(403, text="Invalid Token", request=req)
             return httpx.Response(200, text='{"result":"POLICY_ACTION_ALLOW"}', request=req)
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_ForbiddenThenOkClient)
     )
     monkeypatch.setattr(
-        "omnigent.runner._entry._make_auth_token_factory",
+        "zof_neutral.runner._entry._make_auth_token_factory",
         lambda server_url=None, **_kwargs: lambda: "fresh-token",
     )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_shared", workspace=tmp_path)
     write_active_session_id(bridge_dir, "conv_active")
     build_hook_settings(
         bridge_dir,
-        ap_server_url="https://omnigents.example.databricksapps.com",
+        ap_server_url="https://zof-neutral.example.databricksapps.com",
         ap_auth_headers={"Authorization": "Bearer stale-token", "X-Databricks-Org-Id": "o1"},
     )
     monkeypatch.setattr(
@@ -2748,20 +2748,20 @@ def test_evaluate_policy_fails_closed_when_reauth_unavailable(
                 request=httpx.Request("POST", url),
             )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     monkeypatch.setattr(
         native_policy_hook.httpx, "AsyncClient", _async_policy_client(_RedirectClient)
     )
     monkeypatch.setattr(
-        "omnigent.runner._entry._make_auth_token_factory",
+        "zof_neutral.runner._entry._make_auth_token_factory",
         lambda server_url=None, **_kwargs: None,
     )
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_shared", workspace=tmp_path)
     write_active_session_id(bridge_dir, "conv_active")
     build_hook_settings(
         bridge_dir,
-        ap_server_url="https://omnigents.example.databricksapps.com",
+        ap_server_url="https://zof-neutral.example.databricksapps.com",
         ap_auth_headers={"Authorization": "Bearer stale-token"},
     )
     payload = {
@@ -2822,8 +2822,8 @@ def test_generated_policy_command_delivers_its_verdict_through_the_fast_exit(
     # The command runs the hook with TMPDIR set to the trusted parent, so the
     # child derives this same bridge root.
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT",
-        tmp_path / f"omnigent-{stable_user_id()}" / "claude-native",
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT",
+        tmp_path / f"zof-neutral-{stable_user_id()}" / "claude-native",
     )
     with ThreadingHTTPServer(("127.0.0.1", 0), _DenyEveryPolicyRequest) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -2843,8 +2843,8 @@ def test_generated_policy_command_delivers_its_verdict_through_the_fast_exit(
         env = os.environ.copy()
         if mode == "late_relay_failure":
             (bridge_dir / "tool_relay.env").write_text(
-                f"OMNIGENT_RELAY_URL='http://127.0.0.1:{server.server_port}'\n"
-                "OMNIGENT_RELAY_TOKEN='test'\n"
+                f"ZOF_NEUTRAL_RELAY_URL='http://127.0.0.1:{server.server_port}'\n"
+                "ZOF_NEUTRAL_RELAY_TOKEN='test'\n"
             )
             clock_dir = tmp_path / "clock"
             clock_dir.mkdir()
@@ -2899,7 +2899,7 @@ def test_policy_hook_fast_exit_finalizes_in_interpreter_order() -> None:
     code = "\n".join(
         (
             "import atexit, threading, time",
-            "from omnigent.harnesses.claude_native import hook",
+            "from zof_neutral.harnesses.claude_native import hook",
             "def late_writer():",
             "    time.sleep(0.1)",
             "    print('non-daemon thread finished', flush=True)",
@@ -3206,7 +3206,7 @@ def test_reattach_re_posts_a_held_poll_whose_reply_never_arrives(
     class _Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            elicitation_ids.append(body.get("_omnigent_elicitation_id"))
+            elicitation_ids.append(body.get("_zof_neutral_elicitation_id"))
             if len(elicitation_ids) == 1:
                 release.wait(10.0)  # the reply that a dead network swallows
                 return
@@ -3260,7 +3260,7 @@ def test_reattach_holds_the_approval_wait_marker_until_the_wait_ends(
     the pane returns to normal idle accounting instead of lingering.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT", tmp_path / "approval-waits"
+        "zof_neutral.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT", tmp_path / "approval-waits"
     )
     session_id = "conv_marked"
     marker = approval_wait_marker_path(session_id)
@@ -3319,12 +3319,12 @@ def test_reattach_marker_stays_fresh_through_an_unsevered_held_poll(
     idle reaper killed the parked pane an hour later. Real clock, scaled TTL.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT", tmp_path / "approval-waits"
+        "zof_neutral.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT", tmp_path / "approval-waits"
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.APPROVAL_WAIT_MARKER_REFRESH_S", 0.05
+        "zof_neutral.harnesses.claude_native.bridge.APPROVAL_WAIT_MARKER_REFRESH_S", 0.05
     )
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge.APPROVAL_WAIT_MARKER_TTL_S", 0.5)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge.APPROVAL_WAIT_MARKER_TTL_S", 0.5)
     session_id = "conv_direct"
     marker = approval_wait_marker_path(session_id)
     marker.parent.mkdir(parents=True)
@@ -3589,12 +3589,12 @@ def test_held_poll_floor_is_env_overridable(
     # A zero floor must not classify instant failures as healthy and spin without backoff.
     import importlib
 
-    monkeypatch.setenv("OMNIGENT_HOOK_HELD_POLL_FLOOR_S", raw)
+    monkeypatch.setenv("ZOF_NEUTRAL_HOOK_HELD_POLL_FLOOR_S", raw)
     reloaded = importlib.reload(claude_native_hook)
     try:
         assert expected == reloaded._PERMISSION_HELD_POLL_FLOOR_S
     finally:
-        monkeypatch.delenv("OMNIGENT_HOOK_HELD_POLL_FLOOR_S", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_HOOK_HELD_POLL_FLOOR_S", raising=False)
         importlib.reload(claude_native_hook)
 
 
@@ -3707,7 +3707,7 @@ def _advertise_turn_router(bridge_dir: Path, *, session_id: str | None = "conv_a
     """
     import os
 
-    from omnigent.runner.turn_routing import ADVERTISEMENT_FILE
+    from zof_neutral.runner.turn_routing import ADVERTISEMENT_FILE
 
     payload: dict[str, object] = {
         "url": "http://127.0.0.1:54321",
@@ -3747,7 +3747,7 @@ def test_route_turn_fast_skips_on_the_marker(
     This is the re-entrancy guard the replayed prompt relies on: the replay
     re-fires ``UserPromptSubmit``, and a second block would erase it.
     """
-    from omnigent.runner.turn_routing import write_turn_routing_marker
+    from zof_neutral.runner.turn_routing import write_turn_routing_marker
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -3775,7 +3775,7 @@ def test_route_turn_blocks_on_a_routed_verdict_without_touching_the_model(
     the hook's only job is the marker (its "you owe me a replay" handshake)
     and the block itself.
     """
-    from omnigent.runner.turn_routing import MARKER_FILE
+    from zof_neutral.runner.turn_routing import MARKER_FILE
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -3838,7 +3838,7 @@ def test_route_turn_marks_a_terminal_allow_so_it_stops_asking(
     That is the already-routed / already-pinned session: nothing will route
     it again, so later prompts should not pay for the round trip.
     """
-    from omnigent.runner.turn_routing import MARKER_FILE
+    from zof_neutral.runner.turn_routing import MARKER_FILE
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -3863,7 +3863,7 @@ def test_route_turn_keeps_asking_after_a_non_terminal_allow(
     Routing being off is not permanent — it can be toggled on before the
     next prompt — so the hook must keep asking.
     """
-    from omnigent.runner.turn_routing import MARKER_FILE
+    from zof_neutral.runner.turn_routing import MARKER_FILE
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -3908,7 +3908,7 @@ def test_route_turn_falls_back_to_the_bridges_active_session(
     """
     An advertisement with no session id uses the bridge's active session.
 
-    Claude's hook payload carries claude's own session id, never omnigent's,
+    Claude's hook payload carries claude's own session id, never zof-neutral's,
     so the bridge is the only other place the id can come from.
     """
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
@@ -3976,7 +3976,7 @@ def test_route_turn_no_ops_when_the_endpoint_is_unreachable(
     The real ``_route_turn_post`` is exercised here (nothing is listening on
     the advertised port), so the fail-open path is the transport's own.
     """
-    from omnigent.runner.turn_routing import MARKER_FILE
+    from zof_neutral.runner.turn_routing import MARKER_FILE
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -3998,7 +3998,7 @@ def test_route_turn_falls_open_on_the_ladders_own_request_budget(
     until this expires. Asserted against the constant rather than a wall clock,
     so the test pins the ladder instead of timing the machine it runs on.
     """
-    from omnigent.runner.turn_routing import HOOK_REQUEST_TIMEOUT_S, MARKER_FILE
+    from zof_neutral.runner.turn_routing import HOOK_REQUEST_TIMEOUT_S, MARKER_FILE
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -4030,15 +4030,15 @@ def test_build_hook_settings_registers_the_route_turn_hook(
     """
     ``UserPromptSubmit`` carries the ``route-turn`` command.
 
-    Without it a bare ``omnigent claude --smart-routing`` launch never routes:
+    Without it a bare ``zof-neutral claude --smart-routing`` launch never routes:
     nothing else can see a prompt typed straight into the TUI. It must ride
     the same bridge dir the runner advertises into, name the harness, and
     carry the timeout ladder's outermost budget.
     """
-    from omnigent.runner.turn_routing import HARNESS_HOOK_TIMEOUT_S
+    from zof_neutral.runner.turn_routing import HARNESS_HOOK_TIMEOUT_S
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_abc", bridge_id="bridge_rt", workspace=tmp_path)
 
     settings = build_hook_settings(bridge_dir, turn_routing=True)
@@ -4050,7 +4050,7 @@ def test_build_hook_settings_registers_the_route_turn_hook(
     ]
     assert len(entries) == 1, "route-turn must be registered exactly once"
     command = entries[0]["command"]
-    assert "omnigent.harnesses.claude_native.hook" in command
+    assert "zof_neutral.harnesses.claude_native.hook" in command
     assert str(bridge_dir) in command
     assert "claude-native" in command
     assert entries[0]["timeout"] == HARNESS_HOOK_TIMEOUT_S
@@ -4071,7 +4071,7 @@ def test_route_turn_ignores_a_marker_another_session_left_in_the_dir(
     therefore stopped every later conversation in the pane from routing its
     first message.
     """
-    from omnigent.runner.turn_routing import turn_routing_marker_session, write_turn_routing_marker
+    from zof_neutral.runner.turn_routing import turn_routing_marker_session, write_turn_routing_marker
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir)
@@ -4104,8 +4104,8 @@ def test_build_hook_settings_omits_the_route_turn_hook_when_routing_is_off(
     only to be told the session does not route. The forwarder's status hook and
     the request-phase policy gate stay on ``UserPromptSubmit`` either way.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_off", bridge_id="bridge_off", workspace=tmp_path)
 
     settings = build_hook_settings(bridge_dir, ap_server_url="http://127.0.0.1:8787")
@@ -4135,7 +4135,7 @@ def test_route_turn_follows_a_clear_rotation_onto_the_new_session(
     conversation. The bridge's active session is the live source, exactly as
     the permission hook reads it.
     """
-    from omnigent.runner.turn_routing import turn_routing_marker_session, write_turn_routing_marker
+    from zof_neutral.runner.turn_routing import turn_routing_marker_session, write_turn_routing_marker
 
     bridge_dir = _turn_routing_bridge_dir(tmp_path)
     _advertise_turn_router(bridge_dir, session_id="conv_active")

@@ -19,23 +19,23 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db import beta_factory_models, db_models
-from omnigent.factory.notifications import FactoryNotifications
-from omnigent.runner import create_runner_app
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.feature_flags import Feature
-from omnigent.server.routes import sessions
-from omnigent.server.scheduled.fire import FireDeps, build_on_fire
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from zof_neutral.db import beta_factory_models, db_models
+from zof_neutral.factory.notifications import FactoryNotifications
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.feature_flags import Feature
+from zof_neutral.server.routes import sessions
+from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
@@ -58,7 +58,7 @@ _ALLOWED_FACTORY_TASKS = frozenset(
 # project_identities, project_shares. Core projects remain outside this set.
 _FACTORY_TABLES = {
     mapper.local_table.name
-    for mapper in db_models.OmnigentBase.registry.mappers
+    for mapper in db_models.ZofNeutralBase.registry.mappers
     if mapper.class_.__module__ == beta_factory_models.__name__
     or (
         mapper.class_.__module__ == db_models.__name__
@@ -85,7 +85,7 @@ def _shape(statement: str) -> str:
 def _factory_coroutine(coroutine: Any) -> str | None:
     frame = getattr(coroutine, "cr_frame", None)
     code = getattr(coroutine, "cr_code", None)
-    if frame is not None and frame.f_globals.get("__name__", "").startswith("omnigent.factory"):
+    if frame is not None and frame.f_globals.get("__name__", "").startswith("zof_neutral.factory"):
         return code.co_qualname
     return None
 
@@ -96,7 +96,7 @@ def _factory_callback(callback: Any) -> str | None:
     owner = getattr(callback, "__self__", None)
     if isinstance(owner, asyncio.Task):
         return _factory_coroutine(owner.get_coro())
-    if getattr(callback, "__module__", "").startswith("omnigent.factory"):
+    if getattr(callback, "__module__", "").startswith("zof_neutral.factory"):
         return callback.__qualname__
     return None
 
@@ -113,7 +113,7 @@ async def test_factory_off_core_flows(
     # A real-store journey catches aggregate Factory work hidden across unrelated routes.
     assert _FACTORY_TABLES
     monkeypatch.setenv(
-        "OMNIGENT_FEATURES",
+        "ZOF_NEUTRAL_FEATURES",
         ",".join(f"-{feature.value}" for feature in Feature) if all_off else "-factory",
     )
     # Other tests may leave workers alive; guard only work this sweep starts.
@@ -389,7 +389,7 @@ async def test_factory_off_non_owner_access(
     runtime_init: None, db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Non-owner fall-through must not add project queries to ordinary session reads.
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-factory")
+    monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "-factory")
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     app = create_app(
         agent_store=SqlAlchemyAgentStore(db_uri),

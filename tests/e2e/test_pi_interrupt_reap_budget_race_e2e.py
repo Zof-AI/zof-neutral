@@ -9,7 +9,7 @@ re-prompting exposes two coupled defects that live in real product code:
    fires first it injects a ``CancelledError`` into ``close()``'s inner
    ``wait_for`` -- not the ``TimeoutError`` its ``except`` catches -- so the
    ``SIGKILL`` fallback never runs and the Pi subprocess is left ALIVE while
-   omnigent believes the session was torn down.
+   zof-neutral believes the session was torn down.
 
 2. ``PiExecutor.run_turn`` builds the RPC ``prompt`` command with no
    ``streamingBehavior`` key. Against the still-alive (unconfirmed-dead)
@@ -36,14 +36,14 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.executor import TurnComplete
-from omnigent.inner.pi_executor import (
+from zof_neutral.inner.executor import TurnComplete
+from zof_neutral.inner.pi_executor import (
     PiExecutor,
     _PiRpcSession,
     _PiSessionState,
 )
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-from omnigent.runtime.harnesses._scaffold import TurnContext
+from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
+from zof_neutral.runtime.harnesses._scaffold import TurnContext
 from tests._helpers.polling import poll_until_async
 
 # A child process that arms a SIGTERM-ignoring handler, prints ``READY`` once
@@ -125,7 +125,7 @@ async def test_interrupt_handler_kills_wedged_pi_subprocess_after_failed_abort(
 ) -> None:
     """An interrupt answered before Pi's fallback close finishes still kills the process."""
     monkeypatch.setattr(
-        "omnigent.runtime.harnesses._executor_adapter._INTERRUPT_SETTLE_TIMEOUT_S", 0.2
+        "zof_neutral.runtime.harnesses._executor_adapter._INTERRUPT_SETTLE_TIMEOUT_S", 0.2
     )
     executor = PiExecutor(pi_path="/bin/true")
     proc = await _start_wedged_pi_session(executor, _WEDGED_CHILD_WITHOUT_STDIN)
@@ -213,7 +213,7 @@ async def test_rpc_prompt_command_sets_streaming_behavior() -> None:
         captured["proc"] = proc
         return proc
 
-    import omnigent.inner.pi_executor as pi_mod
+    import zof_neutral.inner.pi_executor as pi_mod
 
     original_spawn = pi_mod._create_subprocess_exec
     pi_mod._create_subprocess_exec = _fake_spawn  # type: ignore[assignment]

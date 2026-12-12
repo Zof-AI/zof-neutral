@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.server.auth import LEVEL_MANAGE, LEVEL_READ
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from zof_neutral.server.auth import LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from tests._helpers.session import bundle_files
 from tests.server.routes.test_factory_identity_sessions import (  # noqa: F401
     ALICE,
@@ -286,6 +286,6 @@ async def test_identity_sessions_need_a_server_that_can_check_their_agents(
     project_id, identity_id = await _project_with_identity(client, db_uri, factory_on=True)
     factory = client._transport.app.state.factory
     factory.agent_store = None
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(ZofNeutralError) as refused:
         factory.identity_session_fields(factory.project(project_id), identity_id, explicit=set())
     assert refused.value.code == ErrorCode.INVALID_INPUT

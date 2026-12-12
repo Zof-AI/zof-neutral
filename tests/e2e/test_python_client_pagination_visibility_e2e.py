@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 import pytest
-from omnigent_client._sessions import SessionsNamespace
+from zof_neutral_client._sessions import SessionsNamespace
 
 
 def _import_session_with_items(http_client: httpx.Client, item_count: int) -> str:

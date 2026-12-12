@@ -3,11 +3,11 @@
 import argparse
 from dataclasses import replace
 
-from omnigent.community.sandbox.profile_demo.controller import (
+from zof_neutral.community.sandbox.profile_demo.controller import (
     ControllerConfig,
     ControllerSandboxLauncher,
 )
-from omnigent.onboarding.sandboxes.profiles import SandboxProfileContext
+from zof_neutral.onboarding.sandboxes.profiles import SandboxProfileContext
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--url", default="http://127.0.0.1:18991")

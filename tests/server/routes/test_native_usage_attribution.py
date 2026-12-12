@@ -18,17 +18,17 @@ from dataclasses import dataclass
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.entities.pagination import PagedList
-from omnigent.errors import OmnigentError
-from omnigent.llms.context_window import ModelPricing
-from omnigent.runtime.policies.builder import load_session_usage
-from omnigent.server.routes._sessions.orchestration import (
+from zof_neutral.entities import Conversation
+from zof_neutral.entities.pagination import PagedList
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.llms.context_window import ModelPricing
+from zof_neutral.runtime.policies.builder import load_session_usage
+from zof_neutral.server.routes._sessions.orchestration import (
     _agent_costs,
     _persist_native_cumulative_usage,
 )
-from omnigent.stores.conversation_store import SpawnTreeUsage
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store import SpawnTreeUsage
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -50,7 +50,7 @@ def test_pi_incomplete_cost_does_not_become_a_resume_baseline(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, coverage: dict, catalog_price: float | None
 ) -> None:
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing_with_provider",
+        "zof_neutral.llms.context_window.fetch_model_pricing_with_provider",
         lambda *a, **kw: (
             ModelPricing(input_per_token=catalog_price, output_per_token=0)
             if catalog_price is not None
@@ -79,7 +79,7 @@ def test_pi_incomplete_cost_does_not_become_a_resume_baseline(
     assert usage["total_cost_usd"] == (2.0 if catalog_price is not None else 0.75)
     assert usage["input_tokens"] == 200
     assert usage.get("native_cost_complete") is not True
-    with pytest.raises(OmnigentError, match="cost_complete must be a bool"):
+    with pytest.raises(ZofNeutralError, match="cost_complete must be a bool"):
         _persist_native_cumulative_usage(
             conv.id, {"cumulative_input_tokens": 300, "cost_complete": "true"}, store
         )
@@ -89,7 +89,7 @@ def test_pi_incomplete_cost_does_not_become_a_resume_baseline(
 def test_subagent_cost_estimates_stay_display_only(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, hide_cost: bool
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_HIDE_COST", "1" if hide_cost else "0")
+    monkeypatch.setenv("ZOF_NEUTRAL_HIDE_COST", "1" if hide_cost else "0")
     store = SqlAlchemyConversationStore(db_uri)
     parent = store.create_conversation(title="claude", agent_id=_AGENT_ID)
     child = store.create_conversation(
@@ -409,11 +409,11 @@ def test_token_priced_bucket_matches_flat_cost(
     # depend on the live catalog; assert the per-model cost bucket still tracks
     # the flat token-priced total (the elif-has_tokens branch feeds by_model).
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "zof_neutral.llms.context_window.fetch_model_pricing",
         lambda model: {"stub": True},
     )
     monkeypatch.setattr(
-        "omnigent.llms.context_window.compute_llm_cost",
+        "zof_neutral.llms.context_window.compute_llm_cost",
         lambda usage, pricing: float(usage.get("total_tokens", 0)) * 0.01,
     )
 
@@ -437,7 +437,7 @@ def test_token_report_without_cache_field_keeps_persisted_cache_split(
     conv = store.create_conversation(title="codex-cache-miss", agent_id=_AGENT_ID)
 
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "zof_neutral.llms.context_window.fetch_model_pricing",
         lambda model: ModelPricing(
             input_per_token=2.5e-6,
             output_per_token=10e-6,
@@ -488,7 +488,7 @@ def test_explicit_zero_cache_count_replaces_persisted_split(
     # Only token splits are asserted here; keep the token-pricing branch off
     # the live catalog so the test is deterministic and offline.
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "zof_neutral.llms.context_window.fetch_model_pricing",
         lambda model: None,
     )
 
@@ -529,7 +529,7 @@ def test_carried_cache_count_is_clamped_to_a_lowered_input_total(
     # Only token splits are asserted here; keep the token-pricing branch off
     # the live catalog so the test is deterministic and offline.
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "zof_neutral.llms.context_window.fetch_model_pricing",
         lambda model: None,
     )
 
@@ -600,10 +600,10 @@ async def test_flush_with_stale_row_keeps_monotonic_clamp(db_uri: str) -> None:
     caller's row (otherwise the replay could roll the persisted/enforced cost
     back and double-count the daily rollup delta).
     """
-    from omnigent.server.routes._sessions.orchestration import (
+    from zof_neutral.server.routes._sessions.orchestration import (
         _persist_external_session_usage,
     )
-    from omnigent.server.schemas import SessionEventInput
+    from zof_neutral.server.schemas import SessionEventInput
 
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.create_conversation(title="stale-clamp", agent_id=_AGENT_ID)
@@ -638,11 +638,11 @@ async def test_flush_with_supplied_row_skips_tree_root_rereads(db_uri: str) -> N
     """
     from sqlalchemy import event as sa_event
 
-    from omnigent.db.utils import _engine_cache
-    from omnigent.server.routes._sessions.orchestration import (
+    from zof_neutral.db.utils import _engine_cache
+    from zof_neutral.server.routes._sessions.orchestration import (
         _persist_external_session_usage,
     )
-    from omnigent.server.schemas import SessionEventInput
+    from zof_neutral.server.schemas import SessionEventInput
 
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.create_conversation(title="flush-reads", agent_id=_AGENT_ID)
@@ -735,7 +735,7 @@ class _UsageRecorder:
 
 @pytest.fixture
 def usage_events(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
-    from omnigent.server.routes import sessions as sessions_facade
+    from zof_neutral.server.routes import sessions as sessions_facade
 
     recorder = _UsageRecorder()
     # Orchestration reaches ``session_stream`` through the facade at call time.
@@ -747,7 +747,7 @@ def usage_events(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
 def _captured_sql(db_uri: str) -> Iterator[list[str]]:
     from sqlalchemy import event as sa_event
 
-    from omnigent.db.utils import _engine_cache
+    from zof_neutral.db.utils import _engine_cache
 
     engine = _engine_cache[db_uri]
     statements: list[str] = []
@@ -807,10 +807,10 @@ async def test_child_flush_publishes_every_ancestor_from_one_tree_load(
 
     A store's usage read gives the same events, with no full-row tree listing.
     """
-    from omnigent.server.routes._sessions.orchestration import (
+    from zof_neutral.server.routes._sessions.orchestration import (
         _persist_external_session_usage,
     )
-    from omnigent.server.schemas import SessionEventInput
+    from zof_neutral.server.schemas import SessionEventInput
 
     store = _UsagePageStore(db_uri) if usage_read else SqlAlchemyConversationStore(db_uri)
     tree = _seed_usage_tree(store)
@@ -864,7 +864,7 @@ async def test_relay_turn_completion_publishes_every_ancestor_from_one_tree_load
     """
     import httpx
 
-    from omnigent.server.routes._sessions.orchestration import _relay_runner_stream_once
+    from zof_neutral.server.routes._sessions.orchestration import _relay_runner_stream_once
 
     store = _UsagePageStore(db_uri) if usage_read else SqlAlchemyConversationStore(db_uri)
     tree = _seed_usage_tree(store)
@@ -910,10 +910,10 @@ async def test_flush_telemetry_reports_the_callers_installation_id(db_uri: str) 
     """
     from unittest.mock import patch
 
-    from omnigent.server.routes._sessions.orchestration import (
+    from zof_neutral.server.routes._sessions.orchestration import (
         _persist_external_session_usage,
     )
-    from omnigent.server.schemas import SessionEventInput
+    from zof_neutral.server.schemas import SessionEventInput
 
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.create_conversation(title="flush-telemetry", agent_id=_AGENT_ID)
@@ -922,7 +922,7 @@ async def test_flush_telemetry_reports_the_callers_installation_id(db_uri: str) 
 
     events: list = []
     with patch(
-        "omnigent.server.routes._sessions.orchestration._tel_emit",
+        "zof_neutral.server.routes._sessions.orchestration._tel_emit",
         side_effect=events.append,
     ):
         await _persist_external_session_usage(

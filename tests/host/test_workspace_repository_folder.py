@@ -16,11 +16,11 @@ from connectrpc.errors import ConnectError
 from pyqwest import Client
 from pyqwest.testing import ASGITransport
 
-from omnigent.api.workspace.v1alpha1.workspace_connect import (
+from zof_neutral.api.workspace.v1alpha1.workspace_connect import (
     WorkspaceServiceASGIApplication,
     WorkspaceServiceClient,
 )
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     CHANGE_STATUS_MODIFIED,
     COMPARISON_PROBLEM_NOT_A_REPOSITORY,
@@ -31,11 +31,11 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     ReadBaseFileRequest,
     ResolveWorkingCopyBaseRequest,
 )
-from omnigent.host.workspace_git import runner
-from omnigent.host.workspace_git.repository_folder import repository_folder
-from omnigent.host.workspace_git.runner import OUTSIDE_ANY_REPOSITORY, GitError, GitProblem
-from omnigent.host.workspace_service import WorkspaceService
-from omnigent.workspace_fs import WorkspaceReader
+from zof_neutral.host.workspace_git import runner
+from zof_neutral.host.workspace_git.repository_folder import repository_folder
+from zof_neutral.host.workspace_git.runner import OUTSIDE_ANY_REPOSITORY, GitError, GitProblem
+from zof_neutral.host.workspace_service import WorkspaceService
+from zof_neutral.workspace_fs import WorkspaceReader
 from tests.host.test_workspace_git_runner import _git, _repository
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the layout needs symlinks")

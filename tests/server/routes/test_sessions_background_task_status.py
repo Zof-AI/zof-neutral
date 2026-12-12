@@ -21,17 +21,17 @@ import types
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.runtime import session_stream
-from omnigent.server.routes import sessions as _sessions_mod
-from omnigent.server.routes.sessions import (
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.runtime import session_stream
+from zof_neutral.server.routes import sessions as _sessions_mod
+from zof_neutral.server.routes.sessions import (
     _CLAUDE_NATIVE_WRAPPER_LABEL_KEY,
     _CODEX_NATIVE_SUBAGENT_WRAPPER_LABEL_VALUE,
     _background_task_delivery_status,
     _publish_status,
     _session_status_with_child_rollup,
 )
-from omnigent.server.schemas import BackgroundTaskInfo, ErrorDetail
+from zof_neutral.server.schemas import BackgroundTaskInfo, ErrorDetail
 from tests.debug_log_helpers import capture_debug_rows
 
 _SID = "conv_bg_test"

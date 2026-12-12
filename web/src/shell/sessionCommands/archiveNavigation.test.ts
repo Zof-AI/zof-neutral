@@ -60,7 +60,7 @@ function archive(overrides: Partial<ArchiveNavigationRequest> = {}) {
 
 const landed = () =>
   info.mock.calls
-    .filter(([tag]) => tag === "[omnigent] session archive navigation")
+    .filter(([tag]) => tag === "[zof-neutral] session archive navigation")
     .map(([, record]) => (record as { landed: string }).landed);
 
 beforeEach(() => {
@@ -98,7 +98,7 @@ describe("navigateAfterArchiving", () => {
     archive();
     expect(navigate).toHaveBeenCalledExactlyOnceWith("/c/b", { replace: true });
     expect(useSidebarSessionOrderStore.getState().pendingSessionId).toBe("b");
-    expect(info).toHaveBeenCalledWith("[omnigent] session archive navigation", {
+    expect(info).toHaveBeenCalledWith("[zof-neutral] session archive navigation", {
       event: "session_archive_navigation",
       source: "palette",
       landed: "recent",
@@ -202,7 +202,7 @@ describe("navigateAfterArchiving", () => {
 });
 
 describe("leaveSessionView", () => {
-  const conversation = { id: "a", labels: { omni_project: "Payments" }, project_id: null };
+  const conversation = { id: "a", labels: { zof_neutral_project: "Payments" }, project_id: null };
 
   it("starts New session in a filed session's project when it was the last one live", () => {
     // Filing sets project_id and clears the project label.
@@ -242,7 +242,7 @@ describe("helpers", () => {
       "/?project=Q3%20plans",
     );
     expect(
-      newSessionPathFor(queryClient, { labels: { omni_project: "Payments" }, project_id: null }),
+      newSessionPathFor(queryClient, { labels: { zof_neutral_project: "Payments" }, project_id: null }),
     ).toBe("/?project=Payments");
     expect(newSessionPathFor(queryClient, { labels: {}, project_id: null })).toBe("/");
   });
@@ -250,7 +250,7 @@ describe("helpers", () => {
   it("falls back to the label, then home, for a project the list doesn't have", () => {
     queryClient.setQueryData(["projects"], []);
     expect(
-      newSessionPathFor(queryClient, { labels: { omni_project: "Payments" }, project_id: "p-9" }),
+      newSessionPathFor(queryClient, { labels: { zof_neutral_project: "Payments" }, project_id: "p-9" }),
     ).toBe("/?project=Payments");
     expect(newSessionPathFor(queryClient, { labels: {}, project_id: "p-9" })).toBe("/");
   });

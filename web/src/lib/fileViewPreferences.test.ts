@@ -12,7 +12,7 @@ import {
   writeStickyScroll,
 } from "./fileViewPreferences";
 
-const STORAGE_KEY = "omnigent:file-view-preferences";
+const STORAGE_KEY = "zof-neutral:file-view-preferences";
 
 afterEach(() => {
   vi.restoreAllMocks();

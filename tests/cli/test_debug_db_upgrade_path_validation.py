@@ -1,4 +1,4 @@
-"""Tests for ``omnigent debug db-upgrade`` SQLite path validation.
+"""Tests for ``zof-neutral debug db-upgrade`` SQLite path validation.
 
 ``db-upgrade`` used to hand its URL straight to ``create_engine`` /
 ``_run_migrations``. For a file-backed SQLite URL that meant a typo'd path
@@ -19,7 +19,7 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from omnigent.cli import _require_existing_sqlite_db, cli
+from zof_neutral.cli import _require_existing_sqlite_db, cli
 
 
 def test_missing_parent_dir_raises_actionable_error(tmp_path: Path) -> None:
@@ -83,7 +83,7 @@ def test_db_upgrade_uses_psycopg_without_printing_credentials(
     create_engine = Mock()
     migrate = Mock()
     monkeypatch.setattr("sqlalchemy.create_engine", create_engine)
-    monkeypatch.setattr("omnigent.db.utils._run_migrations", migrate)
+    monkeypatch.setattr("zof_neutral.db.utils._run_migrations", migrate)
 
     result = CliRunner().invoke(cli, ["debug", "db-upgrade", f"{scheme}://{connection}"])
 

@@ -25,13 +25,13 @@ from tests.e2e_ui.collaboration._multi_user_server import (
 from tests.e2e_ui.sessions._sidebar_helpers import choose_session_filter
 
 # Edit access (2): enough to share a session with a non-owner. Mirrors
-# LEVEL_EDIT in omnigent/server/auth.py.
+# LEVEL_EDIT in zof_neutral/server/auth.py.
 _LEVEL_EDIT = 2
 
 # Reserved label key storing project membership (see ``list_projects`` /
 # ``web/src/lib/sessionListCache.ts``). Filing via the label exercises the
 # dual-read the sidebar's Projects group relies on.
-_PROJECT_LABEL_KEY = "omni_project"
+_PROJECT_LABEL_KEY = "zof_neutral_project"
 
 _FILTER = '[data-testid="session-filter"]'
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host import service
+from zof_neutral.host import service
 
 
 def _capture_runs(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
@@ -31,10 +31,10 @@ def _capture_runs(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 
 def test_enable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(service.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(service.os, "getuid", lambda: 501)
-    monkeypatch.setattr(service.sys, "executable", "/opt/omnigent/bin/python")
+    monkeypatch.setattr(service.sys, "executable", "/opt/zof_neutral/bin/python")
     calls = _capture_runs(monkeypatch)
 
     installed = service.enable_user_host_service(
@@ -43,13 +43,13 @@ def test_enable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     )
 
     payload = plistlib.loads(installed.path.read_bytes())
-    assert installed.path == tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
-    assert payload["Label"] == "ai.omnigent.host"
+    assert installed.path == tmp_path / "Library/LaunchAgents/ai.zof.neutral.host.plist"
+    assert payload["Label"] == "ai.zof.neutral.host"
     assert payload["ProgramArguments"] == [
-        "/opt/omnigent/bin/python",
+        "/opt/zof_neutral/bin/python",
         "-P",
         "-m",
-        "omnigent.host.service_entry",
+        "zof_neutral.host.service_entry",
         "--server",
         "https://example.com",
     ]
@@ -57,7 +57,7 @@ def test_enable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert payload["KeepAlive"] == {"SuccessfulExit": False}
     assert "ProcessType" not in payload
     assert calls == [
-        ["launchctl", "bootout", "gui/501/ai.omnigent.host"],
+        ["launchctl", "bootout", "gui/501/ai.zof.neutral.host"],
         [
             "launchctl",
             "bootstrap",
@@ -72,7 +72,7 @@ def test_disable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(service.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(service.os, "getuid", lambda: 502)
-    path = tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
+    path = tmp_path / "Library/LaunchAgents/ai.zof.neutral.host.plist"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     calls = _capture_runs(monkeypatch)
@@ -82,8 +82,8 @@ def test_disable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     assert removed.path == path
     assert not path.exists()
     assert calls == [
-        ["launchctl", "bootout", "gui/502/ai.omnigent.host"],
-        ["launchctl", "print", "gui/502/ai.omnigent.host"],
+        ["launchctl", "bootout", "gui/502/ai.zof.neutral.host"],
+        ["launchctl", "print", "gui/502/ai.zof.neutral.host"],
     ]
 
 
@@ -99,7 +99,7 @@ def test_disable_launchd_tolerates_stale_print_during_async_unload(
     monkeypatch.setattr(service.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(service.os, "getuid", lambda: 502)
     monkeypatch.setattr(service, "_LAUNCHD_UNLOAD_POLL_INTERVAL", 0.0)
-    path = tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
+    path = tmp_path / "Library/LaunchAgents/ai.zof.neutral.host.plist"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     calls: list[list[str]] = []
@@ -118,9 +118,9 @@ def test_disable_launchd_tolerates_stale_print_during_async_unload(
     assert removed.path == path
     assert not path.exists()
     assert calls == [
-        ["launchctl", "bootout", "gui/502/ai.omnigent.host"],
-        ["launchctl", "print", "gui/502/ai.omnigent.host"],
-        ["launchctl", "print", "gui/502/ai.omnigent.host"],
+        ["launchctl", "bootout", "gui/502/ai.zof.neutral.host"],
+        ["launchctl", "print", "gui/502/ai.zof.neutral.host"],
+        ["launchctl", "print", "gui/502/ai.zof.neutral.host"],
     ]
 
 
@@ -137,7 +137,7 @@ def test_disable_launchd_removes_plist_even_when_job_never_unloads(
     monkeypatch.setattr(service.os, "getuid", lambda: 502)
     monkeypatch.setattr(service, "_LAUNCHD_UNLOAD_TIMEOUT", 0.0)
     monkeypatch.setattr(service, "_LAUNCHD_UNLOAD_POLL_INTERVAL", 0.0)
-    path = tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
+    path = tmp_path / "Library/LaunchAgents/ai.zof.neutral.host.plist"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     forgotten: list[service.HostService] = []
@@ -159,7 +159,7 @@ def test_enable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     monkeypatch.setattr(service.platform, "system", lambda: "Linux")
-    monkeypatch.setattr(service.sys, "executable", "/opt/omnigent/bin/python")
+    monkeypatch.setattr(service.sys, "executable", "/opt/zof_neutral/bin/python")
     calls = _capture_runs(monkeypatch)
 
     installed = service.enable_user_host_service(
@@ -168,16 +168,16 @@ def test_enable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     )
 
     unit = installed.path.read_text()
-    assert installed.path == tmp_path / "xdg/systemd/user/omnigent-host.service"
+    assert installed.path == tmp_path / "xdg/systemd/user/zof-neutral-host.service"
     assert 'Environment="HOME=' in unit
     assert (
-        'ExecStart="/opt/omnigent/bin/python" "-P" "-m" "omnigent.host.service_entry" "--local"'
+        'ExecStart="/opt/zof_neutral/bin/python" "-P" "-m" "zof_neutral.host.service_entry" "--local"'
     ) in unit
     assert "Restart=on-failure" in unit
     assert "RestartPreventExitStatus=78 143" in unit
     assert calls == [
         ["systemctl", "--user", "daemon-reload"],
-        ["systemctl", "--user", "enable", "--now", "omnigent-host.service"],
+        ["systemctl", "--user", "enable", "--now", "zof-neutral-host.service"],
     ]
 
 
@@ -198,7 +198,7 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
     """Re-enabling through a wrapper replaces a service pinned to its disposable cache venv."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(service.platform, "system", lambda: system)
     monkeypatch.setattr(service.os, "getuid", lambda: 501)
     cache_venv = tmp_path / "cache" / "wrapper-venv"
@@ -222,8 +222,8 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
         "https://example.com",
         environment={
             **environment,
-            "OMNIGENT_WRAPPER_COMMAND": shlex.join(
-                [str(wrapper), "omni", "--profile", 'team "quoted"\\config']
+            "ZOF_NEUTRAL_WRAPPER_COMMAND": shlex.join(
+                [str(wrapper), "zof-neutral", "--profile", 'team "quoted"\\config']
             ),
         },
     )
@@ -232,7 +232,7 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
     assert os.access(command[0], os.X_OK), f"service launches missing {command[0]}"
     assert command == [
         str(wrapper),
-        "omni",
+        "zof-neutral",
         "--profile",
         'team "quoted"\\config',
         "host-service-entry",
@@ -241,7 +241,7 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
     ]
     if system == "Linux":
         assert (
-            f'ExecStart="{wrapper}" "omni" "--profile" '
+            f'ExecStart="{wrapper}" "zof-neutral" "--profile" '
             '"team \\"quoted\\"\\\\config" "host-service-entry" '
             '"--server" "https://example.com"'
         ) in installed.path.read_text().splitlines()
@@ -262,12 +262,12 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
 @pytest.mark.parametrize(
     ("configured", "wrapper_mode", "error"),
     [
-        pytest.param("wrapper omni", None, "Cannot find 'wrapper'", id="missing"),
-        pytest.param("wrapper omni", 0o644, "Cannot find 'wrapper'", id="not-executable"),
+        pytest.param("wrapper zof-neutral", None, "Cannot find 'wrapper'", id="missing"),
+        pytest.param("wrapper zof-neutral", 0o644, "Cannot find 'wrapper'", id="not-executable"),
         pytest.param(
-            "wrapper 'omni", 0o755, "Cannot parse OMNIGENT_WRAPPER_COMMAND", id="bad-quote"
+            "wrapper 'zof-neutral", 0o755, "Cannot parse ZOF_NEUTRAL_WRAPPER_COMMAND", id="bad-quote"
         ),
-        pytest.param("wrapper omni\r", 0o755, "carriage return", id="carriage-return"),
+        pytest.param("wrapper zof-neutral\r", 0o755, "carriage return", id="carriage-return"),
     ],
 )
 @pytest.mark.parametrize("existing_definition", [False, True], ids=["fresh", "existing"])
@@ -285,9 +285,9 @@ def test_service_refuses_unusable_wrapper(
     if wrapper_mode is not None:
         (tmp_path / "wrapper").write_text("#!/bin/sh\n")
         (tmp_path / "wrapper").chmod(wrapper_mode)
-    environment = {"PATH": str(tmp_path), "OMNIGENT_WRAPPER_COMMAND": configured}
-    definition = tmp_path / "xdg/systemd/user/omnigent-host.service"
-    previous = b"[Service]\nExecStart=/missing/cache/python -m omnigent.host.service_entry\n"
+    environment = {"PATH": str(tmp_path), "ZOF_NEUTRAL_WRAPPER_COMMAND": configured}
+    definition = tmp_path / "xdg/systemd/user/zof-neutral-host.service"
+    previous = b"[Service]\nExecStart=/missing/cache/python -m zof_neutral.host.service_entry\n"
     if existing_definition:
         definition.parent.mkdir(parents=True)
         definition.write_bytes(previous)
@@ -331,11 +331,11 @@ def test_wrapper_command_keeps_quoted_words(
         None,
         {
             "PATH": str(selected.parent),
-            "OMNIGENT_WRAPPER_COMMAND": f"{executable} 'omni cli' --flag",
+            "ZOF_NEUTRAL_WRAPPER_COMMAND": f"{executable} 'zof-neutral cli' --flag",
         },
     )
 
-    assert command == [str(wrapper), "omni cli", "--flag", "host-service-entry", "--local"]
+    assert command == [str(wrapper), "zof-neutral cli", "--flag", "host-service-entry", "--local"]
     assert shutil.which(command[0]) == command[0]
     if symlink_parent:
         assert Path(command[0]).is_symlink()
@@ -358,16 +358,16 @@ def test_systemd_unit_escapes_specifiers_dollars_and_newlines() -> None:
 def test_service_persists_explicit_host_credentials_privately(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, system: str
 ) -> None:
-    from omnigent.cli import _build_host_daemon_env
+    from zof_neutral.cli import _build_host_daemon_env
 
     monkeypatch.setattr(
         service.os,
         "environ",
         {
             "HOME": str(tmp_path),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "state"),
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "MY_GATEWAY_TOKEN,ANTHROPIC_CUSTOM_HEADERS",
+            "ZOF_NEUTRAL_CONFIG_HOME": str(tmp_path / "config"),
+            "ZOF_NEUTRAL_DATA_DIR": str(tmp_path / "state"),
+            "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH": "MY_GATEWAY_TOKEN,ANTHROPIC_CUSTOM_HEADERS",
             "MY_GATEWAY_TOKEN": "synthetic-provider-key",
             "ANTHROPIC_CUSTOM_HEADERS": (
                 "x-databricks-use-coding-agent-mode: true\n"
@@ -407,7 +407,7 @@ def test_disable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / ".config"))
     monkeypatch.setattr(service.platform, "system", lambda: "Linux")
-    path = tmp_path / ".config/systemd/user/omnigent-host.service"
+    path = tmp_path / ".config/systemd/user/zof-neutral-host.service"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     calls = _capture_runs(monkeypatch)
@@ -417,7 +417,7 @@ def test_disable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     assert removed.path == path
     assert not path.exists()
     assert calls == [
-        ["systemctl", "--user", "disable", "--now", "omnigent-host.service"],
+        ["systemctl", "--user", "disable", "--now", "zof-neutral-host.service"],
         ["systemctl", "--user", "daemon-reload"],
     ]
 
@@ -430,8 +430,8 @@ def test_host_service_rejects_unsupported_platform(monkeypatch: pytest.MonkeyPat
 
 
 def test_service_entry_maps_fatal_host_exit(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.cli import cli
-    from omnigent.host import HOST_FATAL_EXIT_CODE, service_entry
+    from zof_neutral.cli import cli
+    from zof_neutral.host import HOST_FATAL_EXIT_CODE, service_entry
 
     monkeypatch.setattr(sys, "argv", ["service-entry", "--local"])
 
@@ -453,8 +453,8 @@ def test_service_entry_waits_while_another_daemon_serves_the_workspace(
     """
     from types import SimpleNamespace
 
-    from omnigent import cli as cli_module
-    from omnigent.host import service_entry
+    from zof_neutral import cli as cli_module
+    from zof_neutral.host import service_entry
 
     monkeypatch.setattr(sys, "argv", ["service-entry", "--server", "https://ws.example.com"])
     monkeypatch.setattr(cli_module, "_resolve_host_server", lambda server: server)
@@ -474,8 +474,8 @@ def test_service_entry_waits_while_another_daemon_serves_the_workspace(
 
 
 def test_service_entry_local_mode_does_not_wait(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent import cli as cli_module
-    from omnigent.host import service_entry
+    from zof_neutral import cli as cli_module
+    from zof_neutral.host import service_entry
 
     monkeypatch.setattr(sys, "argv", ["service-entry", "--local"])
 

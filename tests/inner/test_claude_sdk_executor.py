@@ -16,8 +16,8 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from omnigent.inner.claude_sdk_executor import _to_anthropic_content_blocks
-from omnigent.inner.executor import (
+from zof_neutral.inner.claude_sdk_executor import _to_anthropic_content_blocks
+from zof_neutral.inner.executor import (
     INTERRUPTION_MARKER_TEXT,
     ExecutorConfig,
     ExecutorError,
@@ -36,7 +36,7 @@ from tests._helpers.stdio_jsonrpc import read_json_line, write_json_line
 @pytest.fixture
 def scripted_sdk_cli(monkeypatch: pytest.MonkeyPatch) -> None:
     """Scripted clients do not discover or prepare an installed native CLI."""
-    monkeypatch.setattr("omnigent.inner.claude_sdk_executor._find_system_claude", lambda: None)
+    monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._find_system_claude", lambda: None)
 
 
 class _SDKClient:
@@ -118,7 +118,7 @@ def _long_prior_messages():
 
 class TestPromptExtraction(unittest.TestCase):
     def _make_executor(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         return ClaudeSDKExecutor()
 
@@ -429,7 +429,7 @@ class TestPromptExtraction(unittest.TestCase):
         # ``{"type": "image", "source": {"type": "base64", ...}}`` — raw base64
         # with no ``data:`` URI prefix. Redaction must catch this shape too, or a
         # replayed image tool result flattens hundreds of KB into prompt text.
-        from omnigent.inner.claude_sdk_executor import _render_prior_content_blocks
+        from zof_neutral.inner.claude_sdk_executor import _render_prior_content_blocks
 
         image_payload = base64.b64encode(b"synthetic png bytes").decode("ascii")
         content = [
@@ -532,14 +532,14 @@ class TestPromptExtraction(unittest.TestCase):
 
 class TestConstructor(unittest.TestCase):
     def test_default_values(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.spec.types import RetryPolicy
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.spec.types import RetryPolicy
 
         with (
             patch.dict("os.environ"),
-            patch("omnigent.inner.claude_sdk_executor._find_system_claude", return_value=None),
+            patch("zof_neutral.inner.claude_sdk_executor._find_system_claude", return_value=None),
         ):
-            os.environ.pop("OMNIGENT_CLAUDE_CODE_ENTRYPOINT", None)
+            os.environ.pop("ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT", None)
             executor = ClaudeSDKExecutor()
         self.assertFalse(executor._os_env)
         self.assertIsNone(executor._os_env_spec)
@@ -560,9 +560,9 @@ class TestConstructor(unittest.TestCase):
         )
 
     def test_os_env_spec_with_no_sandbox_keeps_native_tools_enabled(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-        from omnigent.inner.sandbox import HarnessSandboxValidationError
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+        from zof_neutral.inner.sandbox import HarnessSandboxValidationError
 
         for declared_cwd, selected_cwd, expected_cwd in (
             (None, None, None),
@@ -588,7 +588,7 @@ class TestConstructor(unittest.TestCase):
                 with (
                     self.subTest(cli_path=cli_path, reason=reason),
                     patch(
-                        "omnigent.inner.claude_sdk_executor._find_system_claude",
+                        "zof_neutral.inner.claude_sdk_executor._find_system_claude",
                         return_value=cli_path,
                     ),
                 ):
@@ -608,8 +608,8 @@ class TestConstructor(unittest.TestCase):
                         self.assertEqual(failure.exception.reason, reason)
 
     def test_os_env_spec_wraps_cli_and_enables_native_tools(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
-        from omnigent.inner.datamodel import OSEnvSpec
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
+        from zof_neutral.inner.datamodel import OSEnvSpec
 
         for declared_cwd, selected_cwd, prepared_cwd, expected_cwd in (
             ("/tmp/work", None, "/tmp/work", "/tmp/work"),
@@ -618,15 +618,15 @@ class TestConstructor(unittest.TestCase):
             spec = OSEnvSpec(type="caller_process", cwd=declared_cwd)
             with (
                 self.subTest(selected_cwd=selected_cwd, prepared_cwd=prepared_cwd),
-                patch.dict(os.environ, {"OMNIGENT_RUNNER_WORKSPACE": "/tmp/work"}),
+                patch.dict(os.environ, {"ZOF_NEUTRAL_RUNNER_WORKSPACE": "/tmp/work"}),
                 patch(
-                    "omnigent.inner.claude_sdk_executor._find_system_claude",
+                    "zof_neutral.inner.claude_sdk_executor._find_system_claude",
                     return_value="/usr/bin/claude",
                 ),
                 patch(
-                    "omnigent.inner.claude_sdk_executor.prepare_claude_cli_path",
+                    "zof_neutral.inner.claude_sdk_executor.prepare_claude_cli_path",
                     return_value=PreparedClaudeCli(
-                        cli_path="/tmp/omnigent-claude-wrapper",
+                        cli_path="/tmp/zof-neutral-claude-wrapper",
                         enable_native_tools=True,
                         cwd=prepared_cwd,
                     ),
@@ -640,16 +640,16 @@ class TestConstructor(unittest.TestCase):
                 )
                 self.assertTrue(executor._os_env)
                 self.assertEqual(executor._os_env_spec, spec)
-                self.assertEqual(executor._cli_path, "/tmp/omnigent-claude-wrapper")
+                self.assertEqual(executor._cli_path, "/tmp/zof-neutral-claude-wrapper")
                 self.assertEqual(
                     executor._cwd, prepared_cwd or str(Path(expected_cwd).resolve(strict=False))
                 )
                 self.assertEqual(executor._cli_sandbox_cwd, prepared_cwd)
 
     def test_prepare_claude_cli_path_adds_internal_roots_to_read_allowlist(self):
-        from omnigent.inner.claude_sdk_executor import prepare_claude_cli_path
-        from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-        from omnigent.inner.sandbox import SandboxPolicy
+        from zof_neutral.inner.claude_sdk_executor import prepare_claude_cli_path
+        from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+        from zof_neutral.inner.sandbox import SandboxPolicy
 
         captured: dict[str, SandboxPolicy] = {}
 
@@ -670,7 +670,7 @@ class TestConstructor(unittest.TestCase):
 
         with (
             patch(
-                "omnigent.inner.claude_sdk_executor.resolve_sandbox",
+                "zof_neutral.inner.claude_sdk_executor.resolve_sandbox",
                 return_value=SandboxPolicy(
                     backend_type="linux_bwrap",
                     active=True,
@@ -681,15 +681,15 @@ class TestConstructor(unittest.TestCase):
                 ),
             ),
             patch(
-                "omnigent.inner.claude_sdk_executor._claude_internal_write_roots",
+                "zof_neutral.inner.claude_sdk_executor._claude_internal_write_roots",
                 return_value=[Path("/home/test/.claude/sessions")],
             ),
             patch(
-                "omnigent.inner.claude_sdk_executor._claude_internal_write_files",
+                "zof_neutral.inner.claude_sdk_executor._claude_internal_write_files",
                 return_value=[],
             ),
             patch(
-                "omnigent.inner.claude_sdk_executor.create_exec_launcher",
+                "zof_neutral.inner.claude_sdk_executor.create_exec_launcher",
                 side_effect=_capture_launcher,
             ),
         ):
@@ -705,17 +705,17 @@ class TestConstructor(unittest.TestCase):
         self.assertIn(expected, captured["sandbox"].read_roots)
 
     def test_default_process_sandbox_wraps_cli_without_enabling_native_tools(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
 
         with (
             patch(
-                "omnigent.inner.claude_sdk_executor._find_system_claude",
+                "zof_neutral.inner.claude_sdk_executor._find_system_claude",
                 return_value="/usr/bin/claude",
             ),
             patch(
-                "omnigent.inner.claude_sdk_executor.prepare_tight_cli_process",
+                "zof_neutral.inner.claude_sdk_executor.prepare_tight_cli_process",
                 return_value=PreparedClaudeCli(
-                    cli_path="/tmp/omnigent-claude-tight-wrapper",
+                    cli_path="/tmp/zof-neutral-claude-tight-wrapper",
                     enable_native_tools=False,
                     cwd="/tmp/example-workspace",
                 ),
@@ -727,35 +727,35 @@ class TestConstructor(unittest.TestCase):
         self.assertIsNone(executor._os_env_spec)
         self.assertEqual(
             executor._cli_path,
-            "/tmp/omnigent-claude-tight-wrapper",
+            "/tmp/zof-neutral-claude-tight-wrapper",
         )
         self.assertEqual(executor._cwd, "/tmp/example-workspace")
         self.assertEqual(executor._cli_sandbox_cwd, "/tmp/example-workspace")
 
     def test_model_override(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         executor = ClaudeSDKExecutor(model="claude-haiku-4-5-20251001")
         self.assertEqual(executor._model_override, "claude-haiku-4-5-20251001")
 
     def test_supports_streaming(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         self.assertTrue(ClaudeSDKExecutor().supports_streaming())
 
     def test_supports_tool_calling(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         self.assertTrue(ClaudeSDKExecutor().supports_tool_calling())
 
     def test_databricks_flag_with_profile(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         with (
             patch.dict("os.environ", {}, clear=True),
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -771,7 +771,7 @@ class TestConstructor(unittest.TestCase):
             self.assertEqual(executor._extra_env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"], "900000")
             self.assertIn(
                 'databricks auth token --host "https://example.cloud.databricks.com"',
-                executor._extra_env["OMNIGENT_CLAUDE_API_KEY_HELPER"],
+                executor._extra_env["ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER"],
             )
             self.assertNotIn("ANTHROPIC_AUTH_TOKEN", executor._extra_env)
 
@@ -784,13 +784,13 @@ class TestConstructor(unittest.TestCase):
         which profile") → empty token → a silent ``status=401``. Selecting
         by ``--profile`` avoids that.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         with (
             patch.dict("os.environ", {}, clear=True),
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -798,7 +798,7 @@ class TestConstructor(unittest.TestCase):
             ),
         ):
             executor = ClaudeSDKExecutor(gateway=True, databricks_profile="oss")
-        helper = executor._extra_env["OMNIGENT_CLAUDE_API_KEY_HELPER"]
+        helper = executor._extra_env["ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER"]
         # Proves the selector is --profile, not --host. A regression to --host
         # makes a two-profiles-one-host workspace yield an empty token → 401.
         self.assertIn('databricks auth token --profile "oss"', helper)
@@ -817,21 +817,21 @@ class TestConstructor(unittest.TestCase):
         self.assertIn('if [ -z "$token" ]; then', helper)
 
     def test_databricks_flag_no_creds_raises(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         with (
             patch.dict("os.environ", {}, clear=True),
-            patch("omnigent.inner.claude_sdk_executor._resolve_gateway_env", return_value={}),
+            patch("zof_neutral.inner.claude_sdk_executor._resolve_gateway_env", return_value={}),
         ):
             with self.assertRaises(EnvironmentError):
                 ClaudeSDKExecutor(gateway=True)
 
     def test_databricks_flag_with_host_override(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         with (
             patch.dict("os.environ", {}, clear=True),
-            patch("omnigent.inner.databricks_executor._read_databrickscfg") as read_cfg,
+            patch("zof_neutral.inner.databricks_executor._read_databrickscfg") as read_cfg,
         ):
             executor = ClaudeSDKExecutor(
                 gateway=True,
@@ -847,13 +847,13 @@ class TestConstructor(unittest.TestCase):
             "https://example.databricks.com/ai-gateway/anthropic",
         )
         self.assertEqual(
-            executor._extra_env["OMNIGENT_CLAUDE_API_KEY_HELPER"],
+            executor._extra_env["ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER"],
             "printf token",
         )
         self.assertEqual(executor._extra_env["ENABLE_TOOL_SEARCH"], "true")
 
     def test_databricks_flag_with_host_override_requires_base_url(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         with (
             patch.dict("os.environ", {}, clear=True),
@@ -866,7 +866,7 @@ class TestConstructor(unittest.TestCase):
             )
 
     def test_databricks_flag_with_host_override_requires_auth_command(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         with (
             patch.dict("os.environ", {}, clear=True),
@@ -879,11 +879,11 @@ class TestConstructor(unittest.TestCase):
             )
 
     def test_databricks_false_no_extra_env(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.spec.types import RetryPolicy
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.spec.types import RetryPolicy
 
         with patch.dict("os.environ"):
-            os.environ.pop("OMNIGENT_CLAUDE_CODE_ENTRYPOINT", None)
+            os.environ.pop("ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT", None)
             executor = ClaudeSDKExecutor(gateway=False)
         # gateway=False → no Databricks env, but Tool Search and RetryPolicy
         # CLI env are always merged in.
@@ -908,12 +908,12 @@ class TestConstructor(unittest.TestCase):
         to the bundled catalog — its documented last resort; the discovery-first
         path is covered by ``test_databricks_profile_uses_discovered_model``.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         async def _t():
             with patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -935,11 +935,11 @@ class TestConstructor(unittest.TestCase):
 
             with (
                 patch(
-                    "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+                    "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
                     side_effect=RuntimeError("live listing unavailable"),
                 ),
                 patch(
-                    "omnigent.models.model_catalog.resolve_catalog_model",
+                    "zof_neutral.models.model_catalog.resolve_catalog_model",
                     side_effect=_resolve_model,
                 ),
                 patch.object(
@@ -964,12 +964,12 @@ class TestConstructor(unittest.TestCase):
         claude-native falls back to; the bundled ``databricks-*`` catalog is
         only the last resort (see ``..._default_model_used_when_unset``).
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         async def _t():
             with patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -985,13 +985,13 @@ class TestConstructor(unittest.TestCase):
 
             with (
                 patch(
-                    "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+                    "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
                     return_value=SimpleNamespace(
                         host="https://example.cloud.databricks.com", token="dapi_test_token"
                     ),
                 ),
                 patch(
-                    "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+                    "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
                     return_value=SimpleNamespace(
                         families={
                             "sonnet": "system.ai.claude-sonnet-5",
@@ -1016,12 +1016,12 @@ class TestConstructor(unittest.TestCase):
 
     def test_databricks_profile_model_resolution_cached_across_turns(self):
         """The unpinned-session catalog resolution runs once per executor."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         async def _t():
             with patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -1042,7 +1042,7 @@ class TestConstructor(unittest.TestCase):
 
             with (
                 patch(
-                    "omnigent.inner.claude_sdk_executor._resolve_databricks_claude_model",
+                    "zof_neutral.inner.claude_sdk_executor._resolve_databricks_claude_model",
                     side_effect=fake_resolver,
                 ),
                 patch.object(
@@ -1065,17 +1065,17 @@ class TestConstructor(unittest.TestCase):
 
     def test_databricks_profile_model_substitution_warns(self):
         """An unpinned session's silent model pick must emit a WARNING."""
-        from omnigent.inner.claude_sdk_executor import _resolve_databricks_claude_model
+        from zof_neutral.inner.claude_sdk_executor import _resolve_databricks_claude_model
 
         with (
             patch(
-                "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+                "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
                 return_value=SimpleNamespace(
                     host="https://example.cloud.databricks.com", token="dapi_test_token"
                 ),
             ),
             patch(
-                "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+                "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
                 return_value=SimpleNamespace(
                     families={
                         "sonnet": "system.ai.claude-sonnet-5",
@@ -1083,7 +1083,7 @@ class TestConstructor(unittest.TestCase):
                     }
                 ),
             ),
-            self.assertLogs("omnigent.inner.claude_sdk_executor", level="WARNING") as logs,
+            self.assertLogs("zof_neutral.inner.claude_sdk_executor", level="WARNING") as logs,
         ):
             resolved = _resolve_databricks_claude_model("repro")
 
@@ -1095,18 +1095,18 @@ class TestConstructor(unittest.TestCase):
 
     def test_databricks_catalog_fallback_substitution_warns(self):
         """The bundled-catalog fallback is also a substitution; it must warn."""
-        from omnigent.inner.claude_sdk_executor import _resolve_databricks_claude_model
+        from zof_neutral.inner.claude_sdk_executor import _resolve_databricks_claude_model
 
         with (
             patch(
-                "omnigent.models.databricks_model_discovery.discover_databricks_claude_catalog",
+                "zof_neutral.models.databricks_model_discovery.discover_databricks_claude_catalog",
                 side_effect=RuntimeError("live listing unavailable"),
             ),
             patch(
-                "omnigent.models.model_catalog.resolve_catalog_model",
+                "zof_neutral.models.model_catalog.resolve_catalog_model",
                 return_value=SimpleNamespace(model_id="databricks-claude-default"),
             ),
-            self.assertLogs("omnigent.inner.claude_sdk_executor", level="WARNING") as logs,
+            self.assertLogs("zof_neutral.inner.claude_sdk_executor", level="WARNING") as logs,
         ):
             resolved = _resolve_databricks_claude_model("repro")
 
@@ -1123,10 +1123,10 @@ class TestConstructor(unittest.TestCase):
         """Neutral gateway (base URL supplied directly) + no model → ``None``.
 
         The neutral generic-provider gateway transport never falls back to a
-        ``databricks-*`` model: the Omnigent producer resolves a concrete model
+        ``databricks-*`` model: the Zof Neutral producer resolves a concrete model
         before spawning, so the executor passes ``None`` through to the SDK.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         async def _t():
             executor = ClaudeSDKExecutor(
@@ -1164,8 +1164,8 @@ class TestConstructor(unittest.TestCase):
         The executor lists the gateway's models and pins each alias to a
         served id. See ``_apply_gateway_model_vocabulary``.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.models.model_catalog import ModelEntry, ModelListing
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.models.model_catalog import ModelEntry, ModelListing
 
         async def _t():
             executor = ClaudeSDKExecutor(
@@ -1202,7 +1202,7 @@ class TestConstructor(unittest.TestCase):
                 note="",
             )
             with (
-                patch("omnigent.models.model_catalog.listing_for_provider", return_value=listing),
+                patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing),
                 patch.object(
                     executor,
                     "_get_or_create_client_state",
@@ -1214,7 +1214,7 @@ class TestConstructor(unittest.TestCase):
                         pass
 
             env = captured["env"]
-            self.assertEqual(env["CLAUDE_AGENT_SDK_CLIENT_APP"], "omnigent")
+            self.assertEqual(env["CLAUDE_AGENT_SDK_CLIENT_APP"], "zof-neutral")
             # Newest served generation per family; the non-Claude id is ignored.
             self.assertEqual(env["ANTHROPIC_DEFAULT_OPUS_MODEL"], "gw-claude-opus-5")
             self.assertEqual(env["ANTHROPIC_DEFAULT_FABLE_MODEL"], "gw-claude-fable-5")
@@ -1243,8 +1243,8 @@ class TestConstructor(unittest.TestCase):
         The served ids are unknown, so the executor must not invent pins;
         an unpinned alias is today's behavior, not a regression.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.models.model_catalog import ModelEntry, ModelListing
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.models.model_catalog import ModelEntry, ModelListing
 
         async def _t():
             executor = ClaudeSDKExecutor(
@@ -1268,7 +1268,7 @@ class TestConstructor(unittest.TestCase):
                 note="",
             )
             with (
-                patch("omnigent.models.model_catalog.listing_for_provider", return_value=listing),
+                patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing),
                 patch.object(
                     executor,
                     "_get_or_create_client_state",
@@ -1284,15 +1284,15 @@ class TestConstructor(unittest.TestCase):
         _run(_t())
 
     def test_claude_code_entrypoint_is_forwarded_when_set(self):
-        """``OMNIGENT_CLAUDE_CODE_ENTRYPOINT`` is sent to the CLI as ``CLAUDE_CODE_ENTRYPOINT``."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        """``ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT`` is sent to the CLI as ``CLAUDE_CODE_ENTRYPOINT``."""
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
-        with patch.dict("os.environ", {"OMNIGENT_CLAUDE_CODE_ENTRYPOINT": "cli"}):
+        with patch.dict("os.environ", {"ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT": "cli"}):
             executor = ClaudeSDKExecutor(model="claude-sonnet-4-5")
         self.assertEqual(executor._extra_env["CLAUDE_CODE_ENTRYPOINT"], "cli")
 
         with patch.dict("os.environ"):
-            os.environ.pop("OMNIGENT_CLAUDE_CODE_ENTRYPOINT", None)
+            os.environ.pop("ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT", None)
             executor = ClaudeSDKExecutor(model="claude-sonnet-4-5")
         self.assertNotIn("CLAUDE_CODE_ENTRYPOINT", executor._extra_env)
 
@@ -1304,8 +1304,8 @@ class TestConstructor(unittest.TestCase):
         nothing about how this gateway spells the canonical ids Claude Code
         names on its own — those rewrites are needed either way.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.models.model_catalog import ModelEntry, ModelListing
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.models.model_catalog import ModelEntry, ModelListing
 
         async def _t():
             executor = ClaudeSDKExecutor(
@@ -1334,7 +1334,7 @@ class TestConstructor(unittest.TestCase):
                 note="",
             )
             with (
-                patch("omnigent.models.model_catalog.listing_for_provider", return_value=listing),
+                patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing),
                 patch.object(
                     executor,
                     "_get_or_create_client_state",
@@ -1359,12 +1359,12 @@ class TestConstructor(unittest.TestCase):
 
     def test_gateway_model_passes_through(self):
         """Explicit model on the gateway path passes through unchanged."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         async def _t():
             with patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -1380,11 +1380,11 @@ class TestConstructor(unittest.TestCase):
 
             with (
                 patch(
-                    "omnigent.models.model_catalog.subprocess.run",
+                    "zof_neutral.models.model_catalog.subprocess.run",
                     side_effect=AssertionError("unexpected authentication subprocess"),
                 ) as auth_subprocess,
                 patch(
-                    "omnigent.models.model_catalog.httpx.Client",
+                    "zof_neutral.models.model_catalog.httpx.Client",
                     side_effect=AssertionError("unexpected model-listing HTTP client"),
                 ) as http_client,
                 patch.object(
@@ -1405,7 +1405,7 @@ class TestConstructor(unittest.TestCase):
 
     def test_no_databricks_default_when_databricks_off(self):
         """gateway=False keeps prior behavior: None falls through to the SDK."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         async def _t():
             executor = ClaudeSDKExecutor(gateway=False)
@@ -1430,12 +1430,12 @@ class TestConstructor(unittest.TestCase):
 
     def test_databricks_opus_pins_thinking_to_adaptive(self):
         """gateway=True + opus sets ``thinking={"type": "adaptive", "display": "summarized"}``."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         async def _t(model):
             with patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -1473,12 +1473,12 @@ class TestConstructor(unittest.TestCase):
         thinking=enabled for it too. If this stays unset, a fable session
         through the gateway 400s on the first request.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         async def _t(model):
             with patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.databricks.com",
                     token="dapi_test_token",
@@ -1510,12 +1510,12 @@ class TestConstructor(unittest.TestCase):
 
     def test_databricks_sonnet_leaves_thinking_unset(self):
         """gateway=True + non-adaptive-tier model preserves CLI default thinking."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         async def _t():
             with patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.cloud.databricks.com",
                     token="dapi_test_token",
@@ -1544,7 +1544,7 @@ class TestConstructor(unittest.TestCase):
 
     def test_no_databricks_leaves_thinking_unset(self):
         """gateway=False does not touch ``thinking``; preserves CLI default."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         async def _t():
             executor = ClaudeSDKExecutor(gateway=False, model="claude-opus-4-7")
@@ -1568,7 +1568,7 @@ class TestConstructor(unittest.TestCase):
         _run(_t())
 
     def test_force_close_client_uses_process_tree_termination(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         class _Transport:
             def __init__(self):
@@ -1583,7 +1583,7 @@ class TestConstructor(unittest.TestCase):
 
         async def _t():
             with patch(
-                "omnigent.inner.claude_sdk_executor._terminate_process_tree"
+                "zof_neutral.inner.claude_sdk_executor._terminate_process_tree"
             ) as terminate_tree:
                 await ClaudeSDKExecutor._force_close_client(client)
             terminate_tree.assert_called_once()
@@ -1597,7 +1597,7 @@ class TestConstructor(unittest.TestCase):
         # `_stderr_task_group` attribute at all) must not raise AttributeError
         # out of `_force_close_client` — that exception escaped the runner's
         # lifespan shutdown and crashed it on every session stop.
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         stderr_task = SimpleNamespace(cancel=Mock())
 
@@ -1615,7 +1615,7 @@ class TestConstructor(unittest.TestCase):
 
         async def _t():
             with patch(
-                "omnigent.inner.claude_sdk_executor._terminate_process_tree"
+                "zof_neutral.inner.claude_sdk_executor._terminate_process_tree"
             ) as terminate_tree:
                 await ClaudeSDKExecutor._force_close_client(client)
             terminate_tree.assert_called_once()
@@ -1629,32 +1629,32 @@ class TestConstructor(unittest.TestCase):
         self.assertIsNone(transport._stderr_task)
 
     def test_claude_internal_write_files_omits_missing_config(self):
-        from omnigent.inner.claude_sdk_executor import _claude_internal_write_files
+        from zof_neutral.inner.claude_sdk_executor import _claude_internal_write_files
 
         with tempfile.TemporaryDirectory() as td:
             home = Path(td)
             config_path = home / ".claude.json"
             self.assertFalse(config_path.exists())
-            with patch("omnigent.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
+            with patch("zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
                 paths = _claude_internal_write_files()
 
             self.assertEqual(paths, [])
             self.assertFalse(config_path.exists())
 
     def test_claude_internal_write_files_includes_existing_config(self):
-        from omnigent.inner.claude_sdk_executor import _claude_internal_write_files
+        from zof_neutral.inner.claude_sdk_executor import _claude_internal_write_files
 
         with tempfile.TemporaryDirectory() as td:
             home = Path(td)
             config_path = home / ".claude.json"
             config_path.write_text("{}\n", encoding="utf-8")
-            with patch("omnigent.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
+            with patch("zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
                 paths = _claude_internal_write_files()
 
             self.assertEqual(paths, [config_path])
 
     def test_claude_internal_write_files_includes_credentials_when_present(self):
-        from omnigent.inner.claude_sdk_executor import _claude_internal_write_files
+        from zof_neutral.inner.claude_sdk_executor import _claude_internal_write_files
 
         with tempfile.TemporaryDirectory() as td:
             home = Path(td)
@@ -1663,7 +1663,7 @@ class TestConstructor(unittest.TestCase):
             credentials_path = home / ".claude" / ".credentials.json"
             credentials_path.parent.mkdir(parents=True, exist_ok=True)
             credentials_path.write_text("{}\n", encoding="utf-8")
-            with patch("omnigent.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
+            with patch("zof_neutral.inner.claude_sdk_executor.pathlib.Path.home", return_value=home):
                 paths = _claude_internal_write_files()
 
             self.assertEqual(paths, [config_path, credentials_path])
@@ -1676,7 +1676,7 @@ class TestConstructor(unittest.TestCase):
 
 class TestBuildMcpTools(unittest.TestCase):
     def test_builds_tools_from_schemas(self):
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         async def mock_executor(name, args):
             return {"result": "ok"}
@@ -1696,12 +1696,12 @@ class TestBuildMcpTools(unittest.TestCase):
         self.assertEqual(tools[0].name, "calc")
 
     def test_empty_schemas(self):
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         self.assertEqual(_build_mcp_tools([], None), [])
 
     def test_handler_calls_executor(self):
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         calls = []
 
@@ -1732,7 +1732,7 @@ class TestBuildMcpTools(unittest.TestCase):
         # non-ASCII character six characters long and several times the tokens,
         # which pushes ordinary non-English tool output past the harness's size
         # limit for tool results.
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         async def mock_executor(name, args):
             return {"stdout": "Спикер 1: привет", "path": "recording-\udcff.txt"}
@@ -1757,7 +1757,7 @@ class TestBuildMcpTools(unittest.TestCase):
         )
 
     def test_handler_error_keeps_unicode_readable_and_surrogates_transport_safe(self):
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         async def mock_executor(name, args):
             raise RuntimeError("ошибка для recording-\udcff.txt")
@@ -1780,7 +1780,7 @@ class TestBuildMcpTools(unittest.TestCase):
         self.assertEqual(json.loads(text), {"error": "ошибка для recording-\udcff.txt"})
 
     def test_handler_marks_blocked_result_as_error(self):
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         async def mock_executor(name, args):
             return {"blocked": True, "reason": "Exceeded max tool calls"}
@@ -1802,7 +1802,7 @@ class TestBuildMcpTools(unittest.TestCase):
         self.assertTrue(parsed["blocked"])
 
     def test_handler_marks_error_result_as_error(self):
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         async def mock_executor(name, args):
             return {"error": "boom"}
@@ -1824,7 +1824,7 @@ class TestBuildMcpTools(unittest.TestCase):
         self.assertEqual(parsed["error"], "boom")
 
     def test_handler_no_executor(self):
-        from omnigent.inner.claude_sdk_executor import _build_mcp_tools
+        from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 
         schemas = [
             {
@@ -1849,13 +1849,13 @@ class TestBuildMcpTools(unittest.TestCase):
 
 class TestResolveGatewayEnv(unittest.TestCase):
     def test_from_profile(self):
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         with (
             patch.dict("os.environ", {}, clear=True),
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://example.databricks.com",
                     token="dapi_abc123",
@@ -1870,7 +1870,7 @@ class TestResolveGatewayEnv(unittest.TestCase):
             self.assertEqual(env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"], "900000")
             self.assertIn(
                 'databricks auth token --host "https://example.databricks.com"',
-                env["OMNIGENT_CLAUDE_API_KEY_HELPER"],
+                env["ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER"],
             )
             self.assertEqual(
                 env["ANTHROPIC_CUSTOM_HEADERS"],
@@ -1887,13 +1887,13 @@ class TestResolveGatewayEnv(unittest.TestCase):
         flag off (matching claude-native), switching off only the advisor tool the
         gateway rejects.
         """
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         with (
             patch.dict("os.environ", {}, clear=True),
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(
                     host="https://wkspc.cloud.databricks.com",
                     token="dapi_abc123",
@@ -1909,7 +1909,7 @@ class TestResolveGatewayEnv(unittest.TestCase):
             [
                 "x-databricks-use-coding-agent-mode: true",
                 "Databricks-Custom-Coding-Agent: claude-code",
-                "Databricks-Custom-Client-Surfaces: omnigent",
+                "Databricks-Custom-Client-Surfaces: zof-neutral",
             ],
         )
 
@@ -1919,13 +1919,13 @@ class TestResolveGatewayEnv(unittest.TestCase):
         A generic gateway (or a mock server) can't negotiate betas, so the
         original ``CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS`` behavior is preserved.
         """
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         with (
             patch.dict("os.environ", {}, clear=True),
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 # Not under a trusted Databricks parent domain.
                 return_value=DatabricksCredentials(
                     host="https://example.databricks.com", token="t"
@@ -1938,13 +1938,13 @@ class TestResolveGatewayEnv(unittest.TestCase):
         self.assertNotIn("CLAUDE_CODE_DISABLE_ADVISOR_TOOL", env)
 
     def test_strips_trailing_slash(self):
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
-        from omnigent.inner.databricks_executor import DatabricksCredentials
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
         with (
             patch.dict("os.environ", {}, clear=True),
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg",
                 return_value=DatabricksCredentials(host="https://my-workspace.com/", token="tok"),
             ),
         ):
@@ -1953,15 +1953,15 @@ class TestResolveGatewayEnv(unittest.TestCase):
             self.assertTrue(env["ANTHROPIC_BASE_URL"].endswith("/ai-gateway/anthropic"))
 
     def test_no_creds_returns_empty(self):
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
         with (
             patch.dict("os.environ", {}, clear=True),
-            patch("omnigent.inner.databricks_executor._read_databrickscfg", return_value=None),
+            patch("zof_neutral.inner.databricks_executor._read_databrickscfg", return_value=None),
             # Host derivation no longer needs a static token, so "no creds"
             # must also mean no host is resolvable from ~/.databrickscfg.
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg_host",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg_host",
                 return_value=None,
             ),
         ):
@@ -1978,13 +1978,13 @@ class TestResolveGatewayEnv(unittest.TestCase):
         must still resolve instead of failing with "requires gateway
         credentials".
         """
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
         with (
             patch.dict("os.environ", {}, clear=True),
-            patch("omnigent.inner.databricks_executor._read_databrickscfg", return_value=None),
+            patch("zof_neutral.inner.databricks_executor._read_databrickscfg", return_value=None),
             patch(
-                "omnigent.inner.databricks_executor._read_databrickscfg_host",
+                "zof_neutral.inner.databricks_executor._read_databrickscfg_host",
                 return_value="https://adb-12345.azuredatabricks.net",
             ),
         ):
@@ -1995,13 +1995,13 @@ class TestResolveGatewayEnv(unittest.TestCase):
         )
         self.assertIn(
             'databricks auth token --profile "my-oauth-profile"',
-            env["OMNIGENT_CLAUDE_API_KEY_HELPER"],
+            env["ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER"],
         )
 
     def test_host_override_skips_profile_lookup(self):
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
-        with patch("omnigent.inner.databricks_executor._read_databrickscfg") as read_cfg:
+        with patch("zof_neutral.inner.databricks_executor._read_databrickscfg") as read_cfg:
             env = _resolve_gateway_env(
                 profile="missing-profile",
                 host_override="https://example.databricks.com/",
@@ -2014,7 +2014,7 @@ class TestResolveGatewayEnv(unittest.TestCase):
             env["ANTHROPIC_BASE_URL"],
             "https://example.databricks.com/ai-gateway/anthropic",
         )
-        self.assertEqual(env["OMNIGENT_CLAUDE_API_KEY_HELPER"], "printf token")
+        self.assertEqual(env["ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER"], "printf token")
         self.assertEqual(
             env["ANTHROPIC_CUSTOM_HEADERS"],
             "x-databricks-use-coding-agent-mode: true",
@@ -2022,7 +2022,7 @@ class TestResolveGatewayEnv(unittest.TestCase):
 
     def test_generic_provider_gateway_omits_databricks_header(self):
         """Non-Databricks gateways must not receive the Databricks mode header."""
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
         env = _resolve_gateway_env(
             base_url_override="https://mock-llm.example/v1",
@@ -2031,10 +2031,10 @@ class TestResolveGatewayEnv(unittest.TestCase):
         self.assertNotIn("ANTHROPIC_CUSTOM_HEADERS", env)
 
     def test_generic_provider_on_unity_gateway_gets_attribution(self):
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
         # The worker's own custom headers belong to whatever launched it, not the gateway.
-        ambient = {"ANTHROPIC_CUSTOM_HEADERS": "X-Trace: drop", "OMNIGENT_CLIENT_SURFACE": "web"}
+        ambient = {"ANTHROPIC_CUSTOM_HEADERS": "X-Trace: drop", "ZOF_NEUTRAL_CLIENT_SURFACE": "web"}
         with patch.dict("os.environ", ambient, clear=True):
             env = _resolve_gateway_env(
                 base_url_override="https://wkspc.cloud.databricks.com/ai-gateway/anthropic",
@@ -2046,13 +2046,13 @@ class TestResolveGatewayEnv(unittest.TestCase):
             env["ANTHROPIC_CUSTOM_HEADERS"].splitlines(),
             [
                 "Databricks-Custom-Coding-Agent: claude-code",
-                "Databricks-Custom-Client-Surfaces: omnigent-web",
+                "Databricks-Custom-Client-Surfaces: zof-neutral-web",
             ],
         )
         self.assertEqual(env["CLAUDE_CODE_DISABLE_ADVISOR_TOOL"], "1")
 
     def test_host_override_requires_base_url(self):
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
         with self.assertRaisesRegex(OSError, "GATEWAY_BASE_URL"):
             _resolve_gateway_env(
@@ -2061,7 +2061,7 @@ class TestResolveGatewayEnv(unittest.TestCase):
             )
 
     def test_host_override_requires_auth_command(self):
-        from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+        from zof_neutral.inner.claude_sdk_executor import _resolve_gateway_env
 
         with self.assertRaisesRegex(OSError, "GATEWAY_AUTH_COMMAND"):
             _resolve_gateway_env(
@@ -2077,7 +2077,7 @@ class TestResolveGatewayEnv(unittest.TestCase):
 
 class TestGatewayModelVocabulary(unittest.TestCase):
     def test_brokered_credential_failure_does_not_abort_or_cache_discovery(self):
-        from omnigent.inner.claude_sdk_executor import (
+        from zof_neutral.inner.claude_sdk_executor import (
             ClaudeSDKExecutor,
             _GatewayModelVocabulary,
         )
@@ -2097,10 +2097,10 @@ class TestGatewayModelVocabulary(unittest.TestCase):
 
         with (
             patch(
-                "omnigent.inner.claude_sdk_executor._gateway_model_vocabulary",
+                "zof_neutral.inner.claude_sdk_executor._gateway_model_vocabulary",
                 return_value=vocabulary,
             ) as listing,
-            patch("omnigent.inner.claude_sdk_executor.logger.warning") as warning,
+            patch("zof_neutral.inner.claude_sdk_executor.logger.warning") as warning,
         ):
             self.assertEqual(_run(executor._apply_gateway_model_vocabulary(env, None)), {})
             self.assertIsNone(executor._gateway_vocabulary)
@@ -2119,8 +2119,8 @@ class TestGatewayModelVocabulary(unittest.TestCase):
             self.assertEqual(credential.call_count, 2)
 
     def test_pins_map_served_families_to_env_vars(self):
-        from omnigent.inner.claude_sdk_executor import _gateway_model_vocabulary
-        from omnigent.models.model_catalog import ModelEntry, ModelListing
+        from zof_neutral.inner.claude_sdk_executor import _gateway_model_vocabulary
+        from zof_neutral.models.model_catalog import ModelEntry, ModelListing
 
         listing = ModelListing(
             source="openai-compatible",
@@ -2135,7 +2135,7 @@ class TestGatewayModelVocabulary(unittest.TestCase):
         for api_key in (None, "dummy-listing-key"):
             with self.subTest(api_key=api_key):
                 with patch(
-                    "omnigent.models.model_catalog.listing_for_provider", return_value=listing
+                    "zof_neutral.models.model_catalog.listing_for_provider", return_value=listing
                 ) as lister:
                     vocabulary = _gateway_model_vocabulary(
                         "https://gw.example.com/anthropic", "printf tok", api_key
@@ -2166,14 +2166,14 @@ class TestGatewayModelVocabulary(unittest.TestCase):
                 self.assertIsNone(provider.profile)
 
     def test_nothing_when_the_listing_has_no_claude_models(self):
-        from omnigent.inner.claude_sdk_executor import (
+        from zof_neutral.inner.claude_sdk_executor import (
             _EMPTY_GATEWAY_VOCABULARY,
             _gateway_model_vocabulary,
         )
-        from omnigent.models.model_catalog import ModelListing
+        from zof_neutral.models.model_catalog import ModelListing
 
         listing = ModelListing(source="openai-compatible", verified=True, models=(), note="")
-        with patch("omnigent.models.model_catalog.listing_for_provider", return_value=listing):
+        with patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing):
             self.assertEqual(
                 _gateway_model_vocabulary("https://gw.example.com/anthropic", "printf tok"),
                 _EMPTY_GATEWAY_VOCABULARY,
@@ -2181,13 +2181,13 @@ class TestGatewayModelVocabulary(unittest.TestCase):
 
     def test_nothing_when_the_listing_fails(self):
         """A failed listing is swallowed — today's behavior is the safe default."""
-        from omnigent.inner.claude_sdk_executor import (
+        from zof_neutral.inner.claude_sdk_executor import (
             _EMPTY_GATEWAY_VOCABULARY,
             _gateway_model_vocabulary,
         )
 
         with patch(
-            "omnigent.models.model_catalog.listing_for_provider",
+            "zof_neutral.models.model_catalog.listing_for_provider",
             side_effect=RuntimeError("listing unavailable"),
         ):
             self.assertEqual(
@@ -2197,12 +2197,12 @@ class TestGatewayModelVocabulary(unittest.TestCase):
 
     def test_direct_endpoint_never_lists_or_pins(self):
         """Off the gateway transport the CLI resolves canonical ids itself."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         executor = ClaudeSDKExecutor()
         env = {"ANTHROPIC_BASE_URL": "https://api.anthropic.com"}
         listing = Mock()
-        with patch("omnigent.models.model_catalog.listing_for_provider", listing):
+        with patch("zof_neutral.models.model_catalog.listing_for_provider", listing):
             overrides = _run(executor._apply_gateway_model_vocabulary(env, None))
         self.assertEqual(env, {"ANTHROPIC_BASE_URL": "https://api.anthropic.com"})
         self.assertEqual(overrides, {})
@@ -2215,8 +2215,8 @@ class TestGatewayModelVocabulary(unittest.TestCase):
         says nothing about how this gateway spells the canonical ids the CLI
         names on its own, so the rewrites must be derived either way.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.models.model_catalog import ModelEntry, ModelListing
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.models.model_catalog import ModelEntry, ModelListing
 
         listing = ModelListing(
             source="openai-compatible",
@@ -2232,13 +2232,13 @@ class TestGatewayModelVocabulary(unittest.TestCase):
             "ANTHROPIC_BASE_URL": "https://gw.example.com/anthropic",
             "ANTHROPIC_DEFAULT_OPUS_MODEL": "gw-claude-opus-5",
         }
-        with patch("omnigent.models.model_catalog.listing_for_provider", return_value=listing):
+        with patch("zof_neutral.models.model_catalog.listing_for_provider", return_value=listing):
             overrides = _run(executor._apply_gateway_model_vocabulary(env, "printf tok"))
         self.assertEqual(env["ANTHROPIC_DEFAULT_OPUS_MODEL"], "gw-claude-opus-5")
         self.assertEqual(overrides, {"claude-opus-4-8": "gw-claude-opus-4-8"})
 
     def test_settings_payload_carries_helper_and_rewrites(self):
-        from omnigent.inner.claude_sdk_executor import _claude_settings_payload
+        from zof_neutral.inner.claude_sdk_executor import _claude_settings_payload
 
         self.assertIsNone(_claude_settings_payload(None, {}))
         self.assertEqual(
@@ -2278,7 +2278,7 @@ class TestGatewayModelVocabulary(unittest.TestCase):
 
 class TestEmptyPrompt(unittest.TestCase):
     def test_empty_prompt_yields_turn_complete(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         async def _t():
             executor = ClaudeSDKExecutor()
@@ -2301,8 +2301,8 @@ class TestSystemMessages(unittest.TestCase):
     def _assert_api_key_helper_settings(self, windows_static):
         import shlex
 
-        from omnigent.inner import claude_sdk_executor as ex
-        from omnigent.models.model_catalog import ModelListing
+        from zof_neutral.inner import claude_sdk_executor as ex
+        from zof_neutral.models.model_catalog import ModelListing
 
         ClaudeSDKExecutor = ex.ClaudeSDKExecutor
         token = "dummy-static-'quoted-key"
@@ -2352,7 +2352,7 @@ class TestSystemMessages(unittest.TestCase):
         ):
             return {
                 "ANTHROPIC_BASE_URL": base_url_override or "https://host/ai-gateway/anthropic",
-                "OMNIGENT_CLAUDE_API_KEY_HELPER": command,
+                "ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER": command,
                 "CLAUDE_CODE_API_KEY_HELPER_TTL_MS": "900000",
                 "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
             }
@@ -2363,10 +2363,10 @@ class TestSystemMessages(unittest.TestCase):
             with (
                 patch.dict(os.environ, transport_env),
                 patch(
-                    "omnigent.inner.claude_sdk_executor._resolve_gateway_env",
+                    "zof_neutral.inner.claude_sdk_executor._resolve_gateway_env",
                     _resolve_gateway_env,
                 ),
-                patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK),
+                patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK),
                 patch.object(ex, "IS_WINDOWS", windows_static),
                 patch.object(
                     ex.model_catalog, "listing_for_provider", return_value=listing
@@ -2446,7 +2446,7 @@ class TestSystemMessages(unittest.TestCase):
         self.assertEqual(shim_upstream["upstream"], "https://host/ai-gateway/anthropic")
         self.assertEqual(captured_options[0].env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"], "900000")
         self.assertEqual(captured_options[0].env["ENABLE_TOOL_SEARCH"], "true")
-        self.assertNotIn("OMNIGENT_CLAUDE_API_KEY_HELPER", captured_options[0].env)
+        self.assertNotIn("ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER", captured_options[0].env)
         self.assertNotIn("ANTHROPIC_AUTH_TOKEN", captured_options[0].env)
 
     def test_auth_retry_surfaces_executor_error(self):
@@ -2460,7 +2460,7 @@ class TestSystemMessages(unittest.TestCase):
             SystemMessage as SDKSystemMessage,
         )
 
-        from omnigent.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, ClaudeSDKExecutor
 
         class _Sentinel:
             pass
@@ -2495,7 +2495,7 @@ class TestSystemMessages(unittest.TestCase):
                 )
             ]
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -2536,7 +2536,7 @@ class TestSystemMessages(unittest.TestCase):
             SystemMessage as SDKSystemMessage,
         )
 
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         class _Sentinel:
             pass
@@ -2573,16 +2573,16 @@ class TestSystemMessages(unittest.TestCase):
             # gateway=True + no host/base_url overrides → _gateway_uses_databricks_profile is True.
             # Patch _resolve_gateway_env to avoid needing a real ~/.databrickscfg.
             with patch(
-                "omnigent.inner.claude_sdk_executor._resolve_gateway_env",
+                "zof_neutral.inner.claude_sdk_executor._resolve_gateway_env",
                 return_value={
                     "ANTHROPIC_BASE_URL": "https://host/ai-gateway/anthropic",
                     "CLAUDE_CODE_API_KEY_HELPER_TTL_MS": "900000",
                     "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
-                    "OMNIGENT_CLAUDE_API_KEY_HELPER": "databricks auth token ...",
+                    "ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER": "databricks auth token ...",
                 },
             ):
                 executor = ClaudeSDKExecutor(gateway=True)
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -2627,7 +2627,7 @@ class TestSkillsFilterTranslation(unittest.TestCase):
         explicit list here would freeze the default and miss
         future SDK changes.
         """
-        from omnigent.inner.claude_sdk_executor import _resolve_skills_option
+        from zof_neutral.inner.claude_sdk_executor import _resolve_skills_option
 
         result = _resolve_skills_option("all")
         assert result is not None
@@ -2650,7 +2650,7 @@ class TestSkillsFilterTranslation(unittest.TestCase):
         ``skills=[]`` set, ``skills: none`` in YAML still showed
         every host skill in the model's output.
         """
-        from omnigent.inner.claude_sdk_executor import _resolve_skills_option
+        from zof_neutral.inner.claude_sdk_executor import _resolve_skills_option
 
         result = _resolve_skills_option("none")
         assert result is not None
@@ -2659,7 +2659,7 @@ class TestSkillsFilterTranslation(unittest.TestCase):
 
     def test_list_lets_sdk_default_setting_sources(self) -> None:
         """A list of names round-trips and uses the SDK default."""
-        from omnigent.inner.claude_sdk_executor import _resolve_skills_option
+        from zof_neutral.inner.claude_sdk_executor import _resolve_skills_option
 
         result = _resolve_skills_option(["foo", "bar:baz"])
         assert result is not None
@@ -2673,7 +2673,7 @@ class TestSkillsFilterTranslation(unittest.TestCase):
         spec parser already validates, so this is a belt-and-
         suspenders defense at the executor boundary.
         """
-        from omnigent.inner.claude_sdk_executor import _resolve_skills_option
+        from zof_neutral.inner.claude_sdk_executor import _resolve_skills_option
 
         self.assertIsNone(_resolve_skills_option("bogus"))
 
@@ -2694,17 +2694,17 @@ async def _turn_options(executor, config=None):
 
 
 def _default_executor(**kwargs):
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     return ClaudeSDKExecutor(**kwargs)
 
 
 def _databricks_gateway_executor(**kwargs):
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.databricks_executor import DatabricksCredentials
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
     with patch(
-        "omnigent.inner.databricks_executor._read_databrickscfg",
+        "zof_neutral.inner.databricks_executor._read_databrickscfg",
         return_value=DatabricksCredentials(
             host="https://example.cloud.databricks.com", token="dapi_test_token"
         ),
@@ -2748,7 +2748,7 @@ def test_claude_user_settings_env_reads_home_settings(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.inner.claude_sdk_executor import (
+    from zof_neutral.inner.claude_sdk_executor import (
         _claude_user_settings_env,
         _claude_user_settings_env_with_sources,
     )
@@ -2770,9 +2770,9 @@ def test_claude_user_settings_env_reads_home_settings(
         (_default_executor, "all", None),
         (_databricks_gateway_executor, "none", None),
     ],
-    ids=["no-setting-sources", "cli-loads-user-settings", "omnigent-gateway"],
+    ids=["no-setting-sources", "cli-loads-user-settings", "zof-neutral-gateway"],
 )
-async def test_hermetic_turn_carries_user_settings_env_under_omnigent_env(
+async def test_hermetic_turn_carries_user_settings_env_under_zof_neutral_env(
     make_executor,
     skills_filter: str,
     expected_base_url: str | None,
@@ -2789,13 +2789,13 @@ async def test_hermetic_turn_carries_user_settings_env_under_omnigent_env(
     }
     (config_dir / "settings.json").write_text(json.dumps({"env": user_env}))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
-    monkeypatch.setenv("OMNIGENT_CLAUDE_CODE_ENTRYPOINT", "omnigent-entrypoint")
+    monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_CODE_ENTRYPOINT", "zof-neutral-entrypoint")
     executor = make_executor(skills_filter=skills_filter)
 
     options = await _turn_options(executor, ExecutorConfig(extra={"max_tokens": 32}))
 
     assert options.env.get("ANTHROPIC_BEDROCK_BASE_URL") == expected_base_url
-    assert options.env["CLAUDE_CODE_ENTRYPOINT"] == "omnigent-entrypoint"
+    assert options.env["CLAUDE_CODE_ENTRYPOINT"] == "zof-neutral-entrypoint"
     assert options.env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "32"
 
 
@@ -2847,7 +2847,7 @@ async def test_output_token_cap_reaches_cli_and_keeps_thinking_when_a_budget_fit
 
 
 async def test_retry_policy_reaches_cli_options() -> None:
-    from omnigent.spec.types import RetryPolicy
+    from zof_neutral.spec.types import RetryPolicy
 
     options = await _turn_options(
         _default_executor(retry_policy=RetryPolicy(max_retries=2, timeout_per_request_s=45.5))
@@ -2860,9 +2860,9 @@ async def test_retry_policy_reaches_cli_options() -> None:
 
 
 def test_sandboxed_retry_policy_reaches_relay_header_deadline(monkeypatch) -> None:
-    from omnigent.inner import claude_sdk_executor as claude
-    from omnigent.inner.datamodel import OSEnvSpec
-    from omnigent.spec.types import RetryPolicy
+    from zof_neutral.inner import claude_sdk_executor as claude
+    from zof_neutral.inner.datamodel import OSEnvSpec
+    from zof_neutral.spec.types import RetryPolicy
 
     monkeypatch.setattr(claude, "_find_system_claude", lambda: "/bin/claude")
     prepare = Mock(return_value=claude.PreparedClaudeCli("/bin/wrapped", True, sandboxed=True))
@@ -2890,7 +2890,7 @@ async def test_turn_without_output_cap_keeps_cli_defaults() -> None:
 
 class TestBundlePluginGating(unittest.TestCase):
     def _plugins_for_bundle(self, bundle_dir):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         executor = ClaudeSDKExecutor(
             gateway=True,
@@ -2954,7 +2954,7 @@ class TestHermeticLaunchConnectorOptOut(unittest.TestCase):
     """
 
     def _capture_launch_options(self, skills_filter, *, system_cli=True):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         captured = {}
 
@@ -2962,7 +2962,7 @@ class TestHermeticLaunchConnectorOptOut(unittest.TestCase):
             if system_cli:
                 return ClaudeSDKExecutor(skills_filter=skills_filter)
             with patch(
-                "omnigent.inner.claude_sdk_executor._find_system_claude", return_value=None
+                "zof_neutral.inner.claude_sdk_executor._find_system_claude", return_value=None
             ):
                 return ClaudeSDKExecutor(skills_filter=skills_filter)
 
@@ -2989,7 +2989,7 @@ class TestHermeticLaunchConnectorOptOut(unittest.TestCase):
 
         async def _t():
             executor = _construct()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 async for _ in executor.run_turn([{"role": "user", "content": "hi"}], [], ""):
                     pass
 
@@ -3025,7 +3025,7 @@ class TestHermeticLaunchConnectorOptOut(unittest.TestCase):
         # A hermetic launch merges the user settings ``env`` block; the
         # executor's opt-out must win over a value set there.
         with patch(
-            "omnigent.inner.claude_sdk_executor._claude_user_settings_env",
+            "zof_neutral.inner.claude_sdk_executor._claude_user_settings_env",
             return_value={"ENABLE_CLAUDEAI_MCP_SERVERS": "true"},
         ):
             options = self._capture_launch_options("none")
@@ -3046,8 +3046,8 @@ class TestHermeticLaunchConnectorOptOut(unittest.TestCase):
 
 
 class TestStreamEventStreaming(unittest.TestCase):
-    def test_live_clients_are_reused_per_omnigent_session(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    def test_live_clients_are_reused_per_zof_neutral_session(self):
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         query_calls = []
         connect_calls = []
@@ -3090,7 +3090,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 session_a = [{"role": "user", "content": "hello", "session_id": "session-a"}]
                 session_b = [{"role": "user", "content": "bonjour", "session_id": "session-b"}]
 
@@ -3123,8 +3123,8 @@ class TestStreamEventStreaming(unittest.TestCase):
         _run(_t())
 
     def test_prompt_preset_preserves_instructions_and_tool_restrictions(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-        from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
         captured_options = {}
 
@@ -3164,7 +3164,7 @@ class TestStreamEventStreaming(unittest.TestCase):
                     sandbox=OSEnvSandboxSpec(type="none"),
                 ),
             )
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -3182,7 +3182,7 @@ class TestStreamEventStreaming(unittest.TestCase):
             # OS operations route through sys_os_* MCP tools, not SDK
             # built-ins. Skill and ToolSearch do not widen OS access.
             self.assertEqual(captured_options["tools"], ["Skill", "ToolSearch"])
-            self.assertIn("mcp__omnigent__sleep", captured_options["allowed_tools"])
+            self.assertIn("mcp__zof-neutral__sleep", captured_options["allowed_tools"])
             self.assertNotIn("Bash", captured_options["allowed_tools"])
             self.assertIsInstance(events[-1], TurnComplete)
             prompt = captured_options["system_prompt"]
@@ -3191,7 +3191,7 @@ class TestStreamEventStreaming(unittest.TestCase):
                 self.assertEqual(prompt["preset"], "claude_code")
                 prompt = prompt["append"]
             self.assertTrue(prompt.startswith("Resolve this bug."))
-            self.assertIn("mcp__omnigent__<tool_name>", prompt)
+            self.assertIn("mcp__zof-neutral__<tool_name>", prompt)
 
         for preset in (None, "claude_code"):
             with self.subTest(preset=preset):
@@ -3201,7 +3201,7 @@ class TestStreamEventStreaming(unittest.TestCase):
             ClaudeSDKExecutor(system_prompt_preset="unknown")
 
     def test_mcp_only_session_keeps_discovery_tools_without_native_os_tools(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         captured_options = {}
 
@@ -3228,7 +3228,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -3250,13 +3250,13 @@ class TestStreamEventStreaming(unittest.TestCase):
             # what this test pins. Neither base tool widens the FS attack
             # surface.
             self.assertEqual(captured_options["tools"], ["Skill", "ToolSearch"])
-            self.assertEqual(captured_options["allowed_tools"], ["mcp__omnigent__sleep"])
+            self.assertEqual(captured_options["allowed_tools"], ["mcp__zof-neutral__sleep"])
             self.assertIsInstance(events[-1], TurnComplete)
 
         _run(_t())
 
     def test_session_send_tool_is_exposed_via_mcp(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         captured_options = {}
 
@@ -3283,7 +3283,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -3305,9 +3305,9 @@ class TestStreamEventStreaming(unittest.TestCase):
                         "Delegate through `sys_session_send`.",
                     )
                 ]
-            self.assertIn("mcp__omnigent__sys_session_send", captured_options["allowed_tools"])
+            self.assertIn("mcp__zof-neutral__sys_session_send", captured_options["allowed_tools"])
             self.assertIn(
-                "use `mcp__omnigent__sys_session_send` when instructions say `sys_session_send`",
+                "use `mcp__zof-neutral__sys_session_send` when instructions say `sys_session_send`",
                 captured_options["system_prompt"],
             )
             self.assertIsInstance(events[-1], TurnComplete)
@@ -3315,7 +3315,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         _run(_t())
 
     def test_session_rename_tool_uses_exact_sdk_mcp_name(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         captured_options = {}
 
@@ -3342,7 +3342,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     event
                     async for event in executor.run_turn(
@@ -3362,11 +3362,11 @@ class TestStreamEventStreaming(unittest.TestCase):
                     )
                 ]
             self.assertIn(
-                "mcp__omnigent__sys_session_rename",
+                "mcp__zof-neutral__sys_session_rename",
                 captured_options["allowed_tools"],
             )
             self.assertIn(
-                "use `mcp__omnigent__sys_session_rename` when instructions say "
+                "use `mcp__zof-neutral__sys_session_rename` when instructions say "
                 "`sys_session_rename`",
                 captured_options["system_prompt"],
             )
@@ -3376,7 +3376,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
     @pytest.mark.usefixtures("scripted_sdk_cli")
     def test_crashed_session_refuses_future_turns(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         class _FakeSDK(_sdk_types()):
             class ClaudeSDKClient(_SDKClient):
@@ -3390,7 +3390,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         async def _t():
             executor = ClaudeSDKExecutor()
             messages = [{"role": "user", "content": "hello", "session_id": "session-a"}]
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 first_events = [e async for e in executor.run_turn(messages, [], "")]
                 second_events = [e async for e in executor.run_turn(messages, [], "")]
 
@@ -3411,7 +3411,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         cancel bypasses run_turn's ``except Exception`` boundary and the
         wedged client used to stay cached.
         """
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         created = []
         wedge_reached = asyncio.Event()
@@ -3440,7 +3440,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         async def _t():
             executor = ClaudeSDKExecutor()
             messages = [{"role": "user", "content": "hello", "session_id": "session-a"}]
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
 
                 async def _consume():
                     return [e async for e in executor.run_turn(messages, [], "")]
@@ -3465,7 +3465,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         _run(_t())
 
     def test_close_session_disconnects_live_client(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
 
         disconnect = AsyncMock()
         client = type("Client", (), {"disconnect": disconnect})()
@@ -3483,7 +3483,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         self, *, compacts: bool, replace_before_unwind: bool = False
     ):
         """Interrupt a running query, optionally after a CLI compaction, then send a follow-up."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         queries: list[object] = []
         connect_calls: list[object] = []
@@ -3551,7 +3551,7 @@ class TestStreamEventStreaming(unittest.TestCase):
             first_turn = None
             try:
                 with patch(
-                    "omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK
+                    "zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK
                 ):
 
                     async def _collect(messages):
@@ -3663,7 +3663,7 @@ class TestStreamEventStreaming(unittest.TestCase):
     @pytest.mark.usefixtures("scripted_sdk_cli")
     def test_interrupt_session_closes_when_interrupt_fails(self):
         """A failed interrupt drops the session so a still-running query cannot be resumed."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
 
         async def fail_interrupt():
             raise RuntimeError("boom")
@@ -3682,8 +3682,8 @@ class TestStreamEventStreaming(unittest.TestCase):
         _run(_t())
 
     def test_close_disconnects_all_live_clients(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
-        from omnigent.inner.claude_sdk_key_file import PrivateStaticKeyFile
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
+        from zof_neutral.inner.claude_sdk_key_file import PrivateStaticKeyFile
 
         async def _t(cleanup_failure):
             disconnect_a = AsyncMock()
@@ -3711,7 +3711,7 @@ class TestStreamEventStreaming(unittest.TestCase):
             try:
                 with (
                     patch.object(Path, operation, autospec=True, side_effect=refuse),
-                    patch("omnigent.inner.claude_sdk_key_file.logger.warning") as warning,
+                    patch("zof_neutral.inner.claude_sdk_key_file.logger.warning") as warning,
                 ):
                     await executor.close()
                     disconnect_a.assert_awaited_once_with()
@@ -3732,7 +3732,7 @@ class TestStreamEventStreaming(unittest.TestCase):
                 _run(_t(cleanup_failure))
 
     def test_close_releases_relay_after_disconnect_failure_or_cancellation(self):
-        from omnigent.inner.claude_sdk_executor import (
+        from zof_neutral.inner.claude_sdk_executor import (
             ClaudeSDKExecutor,
             PreparedClaudeCli,
             _ClaudeClientState,
@@ -3792,7 +3792,7 @@ class TestStreamEventStreaming(unittest.TestCase):
                 _run(scenario(cancel))
 
     def test_close_session_force_closes_on_loop_mismatch(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, _ClaudeClientState
 
         client = type("Client", (), {})()
         client.disconnect = AsyncMock()
@@ -3824,7 +3824,7 @@ class TestStreamEventStreaming(unittest.TestCase):
             StreamEvent as SDKStreamEvent,
         )
 
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         class _Sentinel:
             pass
@@ -3874,7 +3874,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -3931,7 +3931,7 @@ class TestStreamEventStreaming(unittest.TestCase):
             ToolUseBlock as SDKToolUseBlock,
         )
 
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         class _Sentinel:
             pass
@@ -4001,7 +4001,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -4025,7 +4025,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         _run(_t())
 
     def test_tool_result_error_yields_tool_call_complete_error(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         class _ToolUseBlock:
             def __init__(self, id, name, input):
@@ -4083,7 +4083,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -4100,7 +4100,7 @@ class TestStreamEventStreaming(unittest.TestCase):
         _run(_t())
 
     def test_tool_result_blocked_yields_blocked_status(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         class _ToolUseBlock:
             def __init__(self, id, name, input):
@@ -4158,7 +4158,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
         async def _t():
             executor = ClaudeSDKExecutor()
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
                 events = [
                     e
                     async for e in executor.run_turn(
@@ -4182,7 +4182,7 @@ class TestStreamEventStreaming(unittest.TestCase):
 
 def test_unset_env_var_removes_and_restores(monkeypatch):
     """Env var present before ``with`` is absent during, restored after."""
-    from omnigent.inner.claude_sdk_executor import _unset_env_var
+    from zof_neutral.inner.claude_sdk_executor import _unset_env_var
 
     monkeypatch.setenv("CLAUDECODE", "parent-value")
     with _unset_env_var("CLAUDECODE"):
@@ -4192,7 +4192,7 @@ def test_unset_env_var_removes_and_restores(monkeypatch):
 
 def test_unset_env_var_noop_when_unset(monkeypatch):
     """When env var is not set before ``with``, block runs cleanly and key stays unset."""
-    from omnigent.inner.claude_sdk_executor import _unset_env_var
+    from zof_neutral.inner.claude_sdk_executor import _unset_env_var
 
     monkeypatch.delenv("CLAUDECODE", raising=False)
     with _unset_env_var("CLAUDECODE"):
@@ -4202,7 +4202,7 @@ def test_unset_env_var_noop_when_unset(monkeypatch):
 
 def test_unset_env_var_restores_on_exception(monkeypatch):
     """Restoration must still happen when the block raises."""
-    from omnigent.inner.claude_sdk_executor import _unset_env_var
+    from zof_neutral.inner.claude_sdk_executor import _unset_env_var
 
     monkeypatch.setenv("CLAUDECODE", "original")
     with pytest.raises(RuntimeError, match="boom"):
@@ -4220,7 +4220,7 @@ def test_databricks_model_without_routing_raises() -> None:
     """
     import pytest
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     with pytest.raises(ValueError, match="Databricks-hosted model"):
         ClaudeSDKExecutor(
@@ -4234,7 +4234,7 @@ def test_non_databricks_model_without_routing_does_not_raise() -> None:
 
     Ensures the guard only fires on the ``databricks-`` prefix.
     """
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor(
         model="claude-3-5-sonnet-20241022",
@@ -4262,7 +4262,7 @@ async def test_anthropic_api_key_stripped_during_connect(
     monkeypatch, helper_command, is_windows, strip_transport
 ):
     """Strip connection credentials while preserving parent and other helper paths."""
-    from omnigent.inner import claude_sdk_executor as ex
+    from zof_neutral.inner import claude_sdk_executor as ex
 
     _, static_api_key = ex._platform_safe_api_key_helper(helper_command, is_windows=is_windows)
     transport_env = {
@@ -4362,7 +4362,7 @@ async def test_retired_turn_cannot_close_or_crash_its_replacement(
 ) -> None:
     from claude_agent_sdk.types import ResultMessage, StreamEvent
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     reached, finish = asyncio.Event(), asyncio.Event()
     closing, release_close = asyncio.Event(), asyncio.Event()
@@ -4435,7 +4435,7 @@ async def test_retired_turn_cannot_close_or_crash_its_replacement(
     monkeypatch.setattr(executor, "_force_close_client", observe_close)
     try:
         async with asyncio.timeout(5):
-            with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=SDK):
+            with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=SDK):
                 turn = asyncio.create_task(consume())
                 await reached.wait()
                 original = executor._clients["session"]
@@ -4484,7 +4484,7 @@ async def test_retired_turn_cannot_close_or_crash_its_replacement(
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("scripted_sdk_cli")
 async def test_late_interrupt_failure_preserves_a_connected_replacement() -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     entered, release = asyncio.Event(), asyncio.Event()
 
@@ -4526,7 +4526,7 @@ async def test_late_interrupt_failure_preserves_a_connected_replacement() -> Non
 async def test_runtime_connections_follow_connected_clients_and_survive_model_changes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.inner import claude_sdk_executor as ex
+    from zof_neutral.inner import claude_sdk_executor as ex
 
     connections = Mock(wraps=ex.ExecutorRuntimeConnection)
     monkeypatch.setattr(ex, "ExecutorRuntimeConnection", connections)
@@ -4590,8 +4590,8 @@ async def test_get_or_create_client_surfaces_cli_stderr_on_connect_timeout(monke
     raised ``TimeoutError`` so CI logs surface what the subprocess was
     doing while it hung.
     """
-    from omnigent.inner import claude_sdk_executor as cse
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner import claude_sdk_executor as cse
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     monkeypatch.setattr(cse, "_CONNECT_TIMEOUT_SECONDS", 0.2)
     connections = Mock(wraps=cse.ExecutorRuntimeConnection)
@@ -4647,10 +4647,10 @@ async def test_get_or_create_client_surfaces_cli_stderr_on_connect_timeout(monke
 async def test_mcp_servers_signed_in_mid_session_reconnect_before_the_next_turn(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     status_file = tmp_path / "mcp-auth-status.json"
-    monkeypatch.setenv("OMNIGENT_MCP_AUTH_STATUS_FILE", str(status_file))
+    monkeypatch.setenv("ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE", str(status_file))
     reported = dict.fromkeys(
         ("notes", "wiki", "docs", "figjam", "drive", "calendar", "slow", "late"),
         "sign_in_required",
@@ -4724,7 +4724,7 @@ async def test_mcp_servers_signed_in_mid_session_reconnect_before_the_next_turn(
 
     report()
     with (
-        patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
+        patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
         patch.object(executor, "_force_close_client", new_callable=AsyncMock) as close,
     ):
         first = await turn("q0")
@@ -4758,7 +4758,7 @@ async def test_mcp_servers_signed_in_mid_session_reconnect_before_the_next_turn(
         # Reconnects share one budget. A CLI still busy when it runs out would hold the prompt,
         # so a new one runs it.
         monkeypatch.setattr(
-            "omnigent.inner.claude_sdk_executor._MCP_RECONNECT_TIMEOUT_SECONDS", 0.5
+            "zof_neutral.inner.claude_sdk_executor._MCP_RECONNECT_TIMEOUT_SECONDS", 0.5
         )
         second = await turn("q6")
         assert second is not first
@@ -4771,7 +4771,7 @@ async def test_mcp_servers_signed_in_mid_session_reconnect_before_the_next_turn(
 
         report(slow="connected")
         status_reply = "hang"
-        monkeypatch.setattr("omnigent.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05)
         third = await turn("q8")
         assert third is not second
         assert len(reconnects) == 7
@@ -4781,7 +4781,7 @@ async def test_mcp_servers_signed_in_mid_session_reconnect_before_the_next_turn(
         report(late="connected")
         status_reply = "ok"
         monkeypatch.setattr(
-            "omnigent.inner.claude_sdk_executor._MCP_RECONNECT_TIMEOUT_SECONDS", 30
+            "zof_neutral.inner.claude_sdk_executor._MCP_RECONNECT_TIMEOUT_SECONDS", 30
         )
         messages.append({"role": "user", "content": "q9", "session_id": "mcp"})
         reconnect_hung.clear()
@@ -4800,18 +4800,18 @@ async def test_mcp_servers_signed_in_mid_session_reconnect_before_the_next_turn(
 async def test_live_mcp_status_and_reconnect_for_the_mcp_panel(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The /mcp panel reads and reconnects the running CLI's servers, never Omnigent's own."""
-    from omnigent.inner.claude_sdk_executor import _MCP_BUSY_COMPACT_MESSAGE, ClaudeSDKExecutor
-    from omnigent.inner.executor import (
+    """The /mcp panel reads and reconnects the running CLI's servers, never Zof Neutral's own."""
+    from zof_neutral.inner.claude_sdk_executor import _MCP_BUSY_COMPACT_MESSAGE, ClaudeSDKExecutor
+    from zof_neutral.inner.executor import (
         LiveMcpHarnessNotRunning,
         LiveMcpReconnectRefused,
         LiveMcpServerStatus,
         LiveMcpServerUnknown,
     )
 
-    monkeypatch.setenv("OMNIGENT_MCP_AUTH_STATUS_FILE", str(tmp_path / "absent.json"))
+    monkeypatch.setenv("ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE", str(tmp_path / "absent.json"))
     live: dict[str, dict[str, object]] = {
-        "omnigent": {"status": "connected"},
+        "zof-neutral": {"status": "connected"},
         "docs": {"status": "needs-auth", "scope": "user"},
         "plugin:tools:search": {"status": "failed", "error": "HTTP 401"},
         "wiki": {"status": "connected", "error": "", "scope": 7},
@@ -4857,7 +4857,7 @@ async def test_live_mcp_status_and_reconnect_for_the_mcp_panel(
         await executor.reconnect_live_mcp_server("mcp", "docs")
 
     with (
-        patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
+        patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
         patch.object(executor, "_force_close_client", new_callable=AsyncMock) as close,
     ):
         first = await turn("q0")
@@ -4876,8 +4876,8 @@ async def test_live_mcp_status_and_reconnect_for_the_mcp_panel(
         with pytest.raises(RuntimeError) as transport_failure:
             await executor.reconnect_live_mcp_server("mcp", "wiki")
         assert not isinstance(transport_failure.value, LiveMcpReconnectRefused)
-        # Only a server the CLI reports can be reconnected; Omnigent's own is not listed.
-        for name in ("omnigent", "search"):
+        # Only a server the CLI reports can be reconnected; Zof Neutral's own is not listed.
+        for name in ("zof-neutral", "search"):
             with pytest.raises(LiveMcpServerUnknown):
                 await executor.reconnect_live_mcp_server("mcp", name)
         assert reconnects == ["plugin:tools:search", "docs", "wiki"]
@@ -4902,7 +4902,7 @@ async def test_live_mcp_status_and_reconnect_for_the_mcp_panel(
         executor._clients["mcp"] = state
         assert len(reconnects) == 3
         # Timing out while still waiting leaves the CLI untouched, so the client stays.
-        monkeypatch.setattr("omnigent.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._MCP_STATUS_TIMEOUT_SECONDS", 0.05)
         async with state.mcp_control_lock:
             with pytest.raises(TimeoutError):
                 await executor.live_mcp_statuses("mcp")
@@ -5008,14 +5008,14 @@ def _deploy_managed_mcp(
     managed_dir.mkdir(exist_ok=True)
     (managed_dir / "managed-mcp.json").write_text(json.dumps({"mcpServers": servers}))
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS",
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS",
         (managed_dir / "managed-settings.json",),
     )
 
 
 @_POSIX_ONLY
 @pytest.mark.asyncio
-async def test_managed_mcp_config_serves_omnigent_tools_through_its_relay_entry(
+async def test_managed_mcp_config_serves_zof_neutral_tools_through_its_relay_entry(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Claude Code refuses ``--mcp-config`` under ``managed-mcp.json``; the static entry
@@ -5023,11 +5023,11 @@ async def test_managed_mcp_config_serves_omnigent_tools_through_its_relay_entry(
 
     Anything in the CLI's sandbox can read the relay's token, so a call made straight to
     the relay still needs the consent the CLI's permission gate would have asked for."""
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.harnesses.claude_native import bridge
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     entry = bridge.managed_mcp_relay_entry()
-    _deploy_managed_mcp(tmp_path, monkeypatch, {"omnigent": entry})
+    _deploy_managed_mcp(tmp_path, monkeypatch, {"zof-neutral": entry})
     tools = [
         {
             "name": "sys_ping",
@@ -5065,14 +5065,14 @@ async def test_managed_mcp_config_serves_omnigent_tools_through_its_relay_entry(
 
     warnings: list[str] = []
     monkeypatch.setattr(
-        "omnigent.inner.claude_sdk_executor.logger.warning",
+        "zof_neutral.inner.claude_sdk_executor.logger.warning",
         lambda message, *args, **kwargs: warnings.append(str(message)),
     )
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         first = await turn("q0")
         assert first.options.mcp_servers == {}
         relay_env = {
-            key: value for key, value in first.options.env.items() if key.startswith("OMNIGENT_")
+            key: value for key, value in first.options.env.items() if key.startswith("ZOF_NEUTRAL_")
         }
         bridge_dir = Path(relay_env[bridge.MANAGED_MCP_RELAY_BRIDGE_DIR_ENV])
         replies = await asyncio.to_thread(_serve_mcp_round_trip, entry, relay_env, "sys_ping")
@@ -5081,15 +5081,15 @@ async def test_managed_mcp_config_serves_omnigent_tools_through_its_relay_entry(
         result = next(reply for reply in replies if reply.get("id") == 3)["result"]
         assert "pong" in json.dumps(result)
         assert called == ["sys_ping"]
-        assert "mcp__omnigent__" in first.options.system_prompt
-        # Policy Omnigent can't read may still drop the entry, so the prompt hedges.
-        assert "if no `mcp__omnigent__` tool is available" in first.options.system_prompt
+        assert "mcp__zof-neutral__" in first.options.system_prompt
+        # Policy Zof Neutral can't read may still drop the entry, so the prompt hedges.
+        assert "if no `mcp__zof-neutral__` tool is available" in first.options.system_prompt
 
         # A direct call with the relay's token, outside the CLI, asks for consent.
         executor._permission_mode = "default"
         consent_answers[:] = [False]
         declined = await asyncio.to_thread(_call_relay_directly, bridge_dir, "sys_ping")
-        assert consent_asked == ["mcp__omnigent__sys_ping"]
+        assert consent_asked == ["mcp__zof-neutral__sys_ping"]
         assert called == ["sys_ping"] and "pong" not in json.dumps(declined)
         consent_answers[:] = [True]
         assert "pong" in json.dumps(
@@ -5099,15 +5099,15 @@ async def test_managed_mcp_config_serves_omnigent_tools_through_its_relay_entry(
         # A call the CLI's permission gate approved is not asked for twice.
         consent_asked.clear()
         consent_answers[:] = [True]
-        verdict = await first.options.can_use_tool("mcp__omnigent__sys_ping", {}, None)
+        verdict = await first.options.can_use_tool("mcp__zof-neutral__sys_ping", {}, None)
         assert type(verdict).__name__ == "PermissionResultAllow"
         await asyncio.to_thread(_call_relay_directly, bridge_dir, "sys_ping")
-        assert consent_asked == ["mcp__omnigent__sys_ping"]
+        assert consent_asked == ["mcp__zof-neutral__sys_ping"]
         assert called == ["sys_ping"] * 3
-        # Bypass mode never asks, as the CLI pre-approves Omnigent tools there.
+        # Bypass mode never asks, as the CLI pre-approves Zof Neutral tools there.
         executor._permission_mode = "bypassPermissions"
         await asyncio.to_thread(_call_relay_directly, bridge_dir, "sys_ping")
-        assert consent_asked == ["mcp__omnigent__sys_ping"]
+        assert consent_asked == ["mcp__zof-neutral__sys_ping"]
         assert called == ["sys_ping"] * 4
         executor._permission_mode = "auto"
         called.clear()
@@ -5120,12 +5120,12 @@ async def test_managed_mcp_config_serves_omnigent_tools_through_its_relay_entry(
         # An entry that cannot reach the relay is no entry: nothing reaches the tools, so
         # none are promised to the model.
         unusable = {"command": "/bin/false", "env": {"NOTE": entry["args"][-1]}}
-        _deploy_managed_mcp(tmp_path, monkeypatch, {"omnigent": unusable})
+        _deploy_managed_mcp(tmp_path, monkeypatch, {"zof-neutral": unusable})
         messages.clear()
         bare = await turn("q2")
         assert bare.options.mcp_servers == {}
         assert bare.options.env[bridge.MANAGED_MCP_RELAY_BRIDGE_DIR_ENV] == ""
-        assert "mcp__omnigent__" not in (bare.options.system_prompt or "")
+        assert "mcp__zof-neutral__" not in (bare.options.system_prompt or "")
         assert warnings == [bridge.MANAGED_MCP_RELAY_MISSING_WARNING]
         await executor.close_session("managed")
 
@@ -5139,15 +5139,15 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
     next turn recovers on a fresh relay; one whose CLI fails, hangs past the connect
     timeout or is cancelled while connecting never keeps it; and one whose sandbox
     launcher or relay fails to start leaves nothing."""
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, _ManagedMcpRelay
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import HarnessSandboxPreparationError, SandboxPolicy
-    from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
+    from zof_neutral.harnesses.claude_native import bridge
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, _ManagedMcpRelay
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.sandbox import HarnessSandboxPreparationError, SandboxPolicy
+    from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
 
-    _deploy_managed_mcp(tmp_path, monkeypatch, {"omnigent": bridge.managed_mcp_relay_entry()})
+    _deploy_managed_mcp(tmp_path, monkeypatch, {"zof-neutral": bridge.managed_mcp_relay_entry()})
     status_file = tmp_path / "mcp-auth-status.json"
-    monkeypatch.setenv("OMNIGENT_MCP_AUTH_STATUS_FILE", str(status_file))
+    monkeypatch.setenv("ZOF_NEUTRAL_MCP_AUTH_STATUS_FILE", str(status_file))
 
     def report(status: str) -> None:
         entry = {"harness": "claude", "name": "notes", "status": status}
@@ -5190,7 +5190,7 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
         return Path(client.options.env[bridge.MANAGED_MCP_RELAY_BRIDGE_DIR_ENV])
 
     report("sign_in_required")
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         [event async for event in executor.run_turn(messages, tools, "")]
         first = executor._clients["managed"].client
         assert relay_dir(first).is_dir()
@@ -5211,7 +5211,7 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
         recovered = executor._clients["managed"].client
         assert recovered is not first
         assert relay_dir(recovered).is_dir() and relay_dir(recovered) != relay_dir(first)
-        relay_env = {k: v for k, v in recovered.options.env.items() if k.startswith("OMNIGENT_")}
+        relay_env = {k: v for k, v in recovered.options.env.items() if k.startswith("ZOF_NEUTRAL_")}
         replies = await asyncio.to_thread(
             _serve_mcp_round_trip, bridge.managed_mcp_relay_entry(), relay_env, "sys_ping"
         )
@@ -5242,7 +5242,7 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
         assert not relay_dir(interrupted).exists()
 
         # A CLI that never finishes connecting.
-        monkeypatch.setattr("omnigent.inner.claude_sdk_executor._CONNECT_TIMEOUT_SECONDS", 0.2)
+        monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._CONNECT_TIMEOUT_SECONDS", 0.2)
         with pytest.raises(TimeoutError, match="connect timed out"):
             [event async for event in executor.run_turn(messages, tools, "")]
         stalled = fake_sdk.created_clients[-1]
@@ -5276,7 +5276,7 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
 
         monkeypatch.setattr(_ManagedMcpRelay, "__init__", record_relay)
         monkeypatch.setattr(
-            "omnigent.inner.claude_sdk_executor.create_exec_launcher", refuse_launcher
+            "zof_neutral.inner.claude_sdk_executor.create_exec_launcher", refuse_launcher
         )
         clients_before = len(fake_sdk.created_clients)
         with pytest.raises(HarnessSandboxPreparationError) as failure:
@@ -5309,7 +5309,7 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
             return str(delayed_launcher)
 
         monkeypatch.setattr(
-            "omnigent.inner.claude_sdk_executor.create_exec_launcher", delayed_launcher_build
+            "zof_neutral.inner.claude_sdk_executor.create_exec_launcher", delayed_launcher_build
         )
         pending = asyncio.create_task(executor.run_turn(messages, tools, "").__anext__())
         try:
@@ -5326,7 +5326,7 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
         assert len(fake_sdk.created_clients) == clients_before
 
         launcher = Mock(return_value="/test/confined-claude")
-        monkeypatch.setattr("omnigent.inner.claude_sdk_executor.create_exec_launcher", launcher)
+        monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor.create_exec_launcher", launcher)
         [event async for event in executor.run_turn(messages, tools, "")]
         launcher.assert_called_once()
         assert launcher.call_args.args[1].active
@@ -5362,10 +5362,10 @@ async def test_managed_mcp_relay_closes_when_its_turn_is_cancelled_or_its_cli_fa
 
 
 _RELAY_ENV_NAMES = (
-    "OMNIGENT_MCP_RELAY_PYTHON",
-    "OMNIGENT_MCP_RELAY_BRIDGE_DIR",
-    "OMNIGENT_MCP_RELAY_TMPDIR",
-    "OMNIGENT_MCP_RELAY_SOCKET_DIR",
+    "ZOF_NEUTRAL_MCP_RELAY_PYTHON",
+    "ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR",
+    "ZOF_NEUTRAL_MCP_RELAY_TMPDIR",
+    "ZOF_NEUTRAL_MCP_RELAY_SOCKET_DIR",
 )  # Spelled out, so a renamed variable fails here.
 
 
@@ -5381,8 +5381,8 @@ def _sandbox_grants(backend: str, policy, workspace: Path) -> tuple[set[str], se
     """The (read, write) subtrees a launcher policy grants, and the full wrap text."""
     import re
 
-    from omnigent.inner.bwrap_sandbox import BwrapSandboxBackend
-    from omnigent.inner.seatbelt_sandbox import SeatbeltSandboxBackend
+    from zof_neutral.inner.bwrap_sandbox import BwrapSandboxBackend
+    from zof_neutral.inner.seatbelt_sandbox import SeatbeltSandboxBackend
 
     wrapper = BwrapSandboxBackend() if backend == "linux_bwrap" else SeatbeltSandboxBackend()
     argv = wrapper.wrap_launcher_argv(
@@ -5409,15 +5409,15 @@ async def test_sandboxed_managed_cli_sees_its_own_relay_and_the_managed_config_o
     fixed /etc, and Seatbelt denies writes outside its grants, so each CLI's launcher
     grants the managed config, its own bridge and its own control-socket directory, and
     never another session's or a shared root."""
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.inner.claude_model_access import ClaudeModelAccess
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import SandboxPolicy
+    from zof_neutral.harnesses.claude_native import bridge
+    from zof_neutral.inner.claude_model_access import ClaudeModelAccess
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.sandbox import SandboxPolicy
 
-    _deploy_managed_mcp(tmp_path, monkeypatch, {"omnigent": bridge.managed_mcp_relay_entry()})
+    _deploy_managed_mcp(tmp_path, monkeypatch, {"zof-neutral": bridge.managed_mcp_relay_entry()})
     socket_root = tmp_path / "sockets"
-    monkeypatch.setenv("OMNIGENT_HARNESS_TMP_PARENT", str(socket_root))
+    monkeypatch.setenv("ZOF_NEUTRAL_HARNESS_TMP_PARENT", str(socket_root))
     managed_dir = str((tmp_path / "etc-claude-code").resolve())
     workspace = tmp_path / "work"
     workspace.mkdir()
@@ -5440,7 +5440,7 @@ async def test_sandboxed_managed_cli_sees_its_own_relay_and_the_managed_config_o
         write_files=[],
         allow_network=True,
     )
-    prefix = "omnigent.inner.claude_sdk_executor"
+    prefix = "zof_neutral.inner.claude_sdk_executor"
     monkeypatch.setattr(f"{prefix}._find_system_claude", lambda: "/usr/bin/claude")
     monkeypatch.setattr(f"{prefix}.resolve_sandbox", lambda spec, cwd: base)
     monkeypatch.setattr(f"{prefix}._claude_internal_write_roots", list)
@@ -5524,10 +5524,10 @@ def test_seatbelt_relay_answers_with_its_control_socket_dir_still_uncreated(
     its control-socket directory already granted rather than create the shared root."""
     import asyncio
 
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.inner.claude_sdk_executor import _client_cli_sandbox, _ManagedMcpRelay
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import (
+    from zof_neutral.harnesses.claude_native import bridge
+    from zof_neutral.inner.claude_sdk_executor import _client_cli_sandbox, _ManagedMcpRelay
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.sandbox import (
         create_exec_launcher,
         resolve_sandbox,
         with_additional_read_roots,
@@ -5536,7 +5536,7 @@ def test_seatbelt_relay_answers_with_its_control_socket_dir_still_uncreated(
     # Short, because a Unix socket path is capped at 104 bytes on macOS.
     scratch = Path(tempfile.mkdtemp(prefix="og-", dir="/tmp"))
     socket_root = scratch / "s"
-    monkeypatch.setenv("OMNIGENT_HARNESS_TMP_PARENT", str(socket_root))
+    monkeypatch.setenv("ZOF_NEUTRAL_HARNESS_TMP_PARENT", str(socket_root))
     workspace = scratch / "w"
     workspace.mkdir()
     spec = OSEnvSpec(
@@ -5609,10 +5609,10 @@ def test_seatbelt_relay_answers_with_its_control_socket_dir_still_uncreated(
     sys.platform != "linux" or not shutil.which("bwrap"), reason="needs bubblewrap on Linux"
 )
 def test_bwrap_cli_reaches_its_own_relay_bridge_but_not_another_sessions(tmp_path: Path) -> None:
-    from omnigent.harnesses.claude_native.bridge import prepare_acp_mcp_bridge_dir
-    from omnigent.inner.bwrap_sandbox import BwrapSandboxBackend
-    from omnigent.inner.claude_sdk_executor import _client_cli_sandbox
-    from omnigent.inner.sandbox import SandboxPolicy
+    from zof_neutral.harnesses.claude_native.bridge import prepare_acp_mcp_bridge_dir
+    from zof_neutral.inner.bwrap_sandbox import BwrapSandboxBackend
+    from zof_neutral.inner.claude_sdk_executor import _client_cli_sandbox
+    from zof_neutral.inner.sandbox import SandboxPolicy
 
     own, other = prepare_acp_mcp_bridge_dir(), prepare_acp_mcp_bridge_dir()
     try:
@@ -5650,10 +5650,10 @@ async def test_a_cli_without_its_own_relay_cannot_reach_an_inherited_bridge(
 ) -> None:
     """The SDK merges the parent environment into the CLI's, so relay variables inherited
     from an enclosing session must be blanked, or the managed entry would reach its bridge."""
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.harnesses.claude_native import bridge
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
-    _deploy_managed_mcp(tmp_path, monkeypatch, {"omnigent": bridge.managed_mcp_relay_entry()})
+    _deploy_managed_mcp(tmp_path, monkeypatch, {"zof-neutral": bridge.managed_mcp_relay_entry()})
     for name in _RELAY_ENV_NAMES:
         monkeypatch.setenv(name, f"/parent-session/{name}")
     executor = ClaudeSDKExecutor()
@@ -5665,7 +5665,7 @@ async def test_a_cli_without_its_own_relay_cannot_reach_an_inherited_bridge(
         executor._tool_executor = tool_executor
     tools = [] if missing == "tools" else [{"name": "sys_ping", "parameters": {}}]
     with patch(
-        "omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_make_recovery_fake_sdk()
+        "zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_make_recovery_fake_sdk()
     ):
         client = await _managed_turn(executor, "child", tools)
         # The child environment the SDK builds: the parent's, overlaid with options.env.
@@ -5678,13 +5678,13 @@ async def test_a_cli_without_its_own_relay_cannot_reach_an_inherited_bridge(
 
 def test_resolve_sandbox_cwd_roots_relative_at_runner_workspace(monkeypatch) -> None:
     """A relative ``os_env.cwd`` (notably the default ``"."``) resolves
-    against ``OMNIGENT_RUNNER_WORKSPACE`` — not the daemon's process cwd
+    against ``ZOF_NEUTRAL_RUNNER_WORKSPACE`` — not the daemon's process cwd
     — so the sandbox root matches the tmux terminal and never falls back
     to ``$HOME``. Absolute paths keep their root and are resolved by
     ``Path.resolve(strict=False)``."""
-    from omnigent.inner.claude_sdk_executor import _resolve_sandbox_cwd
+    from zof_neutral.inner.claude_sdk_executor import _resolve_sandbox_cwd
 
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", "/home/bobby/code/agents")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", "/home/bobby/code/agents")
     monkeypatch.chdir("/tmp")
 
     # ``_resolve_sandbox_cwd`` ends in ``Path.resolve(strict=False)``. On macOS,
@@ -5710,17 +5710,17 @@ def test_resolve_sandbox_cwd_roots_relative_at_runner_workspace(monkeypatch) -> 
         assert _resolve_sandbox_cwd(declared, selected_cwd=str(selected)) == expected
 
     # No workspace set → falls back to the process cwd (prior behavior).
-    monkeypatch.delenv("OMNIGENT_RUNNER_WORKSPACE", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", raising=False)
     assert _resolve_sandbox_cwd(".") == Path("/tmp").resolve(strict=False)
 
 
 @pytest.mark.parametrize("bypass", ["1", "true", "yes"])
 def test_prepare_claude_cli_path_rejects_bypass_for_requested_sandbox(monkeypatch, bypass) -> None:
-    from omnigent.inner.claude_sdk_executor import prepare_claude_cli_path
+    from zof_neutral.inner.claude_sdk_executor import prepare_claude_cli_path
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_SDK_NO_SANDBOX", bypass)
+    monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX", bypass)
     launcher = Mock()
-    monkeypatch.setattr("omnigent.inner.claude_sdk_executor.create_exec_launcher", launcher)
+    monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor.create_exec_launcher", launcher)
     with pytest.raises(OSError, match="conflicts with the requested sandbox"):
         prepare_claude_cli_path("/usr/bin/claude", _wrap_probe_spec())
     launcher.assert_not_called()
@@ -5728,15 +5728,15 @@ def test_prepare_claude_cli_path_rejects_bypass_for_requested_sandbox(monkeypatc
 
 def test_prepare_tight_cli_process_bypasses_wrapper_when_env_set(monkeypatch) -> None:
     """``prepare_tight_cli_process`` must also honor the bypass env."""
-    from omnigent.inner.claude_sdk_executor import prepare_tight_cli_process
+    from zof_neutral.inner.claude_sdk_executor import prepare_tight_cli_process
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_SDK_NO_SANDBOX", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX", "1")
 
     def _fail_if_called(*args, **kwargs) -> str:
         raise AssertionError("create_exec_launcher must not be called when bypass is enabled")
 
     monkeypatch.setattr(
-        "omnigent.inner.claude_sdk_executor.create_exec_launcher",
+        "zof_neutral.inner.claude_sdk_executor.create_exec_launcher",
         _fail_if_called,
     )
 
@@ -5745,7 +5745,7 @@ def test_prepare_tight_cli_process_bypasses_wrapper_when_env_set(monkeypatch) ->
 
 
 def _wrap_probe_spec(*, allow_network: bool = True):
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     return OSEnvSpec(
         type="caller_process",
@@ -5760,7 +5760,7 @@ def _wrap_probe_spec(*, allow_network: bool = True):
 
 
 def _active_policy(*, allow_network: bool = True):
-    from omnigent.inner.sandbox import SandboxPolicy
+    from zof_neutral.inner.sandbox import SandboxPolicy
 
     return SandboxPolicy(
         backend_type="linux_bwrap",
@@ -5774,16 +5774,16 @@ def _active_policy(*, allow_network: bool = True):
 
 @pytest.mark.parametrize("noop", [False, True])
 def test_prepare_claude_cli_path_rejects_failed_wrap_probe(noop: bool) -> None:
-    from omnigent.inner.claude_sdk_executor import prepare_claude_cli_path
+    from zof_neutral.inner.claude_sdk_executor import prepare_claude_cli_path
 
     backend = Mock()
     backend.wrap_launcher_argv.side_effect = (
         (lambda argv, *args, **kwargs: argv) if noop else OSError("cannot wrap CLI")
     )
     with (
-        patch("omnigent.inner.claude_sdk_executor.resolve_sandbox", return_value=_active_policy()),
-        patch("omnigent.inner.claude_sdk_executor.get_backend", return_value=backend),
-        patch("omnigent.inner.claude_sdk_executor.create_exec_launcher") as launcher,
+        patch("zof_neutral.inner.claude_sdk_executor.resolve_sandbox", return_value=_active_policy()),
+        patch("zof_neutral.inner.claude_sdk_executor.get_backend", return_value=backend),
+        patch("zof_neutral.inner.claude_sdk_executor.create_exec_launcher") as launcher,
         pytest.raises(OSError, match="cannot contain" if noop else "cannot wrap CLI"),
     ):
         prepare_claude_cli_path("/usr/bin/claude", _wrap_probe_spec())
@@ -5804,7 +5804,7 @@ def test_prepare_claude_cli_path_rejects_failed_wrap_probe(noop: bool) -> None:
 def test_launcher_integrity_failure_stops_default_and_explicit_cli(
     monkeypatch, launcher_error: str, default_guidance: str | None
 ) -> None:
-    from omnigent.inner import claude_sdk_executor as claude
+    from zof_neutral.inner import claude_sdk_executor as claude
 
     monkeypatch.setattr(claude.sys, "platform", "linux")
     monkeypatch.setattr(claude.shutil, "which", lambda _: "/usr/bin/bwrap")
@@ -5828,7 +5828,7 @@ def test_launcher_integrity_failure_stops_default_and_explicit_cli(
 
 
 def test_default_cli_process_falls_back_only_when_backend_is_unavailable(monkeypatch) -> None:
-    from omnigent.inner import claude_sdk_executor as claude
+    from zof_neutral.inner import claude_sdk_executor as claude
 
     monkeypatch.setattr(claude.sys, "platform", "linux")
     monkeypatch.setattr(claude.shutil, "which", lambda _: None)
@@ -5846,7 +5846,7 @@ def test_default_cli_process_falls_back_only_when_backend_is_unavailable(monkeyp
 
 
 def test_default_cli_process_rejects_resolution_failure_when_backend_exists(monkeypatch) -> None:
-    from omnigent.inner import claude_sdk_executor as claude
+    from zof_neutral.inner import claude_sdk_executor as claude
 
     monkeypatch.setattr(claude.sys, "platform", "linux")
     monkeypatch.setattr(claude.shutil, "which", lambda _: "/usr/bin/bwrap")
@@ -5866,8 +5866,8 @@ async def test_sandboxed_sdk_exposes_bash_for_skill_expansion(
 ) -> None:
     from claude_agent_sdk import HookMatcher as SdkHookMatcher
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
-    from omnigent.inner.datamodel import OSEnvSpec
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
+    from zof_neutral.inner.datamodel import OSEnvSpec
 
     captured_options = {}
 
@@ -5892,14 +5892,14 @@ async def test_sandboxed_sdk_exposes_bash_for_skill_expansion(
                 yield _ResultMessage()
 
     monkeypatch.setattr(
-        "omnigent.inner.claude_sdk_executor._find_system_claude", lambda: "/bin/claude"
+        "zof_neutral.inner.claude_sdk_executor._find_system_claude", lambda: "/bin/claude"
     )
     monkeypatch.setattr(
-        "omnigent.inner.claude_sdk_executor.prepare_claude_cli_path",
+        "zof_neutral.inner.claude_sdk_executor.prepare_claude_cli_path",
         lambda *args, **kwargs: PreparedClaudeCli("/bin/wrapped", True, sandboxed=True),
     )
     executor = ClaudeSDKExecutor(os_env=OSEnvSpec(), permission_mode=permission_mode)
-    monkeypatch.setattr("omnigent.inner.claude_sdk_executor._ensure_sdk", lambda: _FakeSDK)
+    monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._ensure_sdk", lambda: _FakeSDK)
     try:
         events = [
             event
@@ -5911,7 +5911,7 @@ async def test_sandboxed_sdk_exposes_bash_for_skill_expansion(
         ]
         assert captured_options["tools"] == ["Skill", "ToolSearch", "Bash"]
         expected_allowed = (
-            ["mcp__omnigent__sys_ping"] if permission_mode in ("auto", "bypassPermissions") else []
+            ["mcp__zof-neutral__sys_ping"] if permission_mode in ("auto", "bypassPermissions") else []
         )
         assert captured_options["allowed_tools"] == expected_allowed
         assert any(m.matcher == "Bash" for m in captured_options["hooks"]["PreToolUse"])
@@ -5936,10 +5936,10 @@ def test_prepare_claude_cli_path_probe_passes_target_and_still_wraps(
     The probe uses the CLI target and policy even when networking is denied.
     A passing probe must still produce a contained launcher with native tools.
     """
-    from omnigent.inner.claude_sdk_executor import prepare_claude_cli_path
+    from zof_neutral.inner.claude_sdk_executor import prepare_claude_cli_path
 
     allow_network = cwd_source == "default_allow_network"
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(tmp_path))
     spec = _wrap_probe_spec(allow_network=allow_network)
     cwd = None
     if cwd_source in ("default", "default_allow_network"):
@@ -5954,7 +5954,7 @@ def test_prepare_claude_cli_path_probe_passes_target_and_still_wraps(
         cwd = str(expected_cwd)
 
     resolve = Mock(return_value=_active_policy(allow_network=allow_network))
-    monkeypatch.setattr("omnigent.inner.claude_sdk_executor.resolve_sandbox", resolve)
+    monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor.resolve_sandbox", resolve)
 
     backend = Mock()
     backend.wrap_launcher_argv.side_effect = lambda argv, *args, **kwargs: [
@@ -5964,12 +5964,12 @@ def test_prepare_claude_cli_path_probe_passes_target_and_still_wraps(
     ]
 
     monkeypatch.setattr(
-        "omnigent.inner.claude_sdk_executor.get_backend",
+        "zof_neutral.inner.claude_sdk_executor.get_backend",
         lambda name: backend,
     )
     launcher = Mock(return_value="/tmp/launcher")
     monkeypatch.setattr(
-        "omnigent.inner.claude_sdk_executor.create_exec_launcher",
+        "zof_neutral.inner.claude_sdk_executor.create_exec_launcher",
         launcher,
     )
 
@@ -6061,7 +6061,7 @@ def test_to_anthropic_content_blocks_plain_text_uses_text_source() -> None:
 async def test_failed_brokered_cli_client_removes_settings_file(
     tmp_path: Path, fail_at: str
 ) -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor, PreparedClaudeCli
 
     class StubClient:
         def __init__(self, options: object, transport=None) -> None:
@@ -6110,8 +6110,8 @@ async def test_failed_brokered_cli_client_removes_settings_file(
 @pytest.mark.usefixtures("scripted_sdk_cli")
 async def test_get_or_create_client_surfaces_cli_stderr_on_connect_error() -> None:
     """A non-timeout connect failure includes captured CLI stderr."""
-    from omnigent.inner import claude_sdk_executor as ex
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner import claude_sdk_executor as ex
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     class _StubClient:
         def __init__(self, options: object, transport=None) -> None:
@@ -6196,8 +6196,8 @@ async def test_result_message_usage_populates_turn_complete_usage(
     from claude_agent_sdk.types import StreamEvent as SDKStreamEvent
     from claude_agent_sdk.types import SystemMessage as SDKSystemMessage
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.executor import ExecutorError
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.executor import ExecutorError
 
     model_entered, model_released = asyncio.Event(), asyncio.Event()
 
@@ -6280,7 +6280,7 @@ async def test_result_message_usage_populates_turn_complete_usage(
     if replacement in {"policy", "request-denied", "response-denied"}:
         executor._policy_evaluator = evaluate_policy
     try:
-        with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+        with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
             if replacement == "model":
                 await executor._get_or_create_client(
                     _FakeSDK,
@@ -6407,12 +6407,12 @@ async def test_result_message_is_error_yields_executor_error() -> None:
     """
     from unittest.mock import patch
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.executor import ExecutorError, TurnComplete
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.executor import ExecutorError, TurnComplete
 
     executor = ClaudeSDKExecutor()
     fake_sdk = _failed_result_sdk("Not logged in · Please run /login")
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         events = [
             e
             async for e in executor.run_turn(
@@ -6463,7 +6463,7 @@ async def test_result_message_is_error_yields_executor_error() -> None:
     ],
 )
 def test_claude_auth_failure_text_matches_claude_code_wording(result_text: str) -> None:
-    from omnigent.inner.claude_sdk_executor import is_claude_auth_failure_text
+    from zof_neutral.inner.claude_sdk_executor import is_claude_auth_failure_text
 
     assert is_claude_auth_failure_text(result_text)
 
@@ -6481,7 +6481,7 @@ def test_claude_auth_failure_text_matches_claude_code_wording(result_text: str) 
     ],
 )
 def test_claude_auth_failure_text_ignores_other_failures(result_text: str) -> None:
-    from omnigent.inner.claude_sdk_executor import is_claude_auth_failure_text
+    from zof_neutral.inner.claude_sdk_executor import is_claude_auth_failure_text
 
     assert not is_claude_auth_failure_text(result_text)
 
@@ -6527,9 +6527,9 @@ def _failed_result_sdk(result_text: str):
 async def _only_executor_error(executor, fake_sdk):
     from unittest.mock import patch
 
-    from omnigent.inner.executor import ExecutorError
+    from zof_neutral.inner.executor import ExecutorError
 
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         events = [
             e
             async for e in executor.run_turn(
@@ -6550,7 +6550,7 @@ async def test_result_message_auth_failure_names_the_fix() -> None:
     Without a gateway the harness runs on Claude Code's claude.ai login, so the
     remediation must point at that login rather than at a gateway.
     """
-    from omnigent.inner.claude_sdk_executor import (
+    from zof_neutral.inner.claude_sdk_executor import (
         CLAUDE_AUTH_FAILED_CODE,
         CLAUDE_AUTH_FAILED_TITLE,
         ClaudeSDKExecutor,
@@ -6596,15 +6596,15 @@ async def test_result_message_auth_failure_remediation_follows_the_transport(
     """On a gateway the next step names that gateway's credential, not a claude.ai login."""
     from unittest.mock import patch
 
-    from omnigent.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, ClaudeSDKExecutor
 
     with patch(
-        "omnigent.inner.claude_sdk_executor._resolve_gateway_env",
+        "zof_neutral.inner.claude_sdk_executor._resolve_gateway_env",
         return_value={
             "ANTHROPIC_BASE_URL": "https://host/ai-gateway/anthropic",
             "CLAUDE_CODE_API_KEY_HELPER_TTL_MS": "900000",
             "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
-            "OMNIGENT_CLAUDE_API_KEY_HELPER": "databricks auth token ...",
+            "ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER": "databricks auth token ...",
         },
     ):
         executor = ClaudeSDKExecutor(**executor_kwargs)
@@ -6626,7 +6626,7 @@ async def test_endpoint_not_found_retry_stays_unclassified() -> None:
     from claude_agent_sdk.types import StreamEvent as SDKStreamEvent
     from claude_agent_sdk.types import SystemMessage as SDKSystemMessage
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     class _Sentinel:
         pass
@@ -6669,7 +6669,7 @@ async def test_endpoint_not_found_retry_stays_unclassified() -> None:
 @pytest.mark.asyncio
 async def test_result_message_other_failure_stays_unclassified() -> None:
     """A failed result that is not about authentication keeps the generic error path."""
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     error = await _only_executor_error(
         ClaudeSDKExecutor(), _failed_result_sdk("Prompt is too long")
@@ -6696,7 +6696,7 @@ async def test_failing_api_key_helper_is_an_auth_error_not_a_reply(
 
     The Claude CLI answers a helper that prints no token with a ``<synthetic>``
     assistant message carrying ``error`` and then an ``is_error`` result. If this
-    regresses, that CLI text streams out as the reply (``omnigent run -p`` prints
+    regresses, that CLI text streams out as the reply (``zof-neutral run -p`` prints
     it and exits 0) and the user is told to "Run /status", which they cannot.
     """
     from claude_agent_sdk.types import AssistantMessage as SDKAssistantMessage
@@ -6707,7 +6707,7 @@ async def test_failing_api_key_helper_is_an_auth_error_not_a_reply(
     from claude_agent_sdk.types import ThinkingBlock as SDKThinkingBlock
     from claude_agent_sdk.types import ToolUseBlock as SDKToolUseBlock
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     cli_text = (
         "Your apiKeyHelper script is failing · This usually means you need to "
@@ -6746,18 +6746,18 @@ async def test_failing_api_key_helper_is_an_auth_error_not_a_reply(
                     yield message
 
     with patch(
-        "omnigent.inner.claude_sdk_executor._resolve_gateway_env",
+        "zof_neutral.inner.claude_sdk_executor._resolve_gateway_env",
         return_value={
             "ANTHROPIC_BASE_URL": "https://host/ai-gateway/anthropic",
             "CLAUDE_CODE_API_KEY_HELPER_TTL_MS": "900000",
-            "OMNIGENT_CLAUDE_API_KEY_HELPER": "databricks auth token ...",
+            "ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER": "databricks auth token ...",
         },
     ):
         # A pinned model skips live model discovery against the real ~/.databrickscfg.
         executor = ClaudeSDKExecutor(
             gateway=True, databricks_profile=profile, model="databricks-claude-sonnet-5-5"
         )
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
         events = [e async for e in executor.run_turn([{"role": "user", "content": "hi"}], [], "")]
 
     streamed = "".join(e.text for e in events if isinstance(e, TextChunk))
@@ -6804,7 +6804,7 @@ async def test_context_tokens_uses_last_call_not_cumulative_on_multi_iteration_t
     from claude_agent_sdk.types import ResultMessage as SDKResultMessage
     from claude_agent_sdk.types import StreamEvent as SDKStreamEvent
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     class _Sentinel:
         pass
@@ -6862,7 +6862,7 @@ async def test_context_tokens_uses_last_call_not_cumulative_on_multi_iteration_t
                     yield message
 
     executor = ClaudeSDKExecutor()
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
         events = [
             e
             async for e in executor.run_turn(
@@ -6947,12 +6947,12 @@ def _sdk_result(usage: dict[str, int], num_turns: int):
 
 async def _run_usage_turns(turn_scripts: list[list[object]]) -> list[dict]:
     """Drive the real executor through each scripted turn; return each turn's usage."""
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor()
     usages = []
     with patch(
-        "omnigent.inner.claude_sdk_executor._ensure_sdk",
+        "zof_neutral.inner.claude_sdk_executor._ensure_sdk",
         return_value=_scripted_usage_sdk(turn_scripts),
     ):
         while turn_scripts:
@@ -7158,7 +7158,7 @@ async def test_context_tokens_emitted_when_turn_ends_without_result_message() ->
     from claude_agent_sdk.types import ResultMessage as SDKResultMessage
     from claude_agent_sdk.types import StreamEvent as SDKStreamEvent
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     class _Sentinel:
         pass
@@ -7196,7 +7196,7 @@ async def test_context_tokens_emitted_when_turn_ends_without_result_message() ->
                     yield message
 
     executor = ClaudeSDKExecutor()
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
         events = [
             e
             async for e in executor.run_turn(
@@ -7255,7 +7255,7 @@ async def test_assistant_message_model_flows_to_turn_usage(
     from claude_agent_sdk.types import ResultMessage as SDKResultMessage
     from claude_agent_sdk.types import StreamEvent as SDKStreamEvent
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     class _AsstMsg:
         """Minimal stand-in for the SDK AssistantMessage (carries model)."""
@@ -7295,7 +7295,7 @@ async def test_assistant_message_model_flows_to_turn_usage(
                     yield message
 
     executor = ClaudeSDKExecutor(model=None if observed else "configured-model")
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
         events = [
             e
             async for e in executor.run_turn(
@@ -7335,7 +7335,7 @@ async def test_result_message_usage_none_yields_turn_complete_without_usage() ->
     from claude_agent_sdk.types import ResultMessage as SDKResultMessage
     from claude_agent_sdk.types import StreamEvent as SDKStreamEvent
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     class _Sentinel:
         pass
@@ -7367,7 +7367,7 @@ async def test_result_message_usage_none_yields_turn_complete_without_usage() ->
                     yield message
 
     executor = ClaudeSDKExecutor()
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
         events = [
             e
             async for e in executor.run_turn(
@@ -7410,7 +7410,7 @@ async def test_bash_policy_hook_enforces_guardrails_in_bypass_mode(
 ) -> None:
     import claude_agent_sdk as sdk
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor(permission_mode="bypassPermissions")
     executor._policy_evaluator = AsyncMock(
@@ -7456,7 +7456,7 @@ async def test_bash_policy_hook_preserves_permission_callback_without_double_eva
 ) -> None:
     import claude_agent_sdk as sdk
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor(permission_mode=permission_mode)
     executor._policy_evaluator = AsyncMock(
@@ -7484,8 +7484,8 @@ async def test_bash_policy_hook_preserves_permission_callback_without_double_eva
     else:
         executor._elicitation_handler.assert_awaited_once_with("Bash", arguments)
 
-    # Other tools retain the original gate, including the Omnigent dispatch exemption.
-    await options.can_use_tool("mcp__omnigent__sys_ping", {}, None)
+    # Other tools retain the original gate, including the Zof Neutral dispatch exemption.
+    await options.can_use_tool("mcp__zof-neutral__sys_ping", {}, None)
     executor._policy_evaluator.assert_awaited_once()
     await options.can_use_tool("mcp__example__write", {}, None)
     assert executor._policy_evaluator.await_args.args == (
@@ -7511,7 +7511,7 @@ async def test_bash_ask_consent_only_approves_the_exact_invocation(
 ) -> None:
     import claude_agent_sdk as sdk
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor(permission_mode=permission_mode)
     executor._policy_evaluator = AsyncMock(
@@ -7563,7 +7563,7 @@ async def test_bash_permission_callback_rechecks_policy_without_exact_hook_evalu
 ) -> None:
     import claude_agent_sdk as sdk
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor(permission_mode=permission_mode)
     executor._policy_evaluator = AsyncMock(
@@ -7598,7 +7598,7 @@ async def test_bash_permission_callback_rechecks_policy_without_exact_hook_evalu
 async def test_bash_policy_hook_fails_closed(failure) -> None:
     import claude_agent_sdk as sdk
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor(permission_mode="bypassPermissions")
     executor._policy_evaluator = AsyncMock(
@@ -7618,7 +7618,7 @@ async def test_bash_policy_hook_fails_closed(failure) -> None:
 
 
 def test_native_bash_requires_hook_support() -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor()
     with pytest.raises(RuntimeError, match="Native Bash requires SDK PreToolUse hook support"):
@@ -7631,13 +7631,13 @@ class TestToolCallPolicyGate(unittest.TestCase):
     """
 
     def _make_executor(self, permission_mode="bypassPermissions"):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         return ClaudeSDKExecutor(permission_mode=permission_mode)
 
     @staticmethod
     def _verdict(action, reason=None):
-        from omnigent.runtime.harnesses._scaffold import PolicyVerdictPayload
+        from zof_neutral.runtime.harnesses._scaffold import PolicyVerdictPayload
 
         return PolicyVerdictPayload(action=action, reason=reason)
 
@@ -7702,7 +7702,7 @@ class TestToolCallPolicyGate(unittest.TestCase):
         _run(_t())
 
     def test_ask_verdict_prompts_even_under_bypass(self):
-        """A raw ASK verdict is supported by routing to Omnigent
+        """A raw ASK verdict is supported by routing to Zof Neutral
         elicitation, even under bypassPermissions."""
         from claude_agent_sdk import PermissionResultAllow
 
@@ -7804,7 +7804,7 @@ class TestToolCallPolicyGate(unittest.TestCase):
             )
 
             self.assertIsInstance(result, PermissionResultDeny)
-            self.assertIn("Unexpected Omnigent TOOL_CALL policy verdict", result.message)
+            self.assertIn("Unexpected Zof Neutral TOOL_CALL policy verdict", result.message)
 
         _run(_t())
 
@@ -7849,8 +7849,8 @@ class TestToolCallPolicyGate(unittest.TestCase):
 
         _run(_t())
 
-    def test_omnigent_own_tool_skips_evaluation(self):
-        """``mcp__omnigent__*`` tools are already TOOL_CALL-gated server-side
+    def test_zof_neutral_own_tool_skips_evaluation(self):
+        """``mcp__zof-neutral__*`` tools are already TOOL_CALL-gated server-side
         via the dispatch bridge / ProxyMcpManager, so the gate must NOT
         evaluate them again (avoids double-evaluation)."""
         from claude_agent_sdk import PermissionResultAllow
@@ -7861,7 +7861,7 @@ class TestToolCallPolicyGate(unittest.TestCase):
             executor._policy_evaluator = evaluator
 
             result = await executor._can_use_tool_gate(
-                "mcp__omnigent__sys_os_read",
+                "mcp__zof-neutral__sys_os_read",
                 {"path": "/tmp/x"},
                 self._perm_ctx(),
             )
@@ -7902,7 +7902,7 @@ class TestToolCallPolicyGate(unittest.TestCase):
         """run_turn installs the can_use_tool gate even under
         bypassPermissions when a policy evaluator is wired — the
         regression this feature fixes."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         async def _t():
             executor = ClaudeSDKExecutor(permission_mode="bypassPermissions")
@@ -7934,7 +7934,7 @@ class TestToolCallPolicyGate(unittest.TestCase):
     def test_gate_not_installed_without_evaluator_or_handler(self):
         """With neither a policy evaluator nor an elicitation handler, no
         can_use_tool callback is installed (unchanged baseline)."""
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         async def _t():
             executor = ClaudeSDKExecutor(permission_mode="bypassPermissions")
@@ -7970,7 +7970,7 @@ def compaction_stream(monkeypatch: pytest.MonkeyPatch):
     from claude_agent_sdk._internal.message_parser import parse_message
     from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     def configure(turns):
         responses = iter(turns)
@@ -8014,7 +8014,7 @@ def compaction_stream(monkeypatch: pytest.MonkeyPatch):
                         yield parse_message(frame)
 
         monkeypatch.setattr(SubprocessCLITransport, "read_messages", raw_messages)
-        monkeypatch.setattr("omnigent.inner.claude_sdk_executor._ensure_sdk", lambda: _FakeSDK)
+        monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._ensure_sdk", lambda: _FakeSDK)
         return ClaudeSDKExecutor(), prompts
 
     return configure
@@ -8026,7 +8026,7 @@ def test_compaction_stream_exports_checkpoint_without_disk(
     trigger: str, stream_failure: bool, compaction_stream
 ) -> None:
     """A completed compaction survives a client rebuild and subsequent stream errors."""
-    from omnigent.inner.executor import CompactionComplete, CompactionStarted
+    from zof_neutral.inner.executor import CompactionComplete, CompactionStarted
 
     tool_use = {"type": "tool_use", "id": "call-1", "name": "Read", "input": {"path": "x"}}
     tool_result = {"type": "tool_result", "tool_use_id": "call-1", "content": "file content"}
@@ -8112,7 +8112,7 @@ def test_compaction_stream_exports_checkpoint_without_disk(
 def test_incomplete_compaction_stream_preserves_server_history(
     stream_failure: bool, compaction_stream
 ) -> None:
-    from omnigent.inner.executor import CompactionComplete, CompactionStarted
+    from zof_neutral.inner.executor import CompactionComplete, CompactionStarted
 
     frames = [
         {"type": "system", "subtype": "status", "status": "compacting"},
@@ -8139,10 +8139,10 @@ def test_incomplete_compaction_stream_preserves_server_history(
 
 def test_find_system_claude_delegates_to_shared_resolver(monkeypatch) -> None:
     """``_find_system_claude`` resolves claude via the shared resolver with the
-    OMNIGENT_CLAUDE_PATH override, so an nvm/npm-installed claude off the host
+    ZOF_NEUTRAL_CLAUDE_PATH override, so an nvm/npm-installed claude off the host
     daemon's frozen PATH is still found. (The resolver's PATH/override/fallback
     behavior is covered in tests/inner/test_proc_and_platform.py.)"""
-    from omnigent.inner import claude_sdk_executor as cse
+    from zof_neutral.inner import claude_sdk_executor as cse
 
     captured = {}
 
@@ -8153,7 +8153,7 @@ def test_find_system_claude_delegates_to_shared_resolver(monkeypatch) -> None:
 
     monkeypatch.setattr(cse, "resolve_cli_binary", fake_resolve)
     assert cse._find_system_claude() == "/opt/homebrew/bin/claude"
-    assert captured == {"name": "claude", "env_var": "OMNIGENT_CLAUDE_PATH"}
+    assert captured == {"name": "claude", "env_var": "ZOF_NEUTRAL_CLAUDE_PATH"}
 
 
 def test_claude_sdk_does_not_claim_live_message_queue() -> None:
@@ -8165,7 +8165,7 @@ def test_claude_sdk_does_not_claim_live_message_queue() -> None:
     both methods so the adapter keeps the message buffered and delivers it as
     a continuation turn after the active turn ends.
     """
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor()
     assert executor.supports_live_message_queue() is False
@@ -8178,7 +8178,7 @@ async def test_enqueue_session_message_returns_false_without_queuing() -> None:
     Calling query() while a turn is active queues a new turn, not an
     in-turn injection, which produces the desync from issue #3472.
     """
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     executor = ClaudeSDKExecutor()
     query_called = False
@@ -8221,8 +8221,8 @@ async def test_terminal_error_carries_observed_usage() -> None:
     from claude_agent_sdk.types import ResultMessage as SDKResultMessage
     from claude_agent_sdk.types import StreamEvent as SDKStreamEvent
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.executor import ExecutorError
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.executor import ExecutorError
 
     class _Sentinel:
         pass
@@ -8270,7 +8270,7 @@ async def test_terminal_error_carries_observed_usage() -> None:
                     yield message
 
     executor = ClaudeSDKExecutor()
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=_FakeSDK):
         events = [
             e
             async for e in executor.run_turn(
@@ -8379,7 +8379,7 @@ def _make_recovery_fake_sdk():
 @pytest.mark.asyncio
 async def test_terminated_cli_client_is_evicted_and_turn_recovers() -> None:
     """Rebuild a cached client after its CLI child exits."""
-    from omnigent.inner.claude_sdk_executor import (
+    from zof_neutral.inner.claude_sdk_executor import (
         ClaudeSDKExecutor,
         _ClaudeClientState,
     )
@@ -8401,7 +8401,7 @@ async def test_terminated_cli_client_is_evicted_and_turn_recovers() -> None:
         {"role": "assistant", "content": "first answer", "session_id": "sess-1"},
         {"role": "user", "content": "second question", "session_id": "sess-1"},
     ]
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         events = [e async for e in executor.run_turn(messages, [], "")]
 
     errors = [e for e in events if isinstance(e, ExecutorError)]
@@ -8428,7 +8428,7 @@ async def test_terminated_cli_client_is_evicted_and_turn_recovers() -> None:
 @pytest.mark.asyncio
 async def test_live_cached_client_is_reused_between_turns() -> None:
     """Reuse a cached client while its CLI child is running."""
-    from omnigent.inner.claude_sdk_executor import (
+    from zof_neutral.inner.claude_sdk_executor import (
         ClaudeSDKExecutor,
         _ClaudeClientState,
     )
@@ -8445,7 +8445,7 @@ async def test_live_cached_client_is_reused_between_turns() -> None:
         {"role": "assistant", "content": "first answer", "session_id": "sess-1"},
         {"role": "user", "content": "second question", "session_id": "sess-1"},
     ]
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         events = [e async for e in executor.run_turn(messages, [], "")]
 
     assert any(isinstance(e, TurnComplete) for e in events)
@@ -8465,15 +8465,15 @@ async def test_fresh_client_replays_history_within_the_turn_models_window(
     declared_window, model_override
 ) -> None:
     """A restarted client's replay fits the declared window, or an override model's."""
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     fake_sdk = _make_recovery_fake_sdk()
     executor = ClaudeSDKExecutor(model="claude-sonnet-4-5", context_window=declared_window)
     messages = [*_long_prior_messages(), {"role": "user", "content": "What next?"}]
     with (
-        patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
+        patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
         patch(
-            "omnigent.llms.context_window.get_model_context_window", return_value=4_200
+            "zof_neutral.llms.context_window.get_model_context_window", return_value=4_200
         ) as catalog_lookup,
     ):
         events = [
@@ -8496,11 +8496,11 @@ async def test_fresh_client_replays_history_within_the_turn_models_window(
 
 @pytest.mark.asyncio
 async def test_unpinned_databricks_session_replays_within_its_default_models_window() -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.databricks_executor import DatabricksCredentials
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.databricks_executor import DatabricksCredentials
 
     with patch(
-        "omnigent.inner.databricks_executor._read_databrickscfg",
+        "zof_neutral.inner.databricks_executor._read_databrickscfg",
         return_value=DatabricksCredentials(
             host="https://example.cloud.databricks.com", token="dapi_test_token"
         ),
@@ -8509,13 +8509,13 @@ async def test_unpinned_databricks_session_replays_within_its_default_models_win
     fake_sdk = _make_recovery_fake_sdk()
     messages = [*_long_prior_messages(), {"role": "user", "content": "What next?"}]
     with (
-        patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
+        patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
         patch(
-            "omnigent.inner.claude_sdk_executor._resolve_databricks_claude_model",
+            "zof_neutral.inner.claude_sdk_executor._resolve_databricks_claude_model",
             return_value="system.ai.claude-opus-5",
         ) as resolve_default,
         patch(
-            "omnigent.llms.context_window.get_model_context_window", return_value=4_200
+            "zof_neutral.llms.context_window.get_model_context_window", return_value=4_200
         ) as catalog_lookup,
     ):
         events = [event async for event in executor.run_turn(messages, [], "")]
@@ -8534,8 +8534,8 @@ async def test_unpinned_databricks_session_replays_within_its_default_models_win
 async def test_invalid_window_override_replays_within_the_default_window(
     monkeypatch: pytest.MonkeyPatch, override: str
 ) -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.llms.context_window import DEFAULT_CONTEXT_WINDOW
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.llms.context_window import DEFAULT_CONTEXT_WINDOW
 
     monkeypatch.setenv("AP_CONTEXT_WINDOW_OVERRIDE", override)
     fake_sdk = _make_recovery_fake_sdk()
@@ -8548,7 +8548,7 @@ async def test_invalid_window_override_replays_within_the_default_window(
         *_long_prior_messages(),
         {"role": "user", "content": "What next?"},
     ]
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         events = [event async for event in executor.run_turn(messages, [], "")]
 
     assert not [event for event in events if isinstance(event, ExecutorError)]
@@ -8561,13 +8561,13 @@ async def test_invalid_window_override_replays_within_the_default_window(
 
 @pytest.mark.asyncio
 async def test_first_turn_skips_the_context_window_lookup() -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     fake_sdk = _make_recovery_fake_sdk()
     executor = ClaudeSDKExecutor(model="claude-sonnet-4-5")
     with (
-        patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
-        patch("omnigent.inner.claude_sdk_executor._resolve_replay_context_window") as resolve,
+        patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
+        patch("zof_neutral.inner.claude_sdk_executor._resolve_replay_context_window") as resolve,
     ):
         events = [
             event async for event in executor.run_turn([{"role": "user", "content": "hi"}], [], "")
@@ -8591,15 +8591,15 @@ async def test_first_turn_skips_the_context_window_lookup() -> None:
 )
 async def test_effort_changes_rebuild_client_with_history(initial_effort, compact_content) -> None:
     """Changing or clearing effort reaches the next query without losing history."""
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.executor import ExecutorConfig
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.executor import ExecutorConfig
 
     fake_sdk = _make_recovery_fake_sdk()
     executor = ClaudeSDKExecutor()
     messages = []
     efforts = [initial_effort, "max", "max", None]
     with (
-        patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
+        patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk),
         patch.object(executor, "_force_close_client", new_callable=AsyncMock) as close,
     ):
         for index, effort in enumerate(efforts):
@@ -8659,18 +8659,18 @@ async def test_effort_changes_rebuild_client_with_history(initial_effort, compac
     assert [call.args[0] for call in close.await_args_list] == fake_sdk.created_clients[:2]
 
 
-def test_tool_call_metadata_marks_only_omnigent_mcp_tools_as_dispatched() -> None:
-    """Only the in-process ``omnigent`` MCP server's tools come back for dispatch.
+def test_tool_call_metadata_marks_only_zof_neutral_mcp_tools_as_dispatched() -> None:
+    """Only the in-process ``zof-neutral`` MCP server's tools come back for dispatch.
 
     Claude Code's own tools and other MCP servers' tools run inside the CLI, so
     they are ``internally_executed`` and stay out of dispatch correlation.
     """
     from types import SimpleNamespace
 
-    from omnigent.inner.claude_sdk_executor import _tool_call_metadata
+    from zof_neutral.inner.claude_sdk_executor import _tool_call_metadata
 
     for name, internal in (
-        ("mcp__omnigent__sys_os_shell", False),
+        ("mcp__zof-neutral__sys_os_shell", False),
         ("Skill", True),
         ("ToolSearch", True),
         ("mcp__github__create_issue", True),
@@ -8699,7 +8699,7 @@ class TestAskUserQuestionHook(unittest.TestCase):
         return None
 
     def _make_executor(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         return ClaudeSDKExecutor()
 
@@ -8725,7 +8725,7 @@ class TestAskUserQuestionHook(unittest.TestCase):
                 self.assertEqual(self._aq_matcher(opts) is not None, enabled)
 
     def test_registers_matcher_with_long_human_timeout(self):
-        from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+        from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
         ex = self._make_executor()
         ex._ask_question_handler = AsyncMock(return_value={"answers": {"q1": "a"}})
@@ -8763,7 +8763,7 @@ class TestAskUserQuestionHook(unittest.TestCase):
     def test_hook_runs_tool_call_policy_before_asking(self):
         # The PreToolUse allow skips can_use_tool, so a policy DENY must be
         # enforced here and the question never shown.
-        from omnigent.runtime.harnesses._scaffold import PolicyVerdictPayload
+        from zof_neutral.runtime.harnesses._scaffold import PolicyVerdictPayload
 
         ex = self._make_executor()
         ex._ask_question_handler = AsyncMock(return_value={"answers": {"q1": "a"}})
@@ -8799,7 +8799,7 @@ class TestAskUserQuestionHook(unittest.TestCase):
     def test_hook_denies_when_policy_or_handler_raises(self):
         # A raised hook reaches the CLI as "no opinion" and falls back to
         # native handling, so failures must become an explicit deny.
-        from omnigent.runtime.harnesses._scaffold import PolicyVerdictPayload
+        from zof_neutral.runtime.harnesses._scaffold import PolicyVerdictPayload
 
         allow = PolicyVerdictPayload(action="POLICY_ACTION_ALLOW", reason="")
         cases = [
@@ -8816,13 +8816,13 @@ class TestAskUserQuestionHook(unittest.TestCase):
                 opts = SimpleNamespace(hooks=None)
                 ex._install_ask_user_question_hook(self._fake_sdk(), opts)
                 cb = self._aq_matcher(opts).hooks[0]
-                with self.assertLogs("omnigent.inner.claude_sdk_executor", "ERROR"):
+                with self.assertLogs("zof_neutral.inner.claude_sdk_executor", "ERROR"):
                     out = _run(cb({"tool_input": {"questions": []}}, None, {}))
                 hso = out["hookSpecificOutput"]
                 self.assertEqual(hso["permissionDecision"], "deny")
                 self.assertEqual(
                     hso["permissionDecisionReason"],
-                    "AskUserQuestion failed in Omnigent; ask in plain text instead.",
+                    "AskUserQuestion failed in Zof Neutral; ask in plain text instead.",
                 )
 
     def test_hook_lets_cancellation_propagate(self):
@@ -8868,7 +8868,7 @@ _HOOK_CASES = [
 async def test_disabled_mcp_settings_launch_hook(
     tmp_path, monkeypatch, active, saved, strict, hermetic
 ):
-    from omnigent.inner.claude_sdk_executor import PreparedClaudeCli
+    from zof_neutral.inner.claude_sdk_executor import PreparedClaudeCli
     from tests._helpers.mcp_disabled_servers import (
         isolate_claude_settings,
         launch_activation,
@@ -8877,9 +8877,9 @@ async def test_disabled_mcp_settings_launch_hook(
 
     active = launch_activation(active)
 
-    from omnigent.mcp_disabled_servers import ServerKey, apply_claude_settings, set_disabled
+    from zof_neutral.mcp_disabled_servers import ServerKey, apply_claude_settings, set_disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     workspace = isolate_claude_settings(monkeypatch, tmp_path / "claude")
     (workspace / ".claude").mkdir()
     (workspace / ".claude/settings.json").write_text(
@@ -8900,14 +8900,14 @@ async def test_disabled_mcp_settings_launch_hook(
     original = ' {"other": true} '
     with (
         patch(
-            "omnigent.inner.claude_sdk_executor.prepare_tight_cli_process",
+            "zof_neutral.inner.claude_sdk_executor.prepare_tight_cli_process",
             side_effect=lambda cli_path, **_kwargs: PreparedClaudeCli(cli_path, False),
         ),
         patch(
-            "omnigent.inner.claude_sdk_executor._claude_settings_payload", return_value=original
+            "zof_neutral.inner.claude_sdk_executor._claude_settings_payload", return_value=original
         ),
         patch(
-            "omnigent.mcp_disabled_servers.apply_claude_settings", wraps=apply_claude_settings
+            "zof_neutral.mcp_disabled_servers.apply_claude_settings", wraps=apply_claude_settings
         ) as hook,
     ):
         options = await _turn_options(
@@ -8937,7 +8937,7 @@ async def test_disabled_mcp_settings_launch_hook(
     if denied:
         expected["deniedMcpServers"] = denied
     if strict:
-        expected["allowedMcpServers"] = [{"serverName": "omnigent"}, {"serverName": "fixture"}]
+        expected["allowedMcpServers"] = [{"serverName": "zof-neutral"}, {"serverName": "fixture"}]
     if len(expected) > 1:
         assert json.loads(options.settings) == expected
     else:
@@ -8954,7 +8954,7 @@ async def test_disabled_mcp_settings_launch_hook(
     ],
 )
 def test_disabled_mcp_init_server_names(data, expected):
-    from omnigent.inner.claude_sdk_executor import _init_mcp_server_names
+    from zof_neutral.inner.claude_sdk_executor import _init_mcp_server_names
 
     assert _init_mcp_server_names(data) == expected
 
@@ -8963,9 +8963,9 @@ def test_disabled_mcp_init_server_names(data, expected):
 async def test_disabled_mcp_sdk_init_reports_loaded_server(tmp_path, monkeypatch, caplog, active):
     from claude_agent_sdk.types import SystemMessage as SDKSystemMessage
 
-    from omnigent.mcp_disabled_servers import ServerKey, set_disabled
+    from zof_neutral.mcp_disabled_servers import ServerKey, set_disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     set_disabled(ServerKey("claude", "fixture"), True)
 
     class FakeSDK(_sdk_types()):
@@ -8973,12 +8973,12 @@ async def test_disabled_mcp_sdk_init_reports_loaded_server(tmp_path, monkeypatch
             async def receive_response(self):
                 yield SDKSystemMessage(
                     subtype="init",
-                    data={"mcp_servers": [{"name": "fixture"}, {"name": "omnigent"}]},
+                    data={"mcp_servers": [{"name": "fixture"}, {"name": "zof-neutral"}]},
                 )
 
         SystemMessage = SDKSystemMessage
 
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=FakeSDK):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=FakeSDK):
         executor = _default_executor(active_harnesses=active)
         try:
             async for _ in executor.run_turn([{"role": "user", "content": "hello"}], [], ""):
@@ -9014,7 +9014,7 @@ def _safety_check_sdk(
 ):
     """A scripted CLI that gates each ``sys_os_read`` call on the next verdict of its query.
 
-    ``"allow"`` runs the call through the Omnigent MCP tool and then the post-tool
+    ``"allow"`` runs the call through the Zof Neutral MCP tool and then the post-tool
     hooks. A denial verdict (see ``_DENIAL_REASONS``) denies it as auto mode does,
     running the ``PermissionDenied`` hooks; the model calls the tool again only when
     one of them answers ``retry``. Unless *interrupt* ``"stops"`` the query, the model
@@ -9082,7 +9082,7 @@ def _safety_check_sdk(
                     "PermissionDenied",
                     {
                         "hook_event_name": "PermissionDenied",
-                        "tool_name": "mcp__omnigent__sys_os_read",
+                        "tool_name": "mcp__zof-neutral__sys_os_read",
                         "tool_input": arguments,
                         "tool_use_id": call_id,
                         "reason": reason,
@@ -9092,7 +9092,7 @@ def _safety_check_sdk(
 
             async def receive_response(self):
                 # The scripted ``sdk.tool`` stores the handler as a class attribute.
-                read = vars(type(self.options.mcp_servers["omnigent"]["tools"][0]))["handler"]
+                read = vars(type(self.options.mcp_servers["zof-neutral"]["tools"][0]))["handler"]
                 text = "Stopping here."
                 for step, verdicts in enumerate(queries[self.queries - 1]):
                     # A tuple is one model step calling the tool several times; the CLI
@@ -9112,7 +9112,7 @@ def _safety_check_sdk(
                         message = real_sdk.AssistantMessage(
                             content=[
                                 real_sdk.ToolUseBlock(
-                                    call_id, "mcp__omnigent__sys_os_read", arguments
+                                    call_id, "mcp__zof-neutral__sys_os_read", arguments
                                 )
                             ],
                             model="claude-test",
@@ -9130,7 +9130,7 @@ def _safety_check_sdk(
                             pre_tool = await self._run_hooks(
                                 "PreToolUse",
                                 {
-                                    "tool_name": "mcp__omnigent__sys_os_read",
+                                    "tool_name": "mcp__zof-neutral__sys_os_read",
                                     "tool_input": arguments,
                                     "tool_use_id": call_id,
                                 },
@@ -9155,7 +9155,7 @@ def _safety_check_sdk(
                             await self._run_hooks(
                                 "PostToolUseFailure" if failed else "PostToolUse",
                                 {
-                                    "tool_name": "mcp__omnigent__sys_os_read",
+                                    "tool_name": "mcp__zof-neutral__sys_os_read",
                                     "tool_input": arguments,
                                     "tool_use_id": call_id,
                                 },
@@ -9189,8 +9189,8 @@ def _safety_check_sdk(
 
 
 def _safety_check_executor(max_retries=2, backoff_base_s=0.001):
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.spec.types import RetryPolicy
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.spec.types import RetryPolicy
 
     executor = ClaudeSDKExecutor(
         permission_mode="auto",
@@ -9207,7 +9207,7 @@ async def _safety_check_turns(executor, fake_sdk, turns=1):
     """Run *turns* turns of one session, returning each turn's events."""
     history = []
     results = []
-    with patch("omnigent.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
+    with patch("zof_neutral.inner.claude_sdk_executor._ensure_sdk", return_value=fake_sdk):
         try:
             for _ in range(turns):
                 history.append({"role": "user", "content": "Read notes.txt", "session_id": "s"})
@@ -9239,7 +9239,7 @@ async def test_unavailable_safety_check_is_retried_and_the_call_runs_once(denial
         executor._tool_retry_notifier.call_args.args
     )
     assert (tool_name, attempt, max_attempts, code) == (
-        "mcp__omnigent__sys_os_read",
+        "mcp__zof-neutral__sys_os_read",
         2,
         3,
         "safety_check_unavailable",
@@ -9289,9 +9289,9 @@ async def test_safety_check_retries_reset_once_the_check_answers() -> None:
 async def test_exhausted_safety_check_retries_stop_the_turn_with_an_explanation(
     interrupt, monkeypatch
 ) -> None:
-    from omnigent.inner.claude_sdk_executor import CLAUDE_SAFETY_CHECK_UNAVAILABLE_CODE
+    from zof_neutral.inner.claude_sdk_executor import CLAUDE_SAFETY_CHECK_UNAVAILABLE_CODE
 
-    monkeypatch.setattr("omnigent.inner.claude_sdk_executor._INTERRUPT_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr("zof_neutral.inner.claude_sdk_executor._INTERRUPT_TIMEOUT_SECONDS", 0.05)
     executor = _safety_check_executor(max_retries=2)
     # Unless the interrupt stops it, the model keeps calling tools after the last denial.
     fake_sdk = _safety_check_sdk(["unavailable"] * 3 + ["allow"] * 10, interrupt=interrupt)
@@ -9314,9 +9314,9 @@ async def test_exhausted_safety_check_retries_stop_the_turn_with_an_explanation(
     assert isinstance(error, ExecutorError)
     assert error.code == CLAUDE_SAFETY_CHECK_UNAVAILABLE_CODE
     assert "after 2 retries" in error.message
-    assert "mcp__omnigent__sys_os_read did not run" in error.message
+    assert "mcp__zof-neutral__sys_os_read did not run" in error.message
     # The denial's advice to switch to read-only tools does not apply here.
-    assert "read-only Omnigent tools need the same check" in error.message
+    assert "read-only Zof Neutral tools need the same check" in error.message
     assert "retry" in error.remediation
     assert error.preserve_session
 
@@ -9355,7 +9355,7 @@ async def test_interrupt_during_safety_check_backoff_cancels_the_retry() -> None
 async def test_parallel_safety_check_denials_share_one_retry_round() -> None:
     import claude_agent_sdk as sdk
 
-    from omnigent.inner.claude_sdk_executor import _ClaudeClientState
+    from zof_neutral.inner.claude_sdk_executor import _ClaudeClientState
 
     executor = _safety_check_executor(max_retries=1, backoff_base_s=0.05)
     options = sdk.ClaudeAgentOptions()
@@ -9366,7 +9366,7 @@ async def test_parallel_safety_check_denials_share_one_retry_round() -> None:
     hook = options.hooks["PermissionDenied"][0].hooks[0]
 
     def denial(call_id):
-        payload = {"tool_name": "mcp__omnigent__sys_os_read", "reason": "Classifier unavailable"}
+        payload = {"tool_name": "mcp__zof-neutral__sys_os_read", "reason": "Classifier unavailable"}
         return hook(payload, call_id, {"signal": None})
 
     outputs = await asyncio.gather(denial("toolu_a"), denial("toolu_b"))
@@ -9397,7 +9397,7 @@ async def test_calls_denied_in_turn_within_one_step_share_one_retry_round(hook_f
 
 
 async def test_tool_calls_are_refused_once_the_query_is_stopped() -> None:
-    from omnigent.inner.claude_sdk_executor import _ClaudeClientState
+    from zof_neutral.inner.claude_sdk_executor import _ClaudeClientState
 
     executor = _safety_check_executor()
     options = object()
@@ -9417,7 +9417,7 @@ async def test_tool_calls_are_refused_once_the_query_is_stopped() -> None:
 async def test_safety_check_retry_hook_is_only_installed_in_auto_mode() -> None:
     import claude_agent_sdk as sdk
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     for mode, installed in (("auto", True), ("default", False), ("bypassPermissions", False)):
         options = sdk.ClaudeAgentOptions()

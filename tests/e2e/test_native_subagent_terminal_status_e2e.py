@@ -39,8 +39,8 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 
@@ -128,12 +128,12 @@ def rig(
         }
     }
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config_dir),
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_CLAUDE_PATH": str(shutil.which("claude")),
+        "ZOF_NEUTRAL_CONFIG_HOME": str(config_dir),
+        "ZOF_NEUTRAL_RUNNER_WORKSPACE": str(workspace),
+        "ZOF_NEUTRAL_SKIP_ONBOARD": "1",
+        "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
+        "ZOF_NEUTRAL_SKIP_WEB_UI": "true",
+        "ZOF_NEUTRAL_CLAUDE_PATH": str(shutil.which("claude")),
     }
     with (
         server_runner(
@@ -151,8 +151,8 @@ def rig(
             timeout=30,
             trust_env=False,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
+                "x-zof-neutral-background-session-titles": "off",
             },
         ) as client,
     ):

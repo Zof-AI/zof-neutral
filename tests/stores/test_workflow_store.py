@@ -12,12 +12,12 @@ from threading import Barrier
 import pytest
 from sqlalchemy import Update, event, select
 
-from omnigent.db import compression
-from omnigent.db.db_models import MAX_STORED_VALUE_BYTES, SqlPreference, SqlWorkflow
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities.workflow import InvalidWorkflowError, Workflow
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.stores.workflow_store import (
+from zof_neutral.db import compression
+from zof_neutral.db.db_models import MAX_STORED_VALUE_BYTES, SqlPreference, SqlWorkflow
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.entities.workflow import InvalidWorkflowError, Workflow
+from zof_neutral.server.auth import RESERVED_USER_LOCAL
+from zof_neutral.stores.workflow_store import (
     WorkflowNameTakenError,
     WorkflowStore,
     workflow_page_cursor,
@@ -344,7 +344,7 @@ def test_a_failed_save_releases_its_id_and_an_invalid_one_allocates_none(
 ) -> None:
     store = _AllocatingWorkflows(db_uri, release_error=release_error)
     deploy = _save(store, "deploy")
-    with caplog.at_level(logging.ERROR, logger="omnigent.stores.workflow_store"):
+    with caplog.at_level(logging.ERROR, logger="zof_neutral.stores.workflow_store"):
         # The name conflict, not the release, reaches the caller.
         with pytest.raises(WorkflowNameTakenError):
             _save(store, "deploy")

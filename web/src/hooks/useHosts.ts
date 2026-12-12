@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { authenticatedFetch } from "@/lib/identity";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getZofNeutralServerIdentity } from "@/lib/host";
 import { harnessAccountKey } from "@/lib/nativeHarnessModes";
 import { ApiError, apiErrorFromResponse } from "@/lib/sessionsApi";
 import type { NativeModelOption } from "@/lib/types";
@@ -155,7 +155,7 @@ export function useHosts(options: UseHostsOptions = {}) {
     enabled,
     // Readiness is pushed live via WS (hosts_changed → invalidate in
     // SessionUpdatesProvider), so the badge normally clears within seconds of
-    // `omni setup` finishing. The refocus recovery settles the case that push
+    // `zof-neutral setup` finishing. The refocus recovery settles the case that push
     // misses: a user typically runs setup in a terminal with the tab
     // backgrounded, which pauses the interval poll AND is when a reconnect gap
     // can drop the frame. Refetching on refocus makes returning to the tab a
@@ -205,7 +205,7 @@ export function useHostModelOptions(
 ) {
   const queryClient = useQueryClient();
   const canRefresh = enabled && hostId !== null && poll;
-  const server = getOmnigentServerIdentity();
+  const server = getZofNeutralServerIdentity();
   const pollerKey = JSON.stringify([hostId, harness, server]);
   // Only committed selections participate; suspended renders leave retries alone.
   useLayoutEffect(() => {
@@ -343,7 +343,7 @@ export async function installHarnessOnHost(
  * Install a missing harness onto a connected host from the UI.
  *
  * POSTs to the flag-gated install endpoint; the server drives the same
- * installer `omni setup` uses and returns the host's refreshed readiness.
+ * installer `zof-neutral setup` uses and returns the host's refreshed readiness.
  * On success we write that map straight into every cached host list so the
  * "needs setup" badge flips to ready without waiting for the 60 s poll or a
  * reconnect. The caller passes the harness id (e.g. `"codex"`); only ids in the

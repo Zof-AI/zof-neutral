@@ -9,8 +9,8 @@ from collections import Counter
 import httpx
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.inner import native_attachments
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.inner import native_attachments
 
 
 @pytest.mark.asyncio

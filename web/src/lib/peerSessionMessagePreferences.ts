@@ -4,7 +4,7 @@
 
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-export const PEER_SESSION_MESSAGES_STORAGE_KEY = "omnigent:peer-session-messages";
+export const PEER_SESSION_MESSAGES_STORAGE_KEY = "zof-neutral:peer-session-messages";
 
 export const peerSessionMessageDisplays = ["collapse", "show", "hide"] as const;
 export type PeerSessionMessageDisplay = (typeof peerSessionMessageDisplays)[number];

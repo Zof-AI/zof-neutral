@@ -8,14 +8,14 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as app_module
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server import app as app_module
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
 # --------------------------------------------------------------------------- #
 # Pure helpers
@@ -92,7 +92,7 @@ def test_rewrite_web_ui_index_absolute_when_no_base() -> None:
     assert 'src="/assets/index-AbCd1234.js"' in out
     assert 'href="/favicon.svg"' in out
     assert "./assets/" not in out
-    assert "__OMNIGENT_BASE_PATH__" not in out
+    assert "__ZOF_NEUTRAL_BASE_PATH__" not in out
     # The rewrite drops the <base> tag (redundant once refs are absolute) so
     # fragment refs resolve against the document; the served root markup then
     # matches the pre-rewrite build, which carried no <base>.
@@ -110,9 +110,9 @@ def test_rewrite_web_ui_index_prefixes_and_injects_with_base() -> None:
     out = app_module._rewrite_web_ui_index(html, "/proxy/6767")
     assert 'src="/proxy/6767/assets/index-AbCd1234.js"' in out
     assert 'href="/proxy/6767/favicon.svg"' in out
-    assert 'window.__OMNIGENT_BASE_PATH__ = "/proxy/6767"' in out
+    assert 'window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767"' in out
     # The injected global must precede the entry module script so it runs first.
-    assert out.index("__OMNIGENT_BASE_PATH__") < out.index("assets/index-AbCd1234.js")
+    assert out.index("__ZOF_NEUTRAL_BASE_PATH__") < out.index("assets/index-AbCd1234.js")
     # The root-absolute <base> is dropped so fragment refs resolve under the prefix.
     assert "<base" not in out
 
@@ -251,7 +251,7 @@ async def test_web_ui_served_under_base_path(
         info = await client.get("/proxy/6767/v1/info")
 
     assert root.status_code == 200
-    assert 'window.__OMNIGENT_BASE_PATH__ = "/proxy/6767"' in root.text
+    assert 'window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767"' in root.text
     assert 'src="/proxy/6767/assets/index-AbCd1234.js"' in root.text
     assert "./assets/" not in root.text
     # Deep client-route refresh serves the same prefixed shell.
@@ -278,7 +278,7 @@ async def test_unprefixed_paths_still_served_under_base_path(
         info = await client.get("/v1/info")
     assert root.status_code == 200
     # The shell still advertises the configured base so the SPA prefixes its calls.
-    assert 'window.__OMNIGENT_BASE_PATH__ = "/proxy/6767"' in root.text
+    assert 'window.__ZOF_NEUTRAL_BASE_PATH__ = "/proxy/6767"' in root.text
     assert info.status_code == 200
 
 
@@ -297,7 +297,7 @@ async def test_root_deployment_unchanged_without_base_path(
     assert root.status_code == 200
     assert 'src="/assets/index-AbCd1234.js"' in root.text
     assert "./assets/" not in root.text
-    assert "__OMNIGENT_BASE_PATH__" not in root.text
+    assert "__ZOF_NEUTRAL_BASE_PATH__" not in root.text
 
 
 async def test_base_path_read_from_env(
@@ -306,12 +306,12 @@ async def test_base_path_read_from_env(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """When no base_path arg is given, OMNIGENT_WEB_BASE_PATH is honored."""
+    """When no base_path arg is given, ZOF_NEUTRAL_WEB_BASE_PATH is honored."""
     monkeypatch.setattr(app_module, "_WEB_UI_DIST", _make_web_ui(tmp_path))
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "/absproxy/6767")
+    monkeypatch.setenv("ZOF_NEUTRAL_WEB_BASE_PATH", "/absproxy/6767")
     app = _make_app(db_uri, tmp_path, None)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         root = await client.get("/absproxy/6767/")
     assert root.status_code == 200
-    assert 'window.__OMNIGENT_BASE_PATH__ = "/absproxy/6767"' in root.text
+    assert 'window.__ZOF_NEUTRAL_BASE_PATH__ = "/absproxy/6767"' in root.text

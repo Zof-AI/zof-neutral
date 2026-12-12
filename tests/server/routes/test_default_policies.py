@@ -17,22 +17,22 @@ import pytest_asyncio
 from fastapi import FastAPI
 from starlette.requests import HTTPConnection
 
-from omnigent.runtime import get_caps
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import AuthProvider
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.runtime import get_caps
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import AuthProvider
+from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
-_REGISTERED_HANDLER = "omnigent.policies.builtins.safety.ask_on_os_tools"
+_REGISTERED_HANDLER = "zof_neutral.policies.builtins.safety.ask_on_os_tools"
 _TEST_USER_ID = "alice@example.com"
 
 
@@ -176,7 +176,7 @@ async def test_create_cel_policy_rejects_expression_failing_on_a_phase(
         "/v1/policies",
         json=_policy_payload(
             name="unguarded_cel",
-            handler="omnigent.policies.builtins.cel.cel_policy",
+            handler="zof_neutral.policies.builtins.cel.cel_policy",
             factory_params={
                 "expression": 'event.data.name == "sys_os_shell" ? {"result": "DENY"} : null'
             },
@@ -401,9 +401,9 @@ async def test_create_default_policy_emits_telemetry(
     policy_client: httpx.AsyncClient,
 ) -> None:
     """``POST /v1/policies`` emits a ``PolicyRegisteredEvent`` with scope='admin'."""
-    from omnigent.telemetry.events import PolicyRegisteredEvent
+    from zof_neutral.telemetry.events import PolicyRegisteredEvent
 
-    with patch("omnigent.server.routes.default_policies._tel_emit") as mock_emit:
+    with patch("zof_neutral.server.routes.default_policies._tel_emit") as mock_emit:
         resp = await policy_client.post("/v1/policies", json=_policy_payload())
     assert resp.status_code == 200
 
@@ -420,7 +420,7 @@ async def test_create_default_policy_no_telemetry_on_error(
     policy_client: httpx.AsyncClient,
 ) -> None:
     """``POST /v1/policies`` does not emit telemetry when the request fails."""
-    with patch("omnigent.server.routes.default_policies._tel_emit") as mock_emit:
+    with patch("zof_neutral.server.routes.default_policies._tel_emit") as mock_emit:
         # Duplicate name → 409 before the emit block is reached.
         await policy_client.post("/v1/policies", json=_policy_payload(name="dup"))
         mock_emit.reset_mock()
@@ -439,7 +439,7 @@ async def test_create_default_policy_logs_audit(
     """``POST /v1/policies`` emits an audit log line with policy_id and handler."""
     import logging
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.routes.default_policies"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.server.routes.default_policies"):
         resp = await policy_client.post("/v1/policies", json=_policy_payload())
     assert resp.status_code == 200
     pid = resp.json()["id"]
@@ -458,7 +458,7 @@ async def test_update_default_policy_logs_audit(
 
     create_resp = await policy_client.post("/v1/policies", json=_policy_payload())
     pid = create_resp.json()["id"]
-    with caplog.at_level(logging.INFO, logger="omnigent.server.routes.default_policies"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.server.routes.default_policies"):
         resp = await policy_client.patch(f"/v1/policies/{pid}", json={"name": "renamed"})
     assert resp.status_code == 200
     assert "policies/update" in caplog.text
@@ -475,7 +475,7 @@ async def test_delete_default_policy_logs_audit(
 
     create_resp = await policy_client.post("/v1/policies", json=_policy_payload())
     pid = create_resp.json()["id"]
-    with caplog.at_level(logging.INFO, logger="omnigent.server.routes.default_policies"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.server.routes.default_policies"):
         resp = await policy_client.delete(f"/v1/policies/{pid}")
     assert resp.status_code == 200
     assert "policies/delete" in caplog.text
@@ -490,7 +490,7 @@ async def test_audit_logs_include_caller_user_id(
     """Audit log lines include the full caller user ID (not redacted)."""
     import logging
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.routes.default_policies"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.server.routes.default_policies"):
         create_resp = await authed_policy_client.post(
             "/v1/policies", json=_policy_payload(name="uid_test")
         )

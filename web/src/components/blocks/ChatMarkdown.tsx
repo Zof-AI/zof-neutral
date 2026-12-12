@@ -345,7 +345,7 @@ function PullRequestLinkLabel({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The in-app chat path for an `omnigent://<host>/c/<id>` link to the server this
+ * The in-app chat path for a `zof-neutral://<host>/c/<id>` link to the server this
  * page is on, or null. Links to other servers keep their deep-link href.
  */
 function currentServerSessionPath(href: unknown): string | null {

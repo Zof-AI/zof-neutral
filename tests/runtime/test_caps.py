@@ -1,4 +1,4 @@
-"""Tests for omnigent.runtime.caps."""
+"""Tests for zof_neutral.runtime.caps."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from unittest.mock import Mock, sentinel
 
 import pytest
 
-from omnigent import runtime, terminals
-from omnigent.runtime import _globals
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.spec.types import ExecutorSpec
+from zof_neutral import runtime, terminals
+from zof_neutral.runtime import _globals
+from zof_neutral.runtime.caps import RuntimeCaps
+from zof_neutral.spec.types import ExecutorSpec
 
 
 class _ObservedLock:

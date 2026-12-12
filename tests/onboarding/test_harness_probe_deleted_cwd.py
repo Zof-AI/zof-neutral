@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-import omnigent._platform as _platform
-from omnigent.onboarding import harness_install as hi
-from omnigent.onboarding.provider_config import ANTHROPIC_FAMILY
+import zof_neutral._platform as _platform
+from zof_neutral.onboarding import harness_install as hi
+from zof_neutral.onboarding.provider_config import ANTHROPIC_FAMILY
 
 # Fake ``claude`` body run via a short ``/bin/sh`` launcher (see
 # ``_install_fake_claude``): aborts from a deleted cwd like the real binary,

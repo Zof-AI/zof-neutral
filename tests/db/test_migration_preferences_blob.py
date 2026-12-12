@@ -12,14 +12,14 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
-from omnigent.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
-from omnigent.db.compression import encode
-from omnigent.db.utils import _build_alembic_config, get_or_create_engine
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
+from zof_neutral.db.compression import encode
+from zof_neutral.db.utils import _build_alembic_config, get_or_create_engine
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 _PREVIOUS_REVISION = "jj1a2b3c4d5e"
 _REVISION = "kk1a2b3c4d5e"
-_MIGRATION = "omnigent.db.migrations.versions.kk1a2b3c4d5e_preferences_value_blob"
+_MIGRATION = "zof_neutral.db.migrations.versions.kk1a2b3c4d5e_preferences_value_blob"
 
 
 def _migrate(engine: sa.Engine, uri: str, revision: str, *, downgrade: bool = False) -> None:
@@ -134,7 +134,7 @@ def test_preferences_blob_migration_sql(dialect_name: str) -> None:
         assert sql.index("DELETE FROM preferences") < sql.index(alter)
         assert sql.index("STRICT_ALL_TABLES") < sql.index(alter)
         assert sql.index(alter) < sql.index(
-            "SET SESSION sql_mode = @omnigent_preferences_sql_mode"
+            "SET SESSION sql_mode = @zof_neutral_preferences_sql_mode"
         )
     elif dialect_name == "sqlite":
         assert "length(CAST(preferences.value AS BLOB))" in sql

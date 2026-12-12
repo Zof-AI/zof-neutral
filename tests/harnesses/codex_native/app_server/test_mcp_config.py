@@ -16,8 +16,8 @@ try:
     import tomllib
 except ImportError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # type: ignore[no-redef]
-from omnigent.harnesses.codex_native import app_server, launch_args
-from omnigent.process_logging import data_dir
+from zof_neutral.harnesses.codex_native import app_server, launch_args
+from zof_neutral.process_logging import data_dir
 from tests.harnesses.codex_native.app_server._support import (
     _PLAIN_TOOL_APPROVALS,
     _disable_codex_startup_rpc,
@@ -42,14 +42,14 @@ async def test_start_upserts_mcp_server_config_across_relaunches(
 [projects."/repo"]
 trust_level = "trusted"
 
-[mcp_servers.omnigent] # stale generated table
+[mcp_servers.zof-neutral] # stale generated table
 command = "/old/python"
 args = ["old"]
 
-[mcp_servers.omnigent.env] # stale generated env
+[mcp_servers.zof-neutral.env] # stale generated env
 OLD = "1"
 
-[mcp_servers.omnigent.tools.sys_session_rename] # stale generated approval
+[mcp_servers.zof-neutral.tools.sys_session_rename] # stale generated approval
 approval_mode = "prompt"
 
 [mcp_servers.other]
@@ -75,21 +75,21 @@ args = []
     config_path = codex_home / "config.toml"
     assert not config_path.is_symlink()
     rendered = config_path.read_text(encoding="utf-8")
-    assert rendered.count("[mcp_servers.omnigent]") == 1
-    assert "[mcp_servers.omnigent.env]" not in rendered
+    assert rendered.count("[mcp_servers.zof-neutral]") == 1
+    assert "[mcp_servers.zof-neutral.env]" not in rendered
     parsed = tomllib.loads(rendered)
     assert parsed["mcp_servers"]["other"]["command"] == "other"
-    assert parsed["mcp_servers"]["omnigent"] == {
+    assert parsed["mcp_servers"]["zof-neutral"] == {
         "command": "/new/python",
         "args": [
             "-I",
             "-m",
-            "omnigent.harnesses.claude_native.bridge",
+            "zof_neutral.harnesses.claude_native.bridge",
             "serve-mcp",
             "--bridge-dir",
             str(bridge_dir),
         ],
-        "env": {"OMNIGENT_DATA_DIR": str(data_dir())},
+        "env": {"ZOF_NEUTRAL_DATA_DIR": str(data_dir())},
         "tools": _PLAIN_TOOL_APPROVALS,
     }
 
@@ -130,13 +130,13 @@ async def test_cold_start_refreshes_user_mcp_inventory(
     config = tomllib.loads(config_path.read_text())
     assert config["model"] == "session-model"
     assert config["model_reasoning_effort"] == "high"
-    assert set(config["mcp_servers"]) == {"changed", "added", "omnigent"}
+    assert set(config["mcp_servers"]) == {"changed", "added", "zof-neutral"}
     assert config["mcp_servers"]["changed"] == {"command": "new", "env": {"NEW": "value"}}
     assert config["mcp_servers"]["added"] == {
         "url": "https://example.test/mcp",
         "enabled": False,
     }
-    assert config["mcp_servers"]["omnigent"]["command"] == "/new/python"
+    assert config["mcp_servers"]["zof-neutral"]["command"] == "/new/python"
     assert source_config.read_text() == updated
 
 
@@ -163,7 +163,7 @@ async def test_cold_start_removes_all_user_mcps(
     await server.close()
 
     config = tomllib.loads((private / "config.toml").read_text())
-    assert set(config["mcp_servers"]) == {"omnigent"}
+    assert set(config["mcp_servers"]) == {"zof-neutral"}
 
 
 @pytest.mark.parametrize("version", [(0, 133, 0), (0, 154, 0)])
@@ -198,7 +198,7 @@ async def test_cold_start_refreshes_mcps_across_profile_changes(
             "args": [str(generation)],
         }
         assert set(servers) == (
-            {"shared", "omnigent", "other"} if profile == "other" else {"shared", "omnigent"}
+            {"shared", "zof-neutral", "other"} if profile == "other" else {"shared", "zof-neutral"}
         )
 
 
@@ -361,7 +361,7 @@ async def test_cold_start_minimal_config_preserves_explicit_profile_mcps(
     await server.start()
     await server.close()
 
-    expected = {"explicit", "omnigent"} if profile else {"omnigent"}
+    expected = {"explicit", "zof-neutral"} if profile else {"zof-neutral"}
     config_path = private / "config.toml"
     assert set(tomllib.loads(config_path.read_text())["mcp_servers"]) == expected
 
@@ -399,7 +399,7 @@ def test_mcp_refresh_atomically_replaces_private_symlink(tmp_path: Path) -> None
     assert stat.S_IMODE(config_path.stat().st_mode) == 0o600
     config = tomllib.loads(config_path.read_text())
     assert config["model"] == "keep"
-    assert set(config["mcp_servers"]) == {"new", "omnigent"}
+    assert set(config["mcp_servers"]) == {"new", "zof-neutral"}
 
 
 def test_failed_mcp_refresh_preserves_private_file(
@@ -444,22 +444,22 @@ async def test_start_writes_fresh_mcp_config_without_leading_blanks(
     # Top-level keys such as the framework's developer_instructions precede
     # the first table, so check for leading blanks rather than the first line.
     assert rendered == rendered.lstrip()
-    assert rendered.startswith("[mcp_servers.omnigent]\n") or (
-        "\n\n[mcp_servers.omnigent]\n" in rendered
+    assert rendered.startswith("[mcp_servers.zof-neutral]\n") or (
+        "\n\n[mcp_servers.zof-neutral]\n" in rendered
     )
     assert stat.S_IMODE(codex_home.stat().st_mode) == 0o700
     assert stat.S_IMODE((codex_home / "config.toml").stat().st_mode) == 0o600
     parsed = tomllib.loads(rendered)
-    assert parsed["mcp_servers"]["omnigent"] == {
+    assert parsed["mcp_servers"]["zof-neutral"] == {
         "command": "/new/python",
         "args": [
             "-I",
             "-m",
-            "omnigent.harnesses.claude_native.bridge",
+            "zof_neutral.harnesses.claude_native.bridge",
             "serve-mcp",
             "--bridge-dir",
             str(bridge_dir),
         ],
-        "env": {"OMNIGENT_DATA_DIR": str(data_dir())},
+        "env": {"ZOF_NEUTRAL_DATA_DIR": str(data_dir())},
         "tools": _PLAIN_TOOL_APPROVALS,
     }

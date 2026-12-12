@@ -14,9 +14,9 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
-import omnigent.onboarding.harness_install as hi
-from omnigent.acp_cli_harnesses import ACP_CLI_HARNESSES
-from omnigent.harness_availability import (
+import zof_neutral.onboarding.harness_install as hi
+from zof_neutral.acp_cli_harnesses import ACP_CLI_HARNESSES
+from zof_neutral.harness_availability import (
     HARNESS_BINARY_MISSING,
     HARNESS_CLI_UNRESPONSIVE,
     HARNESS_NEEDS_AUTH,
@@ -24,7 +24,7 @@ from omnigent.harness_availability import (
     HARNESS_VERSION_TOO_LOW,
     HarnessAvailability,
 )
-from omnigent.onboarding.harness_readiness import (
+from zof_neutral.onboarding.harness_readiness import (
     _READINESS_PROBE_MAX_WORKERS,
     _binary_availability_reason,
     _databricks_credential_source,
@@ -46,7 +46,7 @@ def _isolate_cli_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     ``GITHUB_TOKEN`` — otherwise a developer's real key would flip their verdict
     under these tests. Antigravity similarly accepts ``GEMINI_API_KEY``.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     monkeypatch.delenv("CURSOR_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     for var in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
@@ -70,16 +70,16 @@ def _isolate_cli_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         "DATABRICKS_CONFIG_FILE",
     ):
         monkeypatch.delenv(var, raising=False)
-        monkeypatch.delenv(f"OMNIGENT_{var}", raising=False)
+        monkeypatch.delenv(f"ZOF_NEUTRAL_{var}", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))  # ~/.databrickscfg, gcloud ADC, …
     # OpenCode readiness keys off its provider env vars, including the AWS
     # credential-chain variables that autoload Bedrock.
-    import omnigent.onboarding.opencode_auth as _oc
+    import zof_neutral.onboarding.opencode_auth as _oc
 
     for _provider_id, _label, var in _oc._ENV_PROVIDER_VARS:
         monkeypatch.delenv(var, raising=False)
-    import omnigent.onboarding.databricks_config as _dbc
-    from omnigent.onboarding import ambient as _ambient
+    import zof_neutral.onboarding.databricks_config as _dbc
+    from zof_neutral.onboarding import ambient as _ambient
 
     monkeypatch.setattr(_ambient, "_claude_login_detected", lambda: False)
     monkeypatch.setattr(
@@ -95,22 +95,22 @@ def _isolate_cli_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     # resolution does (``effective_config_with_detected``); stub the live
     # detector so a developer's real env keys / CLI logins / local Ollama
     # can't flip these verdicts (tests inject detections explicitly).
-    import omnigent.onboarding.detected as _detected
+    import zof_neutral.onboarding.detected as _detected
 
     monkeypatch.setattr(_detected, "detect_providers", list)
     # Copilot also accepts a ``gh auth login`` session as a token, so a developer's
     # real gh login would otherwise flip their verdict here too.
-    import omnigent.onboarding.copilot_auth as _ca
+    import zof_neutral.onboarding.copilot_auth as _ca
 
     monkeypatch.setattr(_ca, "gh_cli_github_token", lambda host=None: None)
     # Codex readiness resolves the binary via resolve_cli_binary, which honors
-    # an OMNIGENT_CODEX_PATH override and probes on-disk global install dirs.
+    # a ZOF_NEUTRAL_CODEX_PATH override and probes on-disk global install dirs.
     # Clear the override and stub the fallback dirs so a developer's real codex
     # install can't flip the binary-missing verdict these tests assert.
-    import omnigent._platform as platform
+    import zof_neutral._platform as platform
 
-    monkeypatch.delenv("OMNIGENT_CODEX_PATH", raising=False)
-    monkeypatch.delenv("OMNIGENT_PI_PATH", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_CODEX_PATH", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_PI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_PI_PATH", raising=False)
     monkeypatch.setattr(platform, "_cli_fallback_dirs", lambda: ())
     # Native readiness also requires tmux; pin a supported one ahead of the
@@ -217,7 +217,7 @@ def test_sdk_and_unknown_harnesses_are_never_gated(
 
 
 # CLI-wrapping harnesses are gated on their binary being on PATH. Native Cursor
-# (``omni cursor``) joins the list: it wraps the ``cursor-agent`` CLI, unlike the
+# (``zof-neutral cursor``) joins the list: it wraps the ``cursor-agent`` CLI, unlike the
 # SDK ``cursor`` harness which gates on a key (covered separately below). Native
 # Kiro wraps the standalone ``kiro-cli`` binary.
 @pytest.mark.parametrize(
@@ -266,7 +266,7 @@ def test_cli_harness_configured_only_when_binary_installed(
     assert harness_is_configured(harness) is False
 
 
-@pytest.mark.parametrize("path_env", ["OMNIGENT_PI_PATH", "HARNESS_PI_PATH"])
+@pytest.mark.parametrize("path_env", ["ZOF_NEUTRAL_PI_PATH", "HARNESS_PI_PATH"])
 @pytest.mark.parametrize(
     ("path_version", "selected_version", "expected"),
     [
@@ -326,9 +326,9 @@ def test_opencode_skip_version_check_admits_newer_cli(
 ) -> None:
     """The skip env var only waives the range; a missing CLI is still missing."""
     if skip_env is None:
-        monkeypatch.delenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_OPENCODE_SKIP_VERSION_CHECK", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", skip_env)
+        monkeypatch.setenv("ZOF_NEUTRAL_OPENCODE_SKIP_VERSION_CHECK", skip_env)
     monkeypatch.setattr(hi.shutil, "which", lambda name: binary)
 
     def version_probe(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -347,10 +347,10 @@ def test_unanswered_pi_version_probe_is_not_reported_as_outdated(
     launcher = bindir / "pi"
     launcher.write_text("#!/bin/sh\nprintf 'Workspace URL > '\nexec sleep 600\n")
     launcher.chmod(0o755)
-    monkeypatch.delenv("OMNIGENT_PI_PATH", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_PI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_PI_PATH", raising=False)
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setattr("omnigent.onboarding.harness_readiness.READINESS_CLI_PROBE_TIMEOUT_S", 2.0)
+    monkeypatch.setattr("zof_neutral.onboarding.harness_readiness.READINESS_CLI_PROBE_TIMEOUT_S", 2.0)
 
     assert hi.harness_cli_binary(hi.PI_KEY) == str(launcher)
     result = configured_harness_map()
@@ -387,7 +387,7 @@ def test_auth_aware_native_harness_needs_auth_when_installed_not_signed_in(
     _all_clis_installed(monkeypatch)
     # claude: no provider configured AND `claude auth status` not-logged-in.
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: False
+        "zof_neutral.onboarding.harness_readiness._family_provider_configured", lambda _h: False
     )
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda key, **_kw: False)
     result = configured_harness_map()
@@ -397,7 +397,7 @@ def test_auth_aware_native_harness_needs_auth_when_installed_not_signed_in(
 def test_opencode_ready_without_provider_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     """An installed OpenCode is launchable with no credential: its free models need none."""
     _all_clis_installed(monkeypatch)
-    import omnigent.onboarding.opencode_auth as oc
+    import zof_neutral.onboarding.opencode_auth as oc
 
     monkeypatch.setattr(
         oc,
@@ -444,7 +444,7 @@ def test_opencode_ready_via_aws_credential_env_without_stored_login(
 def test_claude_ready_via_configured_provider_without_cli_login(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Claude with an omnigent provider (API key) but NO CLI login reads ready.
+    """Claude with a zof-neutral provider (API key) but NO CLI login reads ready.
 
     A user who set an ANTHROPIC API key (a ``key``-kind provider) must go green
     even though ``claude auth status`` — the subscription login — reports
@@ -453,7 +453,7 @@ def test_claude_ready_via_configured_provider_without_cli_login(
     """
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "zof_neutral.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
 
     def _must_not_probe(key: str, **_kw: object) -> bool:
@@ -475,8 +475,8 @@ def test_family_provider_configured_excludes_subscription(
     and mask a genuine "installed but no key" state. Only non-subscription kinds
     (key/gateway/…) satisfy the provider check.
     """
-    import omnigent.onboarding.harness_readiness as hrmod
-    from omnigent.onboarding.provider_config import KEY_KIND, SUBSCRIPTION_KIND
+    import zof_neutral.onboarding.harness_readiness as hrmod
+    from zof_neutral.onboarding.provider_config import KEY_KIND, SUBSCRIPTION_KIND
 
     class _Provider:
         def __init__(self, kind: str) -> None:
@@ -486,19 +486,19 @@ def test_family_provider_configured_excludes_subscription(
             self.families: dict[str, object] = {}
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.default_provider_for_harness",
+        "zof_neutral.onboarding.harness_readiness.default_provider_for_harness",
         lambda _cfg, _h: _Provider(SUBSCRIPTION_KIND),
     )
     assert hrmod._family_provider_configured("claude-native") is False
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.default_provider_for_harness",
+        "zof_neutral.onboarding.harness_readiness.default_provider_for_harness",
         lambda _cfg, _h: _Provider(KEY_KIND),
     )
     assert hrmod._family_provider_configured("claude-native") is True
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.default_provider_for_harness",
+        "zof_neutral.onboarding.harness_readiness.default_provider_for_harness",
         lambda _cfg, _h: None,
     )
     assert hrmod._family_provider_configured("claude-native") is False
@@ -548,13 +548,13 @@ def test_configured_harness_map_covers_all_spellings(
         "pi-native",
         "native-pi",
         "cursor",
-        # Native Cursor (``omni cursor``) — gates on the cursor-agent CLI.
+        # Native Cursor (``zof-neutral cursor``) — gates on the cursor-agent CLI.
         "cursor-native",
         "native-cursor",
-        # Native Kiro (``omni kiro``) — gates on the kiro-cli binary.
+        # Native Kiro (``zof-neutral kiro``) — gates on the kiro-cli binary.
         "kiro-native",
         "native-kiro",
-        # Native Devin (``omni devin``) — gates on the devin binary. The bare
+        # Native Devin (``zof-neutral devin``) — gates on the devin binary. The bare
         # ``devin`` spelling canonicalizes onto ``devin-native``, so it is
         # covered too; Devin's ACP row is keyed ``devin-acp`` and gates on the
         # same binary through the catalog.
@@ -564,7 +564,7 @@ def test_configured_harness_map_covers_all_spellings(
         # wrap), so a consumer holding it must get a real answer, not "unknown".
         "devin-acp",
         "native-devin",
-        # Goose — native TUI (``omni goose``) + headless ACP harness; both gate
+        # Goose — native TUI (``zof-neutral goose``) + headless ACP harness; both gate
         # on the goose CLI.
         "goose",
         "goose-native",
@@ -576,7 +576,7 @@ def test_configured_harness_map_covers_all_spellings(
         # Kimi Code CLI + alias.
         "kimi",
         "kimi-code",
-        # Native Kimi (``omnigent kimi``) — gates on the kimi CLI.
+        # Native Kimi (``zof-neutral kimi``) — gates on the kimi CLI.
         "kimi-native",
         "native-kimi",
         # Native Antigravity (agy) CLI-wrapping harness, both spellings and aliases.
@@ -692,7 +692,7 @@ def test_copilot_ready_via_gh_cli_login_without_stored_token(
     holds — and on macOS ``gh`` keeps it in the keychain, where the Copilot CLI
     (which only reads ``oauth_token`` out of ``hosts.yml``) can't see it.
     """
-    import omnigent.onboarding.copilot_auth as _ca
+    import zof_neutral.onboarding.copilot_auth as _ca
 
     _all_clis_installed(monkeypatch)
     assert configured_harness_map()["copilot"] is False
@@ -720,7 +720,7 @@ def test_copilot_ready_via_databricks_workspace_profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A credentialed Databricks profile lets a spec route copilot through the gateway."""
-    import omnigent.onboarding.databricks_config as _dbc
+    import zof_neutral.onboarding.databricks_config as _dbc
 
     _all_clis_installed(monkeypatch)
     assert configured_harness_map()["copilot"] is False
@@ -745,12 +745,12 @@ def test_configured_harness_map_all_true_with_clis(
     ``~/.kimi-code/config.toml``, and the generic ACP harness (config-gated) by
     a registered agent — so nothing is reported unconfigured.
     """
-    import omnigent.onboarding.gemini_auth as _ga
-    import omnigent.onboarding.kimi_auth as _ka
+    import zof_neutral.onboarding.gemini_auth as _ga
+    import zof_neutral.onboarding.kimi_auth as _ka
 
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._codex_auth_unavailable_reason",
+        "zof_neutral.harnesses.codex_native.main._codex_auth_unavailable_reason",
         lambda: None,
     )
     monkeypatch.setenv("CURSOR_API_KEY", "crsr_ready")
@@ -762,13 +762,13 @@ def test_configured_harness_map_all_true_with_clis(
     # claude / pi are auth-aware on the credential axis now: satisfy the provider
     # check deterministically (don't depend on the dev machine's real config).
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "zof_neutral.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
     # Supply a real entry so generic and per-slug ACP readiness are true.
-    from omnigent.onboarding.acp_auth import AcpAgentEntry
+    from zof_neutral.onboarding.acp_auth import AcpAgentEntry
 
     monkeypatch.setattr(
-        "omnigent.onboarding.acp_auth.acp_agents",
+        "zof_neutral.onboarding.acp_auth.acp_agents",
         lambda config=None: [AcpAgentEntry(slug="traex", name="TraeX", command="traex acp serve")],
     )
     # antigravity (SDK) needs a visible Gemini credential (not the openai
@@ -814,7 +814,7 @@ def test_configured_harness_map_omits_acp_slugs_for_malformed_config(
     _no_clis_installed(monkeypatch)
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump(
-            {"acp": {"agents": [{"name": "X", "command": "y", "omnigent_mcp": "nope"}]}}
+            {"acp": {"agents": [{"name": "X", "command": "y", "zof_neutral_mcp": "nope"}]}}
         )
     )
     result = configured_harness_map()
@@ -842,7 +842,7 @@ def test_malformed_acp_config_does_not_log_secret_value(
             }
         )
     )
-    with caplog.at_level(logging.DEBUG, logger="omnigent.onboarding.harness_readiness"):
+    with caplog.at_level(logging.DEBUG, logger="zof_neutral.onboarding.harness_readiness"):
         result = configured_harness_map()
     assert result["acp"] is False
     assert "acp:traex" not in result
@@ -862,7 +862,7 @@ def test_configured_harness_map_probes_codex_readiness_once(
         return "needs-auth"
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._codex_auth_unavailable_reason",
+        "zof_neutral.harnesses.codex_native.main._codex_auth_unavailable_reason",
         _codex_reason,
     )
 
@@ -878,7 +878,7 @@ def test_configured_harness_map_runs_independent_probes_concurrently(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Independent readiness probes overlap without duplicating aliases."""
-    import omnigent.onboarding.harness_readiness as readiness
+    import zof_neutral.onboarding.harness_readiness as readiness
 
     executor = Mock(wraps=readiness.ThreadPoolExecutor)
     monkeypatch.setattr(readiness, "ThreadPoolExecutor", executor)
@@ -905,12 +905,12 @@ def test_configured_harness_map_runs_independent_probes_concurrently(
         return canonical != "claude-native"
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._harness_availability",
+        "zof_neutral.onboarding.harness_readiness._harness_availability",
         _availability,
     )
     # tmux shares the pool; its subprocess latency must not hold a probe slot.
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.tmux_unavailable_reason", lambda: None
+        "zof_neutral.onboarding.harness_readiness.tmux_unavailable_reason", lambda: None
     )
 
     result = configured_harness_map()
@@ -939,7 +939,7 @@ def test_kimi_readiness_keys_off_binary_and_credential(
     (``kimi_auth_configured``). The alias ``kimi-code`` resolves to the same
     verdict via canonicalization.
     """
-    import omnigent.onboarding.kimi_auth as _ka
+    import zof_neutral.onboarding.kimi_auth as _ka
 
     # No binary → not configured regardless of credential.
     _no_clis_installed(monkeypatch)
@@ -992,7 +992,7 @@ def test_cursor_readiness_keys_off_api_key(
 def test_native_cursor_keys_off_binary_not_api_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Native Cursor (``omni cursor``) gates on the cursor-agent CLI, not a key.
+    """Native Cursor (``zof-neutral cursor``) gates on the cursor-agent CLI, not a key.
 
     The mirror image of :func:`test_cursor_readiness_keys_off_api_key`: native
     Cursor boots the ``cursor-agent`` TUI, so its readiness is the binary on
@@ -1076,7 +1076,7 @@ def test_antigravity_native_requires_credential(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``antigravity-native`` needs both the ``agy`` binary and a credential."""
-    import omnigent.onboarding.gemini_auth as _ga
+    import zof_neutral.onboarding.gemini_auth as _ga
 
     _all_clis_installed(monkeypatch)
     # Binary installed but no credential → not ready.
@@ -1093,7 +1093,7 @@ def test_unanswered_version_probe_still_requires_antigravity_credential(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A missing credential blocks even when the ``agy --version`` probe times out."""
-    import omnigent.onboarding.gemini_auth as _ga
+    import zof_neutral.onboarding.gemini_auth as _ga
 
     _all_clis_installed(monkeypatch)
     answered_run = hi.run_isolated
@@ -1117,7 +1117,7 @@ def test_claude_ready_via_managed_gateway_without_provider_or_cli_login(
 ) -> None:
     """Claude reads ready from its own managed-settings gateway alone.
 
-    The enterprise state (a Claude setup): nothing in omnigent's
+    The enterprise state (a Claude setup): nothing in zof_neutral's
     config, no subscription login the probe can see, but Claude Code's managed
     settings pin a Unity Gateway + apiKeyHelper and the CLI applies them itself.
     This is the exact "Claude Code isn't configured on <host>" dead end — the
@@ -1125,11 +1125,11 @@ def test_claude_ready_via_managed_gateway_without_provider_or_cli_login(
     """
     import json
 
-    from omnigent.onboarding import ambient
+    from zof_neutral.onboarding import ambient
 
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: False
+        "zof_neutral.onboarding.harness_readiness._family_provider_configured", lambda _h: False
     )
     # The subprocess probe stays broken; readiness must not depend on it.
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda key, **_kw: False)
@@ -1159,11 +1159,11 @@ def test_claude_needs_auth_without_gateway_provider_or_login(
     Guards the structural check from going green on nothing: an absent settings
     file must not credit a credential that isn't there.
     """
-    from omnigent.onboarding import ambient
+    from zof_neutral.onboarding import ambient
 
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: False
+        "zof_neutral.onboarding.harness_readiness._family_provider_configured", lambda _h: False
     )
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda key, **_kw: False)
     monkeypatch.setattr(ambient, "CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (tmp_path / "absent.json",))
@@ -1203,7 +1203,7 @@ def test_sdk_harness_ready_via_configured_provider(
     """A configured family provider entry alone makes the SDK harnesses ready."""
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "zof_neutral.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
     result = configured_harness_map()
     assert result["claude-sdk"] is True
@@ -1233,7 +1233,7 @@ def test_claude_sdk_ready_via_claude_code_login(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Claude Code's own login serves claude-sdk (the SDK drives that CLI)."""
-    from omnigent.onboarding import ambient
+    from zof_neutral.onboarding import ambient
 
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(ambient, "_claude_login_detected", lambda: True)
@@ -1248,7 +1248,7 @@ def test_claude_sdk_ready_via_managed_gateway(
     """Claude Code's managed-settings gateway alone makes claude-sdk ready."""
     import json
 
-    from omnigent.onboarding import ambient
+    from zof_neutral.onboarding import ambient
 
     _no_clis_installed(monkeypatch)
     settings = tmp_path / "managed-settings.json"
@@ -1278,7 +1278,7 @@ def test_sdk_harness_ready_via_databricks_workspace(
     auth material, or a credentialed-profile ``DATABRICKS_CONFIG_FILE`` must
     not read ``needs-auth``.
     """
-    import omnigent.onboarding.databricks_config as dbc
+    import zof_neutral.onboarding.databricks_config as dbc
 
     _no_clis_installed(monkeypatch)
     default_cfg = tmp_path / "databrickscfg-default"
@@ -1461,7 +1461,7 @@ def test_sdk_provider_with_unresolved_credential_reference_is_not_a_credential(
     """
     _no_clis_installed(monkeypatch)
     monkeypatch.delenv("MISSING_READINESS_TEST_KEY", raising=False)
-    monkeypatch.delenv("OMNIGENT_MISSING_READINESS_TEST_KEY", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_MISSING_READINESS_TEST_KEY", raising=False)
     entry: dict[str, object] = {
         "kind": "key",
         family: {
@@ -1487,8 +1487,8 @@ def test_openai_agents_ready_via_detected_local_ollama(
     local Ollama as its OpenAI-family provider, so an Ollama-only host must
     not warn ``needs-auth`` for openai-agents.
     """
-    import omnigent.onboarding.detected as detected_mod
-    from omnigent.onboarding.ambient import DetectedProvider
+    import zof_neutral.onboarding.detected as detected_mod
+    from zof_neutral.onboarding.ambient import DetectedProvider
 
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(
@@ -1520,8 +1520,8 @@ def test_codex_cli_config_provider_does_not_ready_sdk_harnesses(
     openai-family source is a codex config.toml provider must keep warning for
     openai-agents rather than report ready for a source launch would reject.
     """
-    import omnigent.onboarding.detected as detected_mod
-    from omnigent.onboarding.ambient import DetectedProvider
+    import zof_neutral.onboarding.detected as detected_mod
+    from zof_neutral.onboarding.ambient import DetectedProvider
 
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(
@@ -1557,7 +1557,7 @@ def test_claude_native_unresolved_provider_reference_reports_needs_auth(
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda _key, **_kw: False)
     monkeypatch.delenv("MISSING_READINESS_TEST_KEY", raising=False)
-    monkeypatch.delenv("OMNIGENT_MISSING_READINESS_TEST_KEY", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_MISSING_READINESS_TEST_KEY", raising=False)
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump(
             {
@@ -1592,7 +1592,7 @@ def test_malformed_databricks_config_contents_never_reach_logs(
     import importlib
     import logging
 
-    import omnigent.onboarding.databricks_config as dbc
+    import zof_neutral.onboarding.databricks_config as dbc
 
     _no_clis_installed(monkeypatch)
     secret = "dapi-super-secret-value"
@@ -1629,7 +1629,7 @@ def test_list_databricks_profiles_malformed_contents_never_reach_logs(
     import importlib
     import logging
 
-    import omnigent.onboarding.databricks_config as dbc
+    import zof_neutral.onboarding.databricks_config as dbc
 
     secret = "dapi-super-secret-value"
     # A token line before any section header makes configparser raise a
@@ -1693,7 +1693,7 @@ def test_databricks_uncredentialed_profile_is_not_a_credential(
     still read ``needs-auth``. Applies to both the ``DATABRICKS_CONFIG_FILE``
     override and the default ``~/.databrickscfg``.
     """
-    import omnigent.onboarding.databricks_config as dbc
+    import zof_neutral.onboarding.databricks_config as dbc
 
     _no_clis_installed(monkeypatch)
     config_file = tmp_path / "databrickscfg-uncredentialed"
@@ -1724,7 +1724,7 @@ def test_antigravity_sdk_readiness_keys_off_gemini_credential(
     _no_clis_installed(monkeypatch)
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "zof_neutral.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
     assert configured_harness_map()["antigravity"] == "needs-auth"
 

@@ -11,31 +11,31 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities import ConversationItem, MessageData, NewConversationItem
-from omnigent.entities.conversation import ZOF_VERIFICATION_EVENT, ResourceEventData
-from omnigent.errors import OmnigentError
-from omnigent.runtime import session_stream
-from omnigent.server import zof_policy_verdict, zof_room_binding
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
-from omnigent.server.routes._sessions.helpers import (
+from zof_neutral.db.db_models import current_workspace_id, workspace_scope
+from zof_neutral.db.utils import generate_agent_id
+from zof_neutral.entities import ConversationItem, MessageData, NewConversationItem
+from zof_neutral.entities.conversation import ZOF_VERIFICATION_EVENT, ResourceEventData
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runtime import session_stream
+from zof_neutral.server import zof_policy_verdict, zof_room_binding
+from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ
+from zof_neutral.server.routes._sessions.helpers import (
     _build_new_item,
     _parse_external_conversation_item,
 )
-from omnigent.server.routes.imports import ImportItemInput
-from omnigent.server.routes.sessions import routes_zof_check
-from omnigent.server.routes.sessions.routes_zof_check import _revision
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.zof_verification import (
+from zof_neutral.server.routes.imports import ImportItemInput
+from zof_neutral.server.routes.sessions import routes_zof_check
+from zof_neutral.server.routes.sessions.routes_zof_check import _revision
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.zof_verification import (
     LedgerEntry,
     VerificationReceipt,
     ZofVerificationClient,
     ZofVerificationError,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.polling import poll_until_async
 from tests.server import test_zof_verification as evidence
 
@@ -70,7 +70,7 @@ def test_ambiguous_or_unpinned_post(text: str) -> None:
             role="assistant", agent="helper", content=[{"type": "output_text", "text": text}]
         ),
     )
-    with pytest.raises(OmnigentError, match="one full commit link"):
+    with pytest.raises(ZofNeutralError, match="one full commit link"):
         _revision(item, _REPO)
 
 
@@ -115,7 +115,7 @@ def test_historical_terminal_marker_identifies_its_original_companion() -> None:
     receipt = routes_zof_check._read_marker(item, key, "source", _REPO, _COMMIT)
     assert receipt.result_item_id == result_id
     assert receipt.legacy_answer_item_id == routes_zof_check._item_key(key, "answer")
-    with pytest.raises(OmnigentError, match="saved record"):
+    with pytest.raises(ZofNeutralError, match="saved record"):
         routes_zof_check._read_marker(item, "b" * 32, "source", _REPO, _COMMIT)
 
 

@@ -17,21 +17,21 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from omnigent.errors import OmnigentError
-from omnigent.runtime import set_runner_router
-from omnigent.server import session_pull_requests as server_prs
-from omnigent.server.auth import (
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runtime import set_runner_router
+from zof_neutral.server import session_pull_requests as server_prs
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
     LEVEL_READ,
     UnifiedAuthProvider,
 )
-from omnigent.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE, READ_CAPABILITIES
-from omnigent.server.read_only_code_hosts import READ_ONLY_CODE_HOST_MESSAGE
-from omnigent.server.routes import _host_filesystem
-from omnigent.server.routes.sessions import create_sessions_router, routes_resources
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE, READ_CAPABILITIES
+from zof_neutral.server.read_only_code_hosts import READ_ONLY_CODE_HOST_MESSAGE
+from zof_neutral.server.routes import _host_filesystem
+from zof_neutral.server.routes.sessions import create_sessions_router, routes_resources
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.routes.test_session_resources import (
     _FakeRunnerRouter,
     _OfflineRunnerClient,
@@ -239,8 +239,8 @@ def _conversations(db_uri: str) -> SqlAlchemyConversationStore:
 def _app(db_uri: str, *, auth: bool = True, read_only_code_hosts: tuple[str, ...] = ()) -> FastAPI:
     application = FastAPI()
 
-    @application.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @application.exception_handler(ZofNeutralError)
+    async def _handle(request: Request, exc: ZofNeutralError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -430,7 +430,7 @@ async def test_a_sub_agent_s_pull_requests_belong_to_its_root_s_owner(
 async def test_a_refused_link_never_checks_the_session_s_room(
     client: httpx.AsyncClient, host: _RecordingHost, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores.session_pull_request_store import SessionPullRequestStore
+    from zof_neutral.stores.session_pull_request_store import SessionPullRequestStore
 
     checked: list[str] = []
     monkeypatch.setattr(

@@ -12,12 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies import build_policy_engine
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.parser import parse
-from omnigent.spec.types import Phase, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.runtime.policies import build_policy_engine
+from zof_neutral.runtime.policies.engine import PolicyEngine
+from zof_neutral.spec.parser import parse
+from zof_neutral.spec.types import Phase, PolicyAction
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -29,7 +29,7 @@ guardrails:
     loop_guard:
       type: function
       function:
-        path: omnigent.policies.builtins.safety.detect_loop
+        path: zof_neutral.policies.builtins.safety.detect_loop
         arguments:
           window: 5
           threshold: 3

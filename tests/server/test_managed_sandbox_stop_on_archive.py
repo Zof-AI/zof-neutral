@@ -8,10 +8,10 @@ from dataclasses import replace
 import click
 import pytest
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.onboarding.sandboxes.base import SandboxCapabilityError
-from omnigent.server.managed_hosts import (
+from zof_neutral.db.db_models import current_workspace_id
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.onboarding.sandboxes.base import SandboxCapabilityError
+from zof_neutral.server.managed_hosts import (
     ManagedLaunchTracker,
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
@@ -20,14 +20,14 @@ from omnigent.server.managed_hosts import (
     resume_managed_host,
     stop_archived_session_sandbox,
 )
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.scheduled.schedule import continued_sandbox_host_id
-from omnigent.stores.conversation_store import (
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.server.scheduled.schedule import continued_sandbox_host_id
+from zof_neutral.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
 from tests.server.helpers import FakeSandboxLauncher, HostStartInvocation
 
 pytestmark = pytest.mark.asyncio
@@ -282,7 +282,7 @@ async def test_a_failed_stop_does_not_raise(db_uri, monkeypatch, error):
 
 
 async def test_the_archive_teardown_stops_the_sandbox_last(db_uri, monkeypatch):
-    from omnigent.server.routes import sessions as sessions_facade
+    from zof_neutral.server.routes import sessions as sessions_facade
 
     fake, host_store, conversations, conv = await _archived_session_on_a_sandbox(
         db_uri, git_branch="topic", runner_id="runner_" + "a" * 32
@@ -343,7 +343,7 @@ def _registering_launcher(host_store: HostStore) -> FakeSandboxLauncher:
 
 @pytest.fixture
 def no_undo_grace(monkeypatch):
-    from omnigent.server.routes import sessions as sessions_facade
+    from zof_neutral.server.routes import sessions as sessions_facade
 
     monkeypatch.setattr(sessions_facade, "_ARCHIVE_STOP_UNDO_GRACE_S", 0.0)
     return sessions_facade
@@ -381,7 +381,7 @@ async def test_a_session_left_active_keeps_its_new_sandbox(db_uri, no_undo_grace
 
 
 async def test_an_undo_during_the_new_grace_keeps_the_sandbox(db_uri, monkeypatch):
-    from omnigent.server.routes import sessions as sessions_facade
+    from zof_neutral.server.routes import sessions as sessions_facade
 
     host_store = HostStore(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)

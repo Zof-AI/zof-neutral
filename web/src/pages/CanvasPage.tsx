@@ -73,7 +73,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useProjects, type Conversation, type ProjectSummary } from "@/hooks/useConversations";
 import { useHosts } from "@/hooks/useHosts";
 import { useViewerId } from "@/hooks/useViewerId";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { useZofNeutralAnalytics } from "@/lib/analytics";
 import { useNavigate, useSearchParams } from "@/lib/routing";
 import { cn } from "@/lib/utils";
 import { NewProjectButton } from "@/shell/NewProjectButton";
@@ -152,7 +152,7 @@ function CanvasControls({
 function CanvasSurface({ selectedSessionId }: { selectedSessionId?: string | null }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   const { fitView, getViewport, setViewport } = useReactFlow();
   const viewerId = useViewerId();
   const { sessions, loaded, loadingMore, networkConfirmed, error, refresh } = useCanvasSessions();
@@ -582,8 +582,8 @@ function CanvasSurface({ selectedSessionId }: { selectedSessionId?: string | nul
       className="flex min-h-0 flex-1 flex-col"
       data-testid="canvas-page"
       style={{
-        paddingTop: "calc(var(--omnigent-header-height) + var(--omnigent-inset-top))",
-        paddingBottom: "var(--omnigent-inset-bottom)",
+        paddingTop: "calc(var(--zof-neutral-header-height) + var(--zof-neutral-inset-top))",
+        paddingBottom: "var(--zof-neutral-inset-bottom)",
       }}
     >
       {/* Keep the mobile menu's space reserved while the sidebar overlays it. */}

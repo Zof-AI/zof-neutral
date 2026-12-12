@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.harness_bench.profile import BenchProfile
 from tests.harness_bench.runtime_env import bench_creds_skip_reason, resolve_bench_env
@@ -221,7 +221,7 @@ class SdkInprocDriver:
         return None
 
     async def __aenter__(self) -> SdkInprocDriver:
-        self._tmp_parent = Path("/tmp") / f"omni-bench-{uuid.uuid4().hex[:8]}"
+        self._tmp_parent = Path("/tmp") / f"zof-neutral-bench-{uuid.uuid4().hex[:8]}"
         self._tmp_parent.mkdir(mode=0o700)
         self._pm = HarnessProcessManager(tmp_parent=self._tmp_parent)
         await self._pm.start()
@@ -314,7 +314,7 @@ class SdkInprocDriver:
         )
 
     async def run_mcp_tool_turn(self) -> TurnResult:
-        return TurnResult(error="Omnigent MCP relay is not observable on sdk-inproc")
+        return TurnResult(error="Zof Neutral MCP relay is not observable on sdk-inproc")
 
     async def run_fork_turn(self, marker: str) -> ForkResult:
         return ForkResult(error="session fork is not observable on sdk-inproc")

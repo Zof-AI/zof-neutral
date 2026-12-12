@@ -135,13 +135,13 @@ for line in sys.stdin:
 
 
 def _acp_launcher_bundle(agent_command: str) -> bytes:
-    """Gzip-tar the launcher YAML ``omni run --harness acp:<slug>`` generates.
+    """Gzip-tar the launcher YAML ``zof-neutral run --harness acp:<slug>`` generates.
 
     :param agent_command: Command line that launches the fake ACP agent.
     :returns: The gzipped tarball bytes for the multipart session create.
     """
-    from omnigent.cli import _materialize_harness_launcher_file
-    from omnigent.onboarding.acp_auth import AcpAgentEntry
+    from zof_neutral.cli import _materialize_harness_launcher_file
+    from zof_neutral.onboarding.acp_auth import AcpAgentEntry
 
     launcher = _materialize_harness_launcher_file(
         harness=f"acp:{_ACP_SLUG}",

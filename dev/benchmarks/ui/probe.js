@@ -2,7 +2,7 @@
 // This is a key-to-frame proxy, not the Event Timing API's INP metric.
 (() => {
   let sample;
-  window.omnigentTypingBenchmark = {
+  window.zofNeutralTypingBenchmark = {
     arm(textarea) {
       sample = new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {

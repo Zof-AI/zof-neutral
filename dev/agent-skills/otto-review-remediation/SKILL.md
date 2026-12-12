@@ -28,7 +28,7 @@ review ids, and the final pushed head (step 8).
    or silently override human reviews.
 4. Complete the shared impact assessment for the full PR, including your
    remediation edits, and run its focused checks. Commit as the agent's bot
-   identity (Resolve: `omni-resolve-agent[bot]`), and push directly to the
+   identity (Resolve: `zof-neutral-resolve-agent[bot]`), and push directly to the
    existing PR branch using the workflow-provided push command. For a
    contributor fork, use only that fixed-target command; never inspect or export
    its credential source.
