@@ -148,7 +148,7 @@ describe("SharingPage", () => {
       expect(screen.getByTestId(testId).lastElementChild).toHaveClass(
         "rounded-[var(--radius-card)]",
         "bg-(--card)",
-        "divide-y",
+        "[&>:not(:empty)~:not(:empty)]:border-t",
       );
     }
 

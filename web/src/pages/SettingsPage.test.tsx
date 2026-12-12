@@ -624,7 +624,7 @@ describe("SettingsPage", () => {
       expect(group.lastElementChild).toHaveClass(
         "rounded-[var(--radius-card)]",
         "bg-(--card)",
-        "divide-y",
+        "[&>:not(:empty)~:not(:empty)]:border-t",
       );
     }
   });
@@ -1035,7 +1035,7 @@ describe("SettingsPage", () => {
       expect(screen.getByTestId(testId).lastElementChild).toHaveClass(
         "rounded-[var(--radius-card)]",
         "bg-(--card)",
-        "divide-y",
+        "[&>:not(:empty)~:not(:empty)]:border-t",
       );
       expect(screen.getByTestId(testId).lastElementChild).not.toHaveClass("border", "p-4");
     }

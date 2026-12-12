@@ -38,6 +38,15 @@ describe("CardTile", () => {
     expect(link.querySelectorAll("a, button, [tabindex]")).toHaveLength(0);
   });
 
+  it("keeps the full description in the accessible name and tooltip despite the clamp", () => {
+    const long =
+      "A description long enough to wrap past the visual clamp on a narrow tile, which must still reach screen readers in full.";
+    render(<CardTile icon={icon} title="Website" description={long} onClick={() => {}} />);
+    const button = screen.getByRole("button", { name: new RegExp(long.replace(/[.,]/g, ".")) });
+    expect(button).toBeTruthy();
+    expect(screen.getByText(long).getAttribute("title")).toBe(long);
+  });
+
   it("is one button when it runs an action", () => {
     const onClick = vi.fn();
     render(<CardTile icon={icon} title="Mobile app" pill="Try" onClick={onClick} />);
@@ -55,11 +64,11 @@ describe("CardTile", () => {
     expect(screen.getByTestId("tile").tagName).toBe("DIV");
   });
 
-  it("uses a title 1px over body text and a body-size description clamped to two lines", () => {
+  it("uses a title 1px over body text and a body-size description clamped to three lines", () => {
     render(<CardTile icon={icon} title="Desktop app" description="Install your app." />);
     expect(screen.getByText("Desktop app").className).toContain("text-[calc(var(--text-ui)+1px)]");
     const description = screen.getByText("Install your app.");
-    expect(description.className).toContain("line-clamp-2");
+    expect(description.className).toContain("line-clamp-3");
     expect(description.className).toContain("text-ui");
     expect(description.className).toContain("text-muted-foreground");
   });

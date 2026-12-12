@@ -63,7 +63,7 @@ export function ZofTestsSection({ placement }: { placement: "home" | "page" }) {
   return (
     <section
       aria-labelledby="zof-tests-heading"
-      className="flex w-full flex-col gap-3.5 text-left"
+      className="@container flex w-full flex-col gap-3.5 text-left"
       data-testid={`zof-tests-${placement}`}
     >
       <div className="flex items-start justify-between gap-4">
@@ -101,7 +101,8 @@ export function ZofTestsSection({ placement }: { placement: "home" | "page" }) {
           )
         )}
       </div>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Columns follow the section's own width, so each description fits in two lines. */}
+      <ul className="grid grid-cols-1 gap-4 @lg:grid-cols-2 @4xl:grid-cols-3">
         {ZOF_TESTS.map((test) => {
           const href = connected ? zofTestUrl(test, connected.consoleOrigin) : null;
           const Icon = ICONS[test.kind];

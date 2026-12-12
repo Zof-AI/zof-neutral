@@ -63,10 +63,26 @@ describe("SettingsGroup", () => {
     const card = screen
       .getByTestId("group")
       .querySelector<HTMLElement>("[data-slot=settings-group-card]")!;
-    expect(card.className).toContain("divide-y");
+    expect(card.className).toContain("[&>:not(:empty)~:not(:empty)]:border-t");
+    expect(card.className).not.toContain("divide-y");
     expect(card.className).not.toMatch(/(^|\s)p-4(\s|$)/);
     expect(card.className).not.toMatch(/(^|\s)border(\s|$)/);
     // Rows that are not already SettingsRows get the same geometry.
     expect(card.className).toContain("[&>:not([data-slot=settings-row])]:py-(--density-row-y)");
+  });
+
+  it("puts hairlines only between non-empty rows, so a hidden empty last row adds none", () => {
+    render(
+      <SettingsGroup title="Desktop app" testId="group">
+        <div>One</div>
+        <div>Two</div>
+        <div className="empty:hidden" />
+      </SettingsGroup>,
+    );
+    const card = screen
+      .getByTestId("group")
+      .querySelector<HTMLElement>("[data-slot=settings-group-card]")!;
+    const lined = [...card.querySelectorAll(":scope > :not(:empty) ~ :not(:empty)")];
+    expect(lined.map((row) => row.textContent)).toEqual(["Two"]);
   });
 });

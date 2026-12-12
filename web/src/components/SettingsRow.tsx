@@ -6,6 +6,10 @@ import { cn } from "@/lib/utils";
 /** Row padding from the density tokens; SettingsGroup applies it to rows built by hand too. */
 export const SETTINGS_ROW_PADDING = "px-(--density-row-x) py-(--density-row-y)";
 
+/** A second row inside one row's element: the same full-width hairline and gap as between rows. */
+export const SETTINGS_SUBROW =
+  "-mx-(--density-row-x) mt-(--density-row-y) border-t border-border px-(--density-row-x) pt-(--density-row-y)";
+
 type SettingsRowProps = Omit<ComponentProps<"div">, "children"> & {
   label?: string;
   description?: ReactNode;

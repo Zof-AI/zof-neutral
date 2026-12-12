@@ -11,9 +11,11 @@ interface SettingsGroupProps {
   testId?: string;
 }
 
+// Hairlines go between non-empty rows only, so an `empty:hidden` last row leaves no stray line.
+export const SETTINGS_ROW_DIVIDERS =
+  "[&>:not(:empty)~:not(:empty)]:border-t [&>:not(:empty)~:not(:empty)]:border-border";
 // Hand-built rows get the SettingsRow padding, so every row in a group shares one geometry.
-const ROWS =
-  "divide-y divide-border [&>:not([data-slot=settings-row])]:px-(--density-row-x) [&>:not([data-slot=settings-row])]:py-(--density-row-y)";
+const ROWS = `${SETTINGS_ROW_DIVIDERS} [&>:not([data-slot=settings-row])]:px-(--density-row-x) [&>:not([data-slot=settings-row])]:py-(--density-row-y)`;
 
 /** A quiet section heading above one filled card of hairline-divided rows. */
 export function SettingsGroup({

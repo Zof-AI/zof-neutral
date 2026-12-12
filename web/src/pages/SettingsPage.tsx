@@ -90,6 +90,7 @@ import {
   useDensity,
 } from "@/lib/densityPreferences";
 import { SettingsGroup } from "@/components/SettingsGroup";
+import { SETTINGS_SUBROW } from "@/components/SettingsRow";
 import { SettingsLabel } from "@/components/SettingsLabel";
 import { ProactiveAgentSettingControl } from "@/components/ProactiveAgentSettingControl";
 import { LOCAL_CLI_ENTRY } from "@/pages/settings/search/catalog/cli";
@@ -878,7 +879,7 @@ function WorkspaceTabsControl() {
     writePinnedWorkspaceTabs(next);
   };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <SettingsItem entry={WORKSPACE_TABS_ENTRY}>
         <ThemeSubsection
           labelId={pinnedLabelId}
@@ -946,7 +947,7 @@ function WorkspaceTabsControl() {
         </ThemeSubsection>
       </SettingsItem>
       {firstTab && (
-        <div className="border-t border-border pt-4">
+        <div className={SETTINGS_SUBROW}>
           <SettingsItem entry={DEFAULT_WORKSPACE_TAB_ENTRY}>
             <ThemeSubsection
               labelId={labelId}
@@ -1259,7 +1260,7 @@ function ProjectFolderPaginationControl() {
         />
       </div>
       {collapse && (
-        <div className="mt-4 flex items-center justify-between gap-6 border-t border-border pt-4">
+        <div className={cn(SETTINGS_SUBROW, "flex items-center justify-between gap-6")}>
           <SettingsLabel
             label='Sessions to show before "Show more"'
             description={`Each Show more click reveals this many more. Use a whole number from ${PROJECT_FOLDER_PAGE_SIZE_MIN} to ${PROJECT_FOLDER_PAGE_SIZE_MAX}.`}
@@ -1469,11 +1470,12 @@ function AppearanceSection() {
           </SettingsGroup>
         </div>
 
-        <SettingsGroup title="Settings data" testId="settings-group-data">
+        <SettingsGroup title="Data" testId="settings-group-data">
           <SettingsItem
             entry={APPEARANCE_DATA_ENTRY}
             className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-end"
           >
+            <SettingsEntryLabel entry={APPEARANCE_DATA_ENTRY} className="md:mr-auto md:max-w-md" />
             <Button
               variant="outline"
               size="sm"

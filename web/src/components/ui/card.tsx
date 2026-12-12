@@ -140,9 +140,11 @@ function CardTileBody({ icon, title, description, pill, children }: CardTileCont
       </span>
       {children}
       {description && (
+        // The clamp is visual only: the full text stays in the accessible name, and in the tooltip.
         <span
           data-slot="card-description"
-          className="line-clamp-2 text-ui leading-[1.45] text-muted-foreground"
+          title={typeof description === "string" ? description : undefined}
+          className="line-clamp-3 text-ui leading-[1.45] text-muted-foreground"
         >
           {description}
         </span>
