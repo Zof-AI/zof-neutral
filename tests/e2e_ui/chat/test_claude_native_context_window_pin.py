@@ -54,11 +54,16 @@ _AMBIENT_ENV_PREFIXES = (
     "ANTHROPIC_",
     "CLAUDE_",
     "DATABRICKS_",
-    "OMNIGENT_RUNNER_",
-    "OMNIGENT_HOST_",
+    "ZOF_NEUTRAL_RUNNER_",
+    "ZOF_NEUTRAL_HOST_",
 )
 _AMBIENT_ENV_KEYS = frozenset(
-    {"RUNNER_SERVER_URL", "OMNIGENT_REMOTE_AUTH_TOKEN", "OMNIGENT_CONFIG_HOME", "LLM_API_KEY"}
+    {
+        "RUNNER_SERVER_URL",
+        "ZOF_NEUTRAL_REMOTE_AUTH_TOKEN",
+        "ZOF_NEUTRAL_CONFIG_HOME",
+        "LLM_API_KEY",
+    }
 )
 
 
@@ -141,7 +146,7 @@ def gateway_1m_rig(work: Path, mock_url: str) -> Iterator[Gateway1mRig]:
     write_gateway_1m_provider(work / "config-home", mock_url)
     _seed_claude_first_run(work / "claude-config", _REPO_ROOT)
     provider_env = {
-        "OMNIGENT_CONFIG_HOME": str(work / "config-home"),
+        "ZOF_NEUTRAL_CONFIG_HOME": str(work / "config-home"),
         "CLAUDE_CONFIG_DIR": str(work / "claude-config"),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     }
@@ -305,7 +310,7 @@ def test_claude_native_1m_capable_default_model_gets_1m_window(
     mock_llm_server_url: str,
     gateway_1m_claude_rig: Gateway1mRig,
 ) -> None:
-    """Claude Code reports a 1M window for the pinned 1M-capable Opus, and so does Omnigent."""
+    """Claude Code reports a 1M window for the pinned 1M-capable Opus, and so does Zof Neutral."""
     rig = gateway_1m_claude_rig
     for key in ("default", _OPUS, _SONNET):
         set_fallback_mock_llm(mock_llm_server_url, key, _REPLY)
@@ -332,10 +337,10 @@ def test_claude_native_1m_capable_default_model_gets_1m_window(
         )
 
         send_turn(page)
-        omnigent_window = snapshot_context_window(rig, session_id)
-        assert (omnigent_window or 0) >= _ONE_MILLION, (
-            f"Claude Code reported {claude_window:,} tokens for {_OPUS}, but Omnigent's "
-            f"session snapshot sizes the composer ring at context_window={omnigent_window}"
+        zof_neutral_window = snapshot_context_window(rig, session_id)
+        assert (zof_neutral_window or 0) >= _ONE_MILLION, (
+            f"Claude Code reported {claude_window:,} tokens for {_OPUS}, but Zof Neutral's "
+            f"session snapshot sizes the composer ring at context_window={zof_neutral_window}"
         )
     finally:
         with contextlib.suppress(httpx.HTTPError):

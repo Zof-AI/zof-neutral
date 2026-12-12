@@ -12,7 +12,7 @@ SUBSCRIPTION = "00000000-0000-0000-0000-000000000000"
 GROUP = f"/subscriptions/{SUBSCRIPTION}/resourceGroups/example-group/providers"
 IDENTITIES = GROUP + "/Microsoft.ManagedIdentity/userAssignedIdentities/"
 GRANT_SETTINGS = {
-    "OMNIGENT_CREDENTIAL_CIPHER": "azure",
+    "ZOF_NEUTRAL_CREDENTIAL_CIPHER": "azure",
     "AZ_GRANT_IDENTITY_NAME": "grant-identity",
     "AZ_GRANT_KEY_ID": "https://example-vault.vault.azure.net/keys/neutral-grants",
     "ZOF_CONSOLE_ORIGIN": "https://console.example.com",
@@ -62,18 +62,19 @@ def test_only_dedicated_grant_identity_reaches_main_container(use_grants: bool):
     grant_env = {
         item["name"]: item["value"]
         for item in env
-        if item["name"].startswith("OMNIGENT_CREDENTIAL_") or item["name"] == "ZOF_CONSOLE_ORIGIN"
+        if item["name"].startswith("ZOF_NEUTRAL_CREDENTIAL_")
+        or item["name"] == "ZOF_CONSOLE_ORIGIN"
     }
     if use_grants:
         assert grant_env == {
             "ZOF_CONSOLE_ORIGIN": GRANT_SETTINGS["ZOF_CONSOLE_ORIGIN"],
-            "OMNIGENT_CREDENTIAL_CIPHER": "azure",
-            "OMNIGENT_CREDENTIAL_AZURE_KEY_ID": GRANT_SETTINGS["AZ_GRANT_KEY_ID"],
-            "OMNIGENT_CREDENTIAL_AZURE_CLIENT_ID": "00000000-0000-0000-0000-000000000001",
+            "ZOF_NEUTRAL_CREDENTIAL_CIPHER": "azure",
+            "ZOF_NEUTRAL_CREDENTIAL_AZURE_KEY_ID": GRANT_SETTINGS["AZ_GRANT_KEY_ID"],
+            "ZOF_NEUTRAL_CREDENTIAL_AZURE_CLIENT_ID": "00000000-0000-0000-0000-000000000001",
         }
     else:
         assert grant_env == {}
-    assert ("OMNIGENT_EXTRAS=azure" in result.stderr) == use_grants
+    assert ("ZOF_NEUTRAL_EXTRAS=azure" in result.stderr) == use_grants
 
 
 @pytest.mark.parametrize(

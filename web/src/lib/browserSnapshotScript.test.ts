@@ -235,7 +235,7 @@ describe("the page snapshot", () => {
     expect(shown + left).toBe(1 + 2 * (count + 2));
     // Most were left out: the size held.
     expect(left).toBeGreaterThan(count);
-    const refs = (window as unknown as { __omni_refs__: Map<number, unknown> }).__omni_refs__;
+    const refs = (window as unknown as { __zof_neutral_refs__: Map<number, unknown> }).__zof_neutral_refs__;
     expect(refs.size).toBe(shown);
     expect(Math.max(...refs.keys())).toBe(shown);
   });

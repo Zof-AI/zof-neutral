@@ -75,9 +75,9 @@ Zof Neutral lets you:
   before risky actions, cap spend, or limit which tools an agent reaches.
   They apply to the whole server, one agent, or a single chat.
 
-Everything except the third eye comes from Omnigent; Zof Neutral builds rooms and Zof on top of it. How to use each part is below, after the [Quick start](#quick-start).
+Everything except the third eye comes from the open-source project Zof Neutral is built on; Zof Neutral adds rooms and Zof on top of it. How to use each part is below, after the [Quick start](#quick-start).
 
-Zof Neutral is built on [Omnigent](https://github.com/omnigent-ai/omnigent). See [Credits and licence](#credits-and-licence).
+See [Credits and licence](#credits-and-licence) for where Zof Neutral comes from.
 
 ## Quick start
 
@@ -107,7 +107,7 @@ Use three terminals, all in the `zof-neutral` folder.
 
 ```bash
 # Terminal 1: the server, with accounts turned on
-OMNIGENT_AUTH_ENABLED=1 uv run zof-neutral server
+ZOF_NEUTRAL_AUTH_ENABLED=1 uv run zof-neutral server
 ```
 
 The server prints its URL, usually `http://localhost:6767`. If that port is taken, it picks another; use the printed URL in the commands below.
@@ -125,7 +125,7 @@ uv run zof-neutral login http://localhost:6767
 uv run zof-neutral host --server http://localhost:6767
 ```
 
-A host is a machine where agents run. `zof-neutral login` also saves this server as your default in `~/.omnigent/config.yaml`.
+A host is a machine where agents run. `zof-neutral login` also saves this server as your default in `~/.zof-neutral/config.yaml`.
 
 ### 3. Connect a coding agent
 
@@ -138,7 +138,7 @@ A room holds one coding agent today. Tag another agent, like `@claude` in a Code
 1. Open **Settings → Members → Invite member**. This makes a single-use link. Send it privately. Your teammate opens it and chooses a username and password. Sign-up is invite-only.
 2. In the room, choose **Share** and give them **Can edit**.
 
-A server on `localhost` is only reachable from your machine. To work with people elsewhere, run the server where they can reach it. The [Omnigent upstream guide](docs/omnigent-upstream.md) covers deploy options.
+A server on `localhost` is only reachable from your machine. To work with people elsewhere, run the server where they can reach it. [deploy/](deploy/) has the deploy options.
 
 ### 5. Ask Zof to check a commit
 
@@ -146,8 +146,8 @@ Zof's answers and checks use Zof's hosted service. It is not open to the public 
 
 With access, an operator sets these on the server:
 
-- **Zof answers:** the Zof service URL, token and tenant ID. The setting names are in [deploy/azure/README.md](deploy/azure/README.md). To show Zof in the agent picker, also set `OMNIGENT_BUILTIN_AGENT_DIRS` to the full path of `deploy/azure/agents/zof`.
-- **Personal Zof workspaces:** `ZOF_CONSOLE_ORIGIN`, and `OMNIGENT_CREDENTIAL_CIPHER` set to `vault`, `kms` or `azure` to encrypt each sign-in.
+- **Zof answers:** the Zof service URL, token and tenant ID. The setting names are in [deploy/azure/README.md](deploy/azure/README.md). To show Zof in the agent picker, also set `ZOF_NEUTRAL_BUILTIN_AGENT_DIRS` to the full path of `deploy/azure/agents/zof`.
+- **Personal Zof workspaces:** `ZOF_CONSOLE_ORIGIN`, and `ZOF_NEUTRAL_CREDENTIAL_CIPHER` set to `vault`, `kms` or `azure` to encrypt each sign-in.
 - **Commit checks:** `ZOF_VERIFICATION_URL`, `ZOF_VERIFICATION_TOKEN`, and `ZOF_VERIFICATION_REPO` (the one GitHub repository this server checks, as `owner/repo`).
 
 Then, in a room:
@@ -184,11 +184,8 @@ Replies from Claude Code, the Claude Agent SDK and Codex show their official log
 
 These commands use the `zof-neutral` CLI. From a source checkout (the [Quick start](#quick-start)), run each command with `uv run` in front, like `uv run zof-neutral claude`, or activate the environment once with `source .venv/bin/activate`.
 
-> [!NOTE]
-> `omnigent` and `omni` still work as aliases.
-
 > [!TIP]
-> On first run, Omnigent picks up model credentials already in your
+> On first run, Zof Neutral picks up model credentials already in your
 > environment (an `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`, or a `claude` /
 > `codex` CLI you're logged into) and offers one as the default.
 
@@ -231,7 +228,7 @@ and choose the option matching your connection:
   Gemini requests and `x-goog-api-key` authentication. Supply its API root, such
   as `https://gateway.example/gemini`, without `/v1beta` or a model operation.
 - **Databricks — profile** for a Databricks workspace with native Gemini API
-  access. Omnigent manages profile authentication and model-name mapping; no
+  access. Zof Neutral manages profile authentication and model-name mapping; no
   workspace URL or token needs to be pasted into the gateway form.
 
 OpenAI Responses and Chat Completions endpoints are **not supported by native
@@ -291,18 +288,18 @@ zof-neutral run --harness jcode
 ```
 
 Both speak the [Agent Client Protocol](https://agentclientprotocol.com) over
-stdio, and Omnigent stores no credential for either — each CLI reads back the
+stdio, and Zof Neutral stores no credential for either — each CLI reads back the
 login or config it wrote to disk. That also means `--model` is refused rather
 than silently dropped: each runs its own default model. To pin one, configure
 an `acp:` agent whose command passes the vendor's own model flag. The exception
-is Jcode bound to an OpenAI-compatible Chat Completions provider in Omnigent's
-inference config: Omnigent then writes a session-private Jcode config and
+is Jcode bound to an OpenAI-compatible Chat Completions provider in Zof Neutral's
+inference config: Zof Neutral then writes a session-private Jcode config and
 forwards the agent's `model`. Jcode's ACP server ignores session-scoped MCP
-servers, so Omnigent's MCP tools are not offered to it.
+servers, so Zof Neutral's MCP tools are not offered to it.
 
 Use the vendor login or explicitly forward an API key. The builtin Grok row
 declares `XAI_API_KEY` for runner-to-Grok forwarding. Host-to-runner forwarding
-still requires `OMNIGENT_RUNNER_ENV_PASSTHROUGH=XAI_API_KEY`; exporting the key
+still requires `ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH=XAI_API_KEY`; exporting the key
 in your host shell alone does not reach a host-managed runner. Custom `acp:`
 agents can declare their own passthrough variables.
 
@@ -316,7 +313,7 @@ shell, so your terminal's variables don't reach the agent by default. To
 forward specific ones to the session you're launching, list their names:
 
 ```bash
-OMNIGENT_SESSION_ENV_PASSTHROUGH=TERMINAL_PANE_SOCKET,TOOL_TOKEN zof-neutral claude
+ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH=TERMINAL_PANE_SOCKET,TOOL_TOKEN zof-neutral claude
 ```
 
 The values go only to the runner this command launches, through an owner-only
@@ -325,7 +322,7 @@ stored. They become part of that runner's environment, so the agent and any
 stdio MCP server that declares `env` inherit them too. A session whose runner is
 already running keeps its original values, and a runner the server relaunches
 later (for example, after an idle timeout) starts without them. Names starting
-with `OMNIGENT` and `RUNNER_SERVER_URL` are rejected. Forwarding isn't
+with `ZOF_NEUTRAL` and `RUNNER_SERVER_URL` are rejected. Forwarding isn't
 available on Windows yet.
 
 </details>
@@ -346,7 +343,7 @@ zof-neutral run examples/debby/ --harness <harness>
 
 Add `-p "your prompt"` to run headlessly. The CLI waits up to 30 minutes for
 first-turn recovery or additional asynchronous turns. Set
-`OMNIGENT_HEADLESS_TIMEOUT_S` to a positive finite number of seconds for that
+`ZOF_NEUTRAL_HEADLESS_TIMEOUT_S` to a positive finite number of seconds for that
 invocation to change this wait budget; separate process or job deadlines still
 apply.
 
@@ -381,25 +378,24 @@ with `zof-neutral server status`; stop everything with `zof-neutral stop`.
 Integrations can open the new-chat composer with text already filled in using
 `/?prompt=Explain%20this%20code`. Build links with
 `URLSearchParams` to preserve newlines, Unicode, and characters such as `&` and
-`+`. For a deployment under `/tools/omnigent`, use
-`/tools/omnigent/?prompt=Explain%20this%20code`.
+`+`. For a deployment under `/tools/zof-neutral`, use
+`/tools/zof_neutral/?prompt=Explain%20this%20code`.
 
 The text is an editable draft: the user chooses a host and agent and presses
 Send to start the session. The prompt parameter is removed from the current URL
 after loading, while other query parameters and the fragment are retained.
 
 To suppress the automatic browser tab, use `zof-neutral host --no-open` or set
-`OMNIGENT_HOST_NO_OPEN=1` in your shell. Both also apply to `zof-neutral host
+`ZOF_NEUTRAL_HOST_NO_OPEN=1` in your shell. Both also apply to `zof-neutral host
 --background` and `zof-neutral start`. Sign-in may still open a browser; use
 `--non-interactive` in scripts to fail if sign-in is required.
 
-To open it in the Omnigent desktop app instead, use `--open-in-desktop` or set
-`OMNIGENT_HOST_OPEN_IN_DESKTOP=1`; it falls back to the browser if the app is
+To open it in the Zof Neutral desktop app instead, use `--open-in-desktop` or set
+`ZOF_NEUTRAL_HOST_OPEN_IN_DESKTOP=1`; it falls back to the browser if the app is
 not installed, too old to accept the request, or does not respond within five
 seconds. URLs with base paths or query/fragment selectors stay in the browser
-to preserve their destination. The desktop app is upstream Omnigent's
-([download for macOS](https://omnigent.ai/quickstart/install#install-the-desktop-app));
-Zof Neutral has no desktop app of its own.
+to preserve their destination. There is no packaged desktop app yet; build one
+from [web/electron](web/electron/README.md).
 
 ### Automations
 
@@ -424,11 +420,11 @@ limited to 100 characters; custom title requirements may use up to 200.
 Default titles over 100 characters are rejected, leaving the first-message
 fallback title in place. Custom titles over 200 characters are truncated with
 a trailing ellipsis. Manually assigned titles are also limited to 200
-characters. The setting applies after the local Omnigent server restarts, both
+characters. The setting applies after the local Zof Neutral server restarts, both
 to new sessions and to later agent-initiated renames through `sys_session_rename`.
 Agent proposals are formatted using the same title requirements; if formatting
 fails, the existing title is preserved. Manual renames remain unchanged.
-For longer instructions, edit `~/.omnigent/config.yaml` directly and use a YAML
+For longer instructions, edit `~/.zof-neutral/config.yaml` directly and use a YAML
 block scalar:
 
 ```yaml
@@ -453,7 +449,7 @@ then the server's instructions, and keeps the personal ones.
 
 Claude Code sessions generate titles with the `haiku` model alias. If that
 model answers the message instead of returning a title, set
-`OMNIGENT_BACKGROUND_TITLE_CLAUDE_MODEL` to another Claude model alias, such as
+`ZOF_NEUTRAL_BACKGROUND_TITLE_CLAUDE_MODEL` to another Claude model alias, such as
 `sonnet`, in the environment of the `zof-neutral` or `zof-neutral host` process that
 runs the session.
 
@@ -462,14 +458,14 @@ runs the session.
 <details>
 <summary>Limit which MCP servers launched agents load</summary>
 
-By default, Claude Code and Codex sessions that Omnigent launches load the same
-MCP servers as the CLI on its own. To restrict inherited file-configured servers to Omnigent's tools plus
-servers you name (within the limits below), add this to `~/.omnigent/config.yaml`:
+By default, Claude Code and Codex sessions that Zof Neutral launches load the same
+MCP servers as the CLI on its own. To restrict inherited file-configured servers to Zof Neutral's tools plus
+servers you name (within the limits below), add this to `~/.zof-neutral/config.yaml`:
 
 ```yaml
 mcp:
   inherit: false
-  allow: [github] # optional; Omnigent's own `omnigent` server is always kept
+  allow: [github] # optional; Zof Neutral's own `zof-neutral` server is always kept
 harness:
   codex-native:
     mcp:
@@ -483,13 +479,13 @@ entry for each other entry in the `allowedMcpServers` lists of your user,
 project, local and managed Claude settings (project and local files are read
 from the launch directory, its Git root and, for a linked worktree, the main
 checkout); Claude would otherwise combine those
-lists with Omnigent's. Servers other than allowed ones in `managed-mcp.json` are
+lists with Zof Neutral's. Servers other than allowed ones in `managed-mcp.json` are
 denied by name, since Claude does not apply the allowlist to them. This also covers
 `managedMcpServers` in managed settings and their drop-ins. A `serverUrl`
 entry stops the launch when an allowed server uses HTTP or SSE, even if the
 URL pattern differs: Claude then admits remote servers by URL alone and ignores
 their names. Any `serverCommand` entry also stops the launch: Claude admits stdio
-servers by command alone, which would bypass the names or reject Omnigent's relay. Codex
+servers by command alone, which would bypass the names or reject Zof Neutral's relay. Codex
 receives `-c mcp_servers.<name>.enabled=false` for every other server it would
 load from the system, user, trusted project, command-line, and managed config
 layers; a managed `enabled = true` for any other server stops the launch, since
@@ -508,9 +504,9 @@ If one of those Claude settings or
 Codex config files exists but cannot be read or parsed, or a `-c mcp_servers`
 override is not a TOML table, the launch stops with an error naming it. A malformed `inherit` or `allow` value is
 ignored with a warning, so `inherit: false` with an invalid `allow` allows only
-`omnigent`; an unreadable `config.yaml` inherits everything. Your own Claude
+`zof-neutral`; an unreadable `config.yaml` inherits everything. Your own Claude
 and Codex configuration files are not modified, and project
-`.omnigent/config.yaml` files cannot change this setting. Per-harness keys are
+`.zof-neutral/config.yaml` files cannot change this setting. Per-harness keys are
 `claude-native`, `claude-sdk` (or `claude`), `codex-native`, and `codex`.
 Claude plugin MCP servers cannot be allowlisted by name, so strict mode blocks
 them. Codex plugin MCP servers are not discovered, so strict mode does not
@@ -543,24 +539,7 @@ The `antigravity` extra can't be combined with `modal` or `cwsandbox`.
 
 For Databricks, also install the
 [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install).
-Sign in to a workspace-hosted server with `zof-neutral login <workspace-url>/omnigent`.
-
-</details>
-
-<details>
-<summary>Install upstream Omnigent instead (without Zof)</summary>
-
-Upstream Omnigent has a one-line installer, a PyPI package and a Homebrew tap.
-**These install upstream Omnigent, not Zof Neutral:** you get no rooms with Zof
-and no `@Zof`. To run Zof Neutral, use the [Quick start](#quick-start).
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh
-# or: uv tool install omnigent
-# or: brew install omnigent-ai/tap/omnigent
-```
-
-See the [Omnigent upstream guide](docs/omnigent-upstream.md) for its install options.
+Sign in to a workspace-hosted server with `zof-neutral login <workspace-url>/zof-neutral`.
 
 </details>
 
@@ -569,12 +548,12 @@ See the [Omnigent upstream guide](docs/omnigent-upstream.md) for its install opt
 
 Zof Neutral is checked on macOS. On Windows, use WSL2.
 
-Upstream Omnigent also runs natively on Windows in a degraded mode: `omnigent
-server`, the web UI, and the SDK-based harnesses (`omnigent run <agent.yaml>`
+Zof Neutral also runs natively on Windows in a degraded mode: `zof-neutral
+server`, the web UI, and the SDK-based harnesses (`zof-neutral run <agent.yaml>`
 with the claude-sdk / cursor / codex harnesses) work, with agents in a Windows
 **Job Object** for process-tree containment. What is **not** available natively:
 
-- the native `omnigent claude` / `omnigent codex` / `omnigent cursor`
+- the native `zof-neutral claude` / `zof-neutral codex` / `zof-neutral cursor`
   tmux/PTY terminal wrappers (run an SDK harness or the web UI instead);
 - `bwrap`/`seatbelt` filesystem & network sandboxing and the L7 egress proxy
   — the Job Object backend contains the process tree and enforces resource
@@ -593,9 +572,9 @@ uv sync --extra all --group dev
 pnpm install --frozen-lockfile --filter web
 ```
 
-Then restart the server and host. `omni upgrade` is for package installs of
-upstream Omnigent; on a source checkout use `git pull`. Silence Omnigent's
-release notice with `OMNIGENT_NO_UPDATE_CHECK=1`.
+Then restart the server and host. On a source checkout use `git pull`, not
+`zof-neutral upgrade`. Silence Zof Neutral's
+release notice with `ZOF_NEUTRAL_NO_UPDATE_CHECK=1`.
 
 </details>
 
@@ -604,7 +583,7 @@ release notice with `OMNIGENT_NO_UPDATE_CHECK=1`.
 
 From a source checkout, stop the server and host, then delete the
 `zof-neutral` folder. Your local history, credentials and settings live in
-`~/.omnigent`. To remove them too, preview first, then purge (Omnigent backs
+`~/.zof-neutral`. To remove them too, preview first, then purge (Zof Neutral backs
 the folder up outside it before deleting):
 
 ```bash
@@ -612,7 +591,7 @@ zof-neutral uninstall               # preview what would be removed
 zof-neutral uninstall --purge --yes
 ```
 
-Your `~/omnigent` workspace is kept unless you add `--purge-workspace`.
+Your `~/zof-neutral` workspace is kept unless you add `--purge-workspace`.
 
 </details>
 
@@ -659,8 +638,7 @@ Run the server somewhere with a stable URL and your sessions become reachable
 from anywhere, including your phone. The web UI is built for mobile, so you get
 the same chat, sub-agents, terminals, and files, in sync with your laptop.
 
-[`deploy/README.md`](deploy/README.md) is the full guide, kept from upstream
-Omnigent. One `docker compose up` runs the server on any host you have (a VPS,
+[`deploy/README.md`](deploy/README.md) is the full guide, kept from the upstream project. One `docker compose up` runs the server on any host you have (a VPS,
 a home server); **Render** and **Railway** deploy with one click; **Fly.io**,
 **Hugging Face Spaces**, **Modal**, **Cloudflare** (serverless, scale-to-zero),
 and **Databricks Apps** (backed by Lakebase Postgres and Unity Catalog Volumes)
@@ -671,10 +649,8 @@ laptop has to stay online. The guide also covers database options, sandbox
 setup and [branding/white-labeling](deploy/README.md#branding-white-labeling).
 
 > [!IMPORTANT]
-> The upstream deploys install upstream Omnigent, not Zof Neutral. The Docker
-> Compose file pulls `ghcr.io/omnigent-ai/omnigent-server` by default, and the
-> one-click buttons point at the upstream repository. To deploy Zof Neutral,
-> build this checkout: in `deploy/docker`, set `OMNIGENT_IMAGE` to an image name
+> No Zof Neutral image is published yet, so the Docker Compose file's default
+> `ghcr.io/zof-ai/zof-neutral-server` image does not exist. Build this checkout: in `deploy/docker`, set `ZOF_NEUTRAL_IMAGE` to an image name
 > of your own and run `docker compose up --build`. Our Azure deploy with Zof's
 > settings is in [deploy/azure/README.md](deploy/azure/README.md).
 
@@ -695,12 +671,12 @@ Zof Neutral supports **multi-user accounts**, controlled by one environment
 variable:
 
 ```bash
-OMNIGENT_AUTH_ENABLED=1 zof-neutral server --background
+ZOF_NEUTRAL_AUTH_ENABLED=1 zof-neutral server --background
 ```
 
 The Quick start turns it on, and the **Docker deploy in
 [Deploy a server](#deploy-a-server-and-use-it-from-your-phone) turns it on for
-you** (`OMNIGENT_AUTH_ENABLED` defaults to `1` there).
+you** (`ZOF_NEUTRAL_AUTH_ENABLED` defaults to `1` there).
 
 ### Invite your teammates
 
@@ -742,7 +718,7 @@ username and password, and they're in. Sign-up is invite-only.
 
 > [!TIP]
 > Want your team to sign in with the logins they already have (**Google,
-> GitHub, Okta, Microsoft**)? Set `OMNIGENT_OIDC_ISSUER` plus a client ID
+> GitHub, Okta, Microsoft**)? Set `ZOF_NEUTRAL_OIDC_ISSUER` plus a client ID
 > and secret on your deployed server and restart. The full walkthrough,
 > domain allowlists, and the proxy-only `header` auth mode are covered in
 > [`deploy/README.md#auth`](deploy/README.md#auth).
@@ -765,15 +741,15 @@ your server config or an agent's YAML:
 policies:
   approve_shell:
     type: function
-    handler: omnigent.policies.builtins.safety.ask_on_os_tools   # ask before shell / file writes
+    handler: zof_neutral.policies.builtins.safety.ask_on_os_tools   # ask before shell / file writes
   cap_calls:
     type: function
-    handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    handler: zof_neutral.policies.builtins.safety.max_tool_calls_per_session
     factory_params:
       limit: 50                    # cap how many tools one session can call
   budget:
     type: function
-    handler: omnigent.policies.builtins.cost.cost_budget
+    handler: zof_neutral.policies.builtins.cost.cost_budget
     factory_params:
       max_cost_usd: 5.00           # hard spend cap...
       ask_thresholds_usd: [3.00]   # ...with a soft warning on the way
@@ -847,11 +823,11 @@ OAuth. KMS limits serialized grants to 4096 bytes; use Vault for larger grants.
 
 ## Telemetry
 
-Zof Neutral sends no usage data to Omnigent. Its telemetry points only to
+Zof Neutral sends no usage data to the upstream project. Its telemetry points only to
 Zof, and it is currently off because no Zof collection service is running.
-To opt out for good, set `DO_NOT_TRACK=1` or `OMNIGENT_DISABLE_TELEMETRY=true`,
-or put `telemetry: false` in `~/.omnigent/config.yaml`.
-`OMNIGENT_TELEMETRY_CONFIG_URL` overrides the config location for local testing
+To opt out for good, set `DO_NOT_TRACK=1` or `ZOF_NEUTRAL_DISABLE_TELEMETRY=true`,
+or put `telemetry: false` in `~/.zof-neutral/config.yaml`.
+`ZOF_NEUTRAL_TELEMETRY_CONFIG_URL` overrides the config location for local testing
 only. The automatic update check runs only when you have configured a package
 index, and the desktop app checks for updates only on Zof's feed.
 
@@ -882,12 +858,10 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 
 - Open pull requests against `dev`, not `main`.
 - The team coordinates on the team board (private).
-- [CONTRIBUTING.md](CONTRIBUTING.md) explains setup, tests and checks. It comes from upstream Omnigent, so read its repository links as this repository.
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains setup, tests and checks.
 
 ## Credits and licence
 
-Zof Neutral is built on [Omnigent](https://github.com/omnigent-ai/omnigent), the open-source meta-harness for AI agents. It is a modified version of Omnigent, imported at commit `e4e73c9`. Zof Neutral is not affiliated with or endorsed by the Omnigent project.
-
-The [Omnigent upstream guide](docs/omnigent-upstream.md) keeps Omnigent's README: install options, every supported agent, models, deploys, policies and writing your own agent.
+Zof Neutral is a modified version of an open-source meta-harness for AI agents, imported at commit `e4e73c9`. [NOTICE](NOTICE) names the original work and its copyright holders.
 
 Zof Neutral is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for copyright and third-party notices.

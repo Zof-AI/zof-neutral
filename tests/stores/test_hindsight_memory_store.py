@@ -6,16 +6,16 @@ import hashlib
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.memory_store import MemoryActor, MemoryStore
-from omnigent.stores.memory_store.hindsight_store import (
+from tests.stores.fake_hindsight import FakeHindsight
+from tests.stores.memory_store_conformance import ALICE, BOB, SearchableMemoryStoreConformance
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.stores.memory_store import MemoryActor, MemoryStore
+from zof_neutral.stores.memory_store.hindsight_store import (
     HindsightMemoryStore,
     bank_id_for,
     create_hindsight_client,
 )
-from tests.stores.fake_hindsight import FakeHindsight
-from tests.stores.memory_store_conformance import ALICE, BOB, SearchableMemoryStoreConformance
 
 
 @pytest.fixture(params=[False, True], ids=["dict-list-items", "model-list-items"])
@@ -55,7 +55,7 @@ class TestHindsightMemoryStore(SearchableMemoryStoreConformance):
     def test_bank_ids_are_named_from_the_type_and_id(self) -> None:
         """A bank is named from ``"<type>:<id>"``, plus a hash of the workspace and owner."""
         digest = hashlib.sha256(b"0\0user:alice").hexdigest()[:10]
-        assert bank_id_for(0, ALICE) == f"omnigent-w0-user_alice-{digest}"
+        assert bank_id_for(0, ALICE) == f"zof-neutral-w0-user_alice-{digest}"
 
     def test_a_bank_is_created_once_and_a_creation_failure_is_tolerated(self) -> None:
         fake = FakeHindsight(fail_create_bank=True)
@@ -119,7 +119,7 @@ class TestHindsightMemoryStore(SearchableMemoryStoreConformance):
 
     @pytest.mark.parametrize("token", ["/a", "-1", "1e3", "9" * 13])
     def test_a_page_token_from_elsewhere_is_rejected(self, store: MemoryStore, token: str) -> None:
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(ZofNeutralError) as excinfo:
             store.list(ALICE, page_token=token)
         assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
@@ -139,7 +139,7 @@ class TestHindsightMemoryStore(SearchableMemoryStoreConformance):
 
         store = HindsightMemoryStore(Broken())
 
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(ZofNeutralError) as excinfo:
             store.write(ALICE, "/a", "x")
 
         assert excinfo.value.code == ErrorCode.INTERNAL_ERROR
@@ -159,7 +159,7 @@ class TestHindsightMemoryStore(SearchableMemoryStoreConformance):
 
         monkeypatch.setattr(builtins, "__import__", fake_import)
 
-        with pytest.raises(OmnigentError, match=r"omnigent\[hindsight\]"):
+        with pytest.raises(ZofNeutralError, match=r"zof-neutral\[hindsight\]"):
             create_hindsight_client(None, "key")
 
 
@@ -179,7 +179,7 @@ def test_a_client_without_replace_on_retain_is_refused_at_startup(
 
     monkeypatch.setattr(hindsight_client, "Hindsight", OldHindsight)
 
-    with pytest.raises(OmnigentError, match=r"hindsight-client>=0\.5\.0"):
+    with pytest.raises(ZofNeutralError, match=r"hindsight-client>=0\.5\.0"):
         create_hindsight_client(None, "key")
 
 

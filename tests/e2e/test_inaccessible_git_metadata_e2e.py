@@ -8,7 +8,7 @@ tracking instead of aborting runner initialization, so the runner still
 comes online and sessions can start from that workspace.
 
 The server and runner are spawned the same way the CLI launches them
-(``omnigent.runner._entry`` with ``OMNIGENT_RUNNER_WORKSPACE`` pointing
+(``zof_neutral.runner._entry`` with ``ZOF_NEUTRAL_RUNNER_WORKSPACE`` pointing
 at the workspace), mirroring ``test_non_git_changed_files_e2e.py``.
 
 Usage::
@@ -93,8 +93,8 @@ def runner_under_test(
     server_cwd.mkdir()
     env = {
         "OPENAI_API_KEY": "mock-key",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "ZOF_NEUTRAL_SKIP_ONBOARD": "1",
+        "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
     }
     with server_runner(
         tmp_path,

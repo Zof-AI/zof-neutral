@@ -1,6 +1,6 @@
-"""Tests for the :class:`omnigent.util.server_url.ServerUrl` value type.
+"""Tests for the :class:`zof_neutral.util.server_url.ServerUrl` value type.
 
-The one representation of an Omnigent server URL: requests target
+The one representation of a Zof Neutral server URL: requests target
 ``api_base``, user-facing messages show ``display``. These tests pin the
 mapping between the two and the ``?o=`` (SPOG workspace selector)
 threading, so a regression can't leak the internal API mount back into
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.util.server_url import (
+from zof_neutral.util.server_url import (
     ServerUrl,
     display_server_url,
     format_host_port,
@@ -42,7 +42,7 @@ def test_format_host_port(host: str, expected: str) -> None:
 def _isolated_auth_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep remembered synthetic selectors out of other tests and user state."""
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "zof_neutral.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
 
@@ -103,10 +103,10 @@ def test_from_api_base_prefers_url_selector_over_store(tmp_path, monkeypatch) ->
     record must not override it, and the wire base must stay query-free
     (callers append paths like ``/v1/me``).
     """
-    from omnigent.cli_auth import store_databricks_auth
+    from zof_neutral.cli_auth import store_databricks_auth
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "zof_neutral.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
     store_databricks_auth(_WORKSPACE_API, "https://ws.databricks.com", org_id="999")
@@ -118,11 +118,11 @@ def test_from_api_base_prefers_url_selector_over_store(tmp_path, monkeypatch) ->
 
 
 def test_from_api_base_falls_back_to_login_record(tmp_path, monkeypatch) -> None:
-    """Without a URL selector, the ``omnigent login`` record supplies it."""
-    from omnigent.cli_auth import store_databricks_auth
+    """Without a URL selector, the ``zof-neutral login`` record supplies it."""
+    from zof_neutral.cli_auth import store_databricks_auth
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "zof_neutral.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
     store_databricks_auth(_WORKSPACE_API, "https://ws.databricks.com", org_id="999")
@@ -134,14 +134,14 @@ def test_from_api_base_falls_back_to_login_record(tmp_path, monkeypatch) -> None
 
 
 def test_display_round_trips_through_login_resolution(monkeypatch) -> None:
-    """The display URL, pasted into ``omnigent login``, resolves back.
+    """The display URL, pasted into ``zof-neutral login``, resolves back.
 
     The whole point of showing ``https://<ws>/omnigent?o=<org>`` in
     messages and login hints is that copy-pasting it reaches the same
     server: the resolver expands the UI mount back to the API base and
     recaptures the selector.
     """
-    import omnigent.cli as cli_mod
+    import zof_neutral.cli as cli_mod
 
     def fake_get(url: str, **kwargs: object):
         import httpx
@@ -165,7 +165,7 @@ def test_display_round_trips_through_login_resolution(monkeypatch) -> None:
     assert resolved.api_base == _WORKSPACE_API
     assert resolved.org_id == "123"
     # Every CLI resolution also attributes the CLI's own debug-log rows.
-    from omnigent import debug_logging
+    from zof_neutral import debug_logging
 
     assert debug_logging._process_identity()[0] == "123"
 
@@ -186,7 +186,7 @@ def test_org_id_from_url(url: str, expected: str | None) -> None:
 @pytest.mark.parametrize(
     "url,expected",
     [
-        # Databricks workspace API mount → the recognizable /omnigent SPA URL.
+        # Databricks workspace API mount → the recognizable /zof-neutral SPA URL.
         (
             "https://example.staging.cloud.databricks.com/api/2.0/omnigent",
             "https://example.staging.cloud.databricks.com/omnigent",
@@ -204,7 +204,7 @@ def test_org_id_from_url(url: str, expected: str | None) -> None:
         ),
         # Non-Databricks URLs pass through unchanged (sans trailing slash).
         ("http://127.0.0.1:6767", "http://127.0.0.1:6767"),
-        ("https://omnigent-02m5.onrender.com/", "https://omnigent-02m5.onrender.com"),
+        ("https://zof-neutral-02m5.onrender.com/", "https://zof-neutral-02m5.onrender.com"),
     ],
 )
 def test_display_server_url_maps_databricks_api_mount(url: str, expected: str) -> None:
@@ -225,7 +225,7 @@ def test_display_server_url_maps_databricks_api_mount(url: str, expected: str) -
         ("https://ws.databricks.com/api/2.0/omnigent/", True),
         ("https://ws.databricks.com/omnigent", False),  # the SPA URL, not the API mount
         ("http://127.0.0.1:6767", False),
-        ("https://omnigent-02m5.onrender.com", False),
+        ("https://zof-neutral-02m5.onrender.com", False),
     ],
 )
 def test_is_workspace_hosted_url(url: str, expected: bool) -> None:

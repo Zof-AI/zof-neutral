@@ -1,7 +1,7 @@
 """
 Host-service disable e2e: a stale ``launchctl print`` must not leak the plist.
 
-Drives the real ``omnigent host enable`` / ``omnigent host disable`` CLI as a
+Drives the real ``zof-neutral host enable`` / ``zof-neutral host disable`` CLI as a
 subprocess — the exact commands a macOS user types — against a scripted
 ``launchctl`` that models launchd behavior measured on macOS:
 
@@ -16,11 +16,11 @@ any CI host without a real launchd.
 
 The user journey under guard::
 
-    omnigent host enable                    # installs the RunAtLoad plist
-    omnigent host disable && omnigent host enable --server <new>
+    zof-neutral host enable                    # installs the RunAtLoad plist
+    zof-neutral host disable && zof-neutral host enable --server <new>
 
 When the stale-print window fires, ``host disable`` must still remove
-``~/Library/LaunchAgents/ai.omnigent.host.plist``. If the plist survives, its
+``~/Library/LaunchAgents/ai.zof.neutral.host.plist``. If the plist survives, its
 ``RunAtLoad=true`` silently restores the previous server at the next login,
 and the ``&&`` chain short-circuits so the service is never re-pointed.
 
@@ -92,7 +92,7 @@ _SITECUSTOMIZE = 'import platform\nplatform.system = lambda: "Darwin"\n'
 
 @dataclass(frozen=True)
 class _HostCliHarness:
-    """Isolated home + env for driving ``omnigent host`` subprocesses."""
+    """Isolated home + env for driving ``zof-neutral host`` subprocesses."""
 
     home: Path
     env: dict[str, str]
@@ -100,12 +100,12 @@ class _HostCliHarness:
 
     @property
     def plist_path(self) -> Path:
-        return self.home / "Library" / "LaunchAgents" / "ai.omnigent.host.plist"
+        return self.home / "Library" / "LaunchAgents" / "ai.zof.neutral.host.plist"
 
     def run_host(self, *args: str) -> subprocess.CompletedProcess[str]:
-        """Run ``omnigent host <args>`` exactly as a user would."""
+        """Run ``zof-neutral host <args>`` exactly as a user would."""
         return subprocess.run(
-            [sys.executable, "-m", "omnigent.cli", "host", *args],
+            [sys.executable, "-m", "zof_neutral.cli", "host", *args],
             env=self.env,
             cwd=self.cwd,
             capture_output=True,
@@ -148,8 +148,8 @@ def host_cli(tmp_path: Path) -> _HostCliHarness:
     env = {
         **os.environ,
         "HOME": str(home),
-        "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-        "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
+        "ZOF_NEUTRAL_DATA_DIR": str(tmp_path / "data"),
+        "ZOF_NEUTRAL_CONFIG_HOME": str(tmp_path / "config"),
         "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
         "PYTHONPATH": pythonpath,
         "LAUNCHCTL_STUB_STATE": str(tmp_path / "launchd-state"),

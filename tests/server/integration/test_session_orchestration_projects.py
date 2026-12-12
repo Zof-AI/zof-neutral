@@ -8,31 +8,31 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes._sessions import common as sessions_common
-from omnigent.server.routes._sessions import orchestration
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import (
-    CREATED_BY_SESSION_LABEL_KEY,
-    SCHEDULED_TASK_ORIGIN_LABEL_KEY,
-)
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.server.integration.test_sessions_attribution import _bind_runner
 from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
 from tests.server.integration.test_sessions_permissions import _create_session_as
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from zof_neutral.runner.tool_dispatch import execute_tool
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.managed_hosts import parse_sandbox_config
+from zof_neutral.server.routes import sessions as sessions_module
+from zof_neutral.server.routes._sessions import common as sessions_common
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store import (
+    CREATED_BY_SESSION_LABEL_KEY,
+    SCHEDULED_TASK_ORIGIN_LABEL_KEY,
+)
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -40,7 +40,7 @@ pytestmark = pytest.mark.asyncio
 @pytest.fixture(autouse=True, params=[False, True], ids=["standalone", "nested"])
 def orchestration_environment(monkeypatch, request):
     monkeypatch.setenv(
-        "OMNIGENT_FEATURES", "sibling_sessions" if request.param else "-sibling_sessions"
+        "ZOF_NEUTRAL_FEATURES", "sibling_sessions" if request.param else "-sibling_sessions"
     )
     return request.param
 
@@ -48,7 +48,7 @@ def orchestration_environment(monkeypatch, request):
 @pytest.fixture
 def auth_app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
     """An auth-enabled app with projects and managed sandboxes."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -65,7 +65,7 @@ def auth_app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/zof-neutral-host:latest"},
             }
         ),
     )
@@ -88,7 +88,7 @@ async def _start_worker(
     ``tool_args`` to its arguments; with one it posts that body to the
     orchestrated create route the tool uses, e.g. to send an explicit null.
     """
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     auth_client.headers.update(runner_headers or _bind_runner(db_uri, source["id"]))
     _stub_late_runner_bind(monkeypatch)
@@ -184,7 +184,7 @@ async def test_worker_is_filed_in_the_project_of_the_session_that_started_it(
         flags = "factory," + (
             "sibling_sessions" if orchestration_environment else "-sibling_sessions"
         )
-        auth_app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": flags})
+        auth_app.state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": flags})
         runner_headers = _bind_runner(db_uri, source["id"])
         auth_client.headers.update(runner_headers)
     sender = source
@@ -394,7 +394,7 @@ async def test_a_client_sibling_keeps_its_source_project(auth_client, db_uri):
 
 @_NESTED_ONLY
 async def test_another_project_keeps_the_destination_policy(auth_client, auth_app, db_uri):
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
+    from zof_neutral.server.sharing_settings import SiblingSessionDestinations
 
     auth_client.headers["X-Forwarded-Email"] = "alice"
     source = await _create_session_as(auth_client, "", "alice")
@@ -430,7 +430,7 @@ async def test_the_tool_files_a_worker_in_a_named_project_without_its_defaults(
     )
 
     if by_id:
-        from omnigent.server.feature_flags import Feature, FeatureFlags
+        from zof_neutral.server.feature_flags import Feature, FeatureFlags
 
         auth_app.state.feature_flags = FeatureFlags(
             auth_app.state.feature_flags.enabled_features | {Feature.SCRIPTED_SESSIONS}
@@ -489,8 +489,8 @@ async def test_a_name_only_another_user_has_gets_a_new_project(
 async def test_same_host_worker_in_a_named_project_starts_no_worktree(
     auth_client, auth_app, db_uri, monkeypatch
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
     from tests.server.integration.test_sessions_permissions import _register_online_host
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
 
     auth_client.headers["X-Forwarded-Email"] = "alice"
     source = await _create_session_as(auth_client, "", "alice")
@@ -584,7 +584,7 @@ async def test_project_tools_list_and_file_running_sessions(auth_client, peers, 
     source, target, captured = peers
     store = SqlAlchemyConversationStore(db_uri)
     existing_id = await _project(auth_client, "Release prep")
-    store.set_labels(target["id"], {"omni_project": "Legacy folder"})
+    store.set_labels(target["id"], {"zof_neutral_project": "Legacy folder"})
     captured.clear()
 
     listed = await _project_tool(auth_client, source, "sys_project_list")
@@ -611,7 +611,7 @@ async def test_project_tools_list_and_file_running_sessions(auth_client, peers, 
         }
         saved = store.get_conversation(session_id)
         assert saved.project_id == existing_id
-        assert not saved.labels.get("omni_project")
+        assert not saved.labels.get("zof_neutral_project")
     assert store.get_conversation(source["id"]).live_status == "running"
     assert not captured.get("posts")
 
@@ -804,7 +804,7 @@ async def test_the_tool_archives_sub_agents_in_any_of_the_owners_trees(
         agent_id=source["agent_id"],
         parent_conversation_id=target["id"],
         title="Stopped worker",
-        labels={"omnigent.closed": "true"},
+        labels={"zof_neutral.closed": "true"},
     )
     children = (other_tree_child, own_child, closed_child)
     runner_id = store.get_conversation(source["id"]).runner_id
@@ -840,7 +840,7 @@ async def test_the_tool_archives_sub_agents_in_any_of_the_owners_trees(
     for child in children:
         title = child.title
         saved = store.get_conversation(child.id)
-        assert saved.archived is True and saved.labels["omnigent.closed"] == "true"
+        assert saved.archived is True and saved.labels["zof_neutral.closed"] == "true"
         assert saved.title == f"{title}:closed:{child.id}"
         shown = (await auth_client.get(f"/v1/sessions/{child.id}")).json()
         assert shown["title"] == title
@@ -931,7 +931,7 @@ async def test_organizing_tools_refuse_a_source_shared_with_edit_access(
     assert [response.status_code for response in direct] == [403, 403], [r.text for r in direct]
     saved = SqlAlchemyConversationStore(db_uri).get_conversation(target["id"])
     assert saved.title != "Hijacked" and saved.archived is not True
-    assert not any(key.startswith("omnigent.pinned") for key in saved.labels)
+    assert not any(key.startswith("zof_neutral.pinned") for key in saved.labels)
     (project,) = (await auth_client.get("/v1/projects")).json()["data"]
     assert project == {**project, "id": project_id, "name": "Shared folder", "config": {}}
 
@@ -1017,7 +1017,7 @@ async def test_a_child_cannot_archive_its_parent(
 async def test_project_update_promotes_a_label_only_folder(auth_client, peers, db_uri):
     source, target, _ = peers
     store = SqlAlchemyConversationStore(db_uri)
-    legacy = {"omni_project": "Legacy folder"}
+    legacy = {"zof_neutral_project": "Legacy folder"}
     archived_member = await _create_session_as(auth_client, "", "alice")
     family_member = await _create_session_as(auth_client, "", "alice")
     store.add_new_sibling(target["id"], family_member["id"], user_id="alice")
@@ -1051,17 +1051,19 @@ async def test_project_update_promotes_a_label_only_folder(auth_client, peers, d
     for session_id in (target["id"], archived_member["id"], family_member["id"]):
         saved = store.get_conversation(session_id)
         assert saved.project_id == new_id, session_id
-        assert not saved.labels.get("omni_project"), session_id
+        assert not saved.labels.get("zof_neutral_project"), session_id
     # A session already filed in another project keeps it, and so does another user's.
     elsewhere = store.get_conversation(filed_elsewhere["id"])
     assert elsewhere.project_id == other_project_id
-    assert elsewhere.labels.get("omni_project") == "Legacy folder"
+    assert elsewhere.labels.get("zof_neutral_project") == "Legacy folder"
     foreign = store.get_conversation(others["id"])
-    assert foreign.project_id is None and foreign.labels.get("omni_project") == "Legacy folder"
+    assert (
+        foreign.project_id is None and foreign.labels.get("zof_neutral_project") == "Legacy folder"
+    )
 
     # Without a rename the folder keeps its name; only the icon is set.
     inbox_member = await _create_session_as(auth_client, "", "alice")
-    store.set_labels(inbox_member["id"], {"omni_project": "Inbox"})
+    store.set_labels(inbox_member["id"], {"zof_neutral_project": "Inbox"})
     iconed = await _project_tool(
         auth_client, source, "sys_project_update", project="Inbox", icon="📥"
     )
@@ -1069,7 +1071,9 @@ async def test_project_update_promotes_a_label_only_folder(auth_client, peers, d
     projects = {p["name"]: p for p in (await auth_client.get("/v1/projects")).json()["data"]}
     assert projects["Inbox"]["config"] == {"icon": "📥"}
     inbox = store.get_conversation(inbox_member["id"])
-    assert inbox.project_id == projects["Inbox"]["id"] and not inbox.labels.get("omni_project")
+    assert inbox.project_id == projects["Inbox"]["id"] and not inbox.labels.get(
+        "zof_neutral_project"
+    )
 
     missing = await _project_tool(
         auth_client, source, "sys_project_update", project="Nowhere", name="Somewhere"

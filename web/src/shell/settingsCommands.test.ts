@@ -100,19 +100,19 @@ describe("settings rows", () => {
   it("names where pull requests open, with Automatic's live value, only with Pull Requests v2", () => {
     const write = vi.fn();
     const automatic = pullRequestOpenDestinationSetting(
-      { available: true, intent: "automatic", automatic: "omnigent" },
+      { available: true, intent: "automatic", automatic: "zof-neutral" },
       write,
     );
     expect(automatic.label).toBe("Open pull requests in");
     expect(listedChoices(automatic).map((choice) => choice.label)).toEqual([
-      "Automatic (Omnigent)",
-      "Omnigent",
+      "Automatic (Zof Neutral)",
+      "Zof Neutral",
       "GitHub",
     ]);
     const chosen = pullRequestOpenDestinationSetting({
       available: true,
       intent: "github",
-      automatic: "omnigent",
+      automatic: "zof-neutral",
     });
     expect(currentChoiceLabel(chosen)).toBe("GitHub");
     automatic.choose(matchedChoice(automatic, "github")!);

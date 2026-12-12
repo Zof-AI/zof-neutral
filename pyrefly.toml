@@ -1,6 +1,6 @@
 project-includes = [
-    "omnigent/**/*.py",
-    "omnigent/**/*.pyi",
+    "zof_neutral/**/*.py",
+    "zof_neutral/**/*.pyi",
     "sdks/python-client/**/*.py",
 ]
 
@@ -56,7 +56,7 @@ ignore-missing-imports = [
     "modal.*",
     "numpy",
     "numpy.*",
-    "omnigent.onboarding.internal_beta",
+    "zof_neutral.onboarding.internal_beta",
     "openshell",
     "openshell.*",
 ]

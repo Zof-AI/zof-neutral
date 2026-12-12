@@ -8,7 +8,7 @@ import {
   writeDiffFileOrder,
 } from "./diffFileOrderPreference";
 
-const KEY = "omnigent.diffReview.fileOrder";
+const KEY = "zof_neutral.diffReview.fileOrder";
 
 afterEach(() => {
   window.localStorage.removeItem(KEY);

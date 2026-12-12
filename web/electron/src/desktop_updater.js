@@ -1,4 +1,4 @@
-// Desktop auto-update orchestration for the Omnigent Electron shell.
+// Desktop auto-update orchestration for the Zof Neutral Electron shell.
 //
 // Everything the shell needs to check for, download, and install its own
 // updates via `electron-updater` lives here, behind a small factory API. The
@@ -6,7 +6,7 @@
 // injected (`app`, `BrowserWindow`, `ipcMain`, `dialog`, `nativeImage`, the
 // `electron-updater` `autoUpdater`, settings load/save, and the trusted-sender
 // checks), then wires four thin seams to it: startup `init()`, the "Updates"
-// menu, the `omnigent:*update*` IPC surface (`registerIpc()`), and the
+// menu, the `zof-neutral:*update*` IPC surface (`registerIpc()`), and the
 // before-quit install handoff (`quitAndInstallIfPending()`).
 //
 // Design notes preserved from the original inline implementation:
@@ -197,7 +197,7 @@ function createDesktopUpdater({
     for (const win of BrowserWindow.getAllWindows()) {
       if (win.isDestroyed()) continue;
       try {
-        win.webContents.send("omnigent:update-status", status);
+        win.webContents.send("zof-neutral:update-status", status);
       } catch {
         // Window torn down between enumeration and send; ignore.
       }
@@ -281,7 +281,7 @@ function createDesktopUpdater({
       const isSecurity = isSecurityFailure(err);
       const wasManualCheck = manualCheckInFlight;
       manualCheckInFlight = false;
-      console[isSecurity ? "error" : "warn"]("[omnigent] update error:", msg);
+      console[isSecurity ? "error" : "warn"]("[zof-neutral] update error:", msg);
       if (isSecurity || wasManualCheck) {
         broadcast({
           state: isSecurity ? "error-security" : "idle",
@@ -387,21 +387,21 @@ function createDesktopUpdater({
 
     const copy = {
       download: {
-        message: "Download an Omnigent update?",
+        message: "Download a Zof Neutral update?",
         detail:
-          `${host} wants to download a desktop update for this Omnigent app.\n\n` +
+          `${host} wants to download a desktop update for this Zof Neutral app.\n\n` +
           `Only allow servers you trust.`,
       },
       install: {
-        message: "Restart Omnigent to install an update?",
+        message: "Restart Zof Neutral to install an update?",
         detail:
-          `${host} wants to restart Omnigent and install the downloaded desktop update.\n\n` +
+          `${host} wants to restart Zof Neutral and install the downloaded desktop update.\n\n` +
           `Only allow servers you trust.`,
       },
       config: {
-        message: "Change Omnigent update settings?",
+        message: "Change Zof Neutral update settings?",
         detail:
-          `${host} wants to change how this Omnigent app checks for and installs updates.\n\n` +
+          `${host} wants to change how this Zof Neutral app checks for and installs updates.\n\n` +
           `Only allow servers you trust.`,
       },
     }[action];
@@ -411,7 +411,7 @@ function createDesktopUpdater({
     const { response } = await dialog.showMessageBox(win, {
       type: "warning",
       icon: icon.isEmpty() ? undefined : icon,
-      title: "Omnigent",
+      title: "Zof Neutral",
       message: copy.message,
       detail: copy.detail,
       buttons: ["Don't Allow", "Allow Once"],
@@ -423,28 +423,28 @@ function createDesktopUpdater({
   }
 
   function registerIpc() {
-    ipcMain.handle("omnigent:get-update-config", (event) => {
+    ipcMain.handle("zof-neutral:get-update-config", (event) => {
       if (!isPinnedOriginSender(event)) {
         throw new Error("get-update-config is only available to a connected server page");
       }
       return getConfig();
     });
 
-    ipcMain.handle("omnigent:get-update-status", (event) => {
+    ipcMain.handle("zof-neutral:get-update-status", (event) => {
       if (!isPinnedOriginSender(event)) {
         throw new Error("get-update-status is only available to a connected server page");
       }
       return currentUpdateStatus;
     });
 
-    ipcMain.handle("omnigent:update-check", async (event) => {
+    ipcMain.handle("zof-neutral:update-check", async (event) => {
       if (!isPinnedOriginSender(event)) {
         throw new Error("update-check is only available to a connected server page");
       }
       await checkForUpdates({ manual: true });
     });
 
-    ipcMain.handle("omnigent:update-download", async (event) => {
+    ipcMain.handle("zof-neutral:update-download", async (event) => {
       if (!isPinnedOriginSender(event)) {
         throw new Error("update-download is only available to a connected server page");
       }
@@ -459,7 +459,7 @@ function createDesktopUpdater({
       await downloadUpdate();
     });
 
-    ipcMain.handle("omnigent:update-install", async (event) => {
+    ipcMain.handle("zof-neutral:update-install", async (event) => {
       if (!isPinnedOriginSender(event)) {
         throw new Error("update-install is only available to a connected server page");
       }
@@ -476,7 +476,7 @@ function createDesktopUpdater({
       }
     });
 
-    ipcMain.handle("omnigent:set-update-config", async (event, patch) => {
+    ipcMain.handle("zof-neutral:set-update-config", async (event, patch) => {
       if (!isPinnedOriginSender(event)) {
         throw new Error("set-update-config is only available to a connected server page");
       }

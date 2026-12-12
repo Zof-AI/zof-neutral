@@ -24,7 +24,7 @@ const trustSources = ["SSH", "settings"];
 const journeyResults = {};
 
 after(() => {
-  const recordRoot = process.env.OMNIGENT_DESKTOP_RECORD_DIR;
+  const recordRoot = process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR;
   if (!recordRoot) return;
   fs.mkdirSync(recordRoot, { recursive: true });
   fs.writeFileSync(
@@ -54,10 +54,10 @@ for (const trustSource of trustSources) {
       timeout: 180_000,
     },
     async () => {
-      const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-ssh-preview-"));
+      const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-ssh-preview-"));
       const recordRoot = path.join(
-        process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
-          fs.mkdtempSync(path.join(os.tmpdir(), "omni-ssh-preview-recordings-")),
+        process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR ||
+          fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-ssh-preview-recordings-")),
         trustSource.toLowerCase(),
       );
       const sshLog = path.join(scratch, "ssh.jsonl");
@@ -86,7 +86,7 @@ for (const trustSource of trustSources) {
       let recordDir;
       const evidence = { trustSource, marker, url, phases: [] };
       const hold = () =>
-        process.env.OMNIGENT_DESKTOP_COMPOSITED_VIDEO === "1"
+        process.env.ZOF_NEUTRAL_DESKTOP_COMPOSITED_VIDEO === "1"
           ? new Promise((resolve) => {
               setTimeout(resolve, 1800);
             })
@@ -112,10 +112,10 @@ for (const trustSource of trustSources) {
             preload: [path.join(__dirname, "fixtures/previewDialogs.cjs")],
             env: {
               PATH: `${binDir}${path.delimiter}${process.env.PATH}`,
-              OMNIGENT_TEST_SSH_LOG: sshLog,
-              OMNIGENT_TEST_SSH_SERVER: backend.serverUrl,
-              OMNIGENT_TEST_SSH_HOST: HOST,
-              OMNIGENT_CONFIG_HOME: path.join(scratch, "desktop-config"),
+              ZOF_NEUTRAL_TEST_SSH_LOG: sshLog,
+              ZOF_NEUTRAL_TEST_SSH_SERVER: backend.serverUrl,
+              ZOF_NEUTRAL_TEST_SSH_HOST: HOST,
+              ZOF_NEUTRAL_CONFIG_HOME: path.join(scratch, "desktop-config"),
             },
           });
           const { window, electronApp } = desktop;
@@ -199,7 +199,7 @@ for (const trustSource of trustSources) {
             outcome.prompts,
             `Expected SSH consent before opening the preview; UI says: ${outcome.error}`,
           );
-          if (process.env.OMNIGENT_DESKTOP_NATIVE_DIALOGS === "1") {
+          if (process.env.ZOF_NEUTRAL_DESKTOP_NATIVE_DIALOGS === "1") {
             const button = outcome.prompts.at(-1).buttons[response];
             const clicked = spawnSync(
               "osascript",
@@ -234,7 +234,7 @@ for (const trustSource of trustSources) {
         const page = (target) =>
           desktop.electronApp.evaluate(async (_electron, expected) => {
             const entries = [];
-            for (const registry of global.omnigentTestBrowserRegistries)
+            for (const registry of global.zofNeutralTestBrowserRegistries)
               registry.forEach((entry) => entries.push(entry));
             const entry = entries.find(
               (candidate) => candidate.view.webContents.getURL() === expected,

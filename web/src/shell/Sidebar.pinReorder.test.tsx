@@ -113,8 +113,8 @@ beforeEach(() => {
   mocks.projectRows = [];
   mocks.filterHonored = true;
   mocks.pinned = [
-    conv("conv_a", { labels: { "omnigent.pinned": "1000" } }),
-    conv("conv_b", { labels: { "omnigent.pinned": "1000" } }),
+    conv("conv_a", { labels: { "zof_neutral.pinned": "1000" } }),
+    conv("conv_b", { labels: { "zof_neutral.pinned": "1000" } }),
   ];
   vi.mocked(useConversations).mockImplementation(() =>
     conversationPage([conv("conv_c"), conv("conv_d")]),
@@ -267,7 +267,7 @@ describe("dropping an unpinned session onto a pinned row", () => {
   });
 
   it("pins it below the last pinned row when dropped on that row's lower half", async () => {
-    mocks.pinned[1].labels = { "omnigent.pinned": "2000" };
+    mocks.pinned[1].labels = { "zof_neutral.pinned": "2000" };
     mocks.pinFn.mockResolvedValue({});
     renderSidebar();
 
@@ -292,7 +292,7 @@ describe("dropping an unpinned session onto a pinned row", () => {
 
   it("pins it after the last pin when released in the gap below it, even ahead of the clock", async () => {
     const last = Date.now() + 60_000;
-    mocks.pinned[1].labels = { "omnigent.pinned": String(last) };
+    mocks.pinned[1].labels = { "zof_neutral.pinned": String(last) };
     mocks.pinFn.mockResolvedValue({});
     stubPinZoneRect(2);
     renderSidebar();
@@ -310,7 +310,7 @@ describe("dropping an unpinned session onto a pinned row", () => {
   });
 
   it("pins it below a pinned family shown without its representative", async () => {
-    mocks.pinned[1].labels = { "omnigent.pinned": "2000" };
+    mocks.pinned[1].labels = { "zof_neutral.pinned": "2000" };
     const family = { id: "family", representative_id: "parent", pinned: true, pinned_at: "3000" };
     mocks.pinned.push(conv("conv_member", { family }));
     mocks.pinFn.mockResolvedValue({});
@@ -342,7 +342,7 @@ describe("dropping an unpinned session onto a pinned row", () => {
   );
 
   it("does not drag a nested member whose representative is outside the loaded window", async () => {
-    mocks.pinned[1].labels = { "omnigent.pinned": "2000" };
+    mocks.pinned[1].labels = { "zof_neutral.pinned": "2000" };
     // A not-yet-migrated pin shown without its pinned family's representative.
     const family = { id: "family", representative_id: "parent", pinned: true, pinned_at: "500" };
     localStorage.setItem(PINNED_CONVERSATION_IDS_STORAGE_KEY, JSON.stringify(["conv_c"]));
@@ -450,9 +450,9 @@ describe("moving a pinned session from ⌘K", () => {
   const QUICK_PICK = { quick_pick_palette: true };
   beforeEach(() => {
     mocks.pinned = [
-      conv("conv_a", { labels: { "omnigent.pinned": "1000" } }),
-      conv("conv_b", { labels: { "omnigent.pinned": "2000" } }),
-      conv("conv_e", { labels: { "omnigent.pinned": "3000" } }),
+      conv("conv_a", { labels: { "zof_neutral.pinned": "1000" } }),
+      conv("conv_b", { labels: { "zof_neutral.pinned": "2000" } }),
+      conv("conv_e", { labels: { "zof_neutral.pinned": "3000" } }),
     ];
   });
   afterEach(() => usePaletteCommandsStore.setState({ groups: {} }));
@@ -577,7 +577,7 @@ describe("Custom session order", () => {
     [...document.querySelectorAll("li[data-sidebar-session-id]")].map((row) =>
       row.getAttribute("data-sidebar-session-id"),
     );
-  const saved = () => JSON.parse(localStorage.getItem("omnigent:sidebar-view") ?? "{}");
+  const saved = () => JSON.parse(localStorage.getItem("zof-neutral:sidebar-view") ?? "{}");
   const link = (id: string) => screen.getByRole("link", { name: id });
   const renderGrouping = () => renderSidebar({ features: { sidebar_grouping_ui: true } });
   const listRows = (...extra: ReturnType<typeof conv>[]) =>
@@ -594,7 +594,7 @@ describe("Custom session order", () => {
 
   beforeEach(() => {
     mocks.pinned = [];
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ ordering: "created" }));
+    localStorage.setItem("zof-neutral:sidebar-view", JSON.stringify({ ordering: "created" }));
     listRows();
   });
   afterEach(() => {
@@ -619,7 +619,7 @@ describe("Custom session order", () => {
         ]),
       );
       localStorage.setItem(
-        "omnigent:sidebar-view",
+        "zof-neutral:sidebar-view",
         JSON.stringify({
           ordering: "custom",
           custom: { base: "created", since: 100, ids: ["conv_c", "conv_peer", "conv_d"] },
@@ -688,10 +688,10 @@ describe("Custom session order", () => {
 
   it("only takes drops from the dragged session's own group, including onto shared rows", async () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "zof-neutral:sidebar-view",
       JSON.stringify({ grouping: "status", ordering: "created" }),
     );
-    localStorage.setItem("omnigent:session-filter", "all");
+    localStorage.setItem("zof-neutral:session-filter", "all");
     listRows(conv("conv_f", { created_at: 0, updated_at: 0, owner: "other@example.com" }));
     renderGrouping();
     expect(rowOrder()).toEqual(["conv_d", "conv_c", "conv_e", "conv_f"]);

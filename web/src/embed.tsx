@@ -4,7 +4,7 @@ import { appConfig, type SidebarConfig } from "./appConfig";
 import { IdentityAwareSidebarDataProvider } from "./hooks/useSidebarData";
 // Embed entry point.
 //
-// Exposes `OmnigentApp` — a plain React component (app-specific providers +
+// Exposes `ZofNeutralApp` — a plain React component (app-specific providers +
 // routes, NO React root, NO router) — for a host (e.g. the Databricks monolith)
 // to render the full web experience directly inside its own React tree and
 // its own router. web's `<Routes>` match the absolute host pathname (route
@@ -13,7 +13,7 @@ import { IdentityAwareSidebarDataProvider } from "./hooks/useSidebarData";
 //
 // The embed:
 //   - injects the host transport config (API fetcher + WebSocket URL),
-//   - tags a root element with `.omnigent-app` so the scoped stylesheet
+//   - tags a root element with `.zof-neutral-app` so the scoped stylesheet
 //     applies and Radix overlays portal back into this subtree,
 //   - follows the host color scheme by default, with per-device overrides,
 //   - owns its OWN QueryClient (react-query is bundled, not shared).
@@ -39,10 +39,10 @@ import { createBootServerInfo } from "./lib/bootCapabilities";
 import { resolveServerInfo, type ServerInfo } from "./lib/capabilities";
 import { EmbeddedProvider } from "./lib/embedded";
 import {
-  type OmnigentHostConfig,
+  type ZofNeutralHostConfig,
   setEmbedRoot,
   setEmbedScopeRoot,
-  setOmnigentHostConfig,
+  setZofNeutralHostConfig,
 } from "./lib/host";
 import { prefetchSessionHostChain } from "./hooks/useSession";
 import { resolveIdentity, setSessionHostResolver } from "./lib/identity";
@@ -70,13 +70,13 @@ import { QueueFlushProvider } from "./hooks/QueueFlushProvider";
 import { ExtensionProvider } from "./extensions/ExtensionProvider";
 import { SessionUpdatesProvider } from "./hooks/SessionUpdatesProvider";
 
-export type { HtmlPreviewFrameProps, OmnigentHostConfig } from "./lib/host";
+export type { HtmlPreviewFrameProps, ZofNeutralHostConfig } from "./lib/host";
 export type { RoutingApi } from "./lib/routing";
 
 // Re-export the host-config setter so the host can install transport config
 // EAGERLY (before first render), independent of React render/prop timing. The
 // config is a module-level singleton in `host.ts`, shared across all chunks.
-export { setOmnigentHostConfig } from "./lib/host";
+export { setZofNeutralHostConfig } from "./lib/host";
 
 // The embed owns its QueryClient (react-query is bundled, not shared with the
 // host). One client at module scope, shared across the whole embed — mirrors
@@ -90,11 +90,11 @@ const queryClient = new QueryClient({
 
 export type { SidebarConfig } from "./appConfig";
 
-export interface OmnigentAppProps extends OmnigentHostConfig {
+export interface ZofNeutralAppProps extends ZofNeutralHostConfig {
   /** Runtime consumer policy, display pagination, and polling, resolved by the host. */
   sidebarConfig?: Partial<SidebarConfig>;
   /**
-   * Router basename, e.g. `/ml/omnigent-embed`. web's routes + navigation
+   * Router basename, e.g. `/ml/zof-neutral-embed`. web's routes + navigation
    * use absolute paths (`/`, `/c/:conversationId`), so the app must be nested
    * under the host mount path.
    *
@@ -121,7 +121,7 @@ export interface OmnigentAppProps extends OmnigentHostConfig {
  * already be present — the host (universe) supplies it; the embed renders in
  * the host's same React tree (shared react-router). The embed brings its OWN
  * `<QueryClientProvider>` (react-query is bundled, not shared). Self-contained
- * for styling: renders its own `.omnigent-app` scope wrapper and registers it
+ * for styling: renders its own `.zof-neutral-app` scope wrapper and registers it
  * as the Radix portal root, so the host only renders this — no class/portal
  * wiring needed.
  */
@@ -135,7 +135,7 @@ export interface OmnigentAppProps extends OmnigentHostConfig {
  *
  * WITHOUT this provider, `useServerInfo()` returns the context default
  * (`"loading"`) forever, so `App` hits its `if (info === "loading") return
- * null` guard and the embed renders a permanently blank `.omnigent-app` div.
+ * null` guard and the embed renders a permanently blank `.zof-neutral-app` div.
  */
 function EmbedCapabilitiesProvider({ children }: { children: ReactNode }) {
   const [info, setInfo] = useState<ServerInfo | "loading">("loading");
@@ -155,7 +155,7 @@ function EmbedCapabilitiesProvider({ children }: { children: ReactNode }) {
   return <CapabilitiesContext.Provider value={info}>{children}</CapabilitiesContext.Provider>;
 }
 
-function OmnigentProviders({
+function ZofNeutralProviders({
   sidebarConfig: sidebarOverrides,
   routing,
   basename,
@@ -183,13 +183,13 @@ function OmnigentProviders({
 
   // Register the theme wrapper as the Radix portal container so overlays land
   // inside the themed subtree (and clear it on unmount). It's the inner div —
-  // not the `.omnigent-app` scope root — so portaled overlays inherit the
+  // not the `.zof-neutral-app` scope root — so portaled overlays inherit the
   // `.dark` token overrides too.
   const scopeRef = useCallback((el: HTMLDivElement | null) => {
     setEmbedRoot(el);
   }, []);
 
-  // The outer `.omnigent-app` scope root is where the scoped `:root` tokens
+  // The outer `.zof-neutral-app` scope root is where the scoped `:root` tokens
   // live, so per-device preferences (UI font, color palette, custom theme) must
   // be applied here — standalone main.tsx applies them to <html> at boot; the
   // embed applies them once the scope root mounts. The inner `scopeRef` runs
@@ -208,9 +208,9 @@ function OmnigentProviders({
 
   return (
     // Two nested wrappers on purpose:
-    //   - `.omnigent-app` (outer) is the scope anchor. The scoped stylesheet
-    //     rewrites `:root` → `.omnigent-app` (light tokens) and `.dark` →
-    //     `.omnigent-app .dark`, so the dark class must be a DESCENDANT of the
+    //   - `.zof-neutral-app` (outer) is the scope anchor. The scoped stylesheet
+    //     rewrites `:root` → `.zof-neutral-app` (light tokens) and `.dark` →
+    //     `.zof-neutral-app .dark`, so the dark class must be a DESCENDANT of the
     //     scope root, not the root itself.
     //   - the inner div carries the selected `dark` class (when dark) and is
     //     the Radix portal root, so both the app and its overlays read the dark
@@ -220,7 +220,7 @@ function OmnigentProviders({
     //     their own text color would inherit that value.
     <div
       ref={scopeRootRef}
-      className="omnigent-app"
+      className="zof-neutral-app"
       data-electron-mac={isMacElectronShell() ? "true" : undefined}
       data-desktop-app={keepsDesktopLayout() ? "true" : undefined}
       style={{ height: "100%", width: "100%" }}
@@ -257,7 +257,7 @@ function OmnigentProviders({
 }
 
 /**
- * The Omnigent app for the SAME-ROOT path: a plain component the host renders
+ * The Zof Neutral app for the SAME-ROOT path: a plain component the host renders
  * directly inside its OWN React tree + router. Renders NO `<Router>` (that
  * would throw "Router inside a Router").
  *
@@ -268,20 +268,20 @@ function OmnigentProviders({
  *   - NAVIGATION/links: `navigate()`/`<Link to>` absolute targets are rebased
  *     under `basename` via `basenamedRouting` (the routing IoC).
  */
-export function OmnigentApp({
+export function ZofNeutralApp({
   sidebarConfig,
   basename,
   routing,
   isDarkMode,
   ...hostConfig
-}: OmnigentAppProps = {}) {
+}: ZofNeutralAppProps = {}) {
   // Install transport config ONCE per mount (not on every render). Setting it in
   // the render body re-ran on every (re)render, and concurrent/Suspense renders
   // could re-invoke with empty props — clobbering the good config with `{}`.
-  // The host also sets this eagerly at load (see `loadOmnigentApp`); this is a
+  // The host also sets this eagerly at load (see `loadZofNeutralApp`); this is a
   // belt-and-suspenders that captures the first non-empty props.
   useState(() => {
-    setOmnigentHostConfig(hostConfig);
+    setZofNeutralHostConfig(hostConfig);
     return null;
   });
 
@@ -297,14 +297,14 @@ export function OmnigentApp({
     return basename ? basenamedRouting(basename, merged) : merged;
   }, [basename, routing]);
 
-  // The embed owns its QueryClient (bundled react-query); `OmnigentProviders`
+  // The embed owns its QueryClient (bundled react-query); `ZofNeutralProviders`
   // reads it back via `useQueryClient()` under this provider.
   return (
     <QueryClientProvider client={queryClient}>
       <ExtensionProvider>
         <EmbeddedProvider isDarkMode={isDarkMode}>
           <ThemeProvider embedded>
-            <OmnigentProviders
+            <ZofNeutralProviders
               routing={routingApi}
               basename={basename}
               sidebarConfig={sidebarConfig}

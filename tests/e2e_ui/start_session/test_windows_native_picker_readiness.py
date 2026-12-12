@@ -19,8 +19,10 @@ import httpx
 import pytest
 from playwright.async_api import Route, async_playwright, expect
 
-import omnigent
-from omnigent.host.frames import (
+import zof_neutral
+from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
+from tests._helpers.picker_routes import OWN_AGENTS
+from zof_neutral.host.frames import (
     HostCreateDirFrame,
     HostCreateDirResultFrame,
     HostDetectCredentialsFrame,
@@ -37,14 +39,12 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.runner.transports.ws_tunnel.frames import (
+from zof_neutral.runner.transports.ws_tunnel.frames import (
     PingFrame,
     PongFrame,
     decode_frame,
     encode_frame,
 )
-from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
-from tests._helpers.picker_routes import OWN_AGENTS
 
 _AGENT_ID = "ag_claude_native_e2e"
 _HARNESS = "claude-native"
@@ -57,12 +57,12 @@ _BROKEN_PRECONDITION_REASONS = frozenset({"binary-missing", "needs-auth", "versi
 _READINESS_PROBE_SOURCE = """
 import json, os
 import platform as platform_mod
-import omnigent._platform as omni_platform
+import zof_neutral._platform as zof_neutral_platform
 
 if os.environ.get("SIMULATE_WINDOWS") == "1":
-    omni_platform.IS_WINDOWS = True
+    zof_neutral_platform.IS_WINDOWS = True
     platform_mod.system = lambda: "Windows"
-import omnigent.onboarding.harness_readiness as readiness
+import zof_neutral.onboarding.harness_readiness as readiness
 if os.environ.get("SIMULATE_WINDOWS") == "1" and hasattr(readiness, "IS_WINDOWS"):
     readiness.IS_WINDOWS = True
 print(json.dumps(readiness.configured_harness_map()))
@@ -106,9 +106,9 @@ def _daemon_readiness_map(*, simulate_windows: bool, credentialed: bool) -> dict
             and not key.upper().endswith("_API_KEY")
         }
         env["HOME"] = str(home)
-        env["OMNIGENT_CONFIG_HOME"] = str(config_home)
+        env["ZOF_NEUTRAL_CONFIG_HOME"] = str(config_home)
         # Force the subprocess to import this checkout rather than another editable install.
-        repo_root = Path(omnigent.__file__).resolve().parent.parent
+        repo_root = Path(zof_neutral.__file__).resolve().parent.parent
         existing_pythonpath = env.get("PYTHONPATH", "")
         env["PYTHONPATH"] = (
             f"{repo_root}{os.pathsep}{existing_pythonpath}"
@@ -260,7 +260,7 @@ async def _register_routes(page: Any) -> None:
 async def _open_picker_on_host(page: Any, base_url: str, host_id: str) -> None:
     """Open the landing agent picker with the fake host selected."""
     await page.add_init_script(
-        "window.localStorage.setItem('omnigent:recent-workspaces', "
+        "window.localStorage.setItem('zof-neutral:recent-workspaces', "
         + json.dumps(json.dumps({host_id: [_WIN_WORKSPACE]}))
         + ");"
     )

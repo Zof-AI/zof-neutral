@@ -15,8 +15,8 @@ from fastapi import FastAPI, Request
 from opentelemetry.util.types import Attributes
 from starlette.types import Scope
 
-from omnigent.process_logging import DEFAULT_LOG_DATEFMT, DEFAULT_LOG_PREFIX_FORMAT
-from omnigent.server.performance_metrics import (
+from zof_neutral.process_logging import DEFAULT_LOG_DATEFMT, DEFAULT_LOG_PREFIX_FORMAT
+from zof_neutral.server.performance_metrics import (
     RequestDurationAccessFormatter,
     ServerMetricsOtelPublisher,
     ServerMetricsSnapshot,
@@ -111,7 +111,7 @@ class _FakeCounter:
     Fake OpenTelemetry counter that records ``add`` calls.
 
     :param name: Instrument name, e.g.
-        ``"omnigent.server.http.requests.started"``.
+        ``"zof_neutral.server.http.requests.started"``.
     :param records: Values added to the counter.
     """
 
@@ -134,7 +134,7 @@ class _FakeGauge:
     Fake OpenTelemetry gauge that records ``set`` calls.
 
     :param name: Instrument name, e.g.
-        ``"omnigent.server.http.requests.in_flight"``.
+        ``"zof_neutral.server.http.requests.in_flight"``.
     :param records: Values set on the gauge.
     """
 
@@ -157,7 +157,7 @@ class _FakeHistogram:
     Fake OpenTelemetry histogram that records ``record`` calls.
 
     :param name: Instrument name, e.g.
-        ``"omnigent.server.http.request.duration"``.
+        ``"zof_neutral.server.http.request.duration"``.
     :param records: Values recorded in the histogram.
     """
 
@@ -633,7 +633,7 @@ async def test_middleware_sets_request_id_header_and_access_log_context(
     access log context variables for request ID, User-Agent, and
     session ID.
     """
-    from omnigent.server import app as server_app
+    from zof_neutral.server import app as server_app
 
     captured_ids: list[str | None] = []
     captured_uas: list[str | None] = []
@@ -684,7 +684,7 @@ async def test_middleware_extracts_session_id_from_path(
     """
     The middleware extracts the session ID from session-scoped URL paths.
     """
-    from omnigent.server import app as server_app
+    from zof_neutral.server import app as server_app
 
     captured_sids: list[str | None] = []
     _original = set_request_session_id_for_access_log
@@ -757,24 +757,28 @@ def test_otel_publisher_emits_snapshot_values_and_counter_deltas() -> None:
     publisher.publish(second)
 
     assert [
-        record.amount for record in meter.counters["omnigent.server.http.requests.started"].records
+        record.amount
+        for record in meter.counters["zof_neutral.server.http.requests.started"].records
     ] == [9, 2]
     assert [
         record.amount
-        for record in meter.counters["omnigent.server.http.requests.completed"].records
+        for record in meter.counters["zof_neutral.server.http.requests.completed"].records
     ] == [7, 3]
     assert [
-        record.amount for record in meter.counters["omnigent.server.http.requests.failed"].records
+        record.amount
+        for record in meter.counters["zof_neutral.server.http.requests.failed"].records
     ] == [1]
-    assert meter.gauges["omnigent.server.http.requests.in_flight"].records[-1].amount == 1
-    assert meter.gauges["omnigent.server.http.requests.last_1s"].records[-1].amount == 2
-    assert meter.gauges["omnigent.server.http.requests.last_10s"].records[-1].amount == 4
-    assert meter.gauges["omnigent.server.http.requests.last_30s"].records[-1].amount == 6
-    assert meter.gauges["omnigent.server.websocket.connections.active"].records[-1].amount == 3
-    assert meter.gauges["omnigent.server.http.request.processing.avg"].records[-1].amount == 222.0
-    assert meter.gauges["omnigent.server.process.cpu.percent"].records[-1].amount == 50.0
-    assert meter.gauges["omnigent.server.system.load_average.1m"].records[-1].amount == 1.25
-    assert meter.gauges["omnigent.server.process.memory.rss"].records[-1].amount == (
+    assert meter.gauges["zof_neutral.server.http.requests.in_flight"].records[-1].amount == 1
+    assert meter.gauges["zof_neutral.server.http.requests.last_1s"].records[-1].amount == 2
+    assert meter.gauges["zof_neutral.server.http.requests.last_10s"].records[-1].amount == 4
+    assert meter.gauges["zof_neutral.server.http.requests.last_30s"].records[-1].amount == 6
+    assert meter.gauges["zof_neutral.server.websocket.connections.active"].records[-1].amount == 3
+    assert (
+        meter.gauges["zof_neutral.server.http.request.processing.avg"].records[-1].amount == 222.0
+    )
+    assert meter.gauges["zof_neutral.server.process.cpu.percent"].records[-1].amount == 50.0
+    assert meter.gauges["zof_neutral.server.system.load_average.1m"].records[-1].amount == 1.25
+    assert meter.gauges["zof_neutral.server.process.memory.rss"].records[-1].amount == (
         32 * 1024 * 1024
     )
 
@@ -794,7 +798,7 @@ def test_otel_publisher_records_request_duration_histogram() -> None:
         status_code=500,
     )
 
-    records = meter.histograms["omnigent.server.http.request.duration"].records
+    records = meter.histograms["zof_neutral.server.http.request.duration"].records
     assert records == [
         _MetricRecord(
             amount=0.125,
@@ -816,7 +820,7 @@ def test_request_histogram_resolves_subsecond_latency_targets(
     from opentelemetry.sdk.metrics import export as metric_export
     from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
-    from omnigent.runtime import telemetry
+    from zof_neutral.runtime import telemetry
 
     reader = InMemoryMetricReader()
     providers = []
@@ -846,7 +850,7 @@ def test_request_histogram_resolves_subsecond_latency_targets(
             for resource in data.resource_metrics
             for scope in resource.scope_metrics
             for metric in scope.metrics
-            if metric.name == "omnigent.server.http.request.duration"
+            if metric.name == "zof_neutral.server.http.request.duration"
         )
         point = metric.data.data_points[0]
         for threshold, expected_count in ((0.1, 1), (0.2, 2), (0.5, 3), (1.0, 4)):
@@ -885,7 +889,7 @@ async def test_publish_server_metrics_periodically_exports_until_cancelled() -> 
         """
         Wait until the fake OTEL started counter receives a record.
         """
-        while not meter.counters["omnigent.server.http.requests.started"].records:
+        while not meter.counters["zof_neutral.server.http.requests.started"].records:
             await asyncio.sleep(0.01)
 
     try:
@@ -896,9 +900,10 @@ async def test_publish_server_metrics_periodically_exports_until_cancelled() -> 
             await task
 
     assert [
-        record.amount for record in meter.counters["omnigent.server.http.requests.started"].records
+        record.amount
+        for record in meter.counters["zof_neutral.server.http.requests.started"].records
     ] == [1]
-    assert meter.gauges["omnigent.server.http.requests.in_flight"].records[-1].amount == 1
+    assert meter.gauges["zof_neutral.server.http.requests.in_flight"].records[-1].amount == 1
 
 
 @pytest.mark.asyncio
@@ -914,7 +919,7 @@ async def test_create_app_metrics_middleware_counts_http_requests(
     same middleware path production requests use, then checks the
     app-owned tracker rather than a test-local stand-in.
     """
-    from omnigent.server import app as server_app
+    from zof_neutral.server import app as server_app
 
     before = app.state.server_metrics.snapshot()
 
@@ -974,7 +979,7 @@ def test_request_route_template_for_metrics_uses_sentinel_for_unmatched_routes()
     cardinality regression where scanner paths or probe IDs leak into the
     ``http.route`` OTEL attribute.
     """
-    from omnigent.server.app import request_route_template_for_metrics
+    from zof_neutral.server.app import request_route_template_for_metrics
 
     scope: Scope = {
         "type": "http",

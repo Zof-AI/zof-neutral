@@ -23,7 +23,7 @@ from tests.scripts.test_merge_ready_compute_gate import (
 
 ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / ".github/scripts/ci"
-OMNIDEV = "dev/omnidev/Cargo.lock"
+ZOF_NEUTRAL_DEV = "dev/zof_neutral_dev/Cargo.lock"
 SIDECAR = "tests/codex_parity/sidecar/Cargo.lock"
 HOOKS = ".pre-commit-config.yaml"
 
@@ -76,13 +76,13 @@ ECOSYSTEM_CHANGES = {
         },
     ),
     "cargo": (
-        "omnidev",
+        "zof-neutral-dev",
         {
-            "dev/omnidev/Cargo.toml": (
+            "dev/zof_neutral_dev/Cargo.toml": (
                 '[dependencies]\ntokio = "1.0.0"\n',
                 '[dependencies]\ntokio = "1.0.1"\n',
             ),
-            OMNIDEV: ("before", "after"),
+            ZOF_NEUTRAL_DEV: ("before", "after"),
         },
     ),
     "gradle": (
@@ -172,11 +172,11 @@ def test_each_ecosystem_selects_focused_coverage_from_a_real_merge(
         ),
         (
             "pyproject.toml",
-            '[project]\ndependencies=["pkg>=1"]\n[project.scripts]\nomni="pkg:main"',
-            '[project]\ndependencies=["pkg>=2"]\n[project.scripts]\nomni="pkg:other"',
+            '[project]\ndependencies=["pkg>=1"]\n[project.scripts]\nzof-neutral="pkg:main"',
+            '[project]\ndependencies=["pkg>=2"]\n[project.scripts]\nzof-neutral="pkg:other"',
         ),
         (
-            "dev/omnidev/Cargo.toml",
+            "dev/zof_neutral_dev/Cargo.toml",
             '[dependencies]\ntokio={version="1",features=["fs"]}',
             '[dependencies]\ntokio={version="2",features=["process"]}',
         ),
@@ -215,24 +215,24 @@ def test_configuration_changes_keep_full_coverage(scope_module, path, before, af
 @pytest.mark.parametrize(
     "path",
     [
-        "omnigent/stores/host_store.py",
-        "omnigent/connections/github/__init__.py",
-        "omnigent/server/accounts_store.py",
-        "omnigent/server/device_grant_store.py",
-        "omnigent/factory/file_folders.py",
-        "omnigent/factory/file_lifecycle.py",
+        "zof_neutral/stores/host_store.py",
+        "zof_neutral/connections/github/__init__.py",
+        "zof_neutral/server/accounts_store.py",
+        "zof_neutral/server/device_grant_store.py",
+        "zof_neutral/factory/file_folders.py",
+        "zof_neutral/factory/file_lifecycle.py",
         "tests/_helpers/factory_files.py",
-        "omnigent/server/host_session_recovery.py",
-        "omnigent/server/journal_markers.py",
-        "omnigent/server/routes/_sessions/helpers.py",
-        "omnigent/server/session_families.py",
-        "omnigent/server/session_live_state.py",
-        "omnigent/util/uuid.py",
-        "omnigent/entities/comment.py",
-        "omnigent/db/db_models.py",
-        "omnigent/db/migrations/versions/new_migration.py",
-        "omnigent/db/alembic.ini",
-        "omnigent/db/utils.py",
+        "zof_neutral/server/host_session_recovery.py",
+        "zof_neutral/server/journal_markers.py",
+        "zof_neutral/server/routes/_sessions/helpers.py",
+        "zof_neutral/server/session_families.py",
+        "zof_neutral/server/session_live_state.py",
+        "zof_neutral/util/uuid.py",
+        "zof_neutral/entities/comment.py",
+        "zof_neutral/db/db_models.py",
+        "zof_neutral/db/migrations/versions/new_migration.py",
+        "zof_neutral/db/alembic.ini",
+        "zof_neutral/db/utils.py",
         "tests/stores/test_host_store.py",
         "tests/db/test_utils.py",
         "tests/conftest.py",
@@ -255,7 +255,7 @@ def test_database_paths_run_dialect_lanes(scope_module, path):
 @pytest.mark.parametrize(
     "path",
     [
-        "omnigent/factory/beta/store.py",
+        "zof_neutral/factory/beta/store.py",
         "tests/factory/test_beta_store.py",
         "tests/factory/test_beta_kpis.py",
         "tests/factory/conftest.py",
@@ -285,13 +285,13 @@ def test_full_runs_include_beta_database(scope_module, files, reason):
 @pytest.mark.parametrize(
     "path",
     [
-        "omnigent/server/app.py",
+        "zof_neutral/server/app.py",
         "tests/factory/test_ticket_store.py",
-        "omnigent/server/auth.py",
-        "omnigent/server/scheduled/schedule.py",
-        "omnigent/entities/agent.py",
-        "omnigent/runtime/policies/engine.py",
-        "omnigent/repl/app.py",
+        "zof_neutral/server/auth.py",
+        "zof_neutral/server/scheduled/schedule.py",
+        "zof_neutral/entities/agent.py",
+        "zof_neutral/runtime/policies/engine.py",
+        "zof_neutral/repl/app.py",
         "web/src/App.tsx",
         "README.md",
         "deploy/docker/Dockerfile",
@@ -305,14 +305,14 @@ def test_unrelated_changes_skip_dialect_lanes(scope_module, path):
 
 def test_added_store_file_runs_dialect_lanes(scope_module):
     selection = scope_module.select_scope(
-        [{"filename": "omnigent/stores/new_store.py", "status": "A"}]
+        [{"filename": "zof_neutral/stores/new_store.py", "status": "A"}]
     )
     assert selection["database"] == "true"
 
 
 def test_added_unrelated_file_skips_dialect_lanes(scope_module):
     selection = scope_module.select_scope(
-        [{"filename": "omnigent/server/new_route.py", "status": "A"}]
+        [{"filename": "zof_neutral/server/new_route.py", "status": "A"}]
     )
     assert selection["database"] == selection["beta_database"] == "false"
     assert selection["backend"] == "true"
@@ -321,8 +321,8 @@ def test_added_unrelated_file_skips_dialect_lanes(scope_module):
 def test_database_path_among_unrelated_changes_runs_dialect_lanes(scope_module):
     selection = scope_module.select_scope(
         [
-            {"filename": "omnigent/server/app.py", "status": "modified"},
-            {"filename": "omnigent/stores/host_store.py", "status": "modified"},
+            {"filename": "zof_neutral/server/app.py", "status": "modified"},
+            {"filename": "zof_neutral/stores/host_store.py", "status": "modified"},
         ]
     )
     assert selection["database"] == "true"
@@ -331,7 +331,7 @@ def test_database_path_among_unrelated_changes_runs_dialect_lanes(scope_module):
 @pytest.mark.parametrize(
     "path,status,runs_tooling",
     [
-        ("omnigent/server/app.py", "modified", False),
+        ("zof_neutral/server/app.py", "modified", False),
         ("web/src/App.tsx", "modified", False),
         ("tests/server/test_app.py", "A", False),
         (".github/workflows/merge-ready.yml", "modified", True),
@@ -453,7 +453,7 @@ def test_each_test_path_belongs_to_one_pytest_group(scope_module):
     assert by_name["stores-core"]["dist"] == by_name["stores"]["dist"]
 
     selection = scope_module.select_scope(
-        [{"filename": "omnigent/stores/host_store.py", "status": "modified"}]
+        [{"filename": "zof_neutral/stores/host_store.py", "status": "modified"}]
     )
     selected = {row["group"] for row in json.loads(selection["python_matrix"])["include"]}
     assert {
@@ -589,7 +589,7 @@ def test_cross_ecosystem_bundle_retains_each_consumer(scope_module):
             "ios",
             "web",
             "docker",
-            "omnidev",
+            "zof-neutral-dev",
             "sidecar",
         )
     )
@@ -609,7 +609,7 @@ def merged_repo(tmp_path):
     git("config", "user.name", "Test")
     git("config", "commit.gpgsign", "false")
     git("config", "core.hooksPath", "/dev/null")
-    for name in (OMNIDEV, SIDECAR, HOOKS, "pnpm-lock.yaml", "web/package.json", "uv.lock"):
+    for name in (ZOF_NEUTRAL_DEV, SIDECAR, HOOKS, "pnpm-lock.yaml", "web/package.json", "uv.lock"):
         path = repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
@@ -651,18 +651,18 @@ def run_selection(tmp_path, repo, head, merge, *, event_name="pull_request"):
 
 
 @pytest.mark.parametrize(
-    ("paths", "backend", "e2e", "omnidev", "sidecar", "ui"),
+    ("paths", "backend", "e2e", "zof-neutral-dev", "sidecar", "ui"),
     [
-        ([OMNIDEV], False, False, True, False, "none"),
+        ([ZOF_NEUTRAL_DEV], False, False, True, False, "none"),
         ([SIDECAR], False, False, False, True, "sidecar"),
-        ([OMNIDEV, SIDECAR], False, False, True, True, "sidecar"),
+        ([ZOF_NEUTRAL_DEV, SIDECAR], False, False, True, True, "sidecar"),
         ([HOOKS], False, False, False, False, "none"),
         (["pnpm-lock.yaml"], False, True, False, False, "full"),
         (["pnpm-lock.yaml", "web/package.json"], False, True, False, False, "full"),
-        ([OMNIDEV, "pnpm-lock.yaml"], False, True, True, False, "full"),
+        ([ZOF_NEUTRAL_DEV, "pnpm-lock.yaml"], False, True, True, False, "full"),
         ([SIDECAR, HOOKS], False, False, False, True, "sidecar"),
         ([SIDECAR, "uv.lock"], True, True, False, True, "full"),
-        (["omnigent/runner/app.py"], True, True, True, True, "full"),
+        (["zof_neutral/runner/app.py"], True, True, True, True, "full"),
         (
             [".github/actions/setup-harness-cli/locks/codex/package-lock.json"],
             True,
@@ -675,7 +675,7 @@ def run_selection(tmp_path, repo, head, merge, *, event_name="pull_request"):
     ],
 )
 def test_merge_diff_selects_union_and_drives_existing_matrices(
-    tmp_path, merged_repo, paths, backend, e2e, omnidev, sidecar, ui
+    tmp_path, merged_repo, paths, backend, e2e, zof_neutral_dev, sidecar, ui
 ):
     repo, git = merged_repo
     for name in paths:
@@ -700,10 +700,10 @@ def test_merge_diff_selects_union_and_drives_existing_matrices(
     checkout = tmp_path / "checkout"
     subprocess.run(["git", "clone", "-q", "--depth=2", repo.as_uri(), str(checkout)], check=True)
     scope = run_selection(tmp_path, checkout, head, merge)
-    assert {key: scope[key] for key in ("backend", "e2e", "omnidev", "sidecar", "ui")} == {
+    assert {key: scope[key] for key in ("backend", "e2e", "zof-neutral-dev", "sidecar", "ui")} == {
         "backend": str(backend).lower(),
         "e2e": str(e2e).lower(),
-        "omnidev": str(omnidev).lower(),
+        "zof-neutral-dev": str(zof_neutral_dev).lower(),
         "sidecar": str(sidecar).lower(),
         "ui": ui,
     }
@@ -783,7 +783,7 @@ def test_ui_snapshot_detect_renders_web_dependency_bumps(tmp_path, dependency, u
             DEPENDENCY=dependency,
             UI_SCOPE=ui_scope,
             PR="1",
-            REPO="omnigent-ai/omnigent",
+            REPO="Zof-AI/zof-neutral",
         ),
         check=True,
     )
@@ -826,7 +826,9 @@ def test_unknown_or_non_pr_input_keeps_full_coverage(tmp_path, merged_repo, faul
         "b" * 40 if fault == "wrong_merge" else merge,
         event_name=fault if fault in {"push", "schedule", "workflow_dispatch"} else "pull_request",
     )
-    assert scope["backend"] == scope["e2e"] == scope["omnidev"] == scope["sidecar"] == "true"
+    assert (
+        scope["backend"] == scope["e2e"] == scope["zof-neutral-dev"] == scope["sidecar"] == "true"
+    )
     assert scope["ui"] == "full"
     assert (
         scope["database"]
@@ -965,7 +967,7 @@ def test_workflows_connect_selection_to_jobs():
     )
     assert sidecar_cache["with"]["path"] == ".tmp-codex-parity-target"
     for job, manifest in (
-        ("omnidev", "dev/omnidev/Cargo.toml"),
+        ("zof-neutral-dev", "dev/zof_neutral_dev/Cargo.toml"),
         ("codex-parity", "tests/codex_parity/sidecar/Cargo.toml"),
     ):
         rust_test = next(
@@ -993,14 +995,14 @@ def test_workflows_connect_selection_to_jobs():
         for step in claude_job["steps"]
         if step.get("name") == "Test real CLI skill and child execution paths"
     )
-    assert cli_test["env"]["OMNIGENT_CLAUDE_CLI_E2E"] == "1"
+    assert cli_test["env"]["ZOF_NEUTRAL_CLAUDE_CLI_E2E"] == "1"
     assert "--reruns 0" in cli_test["run"]
     assert "test_real_cli_bash_tool_round_trip_and_inline_skill_finish" in cli_test["run"]
     assert "test_sdk_real_cli_bash_policy_runs_before_execution" in cli_test["run"]
     assert "test_each_cli_execution_path_inherits_the_sandbox" in cli_test["run"]
     assert "test_bound_host_proc_does_not_expose_synthetic_parent" in cli_test["run"]
     assert "test_session_terminal_runs_real_cli_with_automatic_model_access" in cli_test["run"]
-    assert "test_omnigent_run_cli_with_contained_claude" in cli_test["run"]
+    assert "test_zof_neutral_run_cli_with_contained_claude" in cli_test["run"]
     assert "os-shell-roundtrip or terminal-roundtrip" in cli_test["run"]
     bubblewrap_step = next(
         step for step in claude_job["steps"] if step.get("name") == "Enable Bubblewrap"
@@ -1022,7 +1024,7 @@ def test_workflows_connect_selection_to_jobs():
         for step in seatbelt_job["steps"]
         if step.get("name") == "Test Seatbelt containment and standalone shell ownership"
     )
-    assert seatbelt_test["env"]["OMNIGENT_CLAUDE_CLI_E2E"] == "1"
+    assert seatbelt_test["env"]["ZOF_NEUTRAL_CLAUDE_CLI_E2E"] == "1"
     assert "--reruns 0" in seatbelt_test["run"]
     assert "test_sibling_cannot_read_process_arguments" in seatbelt_test["run"]
     assert "test_seatbelt_denies_new_hardlink_from_readonly_source" in seatbelt_test["run"]
@@ -1063,7 +1065,7 @@ def test_workflows_connect_selection_to_jobs():
     assert jobs["stores-cockroachdb"]["if"] == (
         "${{ !github.event.pull_request.draft && needs.scope.outputs.database == 'true' }}"
     )
-    for name, output in (("omnidev", "omnidev"), ("codex-parity", "sidecar")):
+    for name, output in (("zof-neutral-dev", "zof-neutral-dev"), ("codex-parity", "sidecar")):
         assert f"needs.scope.outputs.{output} == 'true'" in jobs[name]["if"]
     for name, output in (("e2e", "e2e"), ("integration", "integration")):
         matrix = next(
@@ -1199,7 +1201,7 @@ def _check_reads(tmp_path: Path) -> int:
     "fault",
     [
         "none",
-        "omnidev",
+        "zof-neutral-dev",
         "parity",
         "ui",
         "scope",
@@ -1232,14 +1234,14 @@ def test_merge_gate_waits_for_selected_rust_checks(tmp_path, fault):
         "Docker scope": ("completed", "success"),
         "Docker result": ("completed", "success"),
         "Build unsigned AAB": ("completed", "success"),
-        "Rust tests (omnidev)": ("completed", "success"),
+        "Rust tests (zof-neutral-dev)": ("completed", "success"),
         "Pytest (codex-parity)": ("completed", "success"),
         "E2E UI Tests (shard 0/2)": ("completed", "success"),
         "E2E UI Tests (shard 1/2)": ("completed", "success"),
     }
-    if fault in {"omnidev", "parity", "ui", "scope", "android"}:
+    if fault in {"zof-neutral-dev", "parity", "ui", "scope", "android"}:
         name = {
-            "omnidev": "Rust tests (omnidev)",
+            "zof-neutral-dev": "Rust tests (zof-neutral-dev)",
             "parity": "Pytest (codex-parity)",
             "ui": "E2E UI Tests (shard 1/2)",
             "scope": "CI coverage scope",
@@ -1274,7 +1276,7 @@ def test_merge_gate_waits_for_selected_rust_checks(tmp_path, fault):
             "CI result",
             "UI coverage scope",
             "E2E UI result",
-            "Rust tests (omnidev)",
+            "Rust tests (zof-neutral-dev)",
         ):
             del checks[name]
     workflows = {

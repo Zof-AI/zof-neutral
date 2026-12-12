@@ -19,8 +19,8 @@ Before a release, the operator provides these resources in the selected subscrip
 | `zof-copilot-service-token` | `ZOF_COPILOT_SERVICE_TOKEN` |
 | `zof-tenant-id` | `ZOF_TENANT_ID` |
 | `database-url` | `DATABASE_URL` |
-| `accounts-init-admin-password` | `OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD` |
-| `accounts-cookie-secret` | `OMNIGENT_ACCOUNTS_COOKIE_SECRET` |
+| `accounts-init-admin-password` | `ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD` |
+| `accounts-cookie-secret` | `ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET` |
 
 ## Accounts and hosts
 
@@ -28,11 +28,11 @@ The pilot pins built-in accounts. An empty database gets the initial `admin` acc
 
 ### Connect a personal Zof Console account
 
-Pass the trusted HTTPS `ZOF_CONSOLE_ORIGIN` and `OMNIGENT_CREDENTIAL_CIPHER` to `deploy.sh` on each release that offers workspace sign-in. The script builds the selected credential-store SDK into the image. Console must serve the `zof-neutral` device client with the single `copilot:read` scope.
+Pass the trusted HTTPS `ZOF_CONSOLE_ORIGIN` and `ZOF_NEUTRAL_CREDENTIAL_CIPHER` to `deploy.sh` on each release that offers workspace sign-in. The script builds the selected credential-store SDK into the image. Console must serve the `zof-neutral` device client with the single `copilot:read` scope.
 
 | Cipher | Additional secrets in the pilot’s Azure Key Vault |
 | --- | --- |
-| `vault` | `neutral-transit-address` holds the HTTPS address, `neutral-transit-key` names a derived key, and `neutral-transit-token` grants encrypt/decrypt access on that key. Set `OMNIGENT_CREDENTIAL_VAULT_MOUNT` when the mount differs from `transit`. |
+| `vault` | `neutral-transit-address` holds the HTTPS address, `neutral-transit-key` names a derived key, and `neutral-transit-token` grants encrypt/decrypt access on that key. Set `ZOF_NEUTRAL_CREDENTIAL_VAULT_MOUNT` when the mount differs from `transit`. |
 | `kms` | `neutral-kms-key` and `neutral-kms-region` identify the key. `neutral-kms-profile` contains the AWS shared credentials file with a `[default]` profile authorized for encrypt/decrypt on that key. The server reads the profile from a secret volume. The credential owner maintains its rotation. |
 | `azure` | No additional startup secrets. Set `AZ_GRANT_KEY_ID` to the versionless Azure Key Vault key URL and `AZ_GRANT_IDENTITY_NAME` to the dedicated user-assigned identity that accesses that key. |
 
@@ -41,13 +41,13 @@ The pilot identity needs read access to the selected secrets. Run `deploy.sh --d
 For Azure, provide an RSA wrapping key and a separate grant identity in the app’s resource group. The key may belong to a centrally managed vault in a different resource group. Grant the identity **Key Vault Crypto Service Encryption User** on the key, or equivalent permission to read the key and wrap and unwrap keys. The deployment operator needs permission to attach the identity to the Container App. Allow the app to reach the vault’s data endpoint. Keep older key versions available to unwrap grants after rotation.
 
 ```sh
-export OMNIGENT_CREDENTIAL_CIPHER=azure
+export ZOF_NEUTRAL_CREDENTIAL_CIPHER=azure
 export ZOF_CONSOLE_ORIGIN=https://console.example.com
 export AZ_GRANT_IDENTITY_NAME=example-grants-identity
 export AZ_GRANT_KEY_ID=https://example-vault.vault.azure.net/keys/neutral-grants
 ```
 
-The script resolves the grant identity’s client ID and makes only that identity available to the main container. To test a disposable value on a Mac first, install the `azure` extra, set `OMNIGENT_CREDENTIAL_CIPHER=azure`, `OMNIGENT_CREDENTIAL_AZURE_KEY_ID` to the same key URL and `OMNIGENT_CREDENTIAL_AZURE_AUTH=cli`. Use a signed-in Azure CLI identity with the key-scoped permissions above to store, reopen and delete the test value.
+The script resolves the grant identity’s client ID and makes only that identity available to the main container. To test a disposable value on a Mac first, install the `azure` extra, set `ZOF_NEUTRAL_CREDENTIAL_CIPHER=azure`, `ZOF_NEUTRAL_CREDENTIAL_AZURE_KEY_ID` to the same key URL and `ZOF_NEUTRAL_CREDENTIAL_AZURE_AUTH=cli`. Use a signed-in Azure CLI identity with the key-scoped permissions above to store, reopen and delete the test value.
 
 Sign in to Neutral, open **Settings → Integrations → Zof**, and approve the displayed code in Console under the intended account and company. Return to Neutral and verify the connected company. **Disconnect** revokes that personal grant.
 
@@ -57,8 +57,8 @@ Sign in to Neutral, open **Settings → Integrations → Zof**, and approve the 
 2. The administrator invites the editor to Zof. After redeeming the invite, the editor runs these commands in their dedicated host account. At the login prompt they replace the default `admin` username with their invited Zof username and enter their own password. The pilot supplies the model connection.
 
    ```sh
-   omnigent login "$PILOT_HTTPS_URL"
-   omnigent host --server "$PILOT_HTTPS_URL"
+   zof-neutral login "$PILOT_HTTPS_URL"
+   zof-neutral host --server "$PILOT_HTTPS_URL"
    ```
 
 3. In New Chat, select that online host, its prepared workspace and **Claude Agent SDK** (`claude-advisory`), described as requiring a pilot-managed connection on the assigned host. Host registration belongs to the signed-in Zof user. Each editor sees their own registered hosts. If named session editing is enabled, the chat owner can grant another invited user **Can edit** on that chat. The registering user retains ownership of the host.

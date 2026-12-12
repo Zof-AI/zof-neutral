@@ -20,8 +20,8 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.inner import pi_harness
-from omnigent.runtime.harnesses import _HARNESS_MODULES
+from zof_neutral.inner import pi_harness
+from zof_neutral.runtime.harnesses import _HARNESS_MODULES
 
 
 def test_harness_module_registered_in_module_registry() -> None:
@@ -30,7 +30,7 @@ def test_harness_module_registered_in_module_registry() -> None:
     Without this entry, the runner subprocess can't find the wrap
     when AP-side tries to spawn it for a ``harness: pi`` spec.
     """
-    assert _HARNESS_MODULES.get("pi") == "omnigent.inner.pi_harness"
+    assert _HARNESS_MODULES.get("pi") == "zof_neutral.inner.pi_harness"
 
 
 def test_create_app_returns_fastapi_with_required_routes() -> None:
@@ -61,7 +61,7 @@ def test_executor_factory_reads_context_files(
         monkeypatch.delenv("HARNESS_PI_CONTEXT_FILES", raising=False)
     else:
         monkeypatch.setenv("HARNESS_PI_CONTEXT_FILES", value)
-    with patch("omnigent.inner.pi_harness.PiExecutor") as executor:
+    with patch("zof_neutral.inner.pi_harness.PiExecutor") as executor:
         pi_harness._build_pi_executor()
     assert executor.call_args.kwargs["context_files"] is (value != "false")
 
@@ -74,7 +74,7 @@ def test_executor_factory_reads_system_prompt_mode(
         monkeypatch.delenv("HARNESS_PI_SYSTEM_PROMPT_MODE", raising=False)
     else:
         monkeypatch.setenv("HARNESS_PI_SYSTEM_PROMPT_MODE", mode)
-    with patch("omnigent.inner.pi_harness.PiExecutor") as executor:
+    with patch("zof_neutral.inner.pi_harness.PiExecutor") as executor:
         pi_harness._build_pi_executor()
     assert executor.call_args.kwargs["system_prompt_mode"] == (mode or "append")
 
@@ -111,7 +111,7 @@ def test_executor_factory_reads_env_vars(
     monkeypatch.setenv("HARNESS_PI_GATEWAY_AUTH_REFRESH_INTERVAL_MS", "1234")
     monkeypatch.setenv("HARNESS_PI_CWD", "/tmp/test-cwd")
     monkeypatch.setenv("HARNESS_PI_PATH", "/usr/local/bin/pi")
-    monkeypatch.delenv("OMNIGENT_PI_PATH", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_PI_PATH", raising=False)
 
     captured: dict[str, Any] = {}
 
@@ -146,7 +146,7 @@ def test_executor_factory_reads_env_vars(
         captured["gateway_auth_refresh_interval_ms"] = gateway_auth_refresh_interval_ms
 
     with patch(
-        "omnigent.inner.pi_harness.PiExecutor.__init__",
+        "zof_neutral.inner.pi_harness.PiExecutor.__init__",
         _fake_init,
     ):
         pi_harness._build_pi_executor()
@@ -181,7 +181,7 @@ def test_executor_factory_decodes_os_env_json(
 ) -> None:
     """``HARNESS_PI_OS_ENV`` decodes into the inner OSEnvSpec.
 
-    Omnigent serializes ``spec.os_env`` via :func:`dataclasses.asdict`
+    Zof Neutral serializes ``spec.os_env`` via :func:`dataclasses.asdict`
     and JSON-encodes the result; the wrap must reconstruct an
     :class:`OSEnvSpec` (with nested sandbox spec) so
     :class:`PiExecutor` sees the same config a non-AP mode
@@ -213,7 +213,7 @@ def test_executor_factory_decodes_os_env_json(
         captured["os_env"] = kwargs["os_env"]
 
     with patch(
-        "omnigent.inner.pi_harness.PiExecutor.__init__",
+        "zof_neutral.inner.pi_harness.PiExecutor.__init__",
         _fake_init,
     ):
         pi_harness._build_pi_executor()
@@ -257,7 +257,7 @@ def test_databricks_env_var_truthy_parsing(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.pi_harness.PiExecutor.__init__",
+        "zof_neutral.inner.pi_harness.PiExecutor.__init__",
         _fake_init,
     ):
         pi_harness._build_pi_executor()
@@ -295,7 +295,7 @@ def test_skills_filter_env_var_decodes(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.pi_harness.PiExecutor.__init__",
+        "zof_neutral.inner.pi_harness.PiExecutor.__init__",
         _fake_init,
     ):
         pi_harness._build_pi_executor()
@@ -314,7 +314,7 @@ def test_skills_filter_env_var_missing_falls_back_to_all(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.pi_harness.PiExecutor.__init__",
+        "zof_neutral.inner.pi_harness.PiExecutor.__init__",
         _fake_init,
     ):
         pi_harness._build_pi_executor()
@@ -342,7 +342,7 @@ def test_bundle_dir_and_agent_name_env_vars_thread_through(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.pi_harness.PiExecutor.__init__",
+        "zof_neutral.inner.pi_harness.PiExecutor.__init__",
         _fake_init,
     ):
         pi_harness._build_pi_executor()
@@ -364,7 +364,7 @@ def test_bundle_dir_unset_passes_none(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.pi_harness.PiExecutor.__init__",
+        "zof_neutral.inner.pi_harness.PiExecutor.__init__",
         _fake_init,
     ):
         pi_harness._build_pi_executor()

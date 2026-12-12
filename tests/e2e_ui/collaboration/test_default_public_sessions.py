@@ -5,7 +5,7 @@ managed hosts only, then the admin picks "All sessions". Both survive a reload. 
 session created afterwards opens its Share dialog with General access set to
 Read (backed by a ``__public__`` read grant). The session seeded before the
 change stays private. The data dir is isolated so the admin override file never
-lands in the runner's ``~/.omnigent``.
+lands in the runner's ``~/.zof-neutral``.
 """
 
 from __future__ import annotations
@@ -45,8 +45,8 @@ def default_public_server(
         mock_llm_server_url,
         server_tmp,
         extra_server_env={
-            "OMNIGENT_ADMIN_CREDENTIALS_PATH": str(server_tmp / "admin-credentials"),
-            "OMNIGENT_DEFAULT_PUBLIC_SESSIONS": "",
+            "ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH": str(server_tmp / "admin-credentials"),
+            "ZOF_NEUTRAL_DEFAULT_PUBLIC_SESSIONS": "",
         },
     )
 

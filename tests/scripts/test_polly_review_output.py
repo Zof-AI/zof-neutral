@@ -150,7 +150,7 @@ def test_failure_diagnostics_preserves_logs_without_gateway_secrets(
     script = script.replace("/tmp/polly_review.txt", str(tmp_path / "polly_review.txt"))
     script = script.replace("/tmp/polly-diagnostics", str(destination))
     script = script.replace(
-        "pathlib.Path.home() / '.omnigent' / 'logs'", f"pathlib.Path({str(logs)!r})"
+        "pathlib.Path.home() / '.zof-neutral' / 'logs'", f"pathlib.Path({str(logs)!r})"
     )
     (tmp_path / "python3").symlink_to(sys.executable)
     result = subprocess.run(
@@ -216,7 +216,7 @@ def test_review_diagnostics_retain_raw_stdout(
     (tmp_path / "python3").symlink_to(sys.executable)
     commands = {
         "uv": (
-            'printf "%s" "$OMNIGENT_HEADLESS_TIMEOUT_S" > headless-timeout.txt\n'
+            'printf "%s" "$ZOF_NEUTRAL_HEADLESS_TIMEOUT_S" > headless-timeout.txt\n'
             'cat "$POLLY_TEST_STDOUT"\necho "stderr: test-api-secret" >&2\n'
         ),
         "gh": 'echo "Forced posting failure" >&2\nexit 42\n' if failure_step else "exit 0\n",
@@ -234,8 +234,8 @@ def test_review_diagnostics_retain_raw_stdout(
         "POLLY_TEST_STDOUT": str(tmp_path / "stdout.txt"),
         "GITHUB_ENV": str(tmp_path / "github_env"),
         "GITHUB_OUTPUT": str(tmp_path / "github_output"),
-        "OMNIGENT_POLLY_HARNESS": "unused",
-        "OMNIGENT_POLLY_MODEL": "unused",
+        "ZOF_NEUTRAL_POLLY_HARNESS": "unused",
+        "ZOF_NEUTRAL_POLLY_MODEL": "unused",
         "LLM_API_KEY": "test-api-secret",
         "GATEWAY_BASE_URL": "https://gateway.test",
         "PR_NUMBER": "1",
@@ -253,7 +253,7 @@ def test_review_diagnostics_retain_raw_stdout(
             str(_WORKFLOW.parent.parent / "scripts/polly-review-summary.py"),
         )
         script = script.replace(
-            "pathlib.Path.home() / '.omnigent' / 'logs'",
+            "pathlib.Path.home() / '.zof-neutral' / 'logs'",
             f"pathlib.Path({str(tmp_path / 'logs')!r})",
         )
         return subprocess.run(

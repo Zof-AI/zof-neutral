@@ -1,11 +1,11 @@
 (function () {
   const script = document.currentScript;
   if (!(script instanceof HTMLScriptElement)) return;
-  const NONCE = script.getAttribute("data-omni-nonce");
+  const NONCE = script.getAttribute("data-zof-neutral-nonce");
   if (!NONCE) return;
   let protocol;
   try {
-    protocol = JSON.parse(script.getAttribute("data-omni-protocol") || "null");
+    protocol = JSON.parse(script.getAttribute("data-zof-neutral-protocol") || "null");
   } catch {
     return;
   }
@@ -206,8 +206,8 @@
     }
     activeRanges = activeHi;
     try {
-      CSS.highlights.set("omni-comment", new Highlight(...base.filter(Boolean)));
-      CSS.highlights.set("omni-comment-active", new Highlight(...activeHi.filter(Boolean)));
+      CSS.highlights.set("zof-neutral-comment", new Highlight(...base.filter(Boolean)));
+      CSS.highlights.set("zof-neutral-comment-active", new Highlight(...activeHi.filter(Boolean)));
     } catch {
       // Highlight support is optional and must not block commenting.
     }
@@ -313,13 +313,13 @@
   }
 
   function startScrollRestore() {
-    const styles = document.querySelectorAll("style[data-omni-restore-hide]");
+    const styles = document.querySelectorAll("style[data-zof-neutral-restore-hide]");
     for (let i = 0; i < styles.length; i++) {
-      if (styles[i].getAttribute("data-omni-restore-hide") === NONCE) restoreHide = styles[i];
+      if (styles[i].getAttribute("data-zof-neutral-restore-hide") === NONCE) restoreHide = styles[i];
     }
     let saved = null;
     try {
-      saved = JSON.parse(script.getAttribute("data-omni-restore-scroll") || "null");
+      saved = JSON.parse(script.getAttribute("data-zof-neutral-restore-scroll") || "null");
     } catch {
       // A malformed request restores nothing.
     }

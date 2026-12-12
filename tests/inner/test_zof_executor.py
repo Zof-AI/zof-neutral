@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from omnigent.inner.executor import ExecutorError, TextChunk, TurnComplete
-from omnigent.inner.zof_executor import ZofExecutor, thread_context
-from omnigent.zof.copilot_client import ADVISORY_NOTICE, ZofCopilotError
+from zof_neutral.inner.executor import ExecutorError, TextChunk, TurnComplete
+from zof_neutral.inner.zof_executor import ZofExecutor, thread_context
+from zof_neutral.zof.copilot_client import ADVISORY_NOTICE, ZofCopilotError
 
 
 async def collect(executor, messages):

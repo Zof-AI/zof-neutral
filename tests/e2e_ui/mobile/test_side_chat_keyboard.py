@@ -23,7 +23,7 @@ _IOS_SHELL_INIT_SCRIPT = """
 (() => {
   const listeners = new Set();
   let keyboardHeight = 0;
-  window.omnigentNative = {
+  window.zofNeutralNative = {
     kind: "ios",
     setBadgeCount: function () {},
     notify: function () { return Promise.resolve(false); },

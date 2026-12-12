@@ -16,25 +16,26 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
-from omnigent.db import envelope
-from omnigent.db.account_authority import current_account_user
-from omnigent.db.db_models import (
+from tests.db.test_envelope import _XorCipher
+from zof_neutral.db import envelope
+from zof_neutral.db.account_authority import current_account_user
+from zof_neutral.db.db_models import (
     SqlProject,
     SqlProjectIdentity,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.entities import Project
-from omnigent.factory import notifications, ticket_store, tickets
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.identity_store import (
+from zof_neutral.entities import Project
+from zof_neutral.factory import notifications, ticket_store, tickets
+from zof_neutral.factory.access import FactoryCaller
+from zof_neutral.factory.identity_store import (
     LEAD_IDENTITY_UUID,
     REVIEWER_SETTING,
     ProjectIdentity,
     reviewer_settings,
 )
-from omnigent.factory.notifications import FactoryNotifications, TurnActor, turn_level
-from omnigent.factory.responder import (
+from zof_neutral.factory.notifications import FactoryNotifications, TurnActor, turn_level
+from zof_neutral.factory.responder import (
     ASKER,
     ASSIGNEE,
     LATEST,
@@ -46,10 +47,10 @@ from omnigent.factory.responder import (
     relay_turn,
     ticket_batch_turn,
 )
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.stages import REVIEW_STAGE_SETTING
-from omnigent.factory.ticket_store import (
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.stages import REVIEW_STAGE_SETTING
+from zof_neutral.factory.ticket_store import (
     ACTOR_LEVEL_CAP_PAYLOAD_KEY,
     NOTIFICATION_AWAITING_WORKER,
     NOTIFICATION_DIGEST,
@@ -63,13 +64,12 @@ from omnigent.factory.ticket_store import (
     Ticket,
     TicketEvent,
 )
-from omnigent.factory.tools import FactoryTools
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.db.test_envelope import _XorCipher
+from zof_neutral.factory.tools import FactoryTools
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 OWNER = "owner@example.com"
 EDITOR = "editor@example.com"
@@ -364,8 +364,8 @@ _CARD_REASONS = (
     "The roles they @mentioned aren't running, so it comes to you as the project's router.",
 )
 _CARD_REPLY = (
-    "Read the ticket with omnigent_factory__ticket_get, then reply on it with "
-    "omnigent_factory__ticket_comment in plain words for them, and act on it if it asks "
+    "Read the ticket with zof_neutral_factory__ticket_get, then reply on it with "
+    "zof_neutral_factory__ticket_comment in plain words for them, and act on it if it asks "
     "for work you can do."
 )
 
@@ -432,7 +432,7 @@ def _card_event(number: int, actor: EventActor) -> TicketEvent:
                     f"Ticket comment from session {_CARD_SESSION}",
                     "Ticket title: Prepare release\n\nFixed in abc.",
                 )
-                + f"\n\n{then} Reply with omnigent_factory__ticket_comment.",
+                + f"\n\n{then} Reply with zof_neutral_factory__ticket_comment.",
                 id=f"relay-{side}",
             )
             for side, to_reviewer, role, then in [
@@ -1073,7 +1073,7 @@ async def test_a_move_into_the_review_stage_hands_the_ticket_to_the_reviewer(
     assert [turn.user_id for turn in board.sent.turns] == [EDITOR, EDITOR, OWNER]
 
     if stage_ids is None:
-        from omnigent.factory import notifications
+        from zof_neutral.factory import notifications
 
         monkeypatch.setattr(notifications, "RELAY_LIMIT", 3)
         board.sent.refused.add(reviewing)
@@ -1356,9 +1356,9 @@ async def test_pending_comments_recover_on_the_replica_owning_the_responder(
     """A responder's owning replica discovers durable handoffs during startup and idle polling."""
     from starlette.datastructures import Headers
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import ManagedStartupInputs
+    from zof_neutral.server.host_registry import HostRegistry
+    from zof_neutral.server.schemas import SessionEventInput
+    from zof_neutral.server.startup_inputs import ManagedStartupInputs
 
     monkeypatch.setattr(notifications, "DIGEST_POLL_SECONDS", 0.01)
     monkeypatch.setattr(notifications, "POLL_SECONDS", 0.01)
@@ -1693,16 +1693,16 @@ async def test_pending_comments_recover_on_the_replica_owning_the_responder(
             # A failed HTTP hint must leave durable work for the receiver's slow poll.
             import httpx
 
-            from omnigent.planes.api import TurnEndedEvent
-            from omnigent.planes.http_client import HttpSessionEvents
-            from omnigent.planes.session_events import SessionEventSender
+            from zof_neutral.planes.api import TurnEndedEvent
+            from zof_neutral.planes.http_client import HttpSessionEvents
+            from zof_neutral.planes.session_events import SessionEventSender
 
             async with HttpSessionEvents(
                 token="plane-token",
                 transport=httpx.MockTransport(
                     lambda request: httpx.Response(
                         405 if request.method == "OPTIONS" else 503,
-                        headers={"X-Omnigent-Plane-Api": "1.1"},
+                        headers={"X-Zof-Neutral-Plane-Api": "1.1"},
                     )
                 ),
             ) as client:
@@ -1798,7 +1798,7 @@ async def test_background_provider_outage_isolated_and_aged_events_expire(
     from contextlib import contextmanager
     from contextvars import ContextVar
 
-    from omnigent.factory import background
+    from zof_neutral.factory import background
 
     projects = {}
     for workspace in (0, 7, 9):
@@ -1924,9 +1924,9 @@ async def test_notification_page_batches_and_retains_outages_but_skips_damage(
     """Key outages retry; a damaged first comment cannot poison healthy notification peers."""
     from sqlalchemy import LargeBinary, type_coerce, update
 
-    from omnigent.db.db_models import SqlProjectTicketEvent
-    from omnigent.db.utils import get_or_create_engine
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db.db_models import SqlProjectTicketEvent
+    from zof_neutral.db.utils import get_or_create_engine
 
     cipher = _BatchCipher()
     monkeypatch.setitem(envelope._ciphers, "factory", cipher)
@@ -2057,7 +2057,7 @@ async def test_new_tickets_reach_the_configured_router_without_a_comment(
     configured: bool,
 ) -> None:
     """Real flags, replica races and expiry keep router deliveries recoverable and unique."""
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from zof_neutral.factory.identity_store import ROUTER_SETTING
 
     project = board.project()
     board.lead(project)
@@ -2221,7 +2221,7 @@ async def test_digest_does_not_send_the_router_its_own_edits(
     board: _Board, monkeypatch: pytest.MonkeyPatch, configured: bool
 ) -> None:
     """Router edits cannot loop back through a digest or replace another author's frozen retry."""
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from zof_neutral.factory.identity_store import ROUTER_SETTING
 
     project = board.project()
     router = board.lead(project)
@@ -2468,11 +2468,11 @@ async def test_two_expired_batches_do_not_recount_after_a_settlement_crash(
     from sqlalchemy.orm import Session
     from starlette.datastructures import Headers
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import ManagedStartupInputs, automatic_kind
-    from omnigent.stores.automatic_updates import parse_automatic_expiry
     from tests._helpers.statements import recorded_statements
+    from zof_neutral.server.host_registry import HostRegistry
+    from zof_neutral.server.schemas import SessionEventInput
+    from zof_neutral.server.startup_inputs import ManagedStartupInputs, automatic_kind
+    from zof_neutral.stores.automatic_updates import parse_automatic_expiry
 
     clock = [1_800_000_001]
     monkeypatch.setattr(time, "time", lambda: clock[0])
@@ -2631,7 +2631,7 @@ async def test_a_frozen_digest_survives_a_crash_and_an_arrival_before_settlement
     board: _Board, monkeypatch: pytest.MonkeyPatch, mention: str
 ) -> None:
     """Retries preserve frozen digest members and recipient despite router changes and arrivals."""
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from zof_neutral.factory.identity_store import ROUTER_SETTING
 
     clock = [1_800_000_001]
     monkeypatch.setattr(ticket_store, "now_epoch", lambda: clock[0])
@@ -2704,7 +2704,7 @@ async def test_a_singleton_without_manifest_headroom_reuses_its_input_id(
     import base64
     import random
 
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from zof_neutral.factory.identity_store import ROUTER_SETTING
 
     project = board.project()
     lead = board.lead(project)
@@ -2947,7 +2947,7 @@ async def test_singleton_metadata_failures_are_paced_without_blocking_later_page
 
     from threading import Event
 
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from zof_neutral.factory.identity_store import ROUTER_SETTING
 
     monkeypatch.setattr(board.factory.tickets, "pending_notifications", pending_page)
     monkeypatch.setattr(notifications, "PAGES_PER_PASS", normal_pages)

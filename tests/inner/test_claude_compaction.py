@@ -2,7 +2,7 @@
 
 import pytest
 
-from omnigent.inner.claude_compaction import ClaudeCompactionTranscript
+from zof_neutral.inner.claude_compaction import ClaudeCompactionTranscript
 
 
 @pytest.mark.parametrize("preservation", ["messages", "segment", "none"])
@@ -219,7 +219,7 @@ def test_subagent_compaction_does_not_replace_parent_context() -> None:
 def test_custom_transport_preserves_permission_routing_and_live_stderr_callback() -> None:
     from claude_agent_sdk import ClaudeAgentOptions
 
-    from omnigent.inner.claude_compaction import compaction_transport
+    from zof_neutral.inner.claude_compaction import compaction_transport
 
     async def gate(*args):
         raise AssertionError("transport construction must not invoke the permission gate")

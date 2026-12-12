@@ -242,15 +242,15 @@ describe("sessionProjectId", () => {
 
   it("reads the project id first, then a legacy label naming a project", () => {
     expect(
-      sessionProjectId({ project_id: "p-beta", labels: { omni_project: "Alpha" } }, PROJECTS),
+      sessionProjectId({ project_id: "p-beta", labels: { zof_neutral_project: "Alpha" } }, PROJECTS),
     ).toBe("p-beta");
-    expect(sessionProjectId({ labels: { omni_project: "Alpha" } }, PROJECTS)).toBe("p-alpha");
+    expect(sessionProjectId({ labels: { zof_neutral_project: "Alpha" } }, PROJECTS)).toBe("p-alpha");
   });
 
   it("is none without either, or with a label naming no project", () => {
     expect(sessionProjectId({}, PROJECTS)).toBeNull();
     expect(
-      sessionProjectId({ project_id: null, labels: { omni_project: "Gone" } }, PROJECTS),
+      sessionProjectId({ project_id: null, labels: { zof_neutral_project: "Gone" } }, PROJECTS),
     ).toBeNull();
   });
 });

@@ -10,10 +10,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import subagent_work
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.spec import AgentSpec
-from omnigent.spec.types import ExecutorSpec, ToolsConfig
+from zof_neutral.runner import subagent_work
+from zof_neutral.runner.tool_dispatch import execute_tool
+from zof_neutral.spec import AgentSpec
+from zof_neutral.spec.types import ExecutorSpec, ToolsConfig
 
 _PARENT_SESSION = "conv_parent_constraints"
 _CHILD_SESSION = "conv_child_constraints"
@@ -45,7 +45,7 @@ def _parent_spec(
 def _disable_harness_cli_probe(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep tests at dispatch constraints rather than host CLI availability."""
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.missing_harness_cli",
+        "zof_neutral.onboarding.harness_install.missing_harness_cli",
         lambda _harness: None,
     )
 
@@ -173,7 +173,7 @@ async def test_cost_budget_is_normalized_and_attached_to_child_policy(
         {
             "name": "__subagent_cost_budget",
             "type": "python",
-            "handler": "omnigent.policies.builtins.cost.subagent_cost_budget",
+            "handler": "zof_neutral.policies.builtins.cost.subagent_cost_budget",
             "factory_params": expected_factory_params,
             "enabled": True,
         }

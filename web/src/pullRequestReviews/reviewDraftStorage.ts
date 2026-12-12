@@ -26,7 +26,7 @@ interface Stored {
   value: unknown;
 }
 
-const PREFIX = "omnigent:review-drafts:v1:";
+const PREFIX = "zof-neutral:review-drafts:v1:";
 
 function windowStorage(): Storage | null {
   try {

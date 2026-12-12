@@ -3,7 +3,7 @@ import { unified } from "unified";
 import { sentMarkerRanges } from "./composerMentions";
 import { NATIVE_CODING_AGENTS, nativeCodingAgentForHarness } from "./nativeCodingAgents";
 
-/** The server's `ADDRESS` (omnigent/server/zof_workspace_answers.py): Zof hears a leading @zof. */
+/** The server's `ADDRESS` (zof_neutral/server/zof_workspace_answers.py): Zof hears a leading @zof. */
 export const ZOF_ADDRESS = /^\s*@zof(?=[\s,:!?]|$)/i;
 /** The server's `MENTION`: an @zof anywhere, but not inside an email address or a domain. */
 const ZOF_MENTION_RE = /(?<![\p{L}\p{N}_@.])@zof(?=[\s,:!?]|\.(?:\s|$)|$)/iu;
@@ -64,7 +64,7 @@ function nativeNames(harness: string): string[] {
   return [native.key, first, `${native.key}-code`, `${native.key}code`];
 }
 
-// Mirrors `_aliases` in omnigent/server/neutral_rooms.py: every tag the room understands, longest first.
+// Mirrors `_aliases` in zof_neutral/server/neutral_rooms.py: every tag the room understands, longest first.
 function aliasesOf(agents: readonly RoomTagAgent[]): Alias[] {
   const aliases: Alias[] = [{ name: "Zof", kind: "zof" }];
   const present = new Set(agents.map((agent) => agent.harness));

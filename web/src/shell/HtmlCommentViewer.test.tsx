@@ -2,7 +2,7 @@ import { startTransition, Suspense } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EmbeddedProvider } from "@/lib/embedded";
-import { setOmnigentHostConfig, type HtmlPreviewFrameProps } from "@/lib/host";
+import { setZofNeutralHostConfig, type HtmlPreviewFrameProps } from "@/lib/host";
 import type { Comment } from "@/hooks/useComments";
 import { HtmlCommentViewer } from "./HtmlCommentViewer";
 import { connectHtmlPreviewBridge, requestedScrollRestore } from "@/test/htmlPreviewBridge";
@@ -15,7 +15,7 @@ vi.mock("@/hooks/usePermissions", () => ({
 }));
 
 beforeEach(() => {
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
 });
 
 afterEach(() => {
@@ -70,7 +70,7 @@ describe("HtmlCommentViewer", () => {
         />
       );
     }
-    setOmnigentHostConfig({ htmlPreviewFrame: HostPreviewWithoutRef });
+    setZofNeutralHostConfig({ htmlPreviewFrame: HostPreviewWithoutRef });
     renderViewer("<p>Host artifact</p>", false, true);
 
     fireEvent.load(screen.getByTitle("Host preview without ref"));
@@ -82,7 +82,7 @@ describe("HtmlCommentViewer", () => {
   });
 
   it("passes prepared HTML and connects the bridge through the host-supplied frame", () => {
-    setOmnigentHostConfig({ htmlPreviewFrame: HostPreviewFrame });
+    setZofNeutralHostConfig({ htmlPreviewFrame: HostPreviewFrame });
     const { rerender } = renderViewer(
       "<html><head></head><body><p>Host artifact</p></body></html>",
       false,
@@ -93,15 +93,15 @@ describe("HtmlCommentViewer", () => {
     const srcDoc = iframe.getAttribute("srcdoc") ?? "";
     expect(srcDoc).toContain("<p>Host artifact</p>");
     expect(srcDoc).toContain('<base target="_blank">');
-    expect(srcDoc).toContain("<script data-omni-nonce=");
-    expect(srcDoc).toContain("omni-html-comment");
+    expect(srcDoc).toContain("<script data-zof-neutral-nonce=");
+    expect(srcDoc).toContain("zof-neutral-html-comment");
     expect(srcDoc).not.toContain("htmlCommentBridgeRuntime.js");
 
     if (!iframe.contentWindow) throw new Error("Host preview has no content window");
     const postMessage = vi.spyOn(iframe.contentWindow, "postMessage");
     fireEvent.load(iframe);
     expect(postMessage).toHaveBeenCalledWith(
-      { source: "omni-html-comment", nonce: expect.any(String), type: "omni:init" },
+      { source: "zof-neutral-html-comment", nonce: expect.any(String), type: "zof-neutral:init" },
       "*",
       [expect.anything()],
     );
@@ -139,9 +139,9 @@ describe("HtmlCommentViewer", () => {
     const { container } = renderViewer("<html><head></head><body><p>doc</p></body></html>");
     const iframe = container.querySelector('iframe[title="HTML preview"]') as HTMLIFrameElement;
     const srcDoc = iframe.getAttribute("srcdoc") ?? "";
-    expect(srcDoc).toContain("<script data-omni-nonce=");
+    expect(srcDoc).toContain("<script data-zof-neutral-nonce=");
     expect(srcDoc).not.toContain("htmlCommentBridgeRuntime.js");
-    expect(srcDoc).toContain("omni-html-comment");
+    expect(srcDoc).toContain("zof-neutral-html-comment");
     expect(srcDoc).toContain('<base target="_blank">');
   });
 
@@ -157,7 +157,7 @@ describe("HtmlCommentViewer", () => {
     expect(iframe.getAttribute("sandbox")).not.toContain("allow-same-origin");
     expect(srcDoc).toContain("<script src=");
     expect(srcDoc).toContain("htmlCommentBridgeRuntime.js");
-    expect(srcDoc).toContain("data-omni-nonce=");
+    expect(srcDoc).toContain("data-zof-neutral-nonce=");
     expect(srcDoc).not.toContain("new Function");
   });
 

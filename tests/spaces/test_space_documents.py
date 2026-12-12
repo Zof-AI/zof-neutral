@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.stores.space_store.local as local_module
-from omnigent.spaces.documents import ImmutableDocumentStore, StoreLimits, WriteOutcome
-from omnigent.stores.space_store import (
+import zof_neutral.stores.space_store.local as local_module
+from zof_neutral.spaces.documents import ImmutableDocumentStore, StoreLimits, WriteOutcome
+from zof_neutral.stores.space_store import (
     CapacityExceeded,
     Conflict,
     CorruptData,
@@ -20,7 +20,7 @@ from omnigent.stores.space_store import (
     NotFound,
     SpaceFiles,
 )
-from omnigent.stores.space_store.local import LocalSpaceStore
+from zof_neutral.stores.space_store.local import LocalSpaceStore
 
 ACTOR = "alice@example.com"
 SMALL = StoreLimits(

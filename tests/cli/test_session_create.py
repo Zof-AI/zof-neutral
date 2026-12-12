@@ -1,4 +1,4 @@
-"""Tests for ``omnigent session create``: a session from a script, with no terminal."""
+"""Tests for ``zof-neutral session create``: a session from a script, with no terminal."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.db.utils import builtin_agent_id
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from zof_neutral.cli import cli
+from zof_neutral.db.utils import builtin_agent_id
+from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
 
 _BASE = "http://localhost:6767"
 _LOCAL_HOST = "host_local"
@@ -66,13 +66,13 @@ def server(monkeypatch: pytest.MonkeyPatch) -> Iterator[_FakeServer]:
 
     # No local-server pidfile, so the printed URL has no --base-path prefix even when
     # another test in the worker left one behind.
-    monkeypatch.setattr("omnigent.host.local_server._read_local_server_pid_file", lambda: None)
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda server: _BASE)
-    monkeypatch.setattr("omnigent.cli._resolve_attach_server", lambda server, configured: _BASE)
-    monkeypatch.setattr("omnigent.chat._remote_headers", _headers)
+    monkeypatch.setattr("zof_neutral.host.local_server._read_local_server_pid_file", lambda: None)
+    monkeypatch.setattr("zof_neutral.cli._load_effective_config", dict)
+    monkeypatch.setattr("zof_neutral.cli._ensure_backend", lambda server: _BASE)
+    monkeypatch.setattr("zof_neutral.cli._resolve_attach_server", lambda server, configured: _BASE)
+    monkeypatch.setattr("zof_neutral.chat._remote_headers", _headers)
     monkeypatch.setattr(
-        "omnigent.host.identity.load_or_create_host_identity",
+        "zof_neutral.host.identity.load_or_create_host_identity",
         lambda: SimpleNamespace(host_id=_LOCAL_HOST),
     )
     with respx.mock(assert_all_called=False) as router:
@@ -195,7 +195,7 @@ def test_another_host_takes_the_workspace_as_given(
     def _no_local_host(server_url: str | None) -> str:
         raise AssertionError("a session on another host must not start this machine's host")
 
-    monkeypatch.setattr("omnigent.cli._ensure_backend", _no_local_host)
+    monkeypatch.setattr("zof_neutral.cli._ensure_backend", _no_local_host)
     create = server.create()
     message = server.message()
 
@@ -220,12 +220,12 @@ def test_another_host_takes_the_workspace_as_given(
 def test_another_host_needs_a_server_to_reach_it(
     server: _FakeServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.cli._resolve_attach_server", lambda server, configured: None)
+    monkeypatch.setattr("zof_neutral.cli._resolve_attach_server", lambda server, configured: None)
 
     result = _invoke(["--agent", "claude", "--host-id", "host_remote", "--workspace", "/srv"])
 
     assert result.exit_code == 1
-    assert "No Omnigent server to create the session on" in result.stderr
+    assert "No Zof Neutral server to create the session on" in result.stderr
 
 
 def test_a_refused_create_reports_the_server_reason_and_sends_nothing(

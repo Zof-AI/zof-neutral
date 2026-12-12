@@ -1,9 +1,9 @@
 """
 Tests for the generic-provider routing branch of the per-harness spawn-env
-builders in ``omnigent/runtime/workflow.py``.
+builders in ``zof_neutral/runtime/workflow.py``.
 
 Chunk 1b wires the kind-typed provider config
-(``omnigent/onboarding/provider_config.py``) into the four
+(``zof_neutral/onboarding/provider_config.py``) into the four
 ``_build_*_spawn_env`` builders so that a configured ``providers:`` entry —
 either named explicitly via ``executor.auth: {type: provider, name: X}`` or
 selected as the per-family global default — emits the per-harness
@@ -34,23 +34,23 @@ from unittest.mock import patch
 import pytest
 import yaml as _yaml
 
-from omnigent.errors import (
+from zof_neutral.errors import (
     CodexSignerConfigurationError,
     ErrorCode,
     HarnessConfigurationError,
-    OmnigentError,
+    ZofNeutralError,
 )
-from omnigent.inner.codex_worker import BROKERED_CODEX_AUTH_COMMAND
-from omnigent.inner.datamodel import (
+from zof_neutral.inner.codex_worker import BROKERED_CODEX_AUTH_COMMAND
+from zof_neutral.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
     OSEnvSandboxSpec,
     OSEnvSpec,
 )
-from omnigent.onboarding import ambient, harness_install
-from omnigent.runtime.harnesses.process_manager import _build_harness_spawn_env
-from omnigent.runtime.workflow import (
+from zof_neutral.onboarding import ambient, harness_install
+from zof_neutral.runtime.harnesses.process_manager import _build_harness_spawn_env
+from zof_neutral.runtime.workflow import (
     _apply_codex_provider_env,
     _bind_codex_gateway_credential,
     _build_claude_sdk_spawn_env,
@@ -64,8 +64,8 @@ from omnigent.runtime.workflow import (
     _resolve_catalog_default_model,
     _resolve_provider_for_build,
 )
-from omnigent.spec.parser import parse
-from omnigent.spec.types import (
+from zof_neutral.spec.parser import parse
+from zof_neutral.spec.types import (
     AgentSpec,
     ApiKeyAuth,
     DatabricksAuth,
@@ -109,11 +109,11 @@ def _clear_ambient_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._resolve_catalog_default_model",
+        "zof_neutral.runtime.workflow._resolve_catalog_default_model",
         lambda provider_name, family, *, context: _CATALOG_DEFAULTS[(provider_name, family)],
     )
     monkeypatch.setattr(
-        "omnigent.models.model_catalog.resolve_catalog_model",
+        "zof_neutral.models.model_catalog.resolve_catalog_model",
         lambda provider_name, *, family, **kwargs: SimpleNamespace(
             model_id=_CATALOG_DEFAULTS[(provider_name, family)]
         ),
@@ -124,7 +124,7 @@ def _clear_ambient_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 def _isolate_ambient_provider_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Isolate host state ambient provider detection reads (issue #4279).
 
-    Ambient sources leak past ``$OMNIGENT_CONFIG_HOME``:
+    Ambient sources leak past ``$ZOF_NEUTRAL_CONFIG_HOME``:
 
     - ``~/.codex/config.toml`` and ``~/.databrickscfg`` live under ``$HOME``
       (``$USERPROFILE`` on Windows), so redirect it to an empty temp dir.
@@ -137,14 +137,14 @@ def _isolate_ambient_provider_state(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.delenv("CODEX_HOME", raising=False)
-    monkeypatch.setattr("omnigent.onboarding.ambient._claude_login_detected", lambda: False)
+    monkeypatch.setattr("zof_neutral.onboarding.ambient._claude_login_detected", lambda: False)
     monkeypatch.setattr(ambient, "CLAUDE_CODE_MANAGED_SETTINGS_PATHS", ())
 
 
 @pytest.fixture
 def config_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """
-    Point ``$OMNIGENT_CONFIG_HOME`` at an isolated temp dir.
+    Point ``$ZOF_NEUTRAL_CONFIG_HOME`` at an isolated temp dir.
 
     Both the readout (provider_config) and the spawn-env builders read the
     global config through this env var, so writing a ``config.yaml`` under
@@ -154,7 +154,7 @@ def config_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     :param tmp_path: Per-test temp directory.
     :returns: The temp directory used as the config home.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -162,7 +162,7 @@ def _write_config(config_home: Path, config: dict[str, object]) -> None:
     """
     Write *config* as ``config.yaml`` under *config_home*.
 
-    :param config_home: The ``$OMNIGENT_CONFIG_HOME`` directory.
+    :param config_home: The ``$ZOF_NEUTRAL_CONFIG_HOME`` directory.
     :param config: The config mapping to serialize, e.g.
         ``{"providers": {"openrouter": {...}}}``.
     """
@@ -204,7 +204,7 @@ def _make_spec(
         spec_version=1,
         name=f"test-{harness}",
         instructions="You are a test agent.",
-        executor=ExecutorSpec(type="omnigent", config=config, model=model, auth=auth),
+        executor=ExecutorSpec(type="zof-neutral", config=config, model=model, auth=auth),
         llm=LLMConfig(model=model) if model is not None else None,
         os_env=os_env,  # type: ignore[arg-type]
         model_egress=model_egress,
@@ -343,7 +343,7 @@ def test_global_databricks_auth_beats_ambient_key(
 ) -> None:
     """An explicit global ``auth:`` block wins over an ambient-detected key.
 
-    Regression guard for the databricks/ucode user: ``omnigent setup``
+    Regression guard for the databricks/ucode user: ``zof-neutral setup``
     writes a global ``auth: {type: databricks, profile: oss}`` block (not a
     providers: entry). A spec with NO executor.auth must route through that
     explicit databricks auth, NOT through a stray ``ANTHROPIC_API_KEY`` that
@@ -393,7 +393,7 @@ def _brokered_codex_spec(
         host=host,
         scheme="bearer",
         source=source,
-        inject_env=["OMNIGENT_CODEX_GATEWAY_TOKEN"],
+        inject_env=["ZOF_NEUTRAL_CODEX_GATEWAY_TOKEN"],
     )
     sandbox = OSEnvSandboxSpec(
         type="darwin_seatbelt",
@@ -412,7 +412,7 @@ def test_codex_nonbrokered_credentials_rejected_before_provider_resolution(
 ) -> None:
     from unittest.mock import Mock
 
-    from omnigent.runtime import workflow
+    from zof_neutral.runtime import workflow
 
     spec, _, binding = _brokered_codex_spec(
         CredentialSourceSpec(kind="unix_socket", path="/private/model-token.sock"),
@@ -426,7 +426,7 @@ def test_codex_nonbrokered_credentials_rejected_before_provider_resolution(
     binding.inject_env = ["UNRELATED_TOKEN"]
     resolve_provider = Mock()
     monkeypatch.setattr(workflow, "_resolve_provider_for_build", resolve_provider)
-    with pytest.raises(OmnigentError, match="credential_proxy"):
+    with pytest.raises(ZofNeutralError, match="credential_proxy"):
         _build_codex_spawn_env(spec)
     resolve_provider.assert_not_called()
 
@@ -459,12 +459,12 @@ def test_codex_gateway_binding_uses_only_placeholder_auth(config_home: Path) -> 
         ("disable_native_tools", (None, False, "true", 1)),
     ):
         safe_value = spec.executor.config.pop(key)
-        with pytest.raises(OmnigentError, match=r"requires executor\.config\.web_search: false"):
+        with pytest.raises(ZofNeutralError, match=r"requires executor\.config\.web_search: false"):
             _build_codex_spawn_env(spec)
         for value in unsafe_values:
             spec.executor.config[key] = value
             with pytest.raises(
-                OmnigentError, match=r"requires executor\.config\.web_search: false"
+                ZofNeutralError, match=r"requires executor\.config\.web_search: false"
             ):
                 _build_codex_spawn_env(spec)
         spec.executor.config[key] = safe_value
@@ -479,17 +479,17 @@ def test_codex_gateway_binding_uses_only_placeholder_auth(config_home: Path) -> 
         "https://openai.example.com:8443/v1"
     )
     _write_config(config_home, config)
-    with pytest.raises(OmnigentError, match="matching HTTPS bearer"):
+    with pytest.raises(ZofNeutralError, match="matching HTTPS bearer"):
         _build_codex_spawn_env(spec)
     _write_config(config_home, _openai_default_config())
 
     binding.host = "other.example.com"
-    with pytest.raises(OmnigentError, match="matching HTTPS bearer"):
+    with pytest.raises(ZofNeutralError, match="matching HTTPS bearer"):
         _build_codex_spawn_env(spec)
-    with pytest.raises(OmnigentError, match="gateway HTTPS provider"):
+    with pytest.raises(ZofNeutralError, match="gateway HTTPS provider"):
         _bind_codex_gateway_credential({}, spec)
     _write_config(config_home, {})
-    with pytest.raises(OmnigentError, match="gateway HTTPS provider"):
+    with pytest.raises(ZofNeutralError, match="gateway HTTPS provider"):
         _apply_codex_provider_env({}, spec, None)
 
 
@@ -507,36 +507,36 @@ def test_locked_codex_gateway_requires_private_renewable_source_and_exact_route(
     assert _build_codex_spawn_env(spec)["HARNESS_CODEX_BROKERED_GATEWAY"] == "true"
 
     sandbox.credential_proxy = None
-    with pytest.raises(OmnigentError, match="renewable file/socket binding"):
+    with pytest.raises(ZofNeutralError, match="renewable file/socket binding"):
         _build_codex_spawn_env(spec)
     sandbox.credential_proxy = CredentialProxySpec(entries=[binding])
 
     binding.source = CredentialSourceSpec(kind="command", command="token-command")
-    with pytest.raises(OmnigentError, match="renewable file/socket binding"):
+    with pytest.raises(ZofNeutralError, match="renewable file/socket binding"):
         _build_codex_spawn_env(spec)
     binding.source = CredentialSourceSpec(kind="file", path="/private/model-token")
-    with pytest.raises(OmnigentError, match="renewable file/socket binding"):
+    with pytest.raises(ZofNeutralError, match="renewable file/socket binding"):
         _build_codex_spawn_env(spec)
     binding.source.refresh_interval_seconds = 300
 
     sandbox.egress_rules = ["POST openai.example.com/**"]
-    with pytest.raises(OmnigentError, match="exact POST Responses"):
+    with pytest.raises(ZofNeutralError, match="exact POST Responses"):
         _build_codex_spawn_env(spec)
     sandbox.egress_rules = ["POST other.example.com/v1/responses"]
-    with pytest.raises(OmnigentError, match="exact POST Responses"):
+    with pytest.raises(ZofNeutralError, match="exact POST Responses"):
         _build_codex_spawn_env(spec)
     sandbox.egress_rules = [
         "POST openai.example.com/v1/responses",
         "POST openai.example.com/v1/responses",
     ]
-    with pytest.raises(OmnigentError, match="exact POST Responses"):
+    with pytest.raises(ZofNeutralError, match="exact POST Responses"):
         _build_codex_spawn_env(spec)
 
     sandbox.egress_rules = [
         "POST openai.example.com/v1/responses",
         "POST *.example.com/v1/responses",
     ]
-    with pytest.raises(OmnigentError, match="exact POST Responses"):
+    with pytest.raises(ZofNeutralError, match="exact POST Responses"):
         _build_codex_spawn_env(spec)
 
     sandbox.egress_rules = ["POST openai.example.com/v1/responses"]
@@ -545,7 +545,7 @@ def test_locked_codex_gateway_requires_private_renewable_source_and_exact_route(
         "https://openai.example.com:invalid/v1"
     )
     _write_config(config_home, config)
-    with pytest.raises(OmnigentError, match="invalid Codex gateway URL"):
+    with pytest.raises(ZofNeutralError, match="invalid Codex gateway URL"):
         _build_codex_spawn_env(spec)
 
 
@@ -616,7 +616,7 @@ def test_codex_tool_switches_reject_non_boolean_values(
     spec = _make_spec(harness="codex")
     spec.executor.config[key] = value
 
-    with pytest.raises(OmnigentError, match=rf"executor\.config\.{key} must be a boolean"):
+    with pytest.raises(ZofNeutralError, match=rf"executor\.config\.{key} must be a boolean"):
         _build_codex_spawn_env(spec)
 
 
@@ -734,7 +734,7 @@ os_env:
     credential_proxy:
       - type: https_bearer
         target: model.example.com
-        env: OMNIGENT_CODEX_GATEWAY_TOKEN
+        env: ZOF_NEUTRAL_CODEX_GATEWAY_TOKEN
         source:
           unix_socket: /private/model-token.sock
           refresh_interval_seconds: 300
@@ -788,7 +788,7 @@ def test_codex_resolved_api_key_preserves_literal_dollars(
 ) -> None:
     """Provider synthesis must not interpret an already-resolved secret as config."""
     _write_config(config_home, {})
-    monkeypatch.delenv("OMNIGENT_KEY_FRAGMENT", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_KEY_FRAGMENT", raising=False)
     if fragment is None:
         monkeypatch.delenv("KEY_FRAGMENT", raising=False)
     else:
@@ -822,7 +822,7 @@ def test_codex_rejects_chat_only_openrouter_before_harness_spawn(config_home: Pa
     )
     spec = _make_spec(harness="codex")
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(ZofNeutralError) as raised:
         _build_codex_spawn_env(spec, workdir=None)
 
     message = str(raised.value).lower()
@@ -866,7 +866,7 @@ def test_codex_falls_back_to_first_available_openai_credential(
     A configured-but-not-default openai credential routes the codex head at spawn.
 
     The headline fix: a user who configured an openai-family credential via
-    ``omnigent setup`` (a Databricks workspace, or any key/gateway) but never
+    ``zof-neutral setup`` (a Databricks workspace, or any key/gateway) but never
     marked it ``default`` would otherwise launch Debby's GPT (codex) head with NO
     credential — codex's own "Invalid API key". The spawn-env builder now falls
     back to the first credential that can serve the head's family, so the head
@@ -1215,11 +1215,11 @@ def test_pi_gateway_routing_log_reports_the_resolved_base_url(
     routed fine. Failure means that fallback is gone and the line is
     misleading again.
     """
-    from omnigent.runner.app import _build_spawn_env_from_spec
+    from zof_neutral.runner.app import _build_spawn_env_from_spec
 
     _write_config(config_home, _anthropic_default_config())
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.runner.app"):
         env = _build_spawn_env_from_spec(_make_spec(harness="pi"), "pi")
 
     assert env is not None
@@ -1313,12 +1313,12 @@ def test_named_provider_auth_survives_inference_config_overlay(
 ) -> None:
     """
     ``executor.auth: {type: provider, name: X}`` finds the local provider even
-    when ``OMNIGENT_INFERENCE_CONFIG`` is active and would otherwise displace it.
+    when ``ZOF_NEUTRAL_INFERENCE_CONFIG`` is active and would otherwise displace it.
 
-    Regression guard for OMNI-11616.  The Databricks App server sets
-    ``OMNIGENT_INFERENCE_CONFIG`` with its own server-side providers.
+    Regression guard for ZOF_NEUTRAL-11616.  The Databricks App server sets
+    ``ZOF_NEUTRAL_INFERENCE_CONFIG`` with its own server-side providers.
     ``load_runtime_inference_config`` overlays those providers on top of the
-    user's ``~/.omnigent/config.yaml``, wiping the user's custom gateway entry.
+    user's ``~/.zof-neutral/config.yaml``, wiping the user's custom gateway entry.
     A custom agent spec that explicitly names this provider via
     ``executor.auth: {type: provider, name: databricks-uc-gateway}`` must still
     be routed through it — the overlay should not prevent the user's own
@@ -1331,7 +1331,7 @@ def test_named_provider_auth_survives_inference_config_overlay(
     """
     import json
 
-    # User's ~/.omnigent/config.yaml has their custom gateway provider.
+    # User's ~/.zof-neutral/config.yaml has their custom gateway provider.
     _write_config(
         config_home,
         {
@@ -1354,7 +1354,7 @@ def test_named_provider_auth_survives_inference_config_overlay(
         },
     )
 
-    # The managed sandbox sets OMNIGENT_INFERENCE_CONFIG with server-side
+    # The managed sandbox sets ZOF_NEUTRAL_INFERENCE_CONFIG with server-side
     # providers that do NOT include 'databricks-uc-gateway'.
     server_inference = {
         "providers": {
@@ -1371,7 +1371,7 @@ def test_named_provider_auth_survives_inference_config_overlay(
     }
     inference_path = tmp_path / "inference.json"
     inference_path.write_text(json.dumps(server_inference))
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(inference_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_INFERENCE_CONFIG", str(inference_path))
 
     spec = _make_spec(harness="claude-sdk", auth=ProviderAuth(name="databricks-uc-gateway"))
 
@@ -1482,12 +1482,12 @@ def test_catalog_default_fails_clearly_when_discovery_is_unavailable(
     catalog_family: str,
 ) -> None:
     """Known-family runtime defaults fail clearly without catalog data."""
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
-    monkeypatch.setattr("omnigent.onboarding.providers.get_chat_models", lambda _provider: [])
+    monkeypatch.setattr("zof_neutral.onboarding.providers.get_chat_models", lambda _provider: [])
 
     with pytest.raises(
-        OmnigentError,
+        ZofNeutralError,
         match=r"Set 'executor.model'.*provider 'models.default'.*retry",
     ):
         _resolve_catalog_default_model(
@@ -1777,7 +1777,7 @@ def test_databricks_kind_default_routes_through_profile(
     # Stub ucode enrichment: it would otherwise read ~/.databrickscfg + ucode
     # state for the profile. We assert the profile wiring this branch owns,
     # independent of whether ucode state exists on the test machine.
-    import omnigent.runtime.workflow as workflow_mod
+    import zof_neutral.runtime.workflow as workflow_mod
 
     def _noop_ucode(env: dict[str, str], profile: str | None, *, harness_type: str) -> None:
         # Record the profile passed through so the test can confirm delegation.
@@ -1830,7 +1830,7 @@ def test_codex_legacy_databricks_profile_fails_without_broker_policy(
     _write_config(config_home, {})
     spec = _make_spec(harness="codex", model="some-model", profile="legacy-profile")
 
-    with pytest.raises(OmnigentError, match="configured provider state"):
+    with pytest.raises(ZofNeutralError, match="configured provider state"):
         _build_codex_spawn_env(spec, workdir=None)
 
 
@@ -1846,8 +1846,8 @@ def test_codex_legacy_databricks_profile_fails_without_broker_policy(
 def test_codex_signer_configuration_failures_keep_fixed_repair_guidance(
     monkeypatch: pytest.MonkeyPatch, failure_kind: str, repair: str
 ) -> None:
-    from omnigent.onboarding.provider_config import ProviderEntry
-    from omnigent.runtime import workflow
+    from zof_neutral.onboarding.provider_config import ProviderEntry
+    from zof_neutral.runtime import workflow
 
     monkeypatch.delenv("HARNESS_CODEX_GATEWAY_AUTH_COMMAND", raising=False)
     monkeypatch.setattr(workflow, "get_workspace_url_for_profile", lambda profile: None)
@@ -1885,7 +1885,7 @@ def test_legacy_profile_still_suppresses_global_default_provider(config_home: Pa
     _write_config(config_home, _openai_default_config())  # global default exists
     spec = _make_spec(harness="codex", model="some-model", profile="legacy-profile")
 
-    with pytest.raises(OmnigentError, match="configured provider state"):
+    with pytest.raises(ZofNeutralError, match="configured provider state"):
         _build_codex_spawn_env(spec, workdir=None)
 
 
@@ -1904,8 +1904,8 @@ def test_codex_spec_databricks_auth_routes_via_synthesized_provider(
     the gateway + profile wiring the fold owns (no ``~/.databrickscfg`` needed).
     """
     _write_config(config_home, {})
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     endpoint = "https://workspace.databricks.com/ai-gateway/codex/v1"
     spec = _make_spec(
@@ -1919,11 +1919,11 @@ def test_codex_spec_databricks_auth_routes_via_synthesized_provider(
     )
     with (
         patch(
-            "omnigent.runtime.workflow.get_workspace_url_for_profile",
+            "zof_neutral.runtime.workflow.get_workspace_url_for_profile",
             return_value="https://workspace.databricks.com",
         ),
         patch(
-            "omnigent.runtime.workflow.read_ucode_state",
+            "zof_neutral.runtime.workflow.read_ucode_state",
             return_value=UcodeWorkspaceState(
                 workspace_url="https://workspace.databricks.com",
                 agents={
@@ -1961,9 +1961,9 @@ def test_codex_spec_databricks_auth_routes_via_synthesized_provider(
     assert "HARNESS_CODEX_GATEWAY" not in env
     assert "HARNESS_CODEX_GATEWAY_AUTH_COMMAND" not in env
 
-    from omnigent.inner import codex_harness
-    from omnigent.inner.codex_executor import CodexExecutor
-    from omnigent.inner.model_signer import SignerLaunchConfig
+    from zof_neutral.inner import codex_harness
+    from zof_neutral.inner.codex_executor import CodexExecutor
+    from zof_neutral.inner.model_signer import SignerLaunchConfig
 
     captured: dict[str, object] = {}
     original_init = CodexExecutor.__init__
@@ -1974,7 +1974,7 @@ def test_codex_spec_databricks_auth_routes_via_synthesized_provider(
 
     harness_env = {
         **env,
-        "OMNIGENT_CODEX_PATH": "/bin/true",
+        "ZOF_NEUTRAL_CODEX_PATH": "/bin/true",
     }
     with monkeypatch.context() as env_patch:
         for name in tuple(os.environ):
@@ -2005,9 +2005,9 @@ def test_codex_databricks_broker_contains_specs_that_do_not_opt_in(
     with ``os_env`` is updated in place so its OS tools share that sandbox; a
     spec without ``os_env`` gains no OS tools.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import _default_sandbox_for_platform
-    from omnigent.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.sandbox import _default_sandbox_for_platform
+    from zof_neutral.onboarding.ucode_state import UcodeAgentState, UcodeWorkspaceState
 
     _write_config(config_home, {})
     endpoint = "https://workspace.databricks.com/ai-gateway/codex/v1"
@@ -2019,11 +2019,11 @@ def test_codex_databricks_broker_contains_specs_that_do_not_opt_in(
     )
     with (
         patch(
-            "omnigent.runtime.workflow.get_workspace_url_for_profile",
+            "zof_neutral.runtime.workflow.get_workspace_url_for_profile",
             return_value="https://workspace.databricks.com",
         ),
         patch(
-            "omnigent.runtime.workflow.read_ucode_state",
+            "zof_neutral.runtime.workflow.read_ucode_state",
             return_value=UcodeWorkspaceState(
                 workspace_url="https://workspace.databricks.com",
                 agents={"codex": UcodeAgentState(model="databricks-gpt-5", base_url=endpoint)},
@@ -2047,7 +2047,7 @@ def test_codex_databricks_broker_contains_specs_that_do_not_opt_in(
 def test_codex_databricks_broker_rejects_ordinary_egress_rules(
     config_home: Path,
 ) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     _write_config(config_home, {})
     spec = _make_spec(
@@ -2066,7 +2066,7 @@ def test_codex_databricks_broker_rejects_ordinary_egress_rules(
     )
 
     with pytest.raises(
-        OmnigentError,
+        ZofNeutralError,
         match=r"does not support os_env\.sandbox\.egress_rules",
     ):
         _build_codex_spawn_env(spec, workdir=None)
@@ -2150,12 +2150,12 @@ def test_openai_agents_cli_config_default_fails_loud(config_home: Path) -> None:
     the codex CLI reads. Failure (no exception) means openai-agents would
     launch with no credential at all and die opaquely at the first request.
     """
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     _write_config(config_home, _cli_config_default_config())
     spec = _make_spec(harness="openai-agents")
 
-    with pytest.raises(OmnigentError, match=r"cli-config.*codex"):
+    with pytest.raises(ZofNeutralError, match=r"cli-config.*codex"):
         _build_openai_agents_sdk_spawn_env(spec)
 
 
@@ -2203,10 +2203,10 @@ def test_pi_gateway_default_pi_scope_unresolved_credential_names_var(
     variable. The original credential-resolution error from ``resolve_secret``
     is surfaced rather than a generic message that omits the variable name.
     """
-    from omnigent.errors import OmnigentError
+    from zof_neutral.errors import ZofNeutralError
 
     monkeypatch.delenv("MY_GATEWAY_TOKEN", raising=False)
-    monkeypatch.delenv("OMNIGENT_MY_GATEWAY_TOKEN", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_MY_GATEWAY_TOKEN", raising=False)
     config: dict[str, object] = {
         "providers": {
             "my-gateway": {
@@ -2223,7 +2223,7 @@ def test_pi_gateway_default_pi_scope_unresolved_credential_names_var(
     _write_config(config_home, config)
     spec = _make_spec(harness="pi")
 
-    with pytest.raises(OmnigentError, match="MY_GATEWAY_TOKEN"):
+    with pytest.raises(ZofNeutralError, match="MY_GATEWAY_TOKEN"):
         _build_pi_spawn_env(spec, workdir=None)
 
 
@@ -2277,7 +2277,7 @@ command = "jq"
 def _isolate_home_with_codex_config(config_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Point ``$HOME`` at the config home and write a custom codex config there.
 
-    :param config_home: The isolated ``OMNIGENT_CONFIG_HOME`` directory,
+    :param config_home: The isolated ``ZOF_NEUTRAL_CONFIG_HOME`` directory,
         reused as ``$HOME`` so ambient detection reads a controlled
         ``~/.codex/config.toml`` instead of the developer's real one.
     :param monkeypatch: Pytest monkeypatch fixture.
@@ -2458,7 +2458,7 @@ def test_kimi_cwd_threads_through_as_subprocess_cwd(config_home: Path, tmp_path:
     subprocess operates on the user's project — NOT the /tmp agent bundle dir.
 
     Regression: the builder previously threaded the bundle ``workdir`` here, so
-    `omni --harness kimi` / web kimi sessions ran kimi out of the bundle dir and
+    `zof-neutral --harness kimi` / web kimi sessions ran kimi out of the bundle dir and
     it reported only ``kimi.yaml`` instead of the repo. Mirrors pi's cwd."""
     _write_config(config_home, {"providers": {}})
     spec = _make_spec(harness="kimi")
@@ -2474,7 +2474,7 @@ def test_kimi_no_provider_emits_no_gateway_vars(config_home: Path) -> None:
 
     A regression here would either steal an ambient OPENAI_API_KEY (mis-billing)
     or point at a stale URL the user never configured. Upstream kimi reads its
-    provider config from ``~/.kimi-code/config.toml``; Omnigent never injects."""
+    provider config from ``~/.kimi-code/config.toml``; Zof Neutral never injects."""
     _write_config(config_home, {"providers": {}})
     spec = _make_spec(harness="kimi")
 
@@ -2525,7 +2525,7 @@ def test_kimi_declared_auth_raises(
     launching against whatever ambient ``~/.kimi-code/config.toml`` resolves to
     would be a confused-deputy / mis-attribution risk, so the builder raises
     instead. The typed error allows only this fixed guidance through to clients."""
-    from omnigent.errors import KimiAuthConfigurationError
+    from zof_neutral.errors import KimiAuthConfigurationError
 
     _write_config(config_home, {"providers": {}})
     spec = _make_spec(harness="kimi", auth=auth)
@@ -2541,7 +2541,7 @@ def test_kimi_os_env_serialized(config_home: Path) -> None:
     sandbox launcher never engages and kimi runs unconfined."""
     import json as _json
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     _write_config(config_home, {"providers": {}})
     os_env = OSEnvSpec(
@@ -2606,7 +2606,7 @@ def test_hermes_os_env_serialized(config_home: Path) -> None:
     reported a sandbox."""
     import json as _json
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     _write_config(config_home, {"providers": {}})
     os_env = OSEnvSpec(
@@ -2640,7 +2640,7 @@ def test_hermes_omits_reserved_bundle_dir(config_home: Path, tmp_path: Path) -> 
 
 
 # ---------------------------------------------------------------------------
-# harness.<canonical>.command → OMNIGENT_<NAME>_PATH (spawn-env builders)
+# harness.<canonical>.command → ZOF_NEUTRAL_<NAME>_PATH (spawn-env builders)
 # ---------------------------------------------------------------------------
 
 
@@ -2663,12 +2663,12 @@ def _call_builder(builder: object, spec: AgentSpec) -> dict[str, str]:  # type: 
 @pytest.mark.parametrize(
     ("harness", "builder", "env_var"),
     [
-        ("codex", _build_codex_spawn_env, "OMNIGENT_CODEX_PATH"),
-        ("pi", _build_pi_spawn_env, "OMNIGENT_PI_PATH"),
-        ("kimi", _build_kimi_spawn_env, "OMNIGENT_KIMI_PATH"),
-        ("goose", _build_goose_spawn_env, "OMNIGENT_GOOSE_PATH"),
-        ("qwen", _build_qwen_spawn_env, "OMNIGENT_QWEN_PATH"),
-        ("hermes", _build_hermes_spawn_env, "OMNIGENT_HERMES_PATH"),
+        ("codex", _build_codex_spawn_env, "ZOF_NEUTRAL_CODEX_PATH"),
+        ("pi", _build_pi_spawn_env, "ZOF_NEUTRAL_PI_PATH"),
+        ("kimi", _build_kimi_spawn_env, "ZOF_NEUTRAL_KIMI_PATH"),
+        ("goose", _build_goose_spawn_env, "ZOF_NEUTRAL_GOOSE_PATH"),
+        ("qwen", _build_qwen_spawn_env, "ZOF_NEUTRAL_QWEN_PATH"),
+        ("hermes", _build_hermes_spawn_env, "ZOF_NEUTRAL_HERMES_PATH"),
     ],
 )
 def test_spawn_env_threads_config_command_to_path(
@@ -2677,7 +2677,7 @@ def test_spawn_env_threads_config_command_to_path(
     builder: object,
     env_var: str,
 ) -> None:
-    """A config ``harness.<canonical>.command`` lands as ``OMNIGENT_<NAME>_PATH``."""
+    """A config ``harness.<canonical>.command`` lands as ``ZOF_NEUTRAL_<NAME>_PATH``."""
     cfg = _openai_default_config()
     cfg["harness"] = {harness: {"command": "/custom/bin"}}
     _write_config(config_home, cfg)
@@ -2691,12 +2691,12 @@ def test_spawn_env_threads_config_command_to_path(
 @pytest.mark.parametrize(
     ("harness", "builder", "env_var"),
     [
-        ("codex", _build_codex_spawn_env, "OMNIGENT_CODEX_PATH"),
-        ("pi", _build_pi_spawn_env, "OMNIGENT_PI_PATH"),
-        ("kimi", _build_kimi_spawn_env, "OMNIGENT_KIMI_PATH"),
-        ("goose", _build_goose_spawn_env, "OMNIGENT_GOOSE_PATH"),
-        ("qwen", _build_qwen_spawn_env, "OMNIGENT_QWEN_PATH"),
-        ("hermes", _build_hermes_spawn_env, "OMNIGENT_HERMES_PATH"),
+        ("codex", _build_codex_spawn_env, "ZOF_NEUTRAL_CODEX_PATH"),
+        ("pi", _build_pi_spawn_env, "ZOF_NEUTRAL_PI_PATH"),
+        ("kimi", _build_kimi_spawn_env, "ZOF_NEUTRAL_KIMI_PATH"),
+        ("goose", _build_goose_spawn_env, "ZOF_NEUTRAL_GOOSE_PATH"),
+        ("qwen", _build_qwen_spawn_env, "ZOF_NEUTRAL_QWEN_PATH"),
+        ("hermes", _build_hermes_spawn_env, "ZOF_NEUTRAL_HERMES_PATH"),
     ],
 )
 def test_spawn_env_ambient_env_wins_over_config_command(
@@ -2706,7 +2706,7 @@ def test_spawn_env_ambient_env_wins_over_config_command(
     builder: object,
     env_var: str,
 ) -> None:
-    """The ambient ``OMNIGENT_<NAME>_PATH`` env var wins over config ``command``."""
+    """The ambient ``ZOF_NEUTRAL_<NAME>_PATH`` env var wins over config ``command``."""
     cfg = _openai_default_config()
     cfg["harness"] = {harness: {"command": "/config/bin"}}
     _write_config(config_home, cfg)
@@ -2741,8 +2741,8 @@ def test_spawn_env_no_command_emits_no_path(
     env = _call_builder(builder, spec)
 
     suffix = harness.upper()
-    # Neither the canonical OMNIGENT_* nor the legacy HARNESS_* is emitted.
-    assert f"OMNIGENT_{suffix}_PATH" not in env
+    # Neither the canonical ZOF_NEUTRAL_* nor the legacy HARNESS_* is emitted.
+    assert f"ZOF_NEUTRAL_{suffix}_PATH" not in env
     assert f"HARNESS_{suffix}_PATH" not in env
 
 
@@ -2766,11 +2766,11 @@ def test_spawn_env_legacy_env_wins_over_config_command(
 
     Per ``env > config``, the legacy env var must not be shadowed by config.
     """
-    from omnigent.harness_startup_config import _LEGACY_PATH_WARNED
+    from zof_neutral.harness_startup_config import _LEGACY_PATH_WARNED
 
     legacy_var = f"HARNESS_{harness.upper()}_PATH"
     _LEGACY_PATH_WARNED.discard(legacy_var)
-    monkeypatch.delenv(f"OMNIGENT_{harness.upper()}_PATH", raising=False)
+    monkeypatch.delenv(f"ZOF_NEUTRAL_{harness.upper()}_PATH", raising=False)
     monkeypatch.setenv(legacy_var, "/legacy/bin")
     cfg = _openai_default_config()
     cfg["harness"] = {harness: {"command": "/config/bin"}}
@@ -2779,8 +2779,8 @@ def test_spawn_env_legacy_env_wins_over_config_command(
 
     env = _call_builder(builder, spec)
 
-    # The builder must not set OMNIGENT_* from config when the legacy env wins.
-    assert f"OMNIGENT_{harness.upper()}_PATH" not in env
+    # The builder must not set ZOF_NEUTRAL_* from config when the legacy env wins.
+    assert f"ZOF_NEUTRAL_{harness.upper()}_PATH" not in env
 
 
 # ── Ambient-isolation controls ─────────────────────────────────────────────

@@ -28,9 +28,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.terminals import TerminalRegistry
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from zof_neutral.inner.terminal import TerminalInstance
+from zof_neutral.terminals import TerminalRegistry
 
 pytestmark = pytest.mark.skipif(
     shutil.which("tmux") is None,

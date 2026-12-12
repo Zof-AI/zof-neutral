@@ -9,25 +9,25 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.runner import session_instructions as runner_instructions
-from omnigent.runner.session_init_protocol import (
+from tests.server.test_factory_instructions import _app_without_factory, _init_body, _launch_text
+from zof_neutral.entities import Conversation
+from zof_neutral.runner import session_instructions as runner_instructions
+from zof_neutral.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     parse_runner_session_init_envelope,
 )
-from omnigent.server import session_instructions
-from omnigent.server.fork_environment_instructions import (
+from zof_neutral.server import session_instructions
+from zof_neutral.server.fork_environment_instructions import (
     FORK_ENVIRONMENT_INSTRUCTIONS,
     ForkEnvironmentInstructionsProvider,
 )
-from omnigent.stores.conversation_store import (
+from zof_neutral.stores.conversation_store import (
     FORK_SOURCE_LABEL_KEY,
     SIDE_CHAT_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from tests.server.test_factory_instructions import _app_without_factory, _init_body, _launch_text
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
 
 
 def _hosts(db_uri: str) -> dict[str, str]:
@@ -191,7 +191,9 @@ async def test_the_server_sends_the_guidance_to_a_fork_s_native_launch(
     async def no_memory(*_args: object, workspace: object = None) -> str:
         return ""
 
-    monkeypatch.setattr("omnigent.runner.native.orchestration.memory_startup_guidance", no_memory)
+    monkeypatch.setattr(
+        "zof_neutral.runner.native.orchestration.memory_startup_guidance", no_memory
+    )
     monkeypatch.setattr(runner_instructions, "_latest", {})
     # The initializer needs the agent and runner a bound session has.
     moved, in_place = (

@@ -1,6 +1,6 @@
 """Tests for the Hermes pre_tool_call policy hook's relay-tool skip.
 
-Omnigent relay tools (surfaced into Hermes as ``mcp_omnigent_*``) are gated when
+Zof Neutral relay tools (surfaced into Hermes as ``mcp_zof_neutral_*``) are gated when
 the relay dispatches them back through the server's tool path. The hook must NOT
 gate them a second time (that parks a duplicate approval card whose long-poll
 hangs, wedging the turn). Hermes' own tools are still gated here.
@@ -13,13 +13,13 @@ import json
 
 import pytest
 
-from omnigent.inner import hermes_policy_hook
+from zof_neutral.inner import hermes_policy_hook
 
 
 @pytest.fixture
 def wired_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("_OMNIGENT_SERVER_URL", "http://localhost:6767")
-    monkeypatch.setenv("_OMNIGENT_SESSION_ID", "conv_test")
+    monkeypatch.setenv("_ZOF_NEUTRAL_SERVER_URL", "http://localhost:6767")
+    monkeypatch.setenv("_ZOF_NEUTRAL_SESSION_ID", "conv_test")
 
 
 def _run(monkeypatch: pytest.MonkeyPatch, tool_name: str) -> tuple[dict, bool]:
@@ -36,7 +36,7 @@ def _run(monkeypatch: pytest.MonkeyPatch, tool_name: str) -> tuple[dict, bool]:
         return _R()
 
     monkeypatch.setattr(
-        "omnigent.native.native_policy_hook.post_evaluate_with_retry", _spy, raising=True
+        "zof_neutral.native.native_policy_hook.post_evaluate_with_retry", _spy, raising=True
     )
     monkeypatch.setattr(
         "sys.stdin",
@@ -51,9 +51,9 @@ def _run(monkeypatch: pytest.MonkeyPatch, tool_name: str) -> tuple[dict, bool]:
 @pytest.mark.parametrize(
     "tool_name",
     [
-        "mcp_omnigent_sys_session_get_info",  # hermes single-underscore form
-        "mcp_omnigent_sys_os_write",
-        "mcp__omnigent__list_comments",  # native double-underscore form
+        "mcp_zof_neutral_sys_session_get_info",  # hermes single-underscore form
+        "mcp_zof_neutral_sys_os_write",
+        "mcp__zof-neutral__list_comments",  # native double-underscore form
     ],
 )
 def test_relay_tools_are_skipped(
@@ -73,6 +73,6 @@ def test_native_and_other_mcp_tools_are_still_gated(
     monkeypatch: pytest.MonkeyPatch, wired_env: None, tool_name: str
 ) -> None:
     _result, server_called = _run(monkeypatch, tool_name)
-    # Hermes' own tools (and non-Omnigent MCP servers) do NOT round-trip the
+    # Hermes' own tools (and non-Zof-Neutral MCP servers) do NOT round-trip the
     # relay, so the hook stays their policy gate.
     assert server_called is True

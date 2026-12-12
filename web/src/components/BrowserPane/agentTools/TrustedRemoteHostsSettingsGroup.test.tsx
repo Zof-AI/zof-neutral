@@ -29,12 +29,12 @@ function installBridge(
     })),
     removeTrustedRemoteHost: vi.fn().mockResolvedValue({ ok: true, removed: true, hosts: [] }),
   };
-  (window as unknown as Record<string, unknown>).omnigentDesktop = bridge;
+  (window as unknown as Record<string, unknown>).zofNeutralDesktop = bridge;
   return bridge;
 }
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).zofNeutralDesktop;
 });
 
 describe("TrustedRemoteHostsSettingsGroup", () => {
@@ -162,8 +162,8 @@ describe("TrustedRemoteHostsSettingsGroup", () => {
   it("says to update on a desktop app without the feature", async () => {
     installBridge();
     (
-      window as unknown as { omnigentDesktop: { getDesktopFeatures: unknown } }
-    ).omnigentDesktop.getDesktopFeatures = vi.fn().mockResolvedValue({});
+      window as unknown as { zofNeutralDesktop: { getDesktopFeatures: unknown } }
+    ).zofNeutralDesktop.getDesktopFeatures = vi.fn().mockResolvedValue({});
     renderInRouter(<TrustedRemoteHostsSettingsGroup />);
     expect(await screen.findByText(UPDATE_DESKTOP_NOTE)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Trust host" })).not.toBeInTheDocument();

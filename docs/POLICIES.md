@@ -48,13 +48,13 @@ policy_modules:
 policies:
   session_budget:
     type: function
-    handler: omnigent.policies.builtins.cost.cost_budget
+    handler: zof_neutral.policies.builtins.cost.cost_budget
     factory_params:
       max_cost_usd: 10.00
       ask_thresholds_usd: [5.00]
   global_rate_limit:
     type: function
-    handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    handler: zof_neutral.policies.builtins.safety.max_tool_calls_per_session
     factory_params:
       limit: 200
 ```
@@ -62,7 +62,7 @@ policies:
 **4. Start the server.**
 
 ```bash
-omnigent server --config server_config.yaml
+zof-neutral server --config server_config.yaml
 ```
 
 After starting, you can also add or remove policies at runtime through the REST API (see [Admin policy REST API](#admin-policy-rest-api)).
@@ -157,12 +157,12 @@ tools:
 policies:
   limit_tool_calls:
     type: function
-    handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    handler: zof_neutral.policies.builtins.safety.max_tool_calls_per_session
     factory_params:
       limit: 100
   github_access:
     type: function
-    handler: omnigent.policies.builtins.github.github_policy
+    handler: zof_neutral.policies.builtins.github.github_policy
     factory_params:
       write_repos:
         - myorg/my-repo
@@ -170,7 +170,7 @@ policies:
         - "feature/*"
   google_policy:
     type: function
-    handler: omnigent.policies.builtins.google.gdrive_policy
+    handler: zof_neutral.policies.builtins.google.gdrive_policy
     factory_params:
       read_all: true
       allow_create: true
@@ -191,7 +191,7 @@ Each policy entry has:
 ```yaml
 approve_file_ops:
   type: function
-  handler: omnigent.policies.builtins.safety.ask_on_os_tools
+  handler: zof_neutral.policies.builtins.safety.ask_on_os_tools
 ```
 
 **Factory** (with parameters -- called once at build time to produce the evaluator):
@@ -199,7 +199,7 @@ approve_file_ops:
 ```yaml
 rate_limit:
   type: function
-  handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+  handler: zof_neutral.policies.builtins.safety.max_tool_calls_per_session
   factory_params:
     limit: 50
 ```
@@ -211,7 +211,7 @@ form, so the block above is the same as:
 rate_limit:
   type: function
   function:
-    path: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    path: zof_neutral.policies.builtins.safety.max_tool_calls_per_session
     arguments:
       limit: 50
 ```
@@ -249,7 +249,7 @@ Limits the total number of tool calls in a session. DENYs after the limit is rea
 ```yaml
 rate_limit:
   type: function
-  handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+  handler: zof_neutral.policies.builtins.safety.max_tool_calls_per_session
   factory_params:
     limit: 50
 ```
@@ -261,7 +261,7 @@ Requires user approval before any `sys_os_read`, `sys_os_write`, `sys_os_edit`, 
 ```yaml
 approve_file_ops:
   type: function
-  handler: omnigent.policies.builtins.safety.ask_on_os_tools
+  handler: zof_neutral.policies.builtins.safety.ask_on_os_tools
 ```
 
 #### `block_skills`
@@ -275,7 +275,7 @@ Prevents the agent from loading specific skills.
 ```yaml
 no_deploy_skill:
   type: function
-  handler: omnigent.policies.builtins.safety.block_skills
+  handler: zof_neutral.policies.builtins.safety.block_skills
   factory_params:
     blocked: [deploy, rollback]
 ```
@@ -295,16 +295,16 @@ Forces a specific sandbox configuration on agent start.
 `env_passthrough` is the escape hatch for an agent that authenticates from an
 environment variable. Agent CLIs are spawned with a **deny-by-default**
 environment: the shared base (`HOME`, `PATH`, proxy/TLS, locale, `TMPDIR`, the
-Omnigent session marker) plus the harness's own variable family, and nothing
+Zof Neutral session marker) plus the harness's own variable family, and nothing
 else. A host secret belonging to some other provider is not inherited.
 
 That means an ambient key which used to reach the CLI implicitly now has to be
 declared. Two cases worth knowing:
 
 - **A generic ACP agent** (`type: acp`) gets no vendor family at all, because
-  Omnigent cannot know which vendor an arbitrary agent belongs to. Gemini via
+  Zof Neutral cannot know which vendor an arbitrary agent belongs to. Gemini via
   ACP needs `env_passthrough: ["GEMINI_API_KEY"]`.
-- **Goose** owns `GOOSE_*` only. Goose configured through Omnigent's
+- **Goose** owns `GOOSE_*` only. Goose configured through Zof Neutral's
   provider/gateway routing is unaffected, but a goose set up against an ambient
   provider key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) needs that name
   declared here.
@@ -351,7 +351,7 @@ Gates a session on cumulative LLM spend, at the **request** phase (before the LL
 ```yaml
 budget:
   type: function
-  handler: omnigent.policies.builtins.cost.cost_budget
+  handler: zof_neutral.policies.builtins.cost.cost_budget
   factory_params:
     max_cost_usd: 5.00
     ask_thresholds_usd: [1.00, 3.00]
@@ -372,7 +372,7 @@ Same ASK / downgrade-gate behavior as `cost_budget`, but the budget is the **ses
 # server_config.yaml -- a per-user daily cap applied to every session
 daily_budget:
   type: function
-  handler: omnigent.policies.builtins.cost.user_daily_cost_budget
+  handler: zof_neutral.policies.builtins.cost.user_daily_cost_budget
   factory_params:
     max_cost_usd: 25.00
     ask_thresholds_usd: [10.00, 20.00]
@@ -405,7 +405,7 @@ quoting. Ordinary single-quoted or escaped literal delimiters remain arguments.
 ```yaml
 github_access:
   type: function
-  handler: omnigent.policies.builtins.github.github_policy
+  handler: zof_neutral.policies.builtins.github.github_policy
   factory_params:
     write_repos:
       - myorg/frontend
@@ -499,7 +499,7 @@ Shell wrappers and chained commands use the shared POSIX shell parser with conse
 ```yaml
 gitlab_access:
   type: function
-  handler: omnigent.policies.builtins.gitlab.gitlab_policy
+  handler: zof_neutral.policies.builtins.gitlab.gitlab_policy
   factory_params:
     hosts:
       - gitlab.example.com
@@ -612,7 +612,7 @@ llm:
 policies:
   deny_trivial_opus:
     type: function
-    handler: omnigent.policies.builtins.routing.deny_trivial_to_expensive_model
+    handler: zof_neutral.policies.builtins.routing.deny_trivial_to_expensive_model
     factory_params:
       expensive_models:
         - databricks-claude-opus-4-6
@@ -627,7 +627,7 @@ policies:
 A policy function receives an event dict and returns a response dict (or `None` to abstain).
 
 ```python
-from omnigent.policies.schema import PolicyEvent, PolicyResponse
+from zof_neutral.policies.schema import PolicyEvent, PolicyResponse
 
 def my_policy(event: PolicyEvent) -> PolicyResponse | None:
     if event["type"] != "tool_call":
@@ -656,7 +656,7 @@ behavior on callers that supply `None`. `None` does not assert successful
 completion. For example:
 
 ```python
-from omnigent.policies.schema import PolicyEvent, PolicyResponse
+from zof_neutral.policies.schema import PolicyEvent, PolicyResponse
 
 def count_responses(event: PolicyEvent) -> PolicyResponse | None:
     if event["type"] != "response":
@@ -784,7 +784,7 @@ curl -X POST http://localhost:6767/v1/policies \
   -d '{
     "name": "global_rate_limit",
     "type": "python",
-    "handler": "omnigent.policies.builtins.safety.max_tool_calls_per_session",
+    "handler": "zof_neutral.policies.builtins.safety.max_tool_calls_per_session",
     "factory_params": {"limit": 200}
   }'
 ```

@@ -132,14 +132,14 @@ describe("SidebarServerPicker", () => {
 
   it("keeps the last server list when a refresh on open returns nothing", async () => {
     getServerPicker.mockResolvedValueOnce({
-      currentOrigin: "https://omni.example",
+      currentOrigin: "https://zof-neutral.example",
       recentServers: [],
     });
     getServerPicker.mockResolvedValue(null);
     renderPicker();
     await openMenu();
     await waitFor(() => expect(getServerPicker).toHaveBeenCalledTimes(2));
-    expect(screen.getByTestId("sidebar-server-picker")).toHaveAttribute("title", "omni.example");
+    expect(screen.getByTestId("sidebar-server-picker")).toHaveAttribute("title", "zof-neutral.example");
   });
 
   it.each([
@@ -175,8 +175,8 @@ describe("SidebarServerPicker", () => {
       currentOrigin: "http://localhost:8000",
       recentServers: [
         "http://localhost:8000/",
-        "https://omnigents-3272836215725701.aws.databricksapps.com/",
-        "https://omnigents-9147263058412098.aws.databricksapps.com/",
+        "https://zof-neutral-3272836215725701.aws.databricksapps.com/",
+        "https://zof-neutral-9147263058412098.aws.databricksapps.com/",
       ],
     });
     renderPicker();
@@ -193,10 +193,10 @@ describe("SidebarServerPicker", () => {
     // which collapses into that entry.
     expect(screen.getAllByText("localhost:8000")).toHaveLength(2);
     expect(
-      screen.getByText("omnigents-3272836215725701.aws.databricksapps.com"),
+      screen.getByText("zof-neutral-3272836215725701.aws.databricksapps.com"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("omnigents-9147263058412098.aws.databricksapps.com"),
+      screen.getByText("zof-neutral-9147263058412098.aws.databricksapps.com"),
     ).toBeInTheDocument();
   });
 
@@ -442,14 +442,14 @@ describe("SidebarServerPicker", () => {
 
   it("shows names servers gave themselves, with their hosts", async () => {
     getServerPicker.mockResolvedValue({
-      currentOrigin: "https://omni.example",
+      currentOrigin: "https://zof-neutral.example",
       recentServers: [
-        "https://omni.example/",
+        "https://zof-neutral.example/",
         "https://staging.example/",
         "https://plain.example/",
       ],
       serverNames: {
-        "https://omni.example": "Acme Engineering",
+        "https://zof-neutral.example": "Acme Engineering",
         "https://staging.example": "Acme Staging",
       },
     });
@@ -457,11 +457,11 @@ describe("SidebarServerPicker", () => {
     const trigger = await openMenu();
     expect(trigger).toHaveAttribute(
       "aria-label",
-      "alice.smith@example.com. Server: Acme Engineering (omni.example). Open profile menu",
+      "alice.smith@example.com. Server: Acme Engineering (zof-neutral.example). Open profile menu",
     );
     // The current entry and the other named recent both keep their host visible.
     expect(screen.getAllByText("Acme Engineering").length).toBeGreaterThan(1);
-    expect(screen.getByText("omni.example")).toBeInTheDocument();
+    expect(screen.getByText("zof-neutral.example")).toBeInTheDocument();
     expect(screen.getByText("Acme Staging")).toBeInTheDocument();
     expect(screen.getByText("staging.example")).toBeInTheDocument();
     expect(screen.getByText("plain.example")).toBeInTheDocument();
@@ -471,37 +471,37 @@ describe("SidebarServerPicker", () => {
 
   it("doesn't repeat a name that is just the host", async () => {
     getServerPicker.mockResolvedValue({
-      currentOrigin: "https://omni.example",
+      currentOrigin: "https://zof-neutral.example",
       recentServers: [],
-      serverNames: { "https://omni.example": "omni.example" },
+      serverNames: { "https://zof-neutral.example": "zof-neutral.example" },
     });
     renderPicker();
     const trigger = await openMenu();
     expect(trigger).toHaveAttribute(
       "aria-label",
-      "alice.smith@example.com. Server: omni.example. Open profile menu",
+      "alice.smith@example.com. Server: zof-neutral.example. Open profile menu",
     );
   });
 
   it("names an unnamed managed server from its manifest, with its host", async () => {
     getServerPicker.mockResolvedValue({
       currentOrigin: "http://localhost:8000",
-      managedServers: ["https://omni.example/"],
-      serverNames: { "https://omni.example": "Acme Eng" },
+      managedServers: ["https://zof-neutral.example/"],
+      serverNames: { "https://zof-neutral.example": "Acme Eng" },
       recentServers: [],
     });
     renderPicker();
     await openMenu();
     expect(screen.getByText("Acme Eng")).toBeInTheDocument();
-    expect(screen.getByText("omni.example")).toBeInTheDocument();
+    expect(screen.getByText("zof-neutral.example")).toBeInTheDocument();
   });
 
   it("prefers the organization's name over the server's own", async () => {
     getServerPicker.mockResolvedValue({
-      currentOrigin: "https://omni.example",
-      managedServers: ["https://omni.example/"],
-      managedServerNames: { "https://omni.example/": "Engineering" },
-      serverNames: { "https://omni.example": "Self-chosen" },
+      currentOrigin: "https://zof-neutral.example",
+      managedServers: ["https://zof-neutral.example/"],
+      managedServerNames: { "https://zof-neutral.example/": "Engineering" },
+      serverNames: { "https://zof-neutral.example": "Self-chosen" },
       recentServers: [],
     });
     renderPicker();
@@ -512,13 +512,13 @@ describe("SidebarServerPicker", () => {
   it("offers Sign out when the shell owns the server's sign-in", async () => {
     signOutOfServer.mockResolvedValue(true);
     getServerPicker.mockResolvedValue({
-      currentOrigin: "https://omni.example",
+      currentOrigin: "https://zof-neutral.example",
       recentServers: [],
       canSignOut: true,
     });
     renderPicker();
     await openMenu();
-    fireEvent.click(await screen.findByText("Sign out of omni.example"));
+    fireEvent.click(await screen.findByText("Sign out of zof-neutral.example"));
     await waitFor(() => expect(signOutOfServer).toHaveBeenCalledOnce());
   });
 
@@ -526,15 +526,15 @@ describe("SidebarServerPicker", () => {
     const errorToast = vi.spyOn(toast, "error").mockImplementation(() => "id");
     signOutOfServer.mockResolvedValue(false);
     getServerPicker.mockResolvedValue({
-      currentOrigin: "https://omni.example",
+      currentOrigin: "https://zof-neutral.example",
       recentServers: [],
       canSignOut: true,
     });
     renderPicker();
     await openMenu();
-    fireEvent.click(await screen.findByText("Sign out of omni.example"));
+    fireEvent.click(await screen.findByText("Sign out of zof-neutral.example"));
     await waitFor(() =>
-      expect(errorToast).toHaveBeenCalledWith("Couldn't sign out of omni.example"),
+      expect(errorToast).toHaveBeenCalledWith("Couldn't sign out of zof-neutral.example"),
     );
     errorToast.mockRestore();
   });

@@ -2,8 +2,8 @@
 
 const { normalizedServerTarget, daemonServesTarget } = require("./hostStatusIdentity");
 
-const IDENTITY_START = "__OMNIGENT_ARCA_IDENTITY_START__";
-const IDENTITY_END = "__OMNIGENT_ARCA_IDENTITY_END__";
+const IDENTITY_START = "__ZOF_NEUTRAL_ARCA_IDENTITY_START__";
+const IDENTITY_END = "__ZOF_NEUTRAL_ARCA_IDENTITY_END__";
 
 /** Canonical selected target, preserving mount and workspace selector. */
 function arcaTarget(raw) {

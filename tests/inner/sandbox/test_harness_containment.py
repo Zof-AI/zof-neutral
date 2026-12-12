@@ -17,17 +17,17 @@ from unittest.mock import AsyncMock, Mock
 import psutil
 import pytest
 
-from omnigent.inner import claude_sdk_executor, codex_worker, sandbox
-from omnigent.inner._proc import run_isolated
-from omnigent.inner.acp_executor import AcpAgentConfig, AcpExecutor
-from omnigent.inner.codex_executor import CodexExecutor
-from omnigent.inner.codex_worker import prepare_codex_worker
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TcpEgressRoute
-from omnigent.inner.executor import Executor
-from omnigent.inner.goose_executor import GooseExecutor
-from omnigent.inner.kimi_executor import KimiExecutor
-from omnigent.inner.pi_executor import PiExecutor, _try_sandbox_pi
-from omnigent.inner.qwen_executor import QwenExecutor
+from zof_neutral.inner import claude_sdk_executor, codex_worker, sandbox
+from zof_neutral.inner._proc import run_isolated
+from zof_neutral.inner.acp_executor import AcpAgentConfig, AcpExecutor
+from zof_neutral.inner.codex_executor import CodexExecutor
+from zof_neutral.inner.codex_worker import prepare_codex_worker
+from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TcpEgressRoute
+from zof_neutral.inner.executor import Executor
+from zof_neutral.inner.goose_executor import GooseExecutor
+from zof_neutral.inner.kimi_executor import KimiExecutor
+from zof_neutral.inner.pi_executor import PiExecutor, _try_sandbox_pi
+from zof_neutral.inner.qwen_executor import QwenExecutor
 
 _HARNESSES = ["acp", "claude-sdk", "codex", "goose", "kimi", "pi", "qwen"]
 
@@ -106,7 +106,7 @@ def _prepared_launch(
 def test_requested_sandbox_never_falls_back_to_bare_worker(
     harness: str, fault: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_CLAUDE_SDK_NO_SANDBOX", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_CLAUDE_SDK_NO_SANDBOX", raising=False)
     executable = tmp_path / "bin" / "agent"
     executable.parent.mkdir()
     executable.touch()
@@ -383,9 +383,9 @@ def test_harness_rejects_policy_features_it_cannot_honor(
 def test_harness_without_process_sandbox_rejects_requested_confinement(
     harness: str, sandbox_type: str | None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.inner.copilot_executor import CopilotExecutor
-    from omnigent.inner.cursor_executor import CursorExecutor
-    from omnigent.inner.hermes_executor import HermesExecutor
+    from zof_neutral.inner.copilot_executor import CopilotExecutor
+    from zof_neutral.inner.cursor_executor import CursorExecutor
+    from zof_neutral.inner.hermes_executor import HermesExecutor
 
     monkeypatch.setattr(HermesExecutor, "_setup_hermes_home", lambda self: None)
     constructors = {
@@ -516,8 +516,8 @@ print(json.dumps({{'contained': True}}))
     )
     launch_env = {"PATH": os.environ["PATH"], "HOME": str(home)}
     if launch_state == "forged_marker":
-        launch_env["OMNIGENT_LAUNCHER_SPAWN_WRAPPED"] = "1"
-        launch_env["OMNIGENT_LAUNCHER_SPAWN_PRIVATE_TMPDIR"] = str(outside)
+        launch_env["ZOF_NEUTRAL_LAUNCHER_SPAWN_WRAPPED"] = "1"
+        launch_env["ZOF_NEUTRAL_LAUNCHER_SPAWN_PRIVATE_TMPDIR"] = str(outside)
     try:
         with _prepared_launch(harness, executable, workspace, spec) as path:
             completed = run_isolated(
@@ -645,7 +645,7 @@ def test_installed_codex_native_commands_remain_inside_outer_sandbox(
 async def test_codex_provider_discovery_runs_inside_requested_sandbox(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, active_sandbox_type: str
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from zof_neutral.harnesses.codex_native import app_server
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -655,7 +655,7 @@ async def test_codex_provider_discovery_runs_inside_requested_sandbox(
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setattr(
-        "omnigent.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
+        "zof_neutral.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
     )
     canary = tmp_path / "private.txt"
     canary.write_text("private canary")
@@ -794,7 +794,7 @@ print('0.68.0', file=sys.stderr)
 def test_pi_version_probe_timeout_cleans_process_tree_and_scratch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, active_sandbox_type: str
 ) -> None:
-    from omnigent.harnesses.pi_native.main import pi_version
+    from zof_neutral.harnesses.pi_native.main import pi_version
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()

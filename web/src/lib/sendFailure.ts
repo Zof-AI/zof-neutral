@@ -1,6 +1,6 @@
 import { ApiError } from "./sessionsApi";
 
-// Mirrors the server's ErrorCode.RUNNER_UNAVAILABLE (omnigent/errors.py) —
+// Mirrors the server's ErrorCode.RUNNER_UNAVAILABLE (zof_neutral/errors.py) —
 // the 503 returned by POST /events when a host-bound runner never connects
 // within the connect-grace + relaunch window.
 const RUNNER_UNAVAILABLE_CODE = "runner_unavailable";

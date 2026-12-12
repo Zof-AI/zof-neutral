@@ -12,10 +12,6 @@ import pytest
 from fastapi import FastAPI
 from pydantic import TypeAdapter
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import _is_context_overflow_error
-from omnigent.server.schemas import FailedEvent, ServerStreamEvent
-from omnigent.spec.types import AgentSpec
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,
@@ -24,6 +20,10 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.app import _is_context_overflow_error
+from zof_neutral.server.schemas import FailedEvent, ServerStreamEvent
+from zof_neutral.spec.types import AgentSpec
 
 _SESSION_ID = "11111111111111111111111111111111"
 _EVENT_ADAPTER = TypeAdapter(ServerStreamEvent)

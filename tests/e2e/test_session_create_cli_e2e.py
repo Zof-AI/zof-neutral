@@ -1,4 +1,4 @@
-"""``omnigent session create`` starts a worker from a script, end to end.
+"""``zof-neutral session create`` starts a worker from a script, end to end.
 
 The CLI runs as its own process, the way a worker-pool script calls it. With
 no ``--host-id`` it starts this machine's host daemon against the server, binds
@@ -28,11 +28,11 @@ from tests.e2e.test_host_claude_native_e2e import _poll_for_assistant_marker
 from tests.e2e.test_host_e2e import _wait_for_host_online, _write_smoke_agent_yaml
 
 
-def _omnigent(
+def _zof_neutral(
     args: list[str], *, env: dict[str, str], cwd: Path, stdin: str | None = None
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "omnigent", *args],
+        [sys.executable, "-m", "zof_neutral", *args],
         input=stdin,
         cwd=cwd,
         env=env,
@@ -56,9 +56,9 @@ def test_session_create_starts_a_worker_on_this_host_and_queues_its_task(
 
     # A machine of its own: the shared test server keeps one host row per name.
     home = tmp_path / "home"
-    (home / ".omnigent").mkdir(parents=True)
+    (home / ".zof-neutral").mkdir(parents=True)
     host_id = uuid.uuid4().hex
-    (home / ".omnigent" / "config.yaml").write_text(
+    (home / ".zof-neutral" / "config.yaml").write_text(
         yaml.safe_dump({"host": {"host_id": host_id, "name": f"e2e-cli-{host_id[:12]}"}})
     )
     workspace = tmp_path / "repo"
@@ -69,10 +69,10 @@ def test_session_create_starts_a_worker_on_this_host_and_queues_its_task(
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
         "OPENAI_API_KEY": "mock-key",
         # A remote-mode host daemon forwards only the credentials its owner names.
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "OPENAI_API_KEY,OPENAI_BASE_URL",
+        "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH": "OPENAI_API_KEY,OPENAI_BASE_URL",
     }
     try:
-        created = _omnigent(
+        created = _zof_neutral(
             [
                 *("session", "create", "--server", live_server, "--agent-id", agent_id),
                 *("--title", "CLI worker", "--message-file", "-", "--json"),
@@ -102,4 +102,4 @@ def test_session_create_starts_a_worker_on_this_host_and_queues_its_task(
         )
         assert marker in answer
     finally:
-        _omnigent(["host", "stop", "--server", live_server], env=env, cwd=workspace)
+        _zof_neutral(["host", "stop", "--server", live_server], env=env, cwd=workspace)

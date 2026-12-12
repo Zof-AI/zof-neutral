@@ -22,36 +22,36 @@ from types import SimpleNamespace
 import click
 import pytest
 
-import omnigent.onboarding.sandboxes.kubernetes as k8s
-from omnigent.host.identity import (
+import zof_neutral.onboarding.sandboxes.kubernetes as k8s
+from zof_neutral.host.identity import (
     HOST_ID_ENV_VAR,
     HOST_NAME_ENV_VAR,
     HOST_TOKEN_ENV_VAR,
 )
-from omnigent.onboarding.sandboxes.base import (
+from zof_neutral.onboarding.sandboxes.base import (
     render_host_config_write_command,
 )
-from omnigent.onboarding.sandboxes.kubernetes import (
+from zof_neutral.onboarding.sandboxes.kubernetes import (
     KubernetesSandboxLauncher,
     build_job_manifest,
     build_token_secret_manifest,
 )
-from omnigent.onboarding.sandboxes.types import RepoWorkspace
+from zof_neutral.onboarding.sandboxes.types import RepoWorkspace
 
 _TOKEN = "launch-token-xyz"
 _MANIFEST_KW = {
-    "job_name": "omnigent-managed-abc-1a2b3c",
-    "namespace": "omnigent-sandboxes",
-    "image": "ghcr.io/omnigent-ai/omnigent-host:latest",
-    "service_account": "omnigent-runner",
+    "job_name": "zof-neutral-managed-abc-1a2b3c",
+    "namespace": "zof-neutral-sandboxes",
+    "image": "ghcr.io/zof-ai/zof-neutral-host:latest",
+    "service_account": "zof-neutral-runner",
     "host_id": "host_abcdef",
     "host_name": "managed-abcdef",
     "server_url": "http://srv.example.com",
-    "token_secret_name": "omnigent-managed-abc-1a2b3c-token",
-    "harness_secret": "omnigent-creds",
+    "token_secret_name": "zof-neutral-managed-abc-1a2b3c-token",
+    "harness_secret": "zof-neutral-creds",
     "env_literals": {},
     "node_selector": None,
-    "workspace": "/home/omnigent/workspace",
+    "workspace": "/home/zof-neutral/workspace",
 }
 
 # Minimal valid host_config exercised by the injection tests below.
@@ -95,7 +95,7 @@ def test_build_job_manifest_runs_host_under_reaper_as_container_command() -> Non
     assert command[:2] == ["bash", "-lc"]
     script = command[2]
     assert "exec python3 -c" in script
-    assert "omnigent host --server http://srv.example.com" in script
+    assert "zof-neutral host --server http://srv.example.com" in script
     assert "os.wait()" in script
 
 
@@ -118,16 +118,16 @@ def test_build_job_manifest_init_container_prepares_and_clones_workspace() -> No
     assert len(init) == 1
     assert init[0]["name"] == "workspace-prep"
     script = init[0]["command"][2]
-    assert "mkdir -p /home/omnigent/workspace" in script
+    assert "mkdir -p /home/zof-neutral/workspace" in script
     assert "git clone --branch main --single-branch -- " in script
-    assert "https://github.com/org/repo.git /home/omnigent/workspace/repo" in script
+    assert "https://github.com/org/repo.git /home/zof-neutral/workspace/repo" in script
     # The per-user broker is wired before the clone, and the init container gets
     # the launch token (secretKeyRef) so it can reach the broker.
     assert "configure_clone_credentials" in script
     assert script.index("configure_clone_credentials") < script.index("git clone")
     init_env = init[0]["env"]
     assert any(
-        e["name"] == "OMNIGENT_HOST_TOKEN" and "secretKeyRef" in e.get("valueFrom", {})
+        e["name"] == "ZOF_NEUTRAL_HOST_TOKEN" and "secretKeyRef" in e.get("valueFrom", {})
         for e in init_env
     )
 
@@ -142,10 +142,10 @@ def test_build_job_manifest_clones_multiple_repos_as_parallel_siblings() -> None
         ],
     )
     script = _pod_spec(manifest)["initContainers"][0]["command"][2]
-    assert "https://github.com/org/a.git /home/omnigent/workspace/a" in script
+    assert "https://github.com/org/a.git /home/zof-neutral/workspace/a" in script
     assert (
         "--branch main --single-branch -- https://github.com/org/b.git "
-        "/home/omnigent/workspace/b" in script
+        "/home/zof-neutral/workspace/b" in script
     )
     # Both clones are backgrounded and joined, and the broker is wired ONCE
     # (a single `python3 -c` line configures the helper for every clone).
@@ -184,7 +184,7 @@ if sys.argv[1:2] == ["-c"]:
     mutation = os.environ.get("WIRE_MUTATION")
     if not mutation:
         os.execv(sys.executable, [sys.executable, *sys.argv[1:]])
-    prefix = "import omnigent.git_credential_github as g; "
+    prefix = "import zof_neutral.git_credential_github as g; "
     if mutation == "renamed_installer":
         prefix += (
             "del g._install_broker_helper; "
@@ -291,7 +291,7 @@ raise SystemExit(128)
     monkeypatch.setenv("PATH_LOG", str(path_log))
     monkeypatch.setenv("MODE_LOG", str(mode_log))
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("OMNIGENT_HOST_TOKEN", host_token)
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_TOKEN", host_token)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("PATH", f"{fake_bin}{os.pathsep}{os.environ['PATH']}")
     if wire_mutation is None:
@@ -361,7 +361,7 @@ def test_clone_credentials_keep_launch_token_out_of_argv_and_config(
     _result, argv, _paths, _modes, config_log = _run_failed_clone_with_credential_probe(
         tmp_path, monkeypatch
     )
-    token = os.environ["OMNIGENT_HOST_TOKEN"]
+    token = os.environ["ZOF_NEUTRAL_HOST_TOKEN"]
     assert all(token not in argument for call in argv for argument in call)
     assert token not in config_log.read_text()
 
@@ -428,7 +428,7 @@ def test_credential_python_ignores_workspace_package_shadow(
 ) -> None:
     """Credential imports cannot be shadowed by the init container's working directory."""
     shadow_dir = tmp_path / "shadow"
-    package = shadow_dir / "omnigent"
+    package = shadow_dir / "zof_neutral"
     package.mkdir(parents=True)
     (package / "__init__.py").write_text("")
     marker = tmp_path / "shadow-imported"
@@ -447,7 +447,7 @@ def test_credential_python_ignores_pythonpath_package_shadow(
 ) -> None:
     """Credential wiring cannot import a package planted on PYTHONPATH."""
     shadow_dir = tmp_path / "shadow"
-    package = shadow_dir / "omnigent"
+    package = shadow_dir / "zof_neutral"
     package.mkdir(parents=True)
     (package / "__init__.py").write_text("")
     marker = tmp_path / "shadow-imported"
@@ -731,8 +731,8 @@ def test_build_job_manifest_disambiguates_same_named_repos() -> None:
         ],
     )
     script = _pod_spec(manifest)["initContainers"][0]["command"][2]
-    assert "https://github.com/org-a/api /home/omnigent/workspace/org-a__api" in script
-    assert "https://github.com/org-b/api /home/omnigent/workspace/org-b__api" in script
+    assert "https://github.com/org-a/api /home/zof-neutral/workspace/org-a__api" in script
+    assert "https://github.com/org-b/api /home/zof-neutral/workspace/org-b__api" in script
     assert "workspace/api " not in script  # no plain colliding dir
 
 
@@ -752,17 +752,17 @@ def test_build_job_manifest_staging_never_collides_with_sibling_destination() ->
     )
     script = _pod_spec(manifest)["initContainers"][0]["command"][2]
     # foo stages through the suffixed name, not the sibling's destination.
-    assert "mkdir -- /home/omnigent/workspace/foo.tmp2\n" in script
+    assert "mkdir -- /home/zof-neutral/workspace/foo.tmp2\n" in script
     assert (
-        "replace_empty_dir /home/omnigent/workspace/foo.tmp2/clone "
-        "/home/omnigent/workspace/foo " in script
+        "replace_empty_dir /home/zof-neutral/workspace/foo.tmp2/clone "
+        "/home/zof-neutral/workspace/foo " in script
     )
     # No cleanup fragment ever targets the sibling's checkout directory.
-    assert "rm -rf -- /home/omnigent/workspace/foo.tmp\n" not in script
+    assert "rm -rf -- /home/zof-neutral/workspace/foo.tmp\n" not in script
     # The sibling still clones into its own destination via its own staging.
     assert (
-        "replace_empty_dir /home/omnigent/workspace/foo.tmp.tmp/clone "
-        "/home/omnigent/workspace/foo.tmp " in script
+        "replace_empty_dir /home/zof-neutral/workspace/foo.tmp.tmp/clone "
+        "/home/zof-neutral/workspace/foo.tmp " in script
     )
 
 
@@ -771,12 +771,12 @@ def test_build_job_manifest_without_repo_has_no_clone() -> None:
     manifest = build_job_manifest(**_MANIFEST_KW)
     init = _pod_spec(manifest)["initContainers"][0]
     script = init["command"][2]
-    assert "mkdir -p /home/omnigent/workspace" in script
+    assert "mkdir -p /home/zof-neutral/workspace" in script
     assert "git clone" not in script
     # No repo → no broker wiring, and the launch token is NOT exposed to the
     # workspace-less init container.
     assert "configure_clone_credentials" not in script
-    assert all(e["name"] != "OMNIGENT_HOST_TOKEN" for e in init["env"])
+    assert all(e["name"] != "ZOF_NEUTRAL_HOST_TOKEN" for e in init["env"])
 
 
 def test_build_job_manifest_host_config_is_written_by_init_container() -> None:
@@ -802,7 +802,7 @@ def test_build_job_manifest_forwards_config_home_to_init_container() -> None:
         **{
             **_MANIFEST_KW,
             "env_literals": {
-                "OMNIGENT_CONFIG_HOME": "/home/omnigent/custom-config",
+                "ZOF_NEUTRAL_CONFIG_HOME": "/home/zof-neutral/custom-config",
                 "PLAIN_CONFIG": "host-only",
             },
         },
@@ -813,45 +813,53 @@ def test_build_job_manifest_forwards_config_home_to_init_container() -> None:
     init_env = spec["initContainers"][0]["env"]
     host_env = spec["containers"][0]["env"]
     assert init_env == [
-        {"name": "HOME", "value": "/home/omnigent"},
+        {"name": "HOME", "value": "/home/zof-neutral"},
         {
-            "name": "OMNIGENT_CONFIG_HOME",
-            "value": "/home/omnigent/custom-config",
+            "name": "ZOF_NEUTRAL_CONFIG_HOME",
+            "value": "/home/zof-neutral/custom-config",
         },
     ]
     assert {entry["name"] for entry in host_env} >= {
-        "OMNIGENT_CONFIG_HOME",
+        "ZOF_NEUTRAL_CONFIG_HOME",
         "PLAIN_CONFIG",
     }
 
 
 @pytest.mark.parametrize(
     "config_home",
-    ["/tmp/elsewhere", "/home/omnigent-other", "/home/omnigent/../tmp", "../etc"],
+    ["/tmp/elsewhere", "/home/zof-neutral-other", "/home/zof-neutral/../tmp", "../etc"],
 )
 def test_build_job_manifest_rejects_config_home_outside_home_dir(config_home: str) -> None:
     """
     Init and host share only the HOME emptyDir, so a config dir that resolves
     outside it would make the injected config invisible to the host.
     """
-    with pytest.raises(ValueError, match=r"OMNIGENT_CONFIG_HOME.*must resolve under"):
+    with pytest.raises(ValueError, match=r"ZOF_NEUTRAL_CONFIG_HOME.*must resolve under"):
         build_job_manifest(
-            **{**_MANIFEST_KW, "env_literals": {"OMNIGENT_CONFIG_HOME": config_home}},
+            **{**_MANIFEST_KW, "env_literals": {"ZOF_NEUTRAL_CONFIG_HOME": config_home}},
             host_config=_HOST_CONFIG,
         )
 
 
 @pytest.mark.parametrize(
     "config_home",
-    ["/home/omnigent", "/home/omnigent/", "/home/omnigent/cfg", "cfg", "relative/dir", ".", ""],
+    [
+        "/home/zof-neutral",
+        "/home/zof-neutral/",
+        "/home/zof-neutral/cfg",
+        "cfg",
+        "relative/dir",
+        ".",
+        "",
+    ],
 )
 def test_build_job_manifest_accepts_config_home_at_or_under_home_dir(config_home: str) -> None:
     """A dir at or under HOME is on the shared volume — allowed."""
     manifest = build_job_manifest(
-        **{**_MANIFEST_KW, "env_literals": {"OMNIGENT_CONFIG_HOME": config_home}},
+        **{**_MANIFEST_KW, "env_literals": {"ZOF_NEUTRAL_CONFIG_HOME": config_home}},
         host_config=_HOST_CONFIG,
     )
-    assert {"name": "OMNIGENT_CONFIG_HOME", "value": config_home} in _pod_spec(manifest)[
+    assert {"name": "ZOF_NEUTRAL_CONFIG_HOME", "value": config_home} in _pod_spec(manifest)[
         "initContainers"
     ][0]["env"]
 
@@ -859,10 +867,10 @@ def test_build_job_manifest_accepts_config_home_at_or_under_home_dir(config_home
 def test_build_job_manifest_config_home_outside_home_dir_ok_without_host_config() -> None:
     """Without host_config the init container writes nothing, so the path is moot."""
     manifest = build_job_manifest(
-        **{**_MANIFEST_KW, "env_literals": {"OMNIGENT_CONFIG_HOME": "/tmp/elsewhere"}},
+        **{**_MANIFEST_KW, "env_literals": {"ZOF_NEUTRAL_CONFIG_HOME": "/tmp/elsewhere"}},
     )
     init_env = _pod_spec(manifest)["initContainers"][0]["env"]
-    assert {"name": "OMNIGENT_CONFIG_HOME", "value": "/tmp/elsewhere"} in init_env
+    assert {"name": "ZOF_NEUTRAL_CONFIG_HOME", "value": "/tmp/elsewhere"} in init_env
 
 
 def test_build_job_manifest_without_host_config_has_no_config_write() -> None:
@@ -879,7 +887,7 @@ def test_build_job_manifest_token_rides_secret_ref_not_the_spec() -> None:
     host_env = _pod_spec(manifest)["containers"][0]["env"]
     token_entry = next(e for e in host_env if e["name"] == HOST_TOKEN_ENV_VAR)
     assert token_entry["valueFrom"]["secretKeyRef"] == {
-        "name": "omnigent-managed-abc-1a2b3c-token",
+        "name": "zof-neutral-managed-abc-1a2b3c-token",
         "key": HOST_TOKEN_ENV_VAR,
     }
     assert "value" not in token_entry
@@ -891,10 +899,10 @@ def test_build_job_manifest_token_rides_secret_ref_not_the_spec() -> None:
 def test_build_token_secret_manifest_carries_token_in_stringdata() -> None:
     """The token Secret holds the raw token under the host-token key, labeled for GC."""
     secret = build_token_secret_manifest(
-        secret_name="omnigent-pod-token", namespace="omnigent-sandboxes", token=_TOKEN
+        secret_name="zof-neutral-pod-token", namespace="zof-neutral-sandboxes", token=_TOKEN
     )
     assert secret["stringData"] == {HOST_TOKEN_ENV_VAR: _TOKEN}
-    assert secret["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "omnigent"
+    assert secret["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "zof-neutral"
     assert secret["type"] == "Opaque"
 
 
@@ -904,8 +912,8 @@ def test_build_job_manifest_harness_secret_projects_into_both_containers() -> No
     spec = _pod_spec(manifest)
     init = spec["initContainers"][0]
     host = spec["containers"][0]
-    assert init["envFrom"] == [{"secretRef": {"name": "omnigent-creds"}}]
-    assert host["envFrom"] == [{"secretRef": {"name": "omnigent-creds"}}]
+    assert init["envFrom"] == [{"secretRef": {"name": "zof-neutral-creds"}}]
+    assert host["envFrom"] == [{"secretRef": {"name": "zof-neutral-creds"}}]
 
 
 def test_build_job_manifest_omits_envfrom_without_harness_secret() -> None:
@@ -944,7 +952,7 @@ def test_build_job_manifest_tolerations_land_on_the_pod_spec_verbatim() -> None:
         {
             "key": "sei.io/node-role",
             "operator": "Equal",
-            "value": "omnigent-sandbox",
+            "value": "zof-neutral-sandbox",
             "effect": "NoSchedule",
         },
         {"operator": "Exists"},
@@ -1030,7 +1038,11 @@ def test_build_job_manifest_pvc_mounts_land_on_host_container_only() -> None:
     manifest = build_job_manifest(
         **_MANIFEST_KW,
         pvc_mounts=[
-            {"claim_name": "omnigent-datasets", "mount_path": "/mnt/datasets", "read_only": True},
+            {
+                "claim_name": "zof-neutral-datasets",
+                "mount_path": "/mnt/datasets",
+                "read_only": True,
+            },
             {"claim_name": "scratch", "mount_path": "/mnt/scratch", "read_only": False},
         ],
     )
@@ -1038,7 +1050,7 @@ def test_build_job_manifest_pvc_mounts_land_on_host_container_only() -> None:
     volumes = {v["name"]: v for v in spec["volumes"]}
     assert volumes["home"] == _BOUNDED_HOME_VOLUME
     assert volumes["pvc-0"]["persistentVolumeClaim"] == {
-        "claimName": "omnigent-datasets",
+        "claimName": "zof-neutral-datasets",
         "readOnly": True,
     }
     assert volumes["pvc-1"]["persistentVolumeClaim"] == {"claimName": "scratch"}
@@ -1050,7 +1062,7 @@ def test_build_job_manifest_pvc_mounts_land_on_host_container_only() -> None:
     }
     assert host_mounts["pvc-1"] == {"name": "pvc-1", "mountPath": "/mnt/scratch"}
     assert spec["initContainers"][0]["volumeMounts"] == [
-        {"name": "home", "mountPath": "/home/omnigent"}
+        {"name": "home", "mountPath": "/home/zof-neutral"}
     ]
 
 
@@ -1060,7 +1072,7 @@ def test_build_job_manifest_without_pvc_mounts_is_unchanged() -> None:
     spec = _pod_spec(manifest)
     assert spec["volumes"] == [_BOUNDED_HOME_VOLUME]
     assert spec["containers"][0]["volumeMounts"] == [
-        {"name": "home", "mountPath": "/home/omnigent"}
+        {"name": "home", "mountPath": "/home/zof-neutral"}
     ]
 
 
@@ -1098,7 +1110,7 @@ def test_build_job_manifest_secret_mounts_land_on_host_container_only() -> None:
         "readOnly": True,
     }
     assert spec["initContainers"][0]["volumeMounts"] == [
-        {"name": "home", "mountPath": "/home/omnigent"}
+        {"name": "home", "mountPath": "/home/zof-neutral"}
     ]
 
 
@@ -1122,17 +1134,17 @@ def test_build_job_manifest_without_secret_mounts_is_unchanged() -> None:
     spec = _pod_spec(manifest)
     assert spec["volumes"] == [_BOUNDED_HOME_VOLUME]
     assert spec["containers"][0]["volumeMounts"] == [
-        {"name": "home", "mountPath": "/home/omnigent"}
+        {"name": "home", "mountPath": "/home/zof-neutral"}
     ]
 
 
 def test_build_job_manifest_stamps_agent_label_alongside_reserved_pair() -> None:
-    """A valid agent name adds the omnigent.ai/agent classifier; reserved pair stays."""
+    """A valid agent name adds the neutral.zof.ai/agent classifier; reserved pair stays."""
     manifest = build_job_manifest(**_MANIFEST_KW, agent_name="research-agent")
     assert manifest["metadata"]["labels"] == {
-        "app.kubernetes.io/managed-by": "omnigent",
-        "omnigent.ai/role": "sandbox-host",
-        "omnigent.ai/agent": "research-agent",
+        "app.kubernetes.io/managed-by": "zof-neutral",
+        "neutral.zof.ai/role": "sandbox-host",
+        "neutral.zof.ai/agent": "research-agent",
     }
 
 
@@ -1140,22 +1152,22 @@ def test_build_job_manifest_echoes_valid_agent_name_verbatim() -> None:
     """The label value equals the agent name exactly — case, dots, and underscores
     are all valid label characters, so a valid name is never rewritten."""
     manifest = build_job_manifest(**_MANIFEST_KW, agent_name="Research.Agent_v2")
-    assert manifest["metadata"]["labels"]["omnigent.ai/agent"] == "Research.Agent_v2"
+    assert manifest["metadata"]["labels"]["neutral.zof.ai/agent"] == "Research.Agent_v2"
 
 
 def test_build_job_manifest_without_agent_label_keeps_only_reserved_pair() -> None:
     """No agent → labels are exactly the reserved managed-by/role pair."""
     manifest = build_job_manifest(**_MANIFEST_KW)
     assert manifest["metadata"]["labels"] == {
-        "app.kubernetes.io/managed-by": "omnigent",
-        "omnigent.ai/role": "sandbox-host",
+        "app.kubernetes.io/managed-by": "zof-neutral",
+        "neutral.zof.ai/role": "sandbox-host",
     }
 
 
 def test_build_job_manifest_empty_agent_label_is_omitted() -> None:
-    """An empty agent name is treated as no agent — no omnigent.ai/agent key."""
+    """An empty agent name is treated as no agent — no neutral.zof.ai/agent key."""
     manifest = build_job_manifest(**_MANIFEST_KW, agent_name="")
-    assert "omnigent.ai/agent" not in manifest["metadata"]["labels"]
+    assert "neutral.zof.ai/agent" not in manifest["metadata"]["labels"]
 
 
 @pytest.mark.parametrize(
@@ -1174,7 +1186,7 @@ def test_build_job_manifest_omits_agent_label_needing_transformation(
     """A name that is not ALREADY a valid label value is omitted, never coerced."""
     with caplog.at_level(logging.WARNING):
         manifest = build_job_manifest(**_MANIFEST_KW, agent_name=raw)
-    assert "omnigent.ai/agent" not in manifest["metadata"]["labels"]
+    assert "neutral.zof.ai/agent" not in manifest["metadata"]["labels"]
     assert any(
         "stays unclassified" in r.getMessage() and r.levelno == logging.WARNING
         for r in caplog.records
@@ -1223,7 +1235,7 @@ def test_render_workspace_prep_command(
 def test_new_pod_name_and_token_secret_name() -> None:
     """Pod names are DNS-label-safe and the token Secret is the name + suffix."""
     name = k8s._new_pod_name("Managed-ABC_123!")
-    assert name.startswith("omnigent-managed-abc-123-")
+    assert name.startswith("zof-neutral-managed-abc-123-")
     assert all(c.islower() or c.isdigit() or c == "-" for c in name)
     assert k8s._token_secret_name(name) == f"{name}-token"
 
@@ -1403,7 +1415,7 @@ class _FakeBatch:
 def _pod(phase=None, init_statuses=None, container_statuses=None, conditions=None):
     """Build a ``V1Pod`` stand-in (the launcher reads only ``status`` via getattr)."""
     return SimpleNamespace(
-        metadata=SimpleNamespace(name="omnigent-pod-child-xyz"),
+        metadata=SimpleNamespace(name="zof-neutral-pod-child-xyz"),
         status=SimpleNamespace(
             phase=phase,
             init_container_statuses=init_statuses,
@@ -1465,7 +1477,7 @@ def fake_clients(monkeypatch: pytest.MonkeyPatch) -> tuple[_FakeCore, _FakeBatch
 def _launcher() -> KubernetesSandboxLauncher:
     """A launcher pinned to in-cluster config with explicit, env-free settings."""
     return KubernetesSandboxLauncher(
-        in_cluster=True, namespace="omnigent-sandboxes", secret_name="omnigent-creds", env=()
+        in_cluster=True, namespace="zof-neutral-sandboxes", secret_name="zof-neutral-creds", env=()
     )
 
 
@@ -1483,18 +1495,18 @@ def test_launch_host_creates_secret_then_job_and_returns_workspace(
     core, batch = fake_clients
     _setup_pod_discovery(core)
     workspace = _launcher().start_host(
-        "omnigent-job-1",
+        "zof-neutral-job-1",
         token=_TOKEN,
         host_id="host_1",
         host_name="managed-1",
         server_url="http://srv.example.com",
     )
-    assert workspace == "/home/omnigent/workspace"
+    assert workspace == "/home/zof-neutral/workspace"
     # Secret is created before the Job.
     all_calls = core.calls + batch.calls
     assert all_calls.index("create_secret") < all_calls.index("create_job")
     assert core.created_secrets[0]["stringData"] == {HOST_TOKEN_ENV_VAR: _TOKEN}
-    assert batch.created_jobs[0]["metadata"]["name"] == "omnigent-job-1"
+    assert batch.created_jobs[0]["metadata"]["name"] == "zof-neutral-job-1"
     # Nothing torn down on success.
     assert batch.deleted_jobs == []
 
@@ -1507,15 +1519,19 @@ def test_launch_host_threads_pvc_mounts_into_the_job(
     _setup_pod_discovery(core)
     launcher = KubernetesSandboxLauncher(
         in_cluster=True,
-        namespace="omnigent-sandboxes",
-        secret_name="omnigent-creds",
+        namespace="zof-neutral-sandboxes",
+        secret_name="zof-neutral-creds",
         env=(),
         pvc_mounts=[
-            {"claim_name": "omnigent-datasets", "mount_path": "/mnt/datasets", "read_only": True}
+            {
+                "claim_name": "zof-neutral-datasets",
+                "mount_path": "/mnt/datasets",
+                "read_only": True,
+            }
         ],
     )
     launcher.start_host(
-        "omnigent-job-1",
+        "zof-neutral-job-1",
         token=_TOKEN,
         host_id="host_1",
         host_name="managed-1",
@@ -1524,7 +1540,7 @@ def test_launch_host_threads_pvc_mounts_into_the_job(
     pod_spec = batch.created_jobs[0]["spec"]["template"]["spec"]
     assert {
         "name": "pvc-0",
-        "persistentVolumeClaim": {"claimName": "omnigent-datasets", "readOnly": True},
+        "persistentVolumeClaim": {"claimName": "zof-neutral-datasets", "readOnly": True},
     } in pod_spec["volumes"]
 
 
@@ -1538,19 +1554,19 @@ def test_launch_host_threads_tolerations_into_the_job(
         {
             "key": "sei.io/node-role",
             "operator": "Equal",
-            "value": "omnigent-sandbox",
+            "value": "zof-neutral-sandbox",
             "effect": "NoSchedule",
         }
     ]
     launcher = KubernetesSandboxLauncher(
         in_cluster=True,
-        namespace="omnigent-sandboxes",
-        secret_name="omnigent-creds",
+        namespace="zof-neutral-sandboxes",
+        secret_name="zof-neutral-creds",
         env=(),
         tolerations=tolerations,
     )
     launcher.start_host(
-        "omnigent-job-1",
+        "zof-neutral-job-1",
         token=_TOKEN,
         host_id="host_1",
         host_name="managed-1",
@@ -1574,13 +1590,13 @@ def test_launch_host_threads_home_size_limit_into_the_job(
     _setup_pod_discovery(core)
     launcher = KubernetesSandboxLauncher(
         in_cluster=True,
-        namespace="omnigent-sandboxes",
-        secret_name="omnigent-creds",
+        namespace="zof-neutral-sandboxes",
+        secret_name="zof-neutral-creds",
         env=(),
         home_size_limit=home_size_limit,
     )
     launcher.start_host(
-        "omnigent-job-1",
+        "zof-neutral-job-1",
         token=_TOKEN,
         host_id="host_1",
         host_name="managed-1",
@@ -1598,13 +1614,13 @@ def test_launch_host_threads_secret_mounts_into_the_job(
     _setup_pod_discovery(core)
     launcher = KubernetesSandboxLauncher(
         in_cluster=True,
-        namespace="omnigent-sandboxes",
-        secret_name="omnigent-creds",
+        namespace="zof-neutral-sandboxes",
+        secret_name="zof-neutral-creds",
         env=(),
         secret_mounts=[{"secret_name": "git-token", "mount_path": "/mnt/secrets/git"}],
     )
     launcher.start_host(
-        "omnigent-job-1",
+        "zof-neutral-job-1",
         token=_TOKEN,
         host_id="host_1",
         host_name="managed-1",
@@ -1624,7 +1640,7 @@ def test_launch_host_threads_agent_label_into_the_job(
     core, batch = fake_clients
     _setup_pod_discovery(core)
     _launcher().start_host(
-        "omnigent-job-1",
+        "zof-neutral-job-1",
         token=_TOKEN,
         host_id="host_1",
         host_name="managed-1",
@@ -1632,8 +1648,8 @@ def test_launch_host_threads_agent_label_into_the_job(
         agent_name="research-agent",
     )
     labels = batch.created_jobs[0]["metadata"]["labels"]
-    assert labels["omnigent.ai/agent"] == "research-agent"
-    assert labels["app.kubernetes.io/managed-by"] == "omnigent"
+    assert labels["neutral.zof.ai/agent"] == "research-agent"
+    assert labels["app.kubernetes.io/managed-by"] == "zof-neutral"
 
 
 def test_launch_host_without_agent_label_keeps_reserved_labels(
@@ -1643,13 +1659,13 @@ def test_launch_host_without_agent_label_keeps_reserved_labels(
     core, batch = fake_clients
     _setup_pod_discovery(core)
     _launcher().start_host(
-        "omnigent-job-1",
+        "zof-neutral-job-1",
         token=_TOKEN,
         host_id="host_1",
         host_name="managed-1",
         server_url="http://srv.example.com",
     )
-    assert "omnigent.ai/agent" not in batch.created_jobs[0]["metadata"]["labels"]
+    assert "neutral.zof.ai/agent" not in batch.created_jobs[0]["metadata"]["labels"]
 
 
 def test_launch_host_with_repo_returns_clone_dir(
@@ -1659,7 +1675,7 @@ def test_launch_host_with_repo_returns_clone_dir(
     core, _batch = fake_clients
     _setup_pod_discovery(core)
     workspace = _launcher().start_host(
-        "omnigent-job-2",
+        "zof-neutral-job-2",
         token=_TOKEN,
         host_id="host_2",
         host_name="managed-2",
@@ -1668,7 +1684,7 @@ def test_launch_host_with_repo_returns_clone_dir(
             RepoWorkspace(url="https://github.com/org/repo.git", branch=None, repo_name="repo")
         ],
     )
-    assert workspace == "/home/omnigent/workspace/repo"
+    assert workspace == "/home/zof-neutral/workspace/repo"
 
 
 def test_launch_host_with_multiple_repos_returns_parent_workspace(
@@ -1678,7 +1694,7 @@ def test_launch_host_with_multiple_repos_returns_parent_workspace(
     core, _batch = fake_clients
     _setup_pod_discovery(core)
     workspace = _launcher().start_host(
-        "omnigent-job-2b",
+        "zof-neutral-job-2b",
         token=_TOKEN,
         host_id="host_2b",
         host_name="managed-2b",
@@ -1688,7 +1704,7 @@ def test_launch_host_with_multiple_repos_returns_parent_workspace(
             RepoWorkspace(url="https://github.com/org/b.git", branch=None, repo_name="b"),
         ],
     )
-    assert workspace == "/home/omnigent/workspace"
+    assert workspace == "/home/zof-neutral/workspace"
 
 
 def test_launch_host_cleans_up_on_create_failure(
@@ -1699,14 +1715,14 @@ def test_launch_host_cleans_up_on_create_failure(
     batch.create_job_error = _FakeApiException(status=500, reason="Internal Server Error")
     with pytest.raises(click.ClickException, match="create sandbox job"):
         _launcher().start_host(
-            "omnigent-job-3",
+            "zof-neutral-job-3",
             token=_TOKEN,
             host_id="host_3",
             host_name="managed-3",
             server_url="http://srv.example.com",
         )
-    assert "omnigent-job-3-token" in core.deleted_secrets
-    assert "omnigent-job-3" in batch.deleted_jobs
+    assert "zof-neutral-job-3-token" in core.deleted_secrets
+    assert "zof-neutral-job-3" in batch.deleted_jobs
 
 
 def test_launch_host_invalid_config_home_fails_before_creating_secret(
@@ -1717,16 +1733,16 @@ def test_launch_host_invalid_config_home_fails_before_creating_secret(
     token Secret is created.
     """
     core, _batch = fake_clients
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", "/tmp/outside")
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", "/tmp/outside")
     launcher = KubernetesSandboxLauncher(
         in_cluster=True,
-        namespace="omnigent-sandboxes",
-        secret_name="omnigent-creds",
-        env=["OMNIGENT_CONFIG_HOME"],
+        namespace="zof-neutral-sandboxes",
+        secret_name="zof-neutral-creds",
+        env=["ZOF_NEUTRAL_CONFIG_HOME"],
     )
-    with pytest.raises(ValueError, match=r"OMNIGENT_CONFIG_HOME.*must resolve under"):
+    with pytest.raises(ValueError, match=r"ZOF_NEUTRAL_CONFIG_HOME.*must resolve under"):
         launcher.start_host(
-            "omnigent-job-x",
+            "zof-neutral-job-x",
             token=_TOKEN,
             host_id="host_x",
             host_name="managed-x",
@@ -1752,7 +1768,7 @@ def test_launch_host_fast_fails_on_clone_failure_with_log_tail(
     core.logs["workspace-prep"] = "fatal: repository 'https://x/y.git' not found"
     with pytest.raises(click.ClickException) as exc:
         _launcher().start_host(
-            "omnigent-job-4",
+            "zof-neutral-job-4",
             token=_TOKEN,
             host_id="host_4",
             host_name="managed-4",
@@ -1763,7 +1779,7 @@ def test_launch_host_fast_fails_on_clone_failure_with_log_tail(
     assert "repository 'https://x/y.git' not found" in exc.value.message
     # The orphaned Job and Secret are cleaned up on failure.
     assert "delete_job" in batch.calls
-    assert core.deleted_secrets == ["omnigent-job-4-token"]
+    assert core.deleted_secrets == ["zof-neutral-job-4-token"]
 
 
 def test_launch_host_times_out_with_reason(
@@ -1788,7 +1804,7 @@ def test_launch_host_times_out_with_reason(
     core.read_default = pending_pod
     with pytest.raises(click.ClickException, match="did not start within"):
         _launcher().start_host(
-            "omnigent-job-5",
+            "zof-neutral-job-5",
             token=_TOKEN,
             host_id="host_5",
             host_name="managed-5",
@@ -1827,14 +1843,14 @@ def test_configured_pod_ready_timeout_bounds_entire_job_wait(
     monkeypatch.setattr(k8s.time, "monotonic", lambda: next(ticks))
     launcher = KubernetesSandboxLauncher(
         in_cluster=True,
-        namespace="omnigent-sandboxes",
-        secret_name="omnigent-creds",
+        namespace="zof-neutral-sandboxes",
+        secret_name="zof-neutral-creds",
         env=(),
         pod_ready_timeout_s=1,
     )
 
     with pytest.raises(click.ClickException, match=expected):
-        launcher._wait_for_pod_running("omnigent-sandboxes", "omnigent-job-timeout")
+        launcher._wait_for_pod_running("zof-neutral-sandboxes", "zof-neutral-job-timeout")
 
 
 def test_terminate_deletes_job_and_secret(
@@ -1842,11 +1858,11 @@ def test_terminate_deletes_job_and_secret(
 ) -> None:
     """Terminate deletes the Job, attempts bare-Pod fallback, and deletes the Secret."""
     core, batch = fake_clients
-    _launcher().terminate("omnigent-job-6")
-    assert batch.deleted_jobs == ["omnigent-job-6"]
+    _launcher().terminate("zof-neutral-job-6")
+    assert batch.deleted_jobs == ["zof-neutral-job-6"]
     assert batch.last_delete_body.propagation_policy == "Foreground"
-    assert core.deleted_pods == ["omnigent-job-6"]
-    assert core.deleted_secrets == ["omnigent-job-6-token"]
+    assert core.deleted_pods == ["zof-neutral-job-6"]
+    assert core.deleted_secrets == ["zof-neutral-job-6-token"]
 
 
 def test_resume_recycles_job_and_token_secret(
@@ -1859,12 +1875,12 @@ def test_resume_recycles_job_and_token_secret(
     assert launcher.can_resume is True
     assert launcher.capabilities.resume_stopped is True
 
-    launcher.resume("omnigent-job-resume")
+    launcher.resume("zof-neutral-job-resume")
 
-    assert batch.deleted_jobs == ["omnigent-job-resume"]
+    assert batch.deleted_jobs == ["zof-neutral-job-resume"]
     assert batch.last_delete_body.propagation_policy == "Foreground"
-    assert core.deleted_pods == ["omnigent-job-resume"]
-    assert core.deleted_secrets == ["omnigent-job-resume-token"]
+    assert core.deleted_pods == ["zof-neutral-job-resume"]
+    assert core.deleted_secrets == ["zof-neutral-job-resume-token"]
 
 
 def test_terminate_is_idempotent_on_404(
@@ -1873,9 +1889,9 @@ def test_terminate_is_idempotent_on_404(
     """A Job 404 still deletes the bare Pod fallback and the Secret."""
     core, batch = fake_clients
     batch.delete_job_errors = [_FakeApiException(status=404, reason="Not Found")]
-    _launcher().terminate("omnigent-job-7")  # must not raise
-    assert core.deleted_pods == ["omnigent-job-7"]
-    assert core.deleted_secrets == ["omnigent-job-7-token"]
+    _launcher().terminate("zof-neutral-job-7")  # must not raise
+    assert core.deleted_pods == ["zof-neutral-job-7"]
+    assert core.deleted_secrets == ["zof-neutral-job-7-token"]
 
 
 def test_terminate_retries_transient_then_gives_up_best_effort(
@@ -1886,10 +1902,10 @@ def test_terminate_retries_transient_then_gives_up_best_effort(
 
     core, batch = fake_clients
     batch.delete_job_errors = [HTTPError("timeout")] * k8s._DELETE_MAX_ATTEMPTS
-    _launcher().terminate("omnigent-job-8")  # best-effort: must not raise
-    assert "could not delete Kubernetes job 'omnigent-job-8'" in capsys.readouterr().err
+    _launcher().terminate("zof-neutral-job-8")  # best-effort: must not raise
+    assert "could not delete Kubernetes job 'zof-neutral-job-8'" in capsys.readouterr().err
     # The Secret delete still runs after the Job gives up.
-    assert core.deleted_secrets == ["omnigent-job-8-token"]
+    assert core.deleted_secrets == ["zof-neutral-job-8-token"]
 
 
 def test_terminate_still_deletes_secret_on_job_403(
@@ -1899,9 +1915,9 @@ def test_terminate_still_deletes_secret_on_job_403(
     core, batch = fake_clients
     batch.delete_job_errors = [_FakeApiException(status=403, reason="Forbidden")]
     with pytest.raises(click.ClickException, match="Forbidden"):
-        _launcher().terminate("omnigent-job-9")
+        _launcher().terminate("zof-neutral-job-9")
     # Secret must still be deleted even though Job delete raised.
-    assert core.deleted_secrets == ["omnigent-job-9-token"]
+    assert core.deleted_secrets == ["zof-neutral-job-9-token"]
 
 
 def test_find_job_pod_raises_on_403(
@@ -1915,7 +1931,7 @@ def test_find_job_pod_raises_on_403(
     core.read_default = _pod(phase="Running")
     with pytest.raises(click.ClickException, match="list sandbox pods"):
         _launcher().start_host(
-            "omnigent-job-rbac",
+            "zof-neutral-job-rbac",
             token=_TOKEN,
             host_id="host_rbac",
             host_name="managed-rbac",
@@ -1930,13 +1946,13 @@ def test_find_job_pod_sends_correct_label_selector(
     core, _batch = fake_clients
     _setup_pod_discovery(core)
     _launcher().start_host(
-        "omnigent-job-sel",
+        "zof-neutral-job-sel",
         token=_TOKEN,
         host_id="host_sel",
         host_name="managed-sel",
         server_url="http://srv.example.com",
     )
-    assert core.last_label_selector == "job-name=omnigent-job-sel"
+    assert core.last_label_selector == "job-name=zof-neutral-job-sel"
 
 
 def test_wait_rediscovers_pod_on_404(
@@ -1946,12 +1962,14 @@ def test_wait_rediscovers_pod_on_404(
     core, _batch = fake_clients
     replacement_pod = _pod(phase="Running")
     replacement_pod.metadata = SimpleNamespace(
-        name="omnigent-job-repl-abc", deletion_timestamp=None
+        name="zof-neutral-job-repl-abc", deletion_timestamp=None
     )
     # First discovery returns original, which 404s on read.
     # Second discovery returns the replacement, which is Running.
     original_pod = _pod(phase="Pending")
-    original_pod.metadata = SimpleNamespace(name="omnigent-job-repl-xyz", deletion_timestamp=None)
+    original_pod.metadata = SimpleNamespace(
+        name="zof-neutral-job-repl-xyz", deletion_timestamp=None
+    )
     core.pod_list_items = [original_pod]
     core.read_queue = [
         _FakeApiException(status=404, reason="Not Found"),
@@ -1968,7 +1986,7 @@ def test_wait_rediscovers_pod_on_404(
     core.list_namespaced_pod = list_pod_side_effect
     core.read_default = replacement_pod
     workspace = _launcher().start_host(
-        "omnigent-job-repl",
+        "zof-neutral-job-repl",
         token=_TOKEN,
         host_id="host_repl",
         host_name="managed-repl",
@@ -1999,7 +2017,7 @@ def test_crashloopbackoff_is_terminal(
     core.read_queue = [crashloop_pod]
     with pytest.raises(click.ClickException, match="crash-looping"):
         _launcher().start_host(
-            "omnigent-job-crash",
+            "zof-neutral-job-crash",
             token=_TOKEN,
             host_id="host_crash",
             host_name="managed-crash",
@@ -2043,7 +2061,7 @@ def test_init_crashloopbackoff_pending_is_terminal(
     core.read_default = crashloop_pod
     with pytest.raises(click.ClickException) as excinfo:
         _launcher().start_host(
-            "omnigent-job-init-crash",
+            "zof-neutral-job-init-crash",
             token=_TOKEN,
             host_id="host_init_crash",
             host_name="managed-init-crash",
@@ -2072,7 +2090,7 @@ def test_init_crashloopbackoff_failure_carries_init_log_tail(
     core.read_default = crashloop_pod
     with pytest.raises(click.ClickException) as excinfo:
         _launcher().start_host(
-            "omnigent-job-init-log",
+            "zof-neutral-job-init-log",
             token=_TOKEN,
             host_id="host_init_log",
             host_name="managed-init-log",
@@ -2105,7 +2123,7 @@ def test_init_restart_after_failure_is_terminal_with_previous_attempt_log(
     core.previous_logs["workspace-prep"] = "fatal: could not resolve host: git.example.invalid\n"
     with pytest.raises(click.ClickException) as excinfo:
         _launcher().start_host(
-            "omnigent-job-init-restart",
+            "zof-neutral-job-init-restart",
             token=_TOKEN,
             host_id="host_init_restart",
             host_name="managed-init-restart",
@@ -2139,13 +2157,13 @@ def test_running_retry_progress_does_not_hide_the_failed_attempt(
     pod = _pod(phase="Pending", init_statuses=[retrying])
     core.pod_list_items = [pod]
     core.read_default = pod
-    core.logs["workspace-prep"] = "Cloning into '/home/omnigent/workspace/omnigent'...\n"
+    core.logs["workspace-prep"] = "Cloning into '/home/zof-neutral/workspace/zof-neutral'...\n"
     core.previous_logs["workspace-prep"] = (
         "fatal: unable to access 'https://github.com/x/y/': Could not resolve host: github.com\n"
     )
     with pytest.raises(click.ClickException) as excinfo:
         _launcher().start_host(
-            "omnigent-job-init-progress",
+            "zof-neutral-job-init-progress",
             token=_TOKEN,
             host_id="host_init_progress",
             host_name="managed-init-progress",
@@ -2199,7 +2217,7 @@ def test_init_failure_pending_is_not_terminal(
     # Should time out, NOT fast-fail with "workspace prep failed".
     with pytest.raises(click.ClickException, match="did not start within"):
         _launcher().start_host(
-            "omnigent-job-retry",
+            "zof-neutral-job-retry",
             token=_TOKEN,
             host_id="host_retry",
             host_name="managed-retry",
@@ -2211,7 +2229,7 @@ def test_provision_reserves_pod_name_and_no_exec_transport() -> None:
     """provision reserves a Pod name (no Pod created); no exec transport."""
     launcher = _launcher()
     name = launcher.provision("managed-abc")
-    assert name.startswith("omnigent-managed-abc-")
+    assert name.startswith("zof-neutral-managed-abc-")
     assert not hasattr(launcher, "run")
     assert launcher.capabilities.cli_bootstrap is False
     assert launcher.capabilities.classifies_runner_by_agent is True

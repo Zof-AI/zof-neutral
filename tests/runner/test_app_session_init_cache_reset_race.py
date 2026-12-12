@@ -29,16 +29,16 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import get_session_agent_id
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
     _ScriptedHarnessClient,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.app import get_session_agent_id
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
 
 _SESSION_ID = "cacheinit_5f0f70bd0e9f4d92a51d8bd4a3a1c9d7"
 _AGENT_ID = "agentinit_1febd0be51c94b309a6f9f19c1f6f8aa"
@@ -80,7 +80,7 @@ def _spec(version: str) -> AgentSpec:
     """Build an agent spec carrying a version-marked, user-invocable skill.
 
     ``skills_filter="none"`` suppresses host-skill discovery and the journal and
-    memory groups are off, which drops Omnigent's own skills, so the skills read is
+    memory groups are off, which drops Zof Neutral's own skills, so the skills read is
     exactly the bundled set — hermetic, independent of the dev's real
     ``~/.claude/skills/``.
 
@@ -151,9 +151,9 @@ async def test_session_init_memoizes_spec_when_no_reset_intervenes() -> None:
 async def test_lazy_metadata_policy_failure_is_structured_and_recovers(
     metadata: str, monkeypatch: pytest.MonkeyPatch, pinned_runner_log: Path
 ) -> None:
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.mcp_manager import McpSchemasResult
-    from omnigent.runner.policy import AgentStartPolicyError
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.mcp_manager import McpSchemasResult
+    from zof_neutral.runner.policy import AgentStartPolicyError
 
     broken = False
 
@@ -310,7 +310,7 @@ async def test_session_init_does_not_reinstate_spec_superseded_by_reset(
     setup. Both versions declare the same harness so provenance checks cannot
     hide a stale cache write.
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     lookup_entered = asyncio.Event()
     release_lookup = asyncio.Event()
@@ -701,7 +701,7 @@ async def test_session_init_fences_reset_during_legacy_context_load(
     server_client = _BlockingVersionServerClient(session_id, _AGENT_ID)
     # The version probe is module-memoized once it succeeds; force the miss so
     # the legacy context load genuinely awaits the (blocked) network probe.
-    monkeypatch.setattr("omnigent.runner.app._server_version", None)
+    monkeypatch.setattr("zof_neutral.runner.app._server_version", None)
 
     process_manager = _FakeProcessManager(_ScriptedHarnessClient([]))
     app = create_runner_app(

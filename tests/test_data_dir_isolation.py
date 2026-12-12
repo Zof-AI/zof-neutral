@@ -7,14 +7,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from omnigent import cli
-from omnigent.host import local_server
+from zof_neutral import cli
+from zof_neutral.host import local_server
 
 
-def test_pytest_uses_an_isolated_omnigent_data_dir() -> None:
+def test_pytest_uses_an_isolated_zof_neutral_data_dir() -> None:
     """Daemon state used by tests must never resolve under the real home."""
-    test_data_dir = Path(os.environ["OMNIGENT_DATA_DIR"]).resolve()
-    real_data_dir = (Path.home() / ".omnigent").resolve()
+    test_data_dir = Path(os.environ["ZOF_NEUTRAL_DATA_DIR"]).resolve()
+    real_data_dir = (Path.home() / ".zof-neutral").resolve()
 
     assert test_data_dir != real_data_dir
     assert local_server._LOCAL_SERVER_PID_PATH.resolve().is_relative_to(test_data_dir)
@@ -27,17 +27,19 @@ def test_pytest_does_not_inherit_debug_log_delivery_credentials() -> None:
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith("OMNIGENT_DEBUG_LOG_")
+        if not key.startswith("ZOF_NEUTRAL_DEBUG_LOG_")
     }
     env.update(
-        OMNIGENT_DEBUG_LOG_CLIENT_ID="test-client",
-        OMNIGENT_DEBUG_LOG_CLIENT_SECRET="test-secret",
-        OMNIGENT_DEBUG_LOG_WORKSPACE_URL="https://workspace.example.test",
-        OMNIGENT_DEBUG_LOG_ENDPOINT=(
+        ZOF_NEUTRAL_DEBUG_LOG_CLIENT_ID="test-client",
+        ZOF_NEUTRAL_DEBUG_LOG_CLIENT_SECRET="test-secret",
+        ZOF_NEUTRAL_DEBUG_LOG_WORKSPACE_URL="https://workspace.example.test",
+        ZOF_NEUTRAL_DEBUG_LOG_ENDPOINT=(
             "https://123.zerobus.example.test/zerobus/v1/tables/catalog.schema.logs/insert"
         ),
     )
-    check = "from omnigent.debug_logging import config_from_env; assert config_from_env() is None"
+    check = (
+        "from zof_neutral.debug_logging import config_from_env; assert config_from_env() is None"
+    )
     result = subprocess.run(
         [
             sys.executable,

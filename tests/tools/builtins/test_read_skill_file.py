@@ -1,4 +1,4 @@
-"""Tests for omnigent.tools.builtins.read_skill_file."""
+"""Tests for zof_neutral.tools.builtins.read_skill_file."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.spec.types import SkillSpec
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins import ReadSkillFileTool
+from zof_neutral.spec.types import SkillSpec
+from zof_neutral.tools.base import ToolContext
+from zof_neutral.tools.builtins import ReadSkillFileTool
 
 
 @pytest.fixture()

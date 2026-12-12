@@ -122,7 +122,7 @@ def _pull_request_stack(
 
     :param draft: Whether the PR starts as a draft.
     :param linked: Whether the PR starts linked to the session.
-    :param features: The server's ``OMNIGENT_FEATURES``.
+    :param features: The server's ``ZOF_NEUTRAL_FEATURES``.
     :param others: Titles by number of more open PRs in the repository, linked too.
     :param merged: Numbers among ``others`` that are merged rather than open.
     :param stats: What the list's stats read answers, by PR number.
@@ -174,8 +174,8 @@ def _pull_request_stack(
     )
     write_fake_gh(binary, {**config, "revisions": revisions})
     server_env = {
-        "OMNIGENT_FEATURES": features,
-        "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+        "ZOF_NEUTRAL_FEATURES": features,
+        "ZOF_NEUTRAL_WEB_UI_DIST": str(_BUILD_OUTPUT),
     }
     with (
         server_runner(tmp_path / "stack", server_env=server_env) as stack,
@@ -843,7 +843,7 @@ def test_a_plain_click_on_a_chat_pull_request_link_shows_it_in_the_sidebar(
 
     page.goto(f"{session.base_url}/settings/general#pull-request-open-destination")
     select = page.get_by_test_id("pull-request-open-destination-select")
-    expect(select).to_have_text("Automatic (Omnigent)", timeout=30_000)
+    expect(select).to_have_text("Automatic (Zof Neutral)", timeout=30_000)
     select.click()
     page.get_by_test_id("pull-request-open-destination-github").click()
     expect(select).to_have_text("GitHub")

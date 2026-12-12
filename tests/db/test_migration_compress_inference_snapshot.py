@@ -13,15 +13,16 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
-from omnigent.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
-from omnigent.db.compression import decode, encode
-from omnigent.db.utils import _build_alembic_config, get_or_create_engine
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE
+from zof_neutral.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
+from zof_neutral.db.compression import decode, encode
+from zof_neutral.db.utils import _build_alembic_config, get_or_create_engine
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
-_TABLE = "omnigent_conversation_metadata"
+_TABLE = PRE_RENAME_METADATA_TABLE
 _PREVIOUS = "kk1a2b3c4d5e"
 _REVISION = "ll1a2b3c4d5e"
-_MIGRATION = "omnigent.db.migrations.versions.ll1a2b3c4d5e_compress_inference_snapshot"
+_MIGRATION = "zof_neutral.db.migrations.versions.ll1a2b3c4d5e_compress_inference_snapshot"
 
 
 def _migrate(engine: sa.Engine, revision: str, *, downgrade: bool = False) -> None:

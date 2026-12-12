@@ -214,7 +214,7 @@ describe("MessageResponse", () => {
       render(
         <MessageResponse allowGitHubAttachmentImages>
           {
-            'before <omnigent-github-image src="https://evil.example/x.png"></omnigent-github-image>'
+            'before <zof-neutral-github-image src="https://evil.example/x.png"></zof-neutral-github-image>'
           }
         </MessageResponse>,
       );
@@ -259,7 +259,7 @@ describe("MessageResponse", () => {
       render(
         <MessageResponse allowGitHubAttachmentImages>
           {
-            'before <omnigent-github-video src="https://evil.example/x.mp4"></omnigent-github-video>'
+            'before <zof-neutral-github-video src="https://evil.example/x.mp4"></zof-neutral-github-video>'
           }
         </MessageResponse>,
       );
@@ -287,8 +287,8 @@ describe("MessageResponse", () => {
     });
   });
 
-  describe("Omnigent session deep links", () => {
-    const sessionLink = "omnigent://127.0.0.1:53694/c/e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9";
+  describe("Zof Neutral session deep links", () => {
+    const sessionLink = "zof-neutral://127.0.0.1:53694/c/e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9";
 
     it.each([
       ["a markdown link", `[the worker chat](${sessionLink})`, "the worker chat"],
@@ -313,20 +313,20 @@ describe("MessageResponse", () => {
 
     it.each([
       ["another custom scheme", "vscode://file/tmp/x.py"],
-      ["another Omnigent path", "omnigent://127.0.0.1:53694/settings"],
-      ["the server root", "omnigent://127.0.0.1:53694/"],
-      ["a nested chat path", "omnigent://127.0.0.1:53694/c/abc/files"],
+      ["another Zof Neutral path", "zof-neutral://127.0.0.1:53694/settings"],
+      ["the server root", "zof-neutral://127.0.0.1:53694/"],
+      ["a nested chat path", "zof-neutral://127.0.0.1:53694/c/abc/files"],
       ["a query string", `${sessionLink}?desktop_ack=1:${"a".repeat(64)}`],
       ["an empty query", `${sessionLink}?`],
       ["a fragment", `${sessionLink}#x`],
-      ["credentials", "omnigent://user:secret@127.0.0.1:53694/c/abc"],
-      ["no host", "omnigent:///c/abc"],
-      ["a malformed host", "omnigent://%/c/abc"],
-      ["an out-of-range port", "omnigent://127.0.0.1:99999/c/abc"],
-      ["an encoded id", "omnigent://127.0.0.1:53694/c/a%2Fb"],
-      ["a dot segment", "omnigent://127.0.0.1:53694/settings/../c/abc"],
-      ["an encoded dot segment", "omnigent://127.0.0.1:53694/x/%2e%2e/c/abc"],
-      ["an uppercase scheme", sessionLink.replace("omnigent", "OMNIGENT")],
+      ["credentials", "zof-neutral://user:secret@127.0.0.1:53694/c/abc"],
+      ["no host", "zof-neutral:///c/abc"],
+      ["a malformed host", "zof-neutral://%/c/abc"],
+      ["an out-of-range port", "zof-neutral://127.0.0.1:99999/c/abc"],
+      ["an encoded id", "zof-neutral://127.0.0.1:53694/c/a%2Fb"],
+      ["a dot segment", "zof-neutral://127.0.0.1:53694/settings/../c/abc"],
+      ["an encoded dot segment", "zof-neutral://127.0.0.1:53694/x/%2e%2e/c/abc"],
+      ["an uppercase scheme", sessionLink.replace("zof-neutral", "ZOF_NEUTRAL")],
     ])("still blocks %s", async (_case, href) => {
       render(<MessageResponse>{`[target](${href})`}</MessageResponse>);
 
@@ -365,7 +365,7 @@ describe("MessageResponse", () => {
     expect(card.textContent).toContain("#59;");
   }, 15_000);
 
-  it("gives prose a break opportunity for an unbroken run (OMNI-2900)", () => {
+  it("gives prose a break opportunity for an unbroken run (ZOF_NEUTRAL-2900)", () => {
     const { container } = render(<MessageResponse>same text</MessageResponse>);
 
     expect(container.firstElementChild).toHaveClass("wrap-anywhere");
@@ -406,7 +406,7 @@ describe.each([true, false])("Mermaid fullscreen (embedded=%s)", (embedded) => {
         value: () => ({ x: 0, y: 0, width: 100, height: 40 }),
       });
       const root = document.createElement("div");
-      root.className = "omnigent-app";
+      root.className = "zof-neutral-app";
       document.body.appendChild(root);
       setEmbedRoot(embedded ? root : null);
       try {

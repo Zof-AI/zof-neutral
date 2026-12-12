@@ -201,7 +201,7 @@ describe("useSidebarToggleHotkeys in the desktop app", () => {
   });
 
   function setupNative(isMac = false) {
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("zofNeutralDesktop", { kind: "electron" });
     return setup(isMac);
   }
 

@@ -251,7 +251,7 @@ it.each(["rename", "delete", "create"] as const)(
       permission_level: 4,
       created_at: 1,
       updated_at: 1,
-      labels: { omni_project: project.name } as Record<string, string>,
+      labels: { zof_neutral_project: project.name } as Record<string, string>,
     }));
     vi.stubGlobal(
       "fetch",
@@ -293,7 +293,7 @@ it.each(["rename", "delete", "create"] as const)(
         } else if (session && init?.method === "PATCH") {
           const patch = JSON.parse(String(init.body));
           const labels = { ...session.labels, ...patch.labels };
-          if (labels.omni_project === "") delete labels.omni_project;
+          if (labels.zof_neutral_project === "") delete labels.zof_neutral_project;
           Object.assign(session, patch, { labels });
           body = session;
         } else if (url.pathname === "/v1/sessions") {
@@ -303,7 +303,7 @@ it.each(["rename", "delete", "create"] as const)(
           } else {
             const name = url.searchParams.get("project");
             body = {
-              data: sessions.filter((s) => s.labels.omni_project === name),
+              data: sessions.filter((s) => s.labels.zof_neutral_project === name),
               has_more: false,
             };
           }
@@ -413,7 +413,7 @@ it.each(["rename", "delete", "create"] as const)(
         expect(screen.queryByRole("dialog", { name: "Rename project" })).toBeNull(),
       );
       expect(current.name).toBe("Renamed");
-      expect(sessions[0].labels.omni_project).toBeUndefined();
+      expect(sessions[0].labels.zof_neutral_project).toBeUndefined();
       expect(sessions[0].project_id).toBe(current.id);
     } else {
       const dialog = await screen.findByRole("dialog", { name: "Delete project?" });
@@ -427,7 +427,7 @@ it.each(["rename", "delete", "create"] as const)(
     expect(sessions[1]).toMatchObject({
       project_id: namesake.id,
       archived: false,
-      labels: { omni_project: "Old" },
+      labels: { zof_neutral_project: "Old" },
     });
   },
 );

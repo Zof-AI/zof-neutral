@@ -9,7 +9,7 @@ sink (the exfil security scan flags that co-occurrence).
 
 from __future__ import annotations
 
-from omnigent.server.github_app import GitHubAppConfig
+from zof_neutral.server.github_app import GitHubAppConfig
 
 
 def make_config() -> GitHubAppConfig:
@@ -20,5 +20,5 @@ def make_config() -> GitHubAppConfig:
         client_secret="shh",
         private_key=None,
         redirect_uri="https://x/v1/connections/github/callback",
-        slug="omni-app",
+        slug="zof-neutral-app",
     )

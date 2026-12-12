@@ -5,18 +5,18 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld(
-  "omnigentAbout",
+  "zofNeutralAbout",
   Object.freeze({
-    getInfo: () => ipcRenderer.invoke("omnigent:about-get-info"),
-    getDesktopUpdateStatus: () => ipcRenderer.invoke("omnigent:about-get-desktop-update-status"),
-    checkDesktopUpdates: () => ipcRenderer.invoke("omnigent:about-check-desktop"),
-    downloadDesktopUpdate: () => ipcRenderer.invoke("omnigent:about-download-desktop-update"),
-    installDesktopUpdate: () => ipcRenderer.invoke("omnigent:about-install-desktop-update"),
+    getInfo: () => ipcRenderer.invoke("zof-neutral:about-get-info"),
+    getDesktopUpdateStatus: () => ipcRenderer.invoke("zof-neutral:about-get-desktop-update-status"),
+    checkDesktopUpdates: () => ipcRenderer.invoke("zof-neutral:about-check-desktop"),
+    downloadDesktopUpdate: () => ipcRenderer.invoke("zof-neutral:about-download-desktop-update"),
+    installDesktopUpdate: () => ipcRenderer.invoke("zof-neutral:about-install-desktop-update"),
     onDesktopUpdateStatus: (callback) => {
       const listener = (_event, status) => callback(status);
-      ipcRenderer.on("omnigent:update-status", listener);
-      return () => ipcRenderer.removeListener("omnigent:update-status", listener);
+      ipcRenderer.on("zof-neutral:update-status", listener);
+      return () => ipcRenderer.removeListener("zof-neutral:update-status", listener);
     },
-    close: () => ipcRenderer.send("omnigent:about-close"),
+    close: () => ipcRenderer.send("zof-neutral:about-close"),
   }),
 );

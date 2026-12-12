@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.connections.github import GithubConnectionStore
-from omnigent.host.identity import MANAGED_HOST_TOKEN_HEADER
-from omnigent.server.github_app import GitHubTokenSet
-from omnigent.server.routes.host_credentials import create_host_credentials_router
+from zof_neutral.connections.github import GithubConnectionStore
+from zof_neutral.host.identity import MANAGED_HOST_TOKEN_HEADER
+from zof_neutral.server.github_app import GitHubTokenSet
+from zof_neutral.server.routes.host_credentials import create_host_credentials_router
 
 
 class SecretBox:  # test double for the KMS SecretCipher: key- and context-bound

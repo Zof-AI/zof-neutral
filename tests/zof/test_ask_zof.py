@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock
 import pytest
 from pydantic import ValidationError
 
-from omnigent.zof import ask_zof as tool
-from omnigent.zof.copilot_client import ADVISORY_NOTICE, ZofCopilotError
+from zof_neutral.zof import ask_zof as tool
+from zof_neutral.zof.copilot_client import ADVISORY_NOTICE, ZofCopilotError
 
 
 @pytest.mark.asyncio

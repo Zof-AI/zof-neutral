@@ -1,4 +1,4 @@
-"""Tests for the ``omni upgrade`` command (omnigent.cli.upgrade)."""
+"""Tests for the ``zof-neutral upgrade`` command (zof_neutral.cli.upgrade)."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.host.local_server import LocalServerInfo
-from omnigent.update_check import (
+from zof_neutral.cli import cli
+from zof_neutral.host.local_server import LocalServerInfo
+from zof_neutral.update_check import (
     _build_nightly_upgrade_suggestion,
     _build_upgrade_suggestion,
     _InstalledWheelInfo,
@@ -18,7 +18,7 @@ from omnigent.update_check import (
     _uv_python_pin,
 )
 
-# uv upgrade commands pin the interpreter omnigent is running under, so
+# uv upgrade commands pin the interpreter zof-neutral is running under, so
 # expectations derive the flag instead of hardcoding a python version.
 _UV_PY = _uv_python_pin()
 
@@ -41,7 +41,7 @@ def _git_install_info() -> _InstalledWheelInfo:
     return _InstalledWheelInfo(
         install_time_epoch=0.0,
         installer="uv",
-        vcs_url="git+https://github.com/omnigent-ai/omnigent.git",
+        vcs_url="git+https://github.com/Zof-AI/zof-neutral.git",
         commit_sha="a" * 40,
         is_editable=False,
         package_version="0.1.0",
@@ -55,7 +55,7 @@ def _allow_install_machinery(monkeypatch: pytest.MonkeyPatch) -> None:
 
     The guard itself is tested in ``test_upgrade_zof_guard.py``.
     """
-    monkeypatch.setattr("omnigent.cli._upstream_upgrade_refusal", lambda *_a, **_k: None)
+    monkeypatch.setattr("zof_neutral.cli._upstream_upgrade_refusal", lambda *_a, **_k: None)
 
 
 @pytest.fixture
@@ -69,28 +69,28 @@ def _wheel_install(monkeypatch: pytest.MonkeyPatch) -> None:
     import importlib.metadata
 
     monkeypatch.setattr(importlib.metadata, "version", lambda _name: "0.1.0")
-    monkeypatch.setattr("omnigent.update_check._find_repo_root", lambda: None)
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", _uv_registry_info)
+    monkeypatch.setattr("zof_neutral.update_check._find_repo_root", lambda: None)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", _uv_registry_info)
     # Pretend a uv tool receipt exists so the install is not mistaken for uv pip.
     monkeypatch.setattr(
-        "omnigent.update_check._uv_tool_receipt_path", lambda: Path("/dev/null/uv-receipt.toml")
+        "zof_neutral.update_check._uv_tool_receipt_path", lambda: Path("/dev/null/uv-receipt.toml")
     )
     # Neutralize the process side effects unless a test opts in to assert them.
     monkeypatch.setattr(
-        "omnigent.cli.local_server_status",
+        "zof_neutral.cli.local_server_status",
         lambda: LocalServerInfo(running=False, pid=None, port=None, url=None),
     )
-    monkeypatch.setattr("omnigent.cli._stop_local_server_and_daemon", lambda *, force: False)
+    monkeypatch.setattr("zof_neutral.cli._stop_local_server_and_daemon", lambda *, force: False)
 
 
 def test_upgrade_up_to_date(monkeypatch: pytest.MonkeyPatch, _wheel_install: None) -> None:
     """Latest == installed → reports up to date, exit 0, nothing stopped/run."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.1.0")
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.1.0")
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("upgrade command ran while already up to date")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade"])
 
@@ -103,12 +103,12 @@ def test_upgrade_check_reports_newer_and_exits_nonzero(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """``--check`` with a newer release → prints the delta and exits non-zero, no upgrade."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("--check must not run the upgrade")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade", "--check"])
 
@@ -120,18 +120,18 @@ def test_upgrade_runs_installer_and_drains_first(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """A newer release → drain (no force), stop the server, run the uv command."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
 
     events: list[str] = []
     monkeypatch.setattr(
-        "omnigent.cli._wait_for_local_sessions_to_drain", lambda: events.append("drained")
+        "zof_neutral.cli._wait_for_local_sessions_to_drain", lambda: events.append("drained")
     )
 
     def _stop(*, force: bool) -> bool:
         events.append(f"stop(force={force})")
         return True
 
-    monkeypatch.setattr("omnigent.cli._stop_local_server_and_daemon", _stop)
+    monkeypatch.setattr("zof_neutral.cli._stop_local_server_and_daemon", _stop)
 
     ran: list[str] = []
 
@@ -139,11 +139,11 @@ def test_upgrade_runs_installer_and_drains_first(
         ran.append(command)
         return 0
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _run)
     # The post-upgrade verification re-reads the installed version in a fresh
     # subprocess; stub it to report the version the installer "moved" to.
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.2.0", None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.2.0", None)
     )
 
     result = CliRunner().invoke(cli, ["upgrade"])
@@ -151,7 +151,7 @@ def test_upgrade_runs_installer_and_drains_first(
     assert result.exit_code == 0, result.output
     # Drain happened before the stop, before the install ran.
     assert events == ["drained", "stop(force=False)"]
-    assert ran == ["uv tool upgrade --reinstall --link-mode copy omnigent"]
+    assert ran == ["uv tool upgrade --reinstall --link-mode copy zof-neutral"]
     assert "Upgraded to v0.2.0" in result.output
 
 
@@ -159,21 +159,21 @@ def test_upgrade_force_skips_drain_and_force_stops(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """``--force`` skips the drain wait and force-stops the server."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
 
     def _no_drain() -> None:
         raise AssertionError("--force must not wait for sessions to drain")
 
-    monkeypatch.setattr("omnigent.cli._wait_for_local_sessions_to_drain", _no_drain)
+    monkeypatch.setattr("zof_neutral.cli._wait_for_local_sessions_to_drain", _no_drain)
 
     stop_calls: list[bool] = []
     monkeypatch.setattr(
-        "omnigent.cli._stop_local_server_and_daemon",
+        "zof_neutral.cli._stop_local_server_and_daemon",
         lambda *, force: stop_calls.append(force) or False,
     )
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", lambda *_a, **_k: 0)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", lambda *_a, **_k: 0)
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.2.0", None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.2.0", None)
     )
 
     result = CliRunner().invoke(cli, ["upgrade", "--force"])
@@ -186,8 +186,8 @@ def test_upgrade_install_failure_surfaces(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """A non-zero installer exit → ClickException naming the status, exit non-zero."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", lambda *_a, **_k: 3)
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", lambda *_a, **_k: 3)
 
     result = CliRunner().invoke(cli, ["upgrade"])
 
@@ -197,7 +197,7 @@ def test_upgrade_install_failure_surfaces(
 
 def test_upgrade_index_unreachable(monkeypatch: pytest.MonkeyPatch, _wheel_install: None) -> None:
     """Index unreachable → clear error, no upgrade attempted."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: None)
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: None)
 
     result = CliRunner().invoke(cli, ["upgrade"])
 
@@ -207,7 +207,7 @@ def test_upgrade_index_unreachable(monkeypatch: pytest.MonkeyPatch, _wheel_insta
 
 def test_upgrade_rejects_dev_clone(monkeypatch: pytest.MonkeyPatch, _wheel_install: None) -> None:
     """A source checkout is redirected to ``git pull``, not upgraded."""
-    monkeypatch.setattr("omnigent.update_check._find_repo_root", lambda: Path("/repo"))
+    monkeypatch.setattr("zof_neutral.update_check._find_repo_root", lambda: Path("/repo"))
 
     result = CliRunner().invoke(cli, ["upgrade"])
 
@@ -220,13 +220,13 @@ def test_upgrade_rejects_editable(monkeypatch: pytest.MonkeyPatch, _wheel_instal
     editable = _InstalledWheelInfo(
         install_time_epoch=0.0,
         installer="uv",
-        vcs_url="file:///Users/me/omnigent",
+        vcs_url="file:///Users/me/zof-neutral",
         commit_sha=None,
         is_editable=True,
         package_version="0.1.0",
         detected_installer="uv",
     )
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", lambda: editable)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", lambda: editable)
 
     result = CliRunner().invoke(cli, ["upgrade"])
 
@@ -244,7 +244,7 @@ def test_upgrade_pre_check_detects_release_candidate(
         captured["include_prereleases"] = include_prereleases
         return "0.1.1rc1" if include_prereleases else "0.1.0"
 
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", _fetch)
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", _fetch)
 
     result = CliRunner().invoke(cli, ["upgrade", "--pre", "--check"])
 
@@ -261,7 +261,7 @@ def test_upgrade_without_pre_ignores_release_candidate(
     def _fetch(include_prereleases: bool = False, **_kw: object) -> str | None:
         return "0.1.1rc1" if include_prereleases else "0.1.0"
 
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", _fetch)
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", _fetch)
 
     result = CliRunner().invoke(cli, ["upgrade", "--check"])
 
@@ -273,7 +273,7 @@ def test_count_running_sessions_ignores_idle_connected(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Only ``status == "running"`` sessions count; idle-connected ones don't."""
-    from omnigent.cli import _count_running_sessions, _SessionPagesResult
+    from zof_neutral.cli import _count_running_sessions, _SessionPagesResult
 
     sessions = [
         {"id": "a", "status": "idle"},
@@ -283,7 +283,7 @@ def test_count_running_sessions_ignores_idle_connected(
         {"id": "e"},  # missing status → not running
     ]
     monkeypatch.setattr(
-        "omnigent.cli._fetch_session_pages",
+        "zof_neutral.cli._fetch_session_pages",
         lambda **_kw: _SessionPagesResult(sessions=sessions, error=None),
     )
 
@@ -296,16 +296,16 @@ def test_drain_returns_immediately_when_only_idle_connected(
     """Regression: 39 idle-but-connected sessions must not block the drain.
 
     Previously the drain counted *connected* sessions, so a box with idle
-    sessions holding their connection open hung ``omni upgrade`` forever.
+    sessions holding their connection open hung ``zof-neutral upgrade`` forever.
     """
-    from omnigent.cli import _SessionPagesResult, _wait_for_local_sessions_to_drain
+    from zof_neutral.cli import _SessionPagesResult, _wait_for_local_sessions_to_drain
 
     monkeypatch.setattr(
-        "omnigent.cli.local_server_status",
+        "zof_neutral.cli.local_server_status",
         lambda: LocalServerInfo(running=True, pid=1, port=6767, url="http://127.0.0.1:6767"),
     )
     monkeypatch.setattr(
-        "omnigent.cli._fetch_session_pages",
+        "zof_neutral.cli._fetch_session_pages",
         lambda **_kw: _SessionPagesResult(
             sessions=[{"id": f"conv_{i}", "status": "idle"} for i in range(39)], error=None
         ),
@@ -321,27 +321,27 @@ def test_upgrade_pre_passes_prerelease_flag_to_installer(
 ) -> None:
     """``--pre`` upgrade runs the uv command with ``--prerelease allow``."""
     monkeypatch.setattr(
-        "omnigent.update_check.fetch_latest_version",
+        "zof_neutral.update_check.fetch_latest_version",
         lambda include_prereleases=False, **_kw: "0.1.1rc1",
     )
-    monkeypatch.setattr("omnigent.cli._wait_for_local_sessions_to_drain", lambda: None)
-    monkeypatch.setattr("omnigent.cli._stop_local_server_and_daemon", lambda *, force: False)
+    monkeypatch.setattr("zof_neutral.cli._wait_for_local_sessions_to_drain", lambda: None)
+    monkeypatch.setattr("zof_neutral.cli._stop_local_server_and_daemon", lambda *, force: False)
     ran: list[str] = []
     monkeypatch.setattr(
-        "omnigent.update_check._run_upgrade_command",
+        "zof_neutral.update_check._run_upgrade_command",
         lambda command, _console: ran.append(command) or 0,
     )
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.1.1rc1", None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.1.1rc1", None)
     )
 
     result = CliRunner().invoke(cli, ["upgrade", "--pre"])
 
     assert result.exit_code == 0, result.output
-    assert ran == ["uv tool upgrade --reinstall --link-mode copy omnigent --prerelease allow"]
+    assert ran == ["uv tool upgrade --reinstall --link-mode copy zof-neutral --prerelease allow"]
 
 
-# ── ``omni update`` alias ────────────────────────────────────────────
+# ── ``zof-neutral update`` alias ────────────────────────────────────────────
 
 
 def test_update_is_alias_for_upgrade_same_callback() -> None:
@@ -361,13 +361,13 @@ def test_update_is_alias_for_upgrade_same_callback() -> None:
 
 
 def test_update_up_to_date(monkeypatch: pytest.MonkeyPatch, _wheel_install: None) -> None:
-    """``omni update`` runs the upgrade flow end-to-end (up-to-date path)."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.1.0")
+    """``zof-neutral update`` runs the upgrade flow end-to-end (up-to-date path)."""
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.1.0")
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("upgrade command ran while already up to date")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["update"])
 
@@ -380,12 +380,12 @@ def test_update_check_matches_upgrade_check(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """``update --check`` behaves identically to ``upgrade --check``."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("--check must not run the upgrade")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     runner = CliRunner()
     update_result = runner.invoke(cli, ["update", "--check"])
@@ -398,7 +398,7 @@ def test_update_check_matches_upgrade_check(
 
 def test_update_suppresses_update_check_like_upgrade() -> None:
     """``update`` is special-cased alongside ``upgrade`` in the skip set."""
-    from omnigent.cli import _should_skip_update_check
+    from zof_neutral.cli import _should_skip_update_check
 
     assert _should_skip_update_check(["update"]) is True
     assert _should_skip_update_check(["upgrade"]) is True
@@ -414,11 +414,11 @@ def test_upgrade_noop_install_reports_failure_not_success(
     cache). The old code printed "✓ Upgraded to v0.2.0" anyway, so the next
     ``--check`` kept reporting the same update — the bug this guards against.
     """
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", lambda *_a, **_k: 0)
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", lambda *_a, **_k: 0)
     # The installer ran (exit 0) but the version is unchanged.
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.1.0", None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.1.0", None)
     )
 
     result = CliRunner().invoke(cli, ["upgrade"])
@@ -432,10 +432,10 @@ def test_upgrade_unconfirmed_version_is_honest(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """When the new version can't be read back, don't assert a version."""
-    monkeypatch.setattr("omnigent.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", lambda *_a, **_k: 0)
+    monkeypatch.setattr("zof_neutral.update_check.fetch_latest_version", lambda *_a, **_k: "0.2.0")
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", lambda *_a, **_k: 0)
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: (None, None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: (None, None)
     )
 
     result = CliRunner().invoke(cli, ["upgrade"])
@@ -449,18 +449,18 @@ def test_upgrade_git_install_up_to_date(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """A git install whose ref hasn't moved reports up to date by commit."""
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", _git_install_info)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", _git_install_info)
     # fetch_latest_version must never be consulted for a git install.
     monkeypatch.setattr(
-        "omnigent.update_check.fetch_latest_version",
+        "zof_neutral.update_check.fetch_latest_version",
         lambda *_a, **_k: pytest.fail("git install must not query PyPI"),
     )
-    monkeypatch.setattr("omnigent.update_check._remote_git_head", lambda _url: "a" * 40)
+    monkeypatch.setattr("zof_neutral.update_check._remote_git_head", lambda _url: "a" * 40)
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("nothing to re-pull when already at the ref HEAD")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade"])
 
@@ -472,13 +472,13 @@ def test_upgrade_git_check_behind_exits_nonzero(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """``--check`` on a git install behind its ref reports the delta, exits non-zero."""
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", _git_install_info)
-    monkeypatch.setattr("omnigent.update_check._remote_git_head", lambda _url: "b" * 40)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", _git_install_info)
+    monkeypatch.setattr("zof_neutral.update_check._remote_git_head", lambda _url: "b" * 40)
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("--check must not re-pull")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade", "--check"])
 
@@ -490,17 +490,17 @@ def test_upgrade_git_install_repulls_and_verifies_commit(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """A git install behind its ref re-pulls and reports the NEW commit."""
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", _git_install_info)
-    monkeypatch.setattr("omnigent.update_check._remote_git_head", lambda _url: "b" * 40)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", _git_install_info)
+    monkeypatch.setattr("zof_neutral.update_check._remote_git_head", lambda _url: "b" * 40)
 
     ran: list[str] = []
     monkeypatch.setattr(
-        "omnigent.update_check._run_upgrade_command",
+        "zof_neutral.update_check._run_upgrade_command",
         lambda command, _console: ran.append(command) or 0,
     )
     # After re-pull the install is at the new commit.
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.1.0", "b" * 40)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.1.0", "b" * 40)
     )
 
     result = CliRunner().invoke(cli, ["upgrade"])
@@ -508,7 +508,7 @@ def test_upgrade_git_install_repulls_and_verifies_commit(
     assert result.exit_code == 0, result.output
     assert ran == [
         f"uv tool install --reinstall --link-mode copy{_UV_PY} "
-        "git+https://github.com/omnigent-ai/omnigent.git"
+        "git+https://github.com/Zof-AI/zof-neutral.git"
     ]
     assert "Updated to git bbbbbbbbb" in result.output
 
@@ -517,12 +517,12 @@ def test_upgrade_git_install_noop_does_not_claim_update(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """If the re-pull leaves the commit unchanged, say so — don't claim an update."""
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", _git_install_info)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", _git_install_info)
     # Remote unknown (e.g. offline) → re-pull anyway, then verify by commit.
-    monkeypatch.setattr("omnigent.update_check._remote_git_head", lambda _url: None)
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", lambda *_a, **_k: 0)
+    monkeypatch.setattr("zof_neutral.update_check._remote_git_head", lambda _url: None)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", lambda *_a, **_k: 0)
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.1.0", "a" * 40)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.1.0", "a" * 40)
     )
 
     result = CliRunner().invoke(cli, ["upgrade"])
@@ -537,13 +537,13 @@ def test_upgrade_git_confirmed_behind_but_repull_noop_fails(
 ) -> None:
     """Regression: known-behind git install whose re-pull doesn't move the commit
     must FAIL, not silently exit 0 (else it recreates the loop on the git path)."""
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", _git_install_info)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", _git_install_info)
     # Remote HEAD differs from the installed commit ("a"*40) → positively behind.
-    monkeypatch.setattr("omnigent.update_check._remote_git_head", lambda _url: "b" * 40)
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", lambda *_a, **_k: 0)
+    monkeypatch.setattr("zof_neutral.update_check._remote_git_head", lambda _url: "b" * 40)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", lambda *_a, **_k: 0)
     # …but the re-pull left the install on the SAME commit (pinned ref / cached).
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.1.0", "a" * 40)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.1.0", "a" * 40)
     )
 
     result = CliRunner().invoke(cli, ["upgrade"])
@@ -583,7 +583,7 @@ def test_newest_nightly_version_none_when_no_nightlies() -> None:
 def test_nightly_suggestion_shapes_per_installer() -> None:
     """Every installer maps to a git spec pinned to the nightly tag."""
     version = "0.9.0.dev20260804"
-    spec = f"git+https://github.com/omnigent-ai/omnigent@v{version}"
+    spec = f"git+https://github.com/Zof-AI/zof-neutral@v{version}"
 
     def info_for(installer: str | None) -> _InstalledWheelInfo:
         return _InstalledWheelInfo(
@@ -614,12 +614,12 @@ def test_nightly_suggestion_shapes_per_installer() -> None:
 
 def test_upgrade_nightly_up_to_date(monkeypatch: pytest.MonkeyPatch, _wheel_install: None) -> None:
     """Installed version == newest nightly → no-op, nothing stopped or run."""
-    monkeypatch.setattr("omnigent.update_check._latest_nightly_version", lambda: "0.1.0")
+    monkeypatch.setattr("zof_neutral.update_check._latest_nightly_version", lambda: "0.1.0")
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("upgrade command ran while already on the newest nightly")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade", "--nightly"])
 
@@ -632,7 +632,7 @@ def test_upgrade_nightly_installs_pinned_tag(
 ) -> None:
     """A newer nightly → runs the git-pinned installer command and verifies."""
     monkeypatch.setattr(
-        "omnigent.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
+        "zof_neutral.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
     )
 
     ran: list[str] = []
@@ -641,9 +641,9 @@ def test_upgrade_nightly_installs_pinned_tag(
         ran.append(command)
         return 0
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _run)
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution",
+        "zof_neutral.update_check._probe_installed_distribution",
         lambda: ("0.2.0.dev20260804", None),
     )
 
@@ -652,7 +652,7 @@ def test_upgrade_nightly_installs_pinned_tag(
     assert result.exit_code == 0, result.output
     assert ran == [
         f"uv tool install --reinstall --link-mode copy{_UV_PY} "
-        "git+https://github.com/omnigent-ai/omnigent@v0.2.0.dev20260804"
+        "git+https://github.com/Zof-AI/zof-neutral@v0.2.0.dev20260804"
     ]
     assert "Upgraded to nightly v0.2.0.dev20260804" in result.output
 
@@ -662,13 +662,13 @@ def test_upgrade_nightly_check_exits_nonzero(
 ) -> None:
     """``--nightly --check`` with a different nightly → report and exit 1, no upgrade."""
     monkeypatch.setattr(
-        "omnigent.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
+        "zof_neutral.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
     )
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("--check must not run the upgrade")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade", "--nightly", "--check"])
 
@@ -680,7 +680,7 @@ def test_upgrade_nightly_no_tags_is_actionable(
     monkeypatch: pytest.MonkeyPatch, _wheel_install: None
 ) -> None:
     """No nightly tag reachable → a clear error, not a crash or a PyPI fallback."""
-    monkeypatch.setattr("omnigent.update_check._latest_nightly_version", lambda: None)
+    monkeypatch.setattr("zof_neutral.update_check._latest_nightly_version", lambda: None)
 
     result = CliRunner().invoke(cli, ["upgrade", "--nightly"])
 
@@ -708,7 +708,7 @@ def test_nightly_suggestion_preserves_and_unions_extras() -> None:
     assert suggestion.runnable
     assert suggestion.command == (
         f"uv tool install --reinstall --link-mode copy{_UV_PY} "
-        "git+https://github.com/omnigent-ai/omnigent@v0.9.0.dev20260804#egg=omnigent[all,server]"
+        "git+https://github.com/Zof-AI/zof-neutral@v0.9.0.dev20260804#egg=zof-neutral[all,server]"
     )
 
 
@@ -725,21 +725,21 @@ def test_upgrade_nightly_refuses_registry_pip(
         package_version="0.1.0",
         detected_installer="pip",
     )
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", lambda: pip_info)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", lambda: pip_info)
     monkeypatch.setattr(
-        "omnigent.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
+        "zof_neutral.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
     )
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("refused install shape must not run the installer")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade", "--nightly"])
 
     assert result.exit_code == 0, result.output
     assert "install the nightly manually" in result.output
-    assert "git+https://github.com/omnigent-ai/omnigent@v0.2.0.dev20260804" in result.output
+    assert "git+https://github.com/Zof-AI/zof-neutral@v0.2.0.dev20260804" in result.output
 
 
 def test_upgrade_nightly_dry_run_prints_without_running(
@@ -747,20 +747,20 @@ def test_upgrade_nightly_dry_run_prints_without_running(
 ) -> None:
     """``--nightly --dry-run`` prints the command and exits before any side effects."""
     monkeypatch.setattr(
-        "omnigent.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
+        "zof_neutral.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
     )
 
     def _must_not_run(*_a: object, **_k: object) -> int:
         raise AssertionError("--dry-run must not run the upgrade")
 
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", _must_not_run)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", _must_not_run)
 
     result = CliRunner().invoke(cli, ["upgrade", "--nightly", "--dry-run"])
 
     assert result.exit_code == 0, result.output
     assert (
         f"Would run: uv tool install --reinstall --link-mode copy{_UV_PY} "
-        "git+https://github.com/omnigent-ai/omnigent@v0.2.0.dev20260804" in result.output
+        "git+https://github.com/Zof-AI/zof-neutral@v0.2.0.dev20260804" in result.output
     )
 
 
@@ -777,15 +777,15 @@ def test_upgrade_nightly_rejects_target_version(
 def test_nightly_uv_never_uses_destructive_force() -> None:
     """No uv upgrade command may use ``--force``, whatever the install shape.
 
-    uv's ``--force`` removes the tool environment (and the ``omni`` /
-    ``omnigent`` executables) before the replacement is built. Nightlies build
+    uv's ``--force`` removes the tool environment (and the ``zof-neutral`` /
+    ``zof-neutral`` executables) before the replacement is built. Nightlies build
     from source, so the build can fail, and then nothing is left to fall back
     to. ``--reinstall`` performs the same registry-to-git hop and the same
     tag-to-tag hop while keeping the working install until the new one exists.
     """
     version = "0.9.0.dev20260804"
     for extras in ((), ("databricks",)):
-        for vcs_url in (None, "git+https://github.com/a-fork/omnigent.git"):
+        for vcs_url in (None, "git+https://github.com/a-fork/zof_neutral.git"):
             info = _InstalledWheelInfo(
                 install_time_epoch=0.0,
                 installer="uv",
@@ -800,7 +800,7 @@ def test_nightly_uv_never_uses_destructive_force() -> None:
             assert "--force" not in command, command
             assert command.startswith(f"uv tool install --reinstall --link-mode copy{_UV_PY} ")
             # Always the nightly tag, never the fork's recorded URL.
-            assert f"git+https://github.com/omnigent-ai/omnigent@v{version}" in command
+            assert f"git+https://github.com/Zof-AI/zof-neutral@v{version}" in command
 
 
 def test_nightly_pipx_spells_out_the_tag_instead_of_reinstall() -> None:
@@ -824,11 +824,11 @@ def test_nightly_pipx_spells_out_the_tag_instead_of_reinstall() -> None:
 
     nightly = _build_nightly_upgrade_suggestion(pipx_info(None), "0.9.0.dev20260804")
     assert nightly.command == (
-        "pipx install --force git+https://github.com/omnigent-ai/omnigent@v0.9.0.dev20260804"
+        "pipx install --force git+https://github.com/Zof-AI/zof-neutral@v0.9.0.dev20260804"
     )
     # An ordinary extras-less VCS refresh still uses the cheap re-pull.
-    same_source = _build_upgrade_suggestion(pipx_info("git+https://host/omnigent.git"))
-    assert same_source.command == "pipx reinstall omnigent"
+    same_source = _build_upgrade_suggestion(pipx_info("git+https://host/zof_neutral.git"))
+    assert same_source.command == "pipx reinstall zof-neutral"
 
 
 def test_upgrade_failure_message_reports_a_destroyed_install(
@@ -836,7 +836,7 @@ def test_upgrade_failure_message_reports_a_destroyed_install(
 ) -> None:
     """A failed upgrade must not claim the old install survived when it didn't."""
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: (None, None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: (None, None)
     )
 
     message = _upgrade_failure_message(1, {"databricks"})
@@ -848,15 +848,15 @@ def test_upgrade_failure_message_reports_a_destroyed_install(
     assert "uv sync --extra all --group dev" in message
     assert "install.sh" not in message
     assert "zof-neutral login" in message
-    assert "OMNIGENT_SKIP_WEB_UI=true" in message
+    assert "ZOF_NEUTRAL_SKIP_WEB_UI=true" in message
 
 
 def test_upgrade_failure_message_confirms_a_surviving_install(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """When the probe still finds omnigent, the reassuring message is correct."""
+    """When the probe still finds zof-neutral, the reassuring message is correct."""
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: ("0.8.2", None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: ("0.8.2", None)
     )
 
     message = _upgrade_failure_message(1)
@@ -872,15 +872,15 @@ def test_upgrade_nightly_failure_surfaces_recovery_when_install_is_gone(
     This is the reported bug end to end: the web-UI build fails, the installer
     exits non-zero, and the CLI used to answer "your previous install is
     intact" purely from the exit code, sending the user to inspect PATH while
-    ``omni`` was actually gone.
+    ``zof-neutral`` was actually gone.
     """
     monkeypatch.setattr(
-        "omnigent.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
+        "zof_neutral.update_check._latest_nightly_version", lambda: "0.2.0.dev20260804"
     )
-    monkeypatch.setattr("omnigent.update_check._run_upgrade_command", lambda *_a: 1)
+    monkeypatch.setattr("zof_neutral.update_check._run_upgrade_command", lambda *_a: 1)
     # The installer replaced the environment, then the build failed.
     monkeypatch.setattr(
-        "omnigent.update_check._probe_installed_distribution", lambda: (None, None)
+        "zof_neutral.update_check._probe_installed_distribution", lambda: (None, None)
     )
 
     result = CliRunner().invoke(cli, ["upgrade", "--nightly"])

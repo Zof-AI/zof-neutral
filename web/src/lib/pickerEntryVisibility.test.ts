@@ -102,7 +102,7 @@ describe("subscribeHiddenPickerAgents", () => {
   it("ignores a storage event for an unrelated key", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeHiddenPickerAgents(listener);
-    window.dispatchEvent(new StorageEvent("storage", { key: "omnigent:ui-font-size" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "zof-neutral:ui-font-size" }));
     expect(listener).not.toHaveBeenCalled();
     unsubscribe();
   });

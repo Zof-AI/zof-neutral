@@ -12,11 +12,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.runner.app import create_runner_app
-from omnigent.terminals import TerminalRegistry, file_names, file_staging
-from omnigent.terminals.file_staging import STAGING_DIRNAME, live_staging_areas
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
+from zof_neutral.inner.sandbox import SandboxPolicy
+from zof_neutral.runner.app import create_runner_app
+from zof_neutral.terminals import TerminalRegistry, file_names, file_staging
+from zof_neutral.terminals.file_staging import STAGING_DIRNAME, live_staging_areas
 
 FILES = "/v1/sessions/{session}/resources/terminals/{terminal}/files"
 
@@ -30,7 +30,7 @@ def _seed(registry: TerminalRegistry, conversation_id: str, instance: object) ->
 def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     directory = tmp_path / "data"
     directory.mkdir(mode=0o700)
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(directory))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(directory))
     monkeypatch.setattr(file_staging, "_process_staging", None)
     return directory
 
@@ -50,7 +50,7 @@ def registry(tmp_path: Path, data_dir: Path) -> TerminalRegistry:
 async def client(
     registry: TerminalRegistry, monkeypatch: pytest.MonkeyPatch
 ) -> AsyncIterator[httpx.AsyncClient]:
-    from omnigent.runtime import _globals
+    from zof_neutral.runtime import _globals
 
     # The runner app installs its registry process-wide; put the previous one back after.
     monkeypatch.setattr(_globals, "_terminal_registry", _globals._terminal_registry)
@@ -74,7 +74,7 @@ async def _stage(
     return await client.post(
         FILES.format(session=session, terminal=terminal),
         content=content,
-        headers={"Content-Type": "application/octet-stream", "X-Omnigent-Filename": name},
+        headers={"Content-Type": "application/octet-stream", "X-Zof-Neutral-Filename": name},
     )
 
 
@@ -283,7 +283,7 @@ async def test_the_sweep_keeps_live_terminals_and_removes_the_rest(
     client: httpx.AsyncClient, registry: TerminalRegistry, data_dir: Path
 ) -> None:
     staged = Path((await _stage(client)).json()["path"])
-    dead = data_dir / STAGING_DIRNAME / "omnigent-terminal-gone" / ("0" * 32)
+    dead = data_dir / STAGING_DIRNAME / "zof-neutral-terminal-gone" / ("0" * 32)
     dead.mkdir(mode=0o700, parents=True)
     (dead / "a.png").write_bytes(b"x")
 
@@ -308,7 +308,7 @@ async def _stage_while(
         content=body(),
         headers={
             "Content-Type": "application/octet-stream",
-            "X-Omnigent-Filename": "shot.png",
+            "X-Zof-Neutral-Filename": "shot.png",
             "Content-Length": str(length),
         },
     )
@@ -376,10 +376,10 @@ for name in {posix_only!r}:
         delattr(os, name)
 
 import httpx
-import omnigent.runner._entry  # noqa: F401 - the runner's startup imports
-from omnigent.runner.app import create_runner_app
-from omnigent.terminals import TerminalRegistry
-from omnigent.terminals.file_staging import run_terminal_file_sweeper, staging_supported
+import zof_neutral.runner._entry  # noqa: F401 - the runner's startup imports
+from zof_neutral.runner.app import create_runner_app
+from zof_neutral.terminals import TerminalRegistry
+from zof_neutral.terminals.file_staging import run_terminal_file_sweeper, staging_supported
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 assert not staging_supported()
@@ -399,7 +399,8 @@ async def main():
         sent = await client.post(
             path,
             content=b"png",
-            headers={{"Content-Type": "application/octet-stream", "X-Omnigent-Filename": "a.png"}},
+            headers={{"Content-Type": "application/octet-stream", "X-Zof-Neutral-Filename":
+            "a.png"}},
         )
     instance._remove_staged_files()
     print(probe.status_code, probe.json()["error"]["code"], sent.status_code)
@@ -418,7 +419,7 @@ def test_a_runner_without_posix_file_primitives_starts_and_says_files_are_unavai
     result = subprocess.run(
         [sys.executable, "-c", _WINDOWS_RUNNER.format(posix_only=_POSIX_ONLY)],
         cwd=repo,
-        env={**os.environ, "OMNIGENT_DATA_DIR": str(tmp_path), "PYTHONPATH": str(repo)},
+        env={**os.environ, "ZOF_NEUTRAL_DATA_DIR": str(tmp_path), "PYTHONPATH": str(repo)},
         capture_output=True,
         text=True,
         timeout=120,

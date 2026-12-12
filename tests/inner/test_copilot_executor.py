@@ -1,4 +1,4 @@
-"""Tests for :class:`omnigent.inner.copilot_executor.CopilotExecutor`.
+"""Tests for :class:`zof_neutral.inner.copilot_executor.CopilotExecutor`.
 
 The copilot harness drives the GitHub Copilot SDK (``github-copilot-sdk``,
 imported as ``copilot``). The SDK is replaced with an injected fake module (so
@@ -22,8 +22,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner import copilot_executor
-from omnigent.inner.copilot_executor import (
+from zof_neutral.inner import copilot_executor
+from zof_neutral.inner.copilot_executor import (
     COPILOT_HOST_ENV_VAR,
     CopilotExecutor,
     CopilotGatewayConfig,
@@ -39,7 +39,7 @@ from omnigent.inner.copilot_executor import (
     _resolve_reasoning_effort,
     gateway_provider_config,
 )
-from omnigent.inner.executor import (
+from zof_neutral.inner.executor import (
     CompactionComplete,
     ExecutorConfig,
     ExecutorError,
@@ -51,9 +51,9 @@ from omnigent.inner.executor import (
     ToolCallStatus,
     TurnComplete,
 )
-from omnigent.onboarding import copilot_auth
-from omnigent.runtime.harnesses._executor_adapter import _bridge_one_dispatch
-from omnigent.runtime.mcp_tool_result import encode_mcp_image_result
+from zof_neutral.onboarding import copilot_auth
+from zof_neutral.runtime.harnesses._executor_adapter import _bridge_one_dispatch
+from zof_neutral.runtime.mcp_tool_result import encode_mcp_image_result
 
 
 def _user(content: str, session_id: str = "conv1") -> Message:

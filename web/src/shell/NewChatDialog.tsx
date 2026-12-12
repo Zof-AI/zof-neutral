@@ -32,7 +32,7 @@ import { MAIN_CANVAS_ID } from "@/canvas/canvasLayout";
 import { CANVAS_QUERY_PARAM, canvasLocation } from "@/canvas/canvasNavigation";
 import { projectHomePath } from "@/projectHome/projectHomeNavigation";
 import { MobileHeaderControlPortal, SessionControlPortal } from "./MobileHeaderControlsSlot";
-import { OmniGlassSurface } from "@/components/OmniGlassSurface";
+import { ZofNeutralGlassSurface } from "@/components/ZofNeutralGlassSurface";
 import {
   ComposerWorkspaceBar,
   ComposerWorkspaceTrigger,
@@ -241,7 +241,7 @@ import {
   type ProjectPrefillConfig,
   type ProjectPrefillState,
 } from "./projectPrefill";
-import { getCliServerUrl, getOmnigentHostConfig, getOmnigentServerIdentity } from "@/lib/host";
+import { getCliServerUrl, getZofNeutralHostConfig, getZofNeutralServerIdentity } from "@/lib/host";
 import { quoteShellArgument } from "@/lib/shell";
 import { readLastAgentId, writeLastAgentId } from "@/lib/agentPreferences";
 import {
@@ -309,7 +309,7 @@ import {
   selectableSessionAgents,
 } from "@/lib/agentGrouping";
 import { cn } from "@/lib/utils";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { useZofNeutralAnalytics } from "@/lib/analytics";
 import { isCurrentServerLocal } from "@/lib/serverOrigin";
 import {
   isNativeCodingAgent,
@@ -628,7 +628,7 @@ export function ConnectHostInstructions({
   onSshConnected?: (hostId: string) => void;
 }) {
   // Managed servers add the Lakebox connect path. Other builds show only the
-  // plain `omni host` command. Driven by /v1/info.
+  // plain `zof-neutral host` command. Driven by /v1/info.
   const info = useServerInfo();
   // "loading" counts as no managed hints until the probe resolves, so the
   // Lakebox option never flashes in.
@@ -860,7 +860,7 @@ export function sessionsSharingDirectory(
 /**
  * Best-effort human-readable message for a failed POST /v1/sessions.
  *
- * Recognizes the OmnigentError shape (``{error: {message}}``) and
+ * Recognizes the ZofNeutralError shape (``{error: {message}}``) and
  * FastAPI's ``{detail}``; falls back to the status code otherwise.
  *
  * @param res Non-OK response from the session-create call.
@@ -907,13 +907,13 @@ export async function describeCreateError(res: Response): Promise<string> {
 }
 
 /**
- * The pre-feature "run omni setup" guidance (ReactNode), shown under the
+ * The pre-feature "run zof-neutral setup" guidance (ReactNode), shown under the
  * composer when the UI-driven setup feature is OFF.
  *
  * The ``needs-auth`` / ``binary-missing`` copy is Codex-specific ("run codex
- * login" / "set OMNIGENT_CODEX_PATH"), so it's gated on {@link isCodexHarness}.
+ * login" / "set ZOF_NEUTRAL_CODEX_PATH"), so it's gated on {@link isCodexHarness}.
  * Other harnesses that report those structured reasons (claude-native /
- * opencode-native now do) fall through to the generic "run omni setup"
+ * opencode-native now do) fall through to the generic "run zof-neutral setup"
  * message — matching the pre-feature behavior, where only Codex ever produced
  * these reasons and everything else showed the generic text.
  */
@@ -956,8 +956,8 @@ function harnessWarningMessage(
     return (
       <>
         {agentName} needs tmux {MIN_TMUX_VERSION} or newer on {hostName}. Install it (macOS:{" "}
-        <code>brew install tmux</code>), then check again. If Omnigent still can&apos;t find it,
-        quit and reopen the Omnigent app.
+        <code>brew install tmux</code>), then check again. If Zof Neutral still can&apos;t find it,
+        quit and reopen the Zof Neutral app.
       </>
     );
   }
@@ -991,7 +991,7 @@ function harnessWarningMessage(
  * Amber "harness not ready on this host" notice under the composer, for the
  * currently-selected agent (case A: surfaced without opening the picker).
  *
- * Gated on the setup feature: when OFF, renders the original "run omnigent
+ * Gated on the setup feature: when OFF, renders the original "run zof-neutral
  * setup" guidance so the flag-off UI is unchanged. When ON, offers a "Set up
  * <agent>" action that repairs native agents on user hosts in place, or opens
  * the setup checklist for other agents and managed hosts. An unresponsive CLI
@@ -1012,7 +1012,7 @@ function HarnessSetupNotice({
   featureEnabled: boolean;
   onSetup: () => void;
 }) {
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   return (
     <p
       // pl-2 lines the icon up with the chips tray directly above (which has
@@ -1197,7 +1197,7 @@ const EMPTY_HARNESS_TRIGGER_DETAILS: readonly { label: string; value: string }[]
 type ModelCatalogAvailability = "available" | "unavailable" | "unknown";
 
 // Harness icon kinds preferred for the picker's inline list, in display order.
-// A deployment that seeds none of these (OMNIGENT_SEEDED_AGENTS) backfills the
+// A deployment that seeds none of these (ZOF_NEUTRAL_SEEDED_AGENTS) backfills the
 // list from whatever is launchable rather than showing an empty group.
 const PRIMARY_HARNESS_ORDER: readonly string[] = ["claude", "cursor", "codex"];
 // Preferred order within the "Other..." submenu.
@@ -2187,7 +2187,7 @@ export interface LandingDraft {
   workspaceFromConfig: boolean;
 }
 
-const LANDING_IMPORT_DISMISSED_STORAGE_KEY = "omnigent:landing-import-dismissed";
+const LANDING_IMPORT_DISMISSED_STORAGE_KEY = "zof-neutral:landing-import-dismissed";
 export interface LandingDraftState {
   draft: LandingDraft | null;
   revision: number;
@@ -2228,10 +2228,10 @@ interface KeptLinkedPrompt {
 // without a server identity. A known viewer mismatch drops it, but identity
 // resolves after first render, so an unknown viewer is not tied to it.
 function linkedPromptStorageKey(siblingSourceId: string | null): string | null {
-  const server = getOmnigentServerIdentity();
+  const server = getZofNeutralServerIdentity();
   return server === null
     ? null
-    : `omnigent:linked-prompt:${JSON.stringify([server, siblingSourceId])}`;
+    : `zof-neutral:linked-prompt:${JSON.stringify([server, siblingSourceId])}`;
 }
 
 function keepLinkedPrompt(siblingSourceId: string | null, text: string): KeptLinkedPrompt | null {
@@ -2317,8 +2317,8 @@ function NewChatWorkspaceControls({ children }: { children: ReactNode }) {
   const isMobile = useIsMobileViewport();
   if (!isMobile) return children;
   return (
-    <fieldset className="new-chat-workspace-controls relative isolate z-30 min-w-0 max-w-full self-center rounded-[20px] [--omni-glass-drop-shadow:0_0_#0000]">
-      <OmniGlassSurface borderRadius={20} className="-z-10" />
+    <fieldset className="new-chat-workspace-controls relative isolate z-30 min-w-0 max-w-full self-center rounded-[20px] [--zof-neutral-glass-drop-shadow:0_0_#0000]">
+      <ZofNeutralGlassSurface borderRadius={20} className="-z-10" />
       {children}
     </fieldset>
   );
@@ -2435,7 +2435,7 @@ function NewChatLandingContent({
   // Single send-telemetry point (see handleCreate). Emitting there rather than
   // via the Start button's componentId covers Enter-key sends too, which never
   // submit the form and would otherwise bypass the Button entirely.
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   const heading = useHeading();
   const serverUrl = getCliServerUrl();
 
@@ -2583,7 +2583,7 @@ function NewChatLandingContent({
     ? startingAgentStatus === "pending"
     : agentsAreCatalogOnly && !pinnedAgentsResolved;
   const info = useServerInfo();
-  // refetchOnFocus: returning from a terminal `omni setup` must clear the
+  // refetchOnFocus: returning from a terminal `zof-neutral setup` must clear the
   // readiness badge even if the live push was missed while the tab was hidden.
   const {
     data: destinationHosts,
@@ -2607,7 +2607,7 @@ function NewChatLandingContent({
   );
 
   // Offer an import affordance on the empty landing: a brand-new user with no
-  // Omnigent sessions can pull in their existing local CLI history. Same query
+  // Zof Neutral sessions can pull in their existing local CLI history. Same query
   // key ChatPage already holds, so this reuses the cache. Wait for data before
   // deciding so the button doesn't flash for returning users.
   const { data: conversationsData } = useLoadedConversations();
@@ -2932,7 +2932,7 @@ function NewChatLandingContent({
   const ossRoutingConfigured = info !== "loading" && info.smart_routing_sources.oss;
   // Gates the whole UI-driven setup experience (Set up affordance + dialog +
   // collapsed badge). OFF → the composer/picker fall back to the original
-  // "run omni setup" guidance, so a disabled flag is a no-op on the UI.
+  // "run zof-neutral setup" guidance, so a disabled flag is a no-op on the UI.
   const harnessInstallEnabled = isFeatureEnabled(info, "harness_install");
   // Unfiltered brain-harness labels: safe for membership checks and for
   // labelling an existing pick, but the OPTIONS offered in the gear modal use
@@ -2962,7 +2962,7 @@ function NewChatLandingContent({
   // Embed-only docs seam: when the host passes additional docs and managed
   // sandboxes are unavailable, keep the sandbox row visible but disabled and
   // attach a help tooltip with a clickable link.
-  const docsLinks = getOmnigentHostConfig().docsLinks;
+  const docsLinks = getZofNeutralHostConfig().docsLinks;
   const newSandboxTooltipContent = docsLinks?.newSandbox;
   // Embed-only docs seam for Databricks git auth setup. Standalone leaves this
   // undefined, so no tooltip is rendered.
@@ -3137,7 +3137,7 @@ function NewChatLandingContent({
   }, []);
 
   // Project to file the new session under. Empty = unfiled. Stamped as the
-  // `omni_project` label at create (so the row is filed from its first sidebar
+  // `zof_neutral_project` label at create (so the row is filed from its first sidebar
   // appearance), then promoted to first-class `project_id` right after.
   // Pre-filled from the `?project=` param so the sidebar's per-project
   // "new session" pencil lands here with the project already selected.
@@ -3995,7 +3995,7 @@ function NewChatLandingContent({
     [availableCodexModels, sandboxSelected, sandboxCatalog],
   );
   // Devin model *families* (claude-opus-5, swe-2, …). Effort is a separate
-  // axis Omnigent carries as reasoning_effort and the runner recombines onto
+  // axis Zof Neutral carries as reasoning_effort and the runner recombines onto
   // the id at launch (resolve_devin_launch_model), so the list stays short
   // instead of enumerating every effort variant.
   const devinModelOptions = useMemo(
@@ -6232,7 +6232,7 @@ function NewChatLandingContent({
   }
 
   // Connect THIS desktop machine as a host for the current server, then select
-  // it — so the user doesn't have to run `omni host` in a terminal first. The
+  // it — so the user doesn't have to run `zof-neutral host` in a terminal first. The
   // bridge's controlHost resolves once the host is connected; we then read its
   // id, refresh the host list, and pick it.
   async function connectThisMachine() {
@@ -6548,8 +6548,8 @@ function NewChatLandingContent({
         expandMentionTokens(sanitizeInitialPrompt(message), taggedMentions),
         taggedMentions.some((m) => m.marker.startsWith("[Session: ")),
       );
-      // Native terminal agents open terminal-first: `omnigent.ui: terminal`
-      // tells the UI to render the terminal wrapper, and `omnigent.wrapper`
+      // Native terminal agents open terminal-first: `zof_neutral.ui: terminal`
+      // tells the UI to render the terminal wrapper, and `zof_neutral.wrapper`
       // selects which CLI bridge the runner launches — the values are the
       // registered wrapper ids the runner keys off, not the display name. The
       // DANGEROUS codex full-bypass opt-in rides along as an extra label (only
@@ -6589,7 +6589,7 @@ function NewChatLandingContent({
         workspaceFromConfigRef.current &&
         storedProjectConfig?.workspace != null &&
         workspaceTrimmed === storedProjectConfig.workspace;
-      // When filing into a project by LABEL, stamp its legacy `omni_project`
+      // When filing into a project by LABEL, stamp its legacy `zof_neutral_project`
       // label at create so the session is BORN FILED. The sidebar dual-reads
       // project membership from this label OR the first-class `project_id` the
       // follow-up move sets, so the row groups under its project from its very
@@ -6686,7 +6686,7 @@ function NewChatLandingContent({
           // Atomic filing: the server sets first-class `project_id` at create.
           metadata.project_id = createProjectId;
         } else if (selectedProject) {
-          // Born-filed: stamp the project's `omni_project` label so a bundled
+          // Born-filed: stamp the project's `zof_neutral_project` label so a bundled
           // session groups under its project from its first sidebar appearance,
           // same as the JSON path (see `createLabels`).
         }
@@ -6989,7 +6989,7 @@ function NewChatLandingContent({
         void queryClient.invalidateQueries({ queryKey: ["project-sessions"] });
       } else if (selectedProject) {
         // Promote the born-filed session to first-class project membership.
-        // The create above already stamped the `omni_project` label (so the
+        // The create above already stamped the `zof_neutral_project` label (so the
         // row groups under its project immediately); this move sets the
         // first-class `project_id` and clears that label — the single source
         // of truth after the dual-read transition. Non-fatal if it fails: the
@@ -7010,7 +7010,7 @@ function NewChatLandingContent({
           // useProjectSessions, separate from the global conversations list).
           void queryClient.invalidateQueries({ queryKey: ["project-sessions"] });
         } catch {
-          // Non-fatal: the create already stamped the `omni_project` label, so
+          // Non-fatal: the create already stamped the `zof_neutral_project` label, so
           // the session stays filed under its project by label even if this
           // `project_id` promotion fails — the sidebar's dual-read grouping
           // still shows it under the project.
@@ -7629,7 +7629,7 @@ function NewChatLandingContent({
                         autoCorrect="off"
                         autoCapitalize="off"
                         spellCheck={false}
-                        name="omnigent-worktree-branch"
+                        name="zof-neutral-worktree-branch"
                         // pr-9 leaves room for the generate button overlaid at
                         // the right edge.
                         className="rounded-md border border-input bg-background py-2 pr-9 pl-3 text-sm outline-none transition-colors focus-visible:border-ring"

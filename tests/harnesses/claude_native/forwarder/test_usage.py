@@ -15,8 +15,8 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native import bridge
+import zof_neutral.harnesses.claude_native.forwarder as forwarder
+from zof_neutral.harnesses.claude_native import bridge
 
 
 def test_usage_from_status_state_surfaces_cumulative_cost() -> None:
@@ -64,7 +64,7 @@ def otel_exporter(monkeypatch: pytest.MonkeyPatch) -> Iterator[InMemorySpanExpor
     Restores the previous provider on teardown so OTel's set-once
     semantics do not leak into later tests in the same process.
     """
-    monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "true")
+    monkeypatch.setenv("ZOF_NEUTRAL_TELEMETRY_ENABLED", "true")
     previous = otel_trace._TRACER_PROVIDER  # type: ignore[attr-defined]
     previous_done = otel_trace._TRACER_PROVIDER_SET_ONCE._done  # type: ignore[attr-defined]
     in_mem = InMemorySpanExporter()
@@ -90,7 +90,7 @@ def _ok_usage_client() -> httpx.AsyncClient:
     """
     return httpx.AsyncClient(
         transport=httpx.MockTransport(lambda _request: httpx.Response(200, json={})),
-        base_url="http://omnigent.test",
+        base_url="http://zof-neutral.test",
     )
 
 
@@ -528,24 +528,24 @@ async def test_forward_session_cost_prices_saved_inference_binding(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Saved bindings price child spend; invalid bindings still forward known cost."""
-    from omnigent.llms.context_window import ModelPricing
+    from zof_neutral.llms.context_window import ModelPricing
 
     def provider(rate: float, *, default: bool) -> dict[str, Any]:
         return {
             "kind": "local",
             "default": default,
             "anthropic": {
-                "base_url": "${OMNI_NATIVE_PRICING_ENDPOINT}",
-                "api_key": "${OMNI_NATIVE_PRICING_KEY}",
+                "base_url": "${ZOF_NEUTRAL_NATIVE_PRICING_ENDPOINT}",
+                "api_key": "${ZOF_NEUTRAL_NATIVE_PRICING_KEY}",
                 "pricing": {"input_per_million": rate, "output_per_million": 0.0},
             },
         }
 
-    monkeypatch.delenv("OMNI_NATIVE_PRICING_ENDPOINT", raising=False)
-    monkeypatch.delenv("OMNI_NATIVE_PRICING_KEY", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_NATIVE_PRICING_ENDPOINT", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_NATIVE_PRICING_KEY", raising=False)
     ambient_config: dict[str, Any] = {"providers": {"ambient": provider(1.0, default=True)}}
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config._load_config",
+        "zof_neutral.onboarding.provider_config._load_config",
         lambda: ambient_config,
     )
     saved_path = tmp_path / "inference.json"
@@ -561,10 +561,10 @@ async def test_forward_session_cost_prices_saved_inference_binding(
         ),
         encoding="utf-8",
     )
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(saved_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_INFERENCE_CONFIG", str(saved_path))
     monkeypatch.setattr(bridge, "_TRANSCRIPT_PRICING_CACHE", {})
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "zof_neutral.llms.context_window.fetch_model_pricing",
         lambda _model: pytest.fail("Static provider rates must not query the catalog"),
     )
     bridge_dir = tmp_path / "bridge"
@@ -618,13 +618,13 @@ async def test_forward_session_cost_prices_saved_inference_binding(
 
         await poll()
         caplog.clear()
-        monkeypatch.delenv("OMNIGENT_INFERENCE_CONFIG")
+        monkeypatch.delenv("ZOF_NEUTRAL_INFERENCE_CONFIG")
         ambient_config.clear()
         ambient_config["inference"] = {
             "harnesses": {"claude-native": {"provider": "removed-provider"}}
         }
         monkeypatch.setattr(
-            "omnigent.llms.context_window.fetch_model_pricing",
+            "zof_neutral.llms.context_window.fetch_model_pricing",
             lambda _: ModelPricing(input_per_token=3.0 / 1_000_000, output_per_token=0.0),
         )
         await poll()

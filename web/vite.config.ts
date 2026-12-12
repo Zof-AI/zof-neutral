@@ -11,22 +11,22 @@ import { shikiManualChunk } from "./vite.shiki";
 import { streamdownManualChunk } from "./vite.streamdown";
 import { devServerWorkerExports, workerBuildOptions } from "./vite.workerExports";
 
-// Databricks workspace-hosted omnigent is mounted behind the api-proxy at this
+// Databricks workspace-hosted zof-neutral is mounted behind the api-proxy at this
 // path; a local / self-hosted server mounts at the root. Mirrors the Python
-// WORKSPACE_API_PATH (omnigent/cli_auth.py) so both sides agree on the shape of
+// WORKSPACE_API_PATH (zof_neutral/cli_auth.py) so both sides agree on the shape of
 // a workspace URL.
 const WORKSPACE_API_PATH = "/api/2.0/omnigent";
-// The workspace web-UI URL the CLI displays; mirrors WORKSPACE_UI_PATH in omnigent/util/server_url.py.
+// The workspace web-UI URL the CLI displays; mirrors WORKSPACE_UI_PATH in zof_neutral/util/server_url.py.
 const WORKSPACE_UI_PATH = "/omnigent";
 // Routes a request to one workspace on a host that fronts many; mirrors
-// DATABRICKS_ORG_ID_HEADER in omnigent/cli_auth.py.
+// DATABRICKS_ORG_ID_HEADER in zof_neutral/cli_auth.py.
 const DATABRICKS_ORG_ID_HEADER = "X-Databricks-Org-Id";
 
 function isWorkspaceHost(hostname: string): boolean {
   return hostname.endsWith(".databricks.com") || hostname.endsWith(".azuredatabricks.net");
 }
 
-// Resolve the proxy target. Point OMNIGENT_URL at a bare workspace origin
+// Resolve the proxy target. Point ZOF_NEUTRAL_URL at a bare workspace origin
 // (https://<ws>.databricks.com) and the api-proxy mount is filled in
 // automatically, so the browser's relative /v1/... paths reach the
 // workspace-hosted server without hand-typing the /api/2.0/omnigent prefix. An
@@ -36,7 +36,7 @@ function resolveTarget(raw: string): { target: string; orgId: string | null } {
   // A `?o=<org-id>` workspace selector moves into the org-id routing header.
   const orgId = url.searchParams.get("o");
   if (orgId !== null && !/^\d+$/.test(orgId)) {
-    throw new Error("OMNIGENT_URL ?o= must be a numeric workspace org id");
+    throw new Error("ZOF_NEUTRAL_URL ?o= must be a numeric workspace org id");
   }
   url.search = "";
   url.hash = "";
@@ -48,13 +48,13 @@ function resolveTarget(raw: string): { target: string; orgId: string | null } {
   return { target: url.toString().replace(/\/$/, ""), orgId };
 }
 
-const { target: OMNIGENT_URL, orgId: ORG_ID } = resolveTarget(
-  process.env.OMNIGENT_URL ?? "http://localhost:6767",
+const { target: ZOF_NEUTRAL_URL, orgId: ORG_ID } = resolveTarget(
+  process.env.ZOF_NEUTRAL_URL ?? "http://localhost:6767",
 );
 // Mint tokens from this Databricks CLI profile instead of matching by host.
-const DATABRICKS_PROFILE = process.env.OMNIGENT_DATABRICKS_PROFILE || undefined;
-const devTlsCert = process.env.OMNIGENT_DEV_TLS_CERT;
-const devTlsKey = process.env.OMNIGENT_DEV_TLS_KEY;
+const DATABRICKS_PROFILE = process.env.ZOF_NEUTRAL_DATABRICKS_PROFILE || undefined;
+const devTlsCert = process.env.ZOF_NEUTRAL_DEV_TLS_CERT;
+const devTlsKey = process.env.ZOF_NEUTRAL_DEV_TLS_KEY;
 
 let cliToken: { value: string | null; expiresAt: number } = { value: null, expiresAt: 0 };
 let refreshAt = 0;
@@ -124,7 +124,7 @@ function refreshToken(host: string): Promise<void> {
 }
 
 function resolveToken(host: string): string | null {
-  if (process.env.OMNIGENT_AUTH_TOKEN) return process.env.OMNIGENT_AUTH_TOKEN;
+  if (process.env.ZOF_NEUTRAL_AUTH_TOKEN) return process.env.ZOF_NEUTRAL_AUTH_TOKEN;
   const now = Date.now();
   if (now >= refreshAt) void refreshToken(host);
   return now < cliToken.expiresAt ? cliToken.value : null;
@@ -134,7 +134,7 @@ function configureProxy(target: string, useAuth: boolean): NonNullable<ProxyOpti
   const parsed = new URL(target);
   const host = parsed.origin;
   // The URL pathname becomes a prefix prepended to every proxied request.
-  // e.g. OMNIGENT_URL=https://host.com/api/2.0/omnigent means the browser's
+  // e.g. ZOF_NEUTRAL_URL=https://host.com/api/2.0/omnigent means the browser's
   // /v1/sessions is rewritten to /api/2.0/omnigent/v1/sessions before forwarding.
   const basePath = parsed.pathname.replace(/\/$/, "");
 
@@ -172,19 +172,19 @@ function configureProxy(target: string, useAuth: boolean): NonNullable<ProxyOpti
 function createProxyConfig(target: string, useAuth: boolean): Record<string, ProxyOptions> {
   const origin = new URL(target).origin;
   const configure = configureProxy(target, useAuth);
-  const byOrigin = JSON.parse(process.env.OMNIGENT_PROXY_HEADERS || "{}");
+  const byOrigin = JSON.parse(process.env.ZOF_NEUTRAL_PROXY_HEADERS || "{}");
   if (!byOrigin || typeof byOrigin !== "object" || Array.isArray(byOrigin)) {
-    throw new Error("OMNIGENT_PROXY_HEADERS must be a JSON object keyed by server origin");
+    throw new Error("ZOF_NEUTRAL_PROXY_HEADERS must be a JSON object keyed by server origin");
   }
   const configured = byOrigin[origin] === undefined ? {} : byOrigin[origin];
   if (!configured || typeof configured !== "object" || Array.isArray(configured)) {
-    throw new Error("OMNIGENT_PROXY_HEADERS entries must be header objects");
+    throw new Error("ZOF_NEUTRAL_PROXY_HEADERS entries must be header objects");
   }
   const headers = { ...(ORG_ID ? { [DATABRICKS_ORG_ID_HEADER]: ORG_ID } : {}), ...configured };
   for (const [name, value] of Object.entries(headers)) {
     validateHeaderName(name);
     if (typeof value !== "string") {
-      throw new Error("OMNIGENT_PROXY_HEADERS header values must be strings");
+      throw new Error("ZOF_NEUTRAL_PROXY_HEADERS header values must be strings");
     }
     validateHeaderValue(name, value);
   }
@@ -215,7 +215,7 @@ function createProxyConfig(target: string, useAuth: boolean): Record<string, Pro
       changeOrigin: true,
       configure,
     },
-    // The server's version manifest (/.well-known/omnigent.json), which the
+    // The server's version manifest (/.well-known/zof-neutral.json), which the
     // desktop shell reads to learn what it's talking to. Without this the dev
     // server answers with the SPA's index.html, and the shell — which rightly
     // refuses to parse HTML as a manifest — sees every dev server as
@@ -229,9 +229,9 @@ function createProxyConfig(target: string, useAuth: boolean): Record<string, Pro
   };
 }
 
-const parsed = new URL(OMNIGENT_URL);
+const parsed = new URL(ZOF_NEUTRAL_URL);
 const useAuth =
-  !!process.env.OMNIGENT_AUTH_TOKEN || !!DATABRICKS_PROFILE || isWorkspaceHost(parsed.hostname);
+  !!process.env.ZOF_NEUTRAL_AUTH_TOKEN || !!DATABRICKS_PROFILE || isWorkspaceHost(parsed.hostname);
 
 // A Databricks workspace-hosted server sits behind the multi-replica sharding
 // layer, so the dev bundle must emit the host_id slice key on host-scoped
@@ -251,15 +251,15 @@ function devProxyAuth(): Plugin {
     apply: "serve",
     async config() {
       if (!useAuth) {
-        console.log(`[dev-proxy] target=${OMNIGENT_URL}`);
+        console.log(`[dev-proxy] target=${ZOF_NEUTRAL_URL}`);
         return;
       }
       // Serve only once a token is ready, so the first requests are authenticated.
-      if (!process.env.OMNIGENT_AUTH_TOKEN) await refreshToken(parsed.origin);
+      if (!process.env.ZOF_NEUTRAL_AUTH_TOKEN) await refreshToken(parsed.origin);
       const token = resolveToken(parsed.origin);
       if (token) {
         console.log(
-          `[dev-proxy] target=${OMNIGENT_URL} (authenticated${isDatabricksWorkspaceEnv ? ", databricks-workspace" : ""})`,
+          `[dev-proxy] target=${ZOF_NEUTRAL_URL} (authenticated${isDatabricksWorkspaceEnv ? ", databricks-workspace" : ""})`,
         );
         return;
       }
@@ -267,7 +267,7 @@ function devProxyAuth(): Plugin {
       const login = profile ? `--profile ${profile}` : `--host ${parsed.origin}`;
       console.error(
         `\n[dev-proxy] ERROR: No auth token for ${parsed.origin}.\n` +
-          `  Set OMNIGENT_AUTH_TOKEN or OMNIGENT_DATABRICKS_PROFILE, or run:  databricks auth login ${login}\n`,
+          `  Set ZOF_NEUTRAL_AUTH_TOKEN or ZOF_NEUTRAL_DATABRICKS_PROFILE, or run:  databricks auth login ${login}\n`,
       );
       process.exit(1);
     },
@@ -324,10 +324,10 @@ function safariLookbehindWorkarounds(): Plugin {
 }
 
 // Stamps the bundle with its source commit so the CLI can warn when a pull
-// changed web/ but the gitignored bundle was never rebuilt (omnigent/server/web_ui_freshness.py).
+// changed web/ but the gitignored bundle was never rebuilt (zof_neutral/server/web_ui_freshness.py).
 function buildInfo(): Plugin {
   return {
-    name: "omnigent-build-info",
+    name: "zof-neutral-build-info",
     apply: "build",
     generateBundle() {
       let commit: string | null = null;
@@ -353,12 +353,12 @@ function buildInfo(): Plugin {
 export default defineConfig(({ command, mode }) => ({
   // Relative asset base for production builds so the SPA can be served under
   // any path prefix (e.g. code-server's `/proxy/6767/`), decided purely at
-  // server runtime via OMNIGENT_WEB_BASE_PATH — no separate build needed per
+  // server runtime via ZOF_NEUTRAL_WEB_BASE_PATH — no separate build needed per
   // deployment. Dynamic code-split chunks and the Monaco worker then resolve
   // relative to `import.meta.url` instead of a hardcoded `/assets/...`. The
   // server rewrites the entry/asset refs in `index.html` to absolute
   // `{base}/assets/...` at serve time (see `_rewrite_web_ui_index` in
-  // omnigent/server/app.py). Dev (`vite serve`) stays at root.
+  // zof_neutral/server/app.py). Dev (`vite serve`) stays at root.
   base: command === "build" ? "./" : "/",
   plugins: [
     buildInfo(),
@@ -388,7 +388,7 @@ export default defineConfig(({ command, mode }) => ({
       provider: "v8",
       // With `include` set, vitest counts every matching source file (untested
       // ones as 0%), so the total reflects the whole frontend — parity with the
-      // backend's --cov=omnigent, not just files a test happened to import.
+      // backend's --cov=zof-neutral, not just files a test happened to import.
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/**/*.test.{ts,tsx}",
@@ -406,7 +406,7 @@ export default defineConfig(({ command, mode }) => ({
         // entry (createRoot against the preload bridge). The flow's real logic
         // (steps, URL normalization) stays counted and is unit-tested.
         "src/components/onboarding/PixelBlast.tsx",
-        "src/components/onboarding/AnimatedOmnigentPanel.tsx",
+        "src/components/onboarding/AnimatedZofNeutralPanel.tsx",
         "src/server-selector-v2.tsx",
       ],
       reportsDirectory: "./coverage",
@@ -416,18 +416,18 @@ export default defineConfig(({ command, mode }) => ({
     },
   },
   server: {
-    // Set by `omnidev ui --https`. Vite 8 serves HTTP/2 whenever https is set, proxy included
+    // Set by `zof-neutral-dev ui --https`. Vite 8 serves HTTP/2 whenever https is set, proxy included
     // (resolveHttpServer ignores the proxy; the "downgrades to TLS" note in its d.ts is stale).
     https:
       command === "serve" && devTlsCert && devTlsKey
         ? { cert: readFileSync(devTlsCert), key: readFileSync(devTlsKey) }
         : undefined,
-    proxy: createProxyConfig(OMNIGENT_URL, useAuth),
+    proxy: createProxyConfig(ZOF_NEUTRAL_URL, useAuth),
   },
   build: {
     // default baseline is Safari 16.4+; iPadOS 15 can't parse dep regex lookbehinds (#1978)
     target: ["chrome111", "edge111", "firefox114", "safari15", "ios15"],
-    outDir: path.resolve(__dirname, "../omnigent/server/static/web-ui"),
+    outDir: path.resolve(__dirname, "../zof_neutral/server/static/web-ui"),
     emptyOutDir: true,
     rollupOptions: {
       output: {

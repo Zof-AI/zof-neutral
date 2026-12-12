@@ -17,25 +17,25 @@ import pytest_asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, MockTransport, Request, Response
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.models import model_catalog
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.managed_hosts import (
+from tests.server.helpers import build_agent_bundle, create_test_agent
+from zof_neutral.db.utils import generate_agent_id
+from zof_neutral.models import model_catalog
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
     NoReachableModels,
 )
-from omnigent.server.routes import sandbox_inference as sandbox_inference_routes
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes.sessions import routes_core, routes_events
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from tests.server.helpers import build_agent_bundle, create_test_agent
+from zof_neutral.server.routes import sandbox_inference as sandbox_inference_routes
+from zof_neutral.server.routes import sessions as sessions_module
+from zof_neutral.server.routes.sessions import routes_core, routes_events
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -164,7 +164,7 @@ async def env(
 async def _json_create(env: _Env, **overrides: Any):
     agent = await create_test_agent(
         env.client,
-        executor={"type": "omnigent", "config": {"harness": "codex"}},
+        executor={"type": "zof-neutral", "config": {"harness": "codex"}},
         include_llm=False,
     )
     return await env.client.post(
@@ -181,7 +181,7 @@ async def _json_create(env: _Env, **overrides: Any):
 
 @pytest.mark.parametrize("location", ["provider", "discovery"])
 async def test_literal_credentials_rejected_before_session_or_artifact_writes(env: _Env, location):
-    from omnigent.server.inference_catalog import SandboxInferenceService
+    from zof_neutral.server.inference_catalog import SandboxInferenceService
 
     target = env.app.state.sandbox_config.default
     if location == "provider":
@@ -194,7 +194,7 @@ async def test_literal_credentials_rejected_before_session_or_artifact_writes(en
     env.app.state.inference_catalog = SandboxInferenceService(env.app.state)
     agent = await create_test_agent(
         env.client,
-        executor={"type": "omnigent", "config": {"harness": "codex"}},
+        executor={"type": "zof-neutral", "config": {"harness": "codex"}},
         include_llm=False,
     )
     before = env.persisted()
@@ -231,7 +231,7 @@ async def _multipart_create(env: _Env, **metadata: Any):
                 "agent.tar.gz",
                 build_agent_bundle(
                     "managed-codex",
-                    executor={"type": "omnigent", "config": {"harness": "codex"}},
+                    executor={"type": "zof-neutral", "config": {"harness": "codex"}},
                     include_llm=False,
                 ),
                 "application/gzip",
@@ -259,7 +259,7 @@ async def test_preview_preserves_acp_slug_without_creating_session_or_sandbox(en
     ids=["ready", "empty"],
 )
 async def test_gateway_preview_needs_no_host_or_inference_binding(env: _Env, rows):
-    from omnigent.server.inference_catalog import SandboxInferenceService
+    from zof_neutral.server.inference_catalog import SandboxInferenceService
 
     target = env.app.state.sandbox_config.default
     target.host_config = None
@@ -300,7 +300,7 @@ async def test_gateway_preview_needs_no_host_or_inference_binding(env: _Env, row
 async def test_provider_certain_no_model_is_reachable_reports_unsupported(
     env: _Env, reason, expected_error
 ):
-    from omnigent.server.inference_catalog import SandboxInferenceService
+    from zof_neutral.server.inference_catalog import SandboxInferenceService
 
     target = env.app.state.sandbox_config.default
     target.host_config = None
@@ -327,7 +327,7 @@ async def test_provider_certain_no_model_is_reachable_reports_unsupported(
 async def test_gateway_failure_keeps_launch_selection_and_default_usable(
     env: _Env, monkeypatch: pytest.MonkeyPatch, selected, failure
 ):
-    from omnigent.server.inference_catalog import SandboxInferenceService
+    from zof_neutral.server.inference_catalog import SandboxInferenceService
 
     async def stalled(harness: str, user_id: str | None) -> list[dict[str, Any]]:
         await asyncio.sleep(5)
@@ -354,7 +354,7 @@ async def test_gateway_failure_keeps_launch_selection_and_default_usable(
     assert "private upstream error" not in preview.text
     agent = await create_test_agent(
         env.client,
-        executor={"type": "omnigent", "config": {"harness": "codex-native"}},
+        executor={"type": "zof-neutral", "config": {"harness": "codex-native"}},
         include_llm=False,
     )
     selection = (
@@ -402,7 +402,7 @@ def _discoverable_gateway(
     env: _Env, monkeypatch: pytest.MonkeyPatch, requests: list[Request]
 ) -> ManagedSandboxConfig:
     """Point the target at an unbound gateway the server can list via discovery."""
-    from omnigent.server.inference_catalog import SandboxInferenceService
+    from zof_neutral.server.inference_catalog import SandboxInferenceService
 
     monkeypatch.setenv("CATALOG_KEY", "catalog-test-secret")
     target = env.app.state.sandbox_config.default
@@ -446,7 +446,7 @@ async def test_unbound_gateway_preview_lists_discovery_and_launches_the_choice(
     env.launch.assert_not_called()
     agent = await create_test_agent(
         env.client,
-        executor={"type": "omnigent", "config": {"harness": "codex-native"}},
+        executor={"type": "zof-neutral", "config": {"harness": "codex-native"}},
         include_llm=False,
     )
     created = await env.client.post(
@@ -535,7 +535,7 @@ async def test_agent_provider_does_not_inherit_ambient_gateway_preview(
     agent = await create_test_agent(
         env.client,
         executor={
-            "type": "omnigent",
+            "type": "zof-neutral",
             "config": {"harness": "codex"},
             **connection,
         },
@@ -566,7 +566,7 @@ async def test_agent_provider_does_not_inherit_ambient_gateway_preview(
 async def test_native_alias_preview_and_create_use_canonical_harness(
     env: _Env, harness, family, agent_harness, discovery, monkeypatch: pytest.MonkeyPatch
 ):
-    from omnigent.server.inference_catalog import SandboxInferenceService
+    from zof_neutral.server.inference_catalog import SandboxInferenceService
 
     target = env.app.state.sandbox_config.default
     config = target.host_config
@@ -592,7 +592,7 @@ async def test_native_alias_preview_and_create_use_canonical_harness(
     )
     agent = await create_test_agent(
         env.client,
-        executor={"type": "omnigent", "config": {"harness": agent_harness}},
+        executor={"type": "zof-neutral", "config": {"harness": agent_harness}},
         include_llm=False,
     )
     preview = await env.client.get(
@@ -686,7 +686,7 @@ async def test_multipart_create_captures_default_model_in_saved_configuration(
 async def test_stale_revision_rejects_before_rows_artifacts_or_provisioning(env: _Env, multipart):
     agent = await create_test_agent(
         env.client,
-        executor={"type": "omnigent", "config": {"harness": "codex"}},
+        executor={"type": "zof-neutral", "config": {"harness": "codex"}},
         include_llm=False,
     )
     env.catalog.revision = "revision-2"
@@ -755,7 +755,7 @@ async def test_rejected_native_switch_restores_saved_model(
     agent = await create_test_agent(
         env.client,
         name="codex-native-ui",
-        executor={"type": "omnigent", "config": {"harness": "codex-native"}},
+        executor={"type": "zof-neutral", "config": {"harness": "codex-native"}},
         include_llm=False,
     )
     created = await env.client.post(
@@ -821,7 +821,7 @@ async def test_inherited_child_rejects_conflicting_auth_before_persistence(env: 
                 build_agent_bundle(
                     "child",
                     executor={
-                        "type": "omnigent",
+                        "type": "zof-neutral",
                         "config": {"harness": "codex"},
                         "auth": {"type": "provider", "name": "other"},
                     },
@@ -958,7 +958,7 @@ async def _builtin(env: _Env, harness: str) -> str:
     agent = await create_test_agent(
         env.client,
         name=f"target-{harness}",
-        executor={"type": "omnigent", "config": {"harness": harness}},
+        executor={"type": "zof-neutral", "config": {"harness": harness}},
         include_llm=False,
     )
     stored = env.app.state.agent_store.get(agent["id"])

@@ -2,7 +2,7 @@
 
 Three user-observable failure modes are guarded here:
 
-1. ``omni setup`` reported ``Kimi Code ✗ Needs upgrade`` for every shipping
+1. ``zof-neutral setup`` reported ``Kimi Code ✗ Needs upgrade`` for every shipping
    Kimi Code CLI because ``_KIMI_MIN_VERSION`` was derived from the separate
    ``kimi-cli`` project's 1.x changelog while Kimi Code ships a 0.x series
    (0.32.0 at report time). No release could satisfy ``>=1.47.0``.
@@ -22,8 +22,8 @@ guarded by ``test_kimi_auth_rejection_names_the_real_kimi_code_config_path``,
 which checks the CLI's log reference and rejects the legacy path in the
 logged auth diagnostic.
 
-All three tests drive real user surfaces: the ``omni setup`` TUI under a
-pseudo-TTY and the ``omnigent run`` launcher as a subprocess, with a stub
+All three tests drive real user surfaces: the ``zof-neutral setup`` TUI under a
+pseudo-TTY and the ``zof-neutral run`` launcher as a subprocess, with a stub
 ``kimi`` binary reporting the exact version from the report (0.32.0) placed
 first on ``PATH``.
 
@@ -95,17 +95,17 @@ def _base_env(home: Path, bin_dir: Path) -> dict[str, str]:
     env["TERM"] = "xterm"
     # Isolate every ambient override that could redirect the journey away
     # from this test's fixture: KIMI_CODE_HOME moves kimi-auth detection off
-    # the seeded $HOME/.kimi-code; OMNIGENT_CONFIG_HOME / OMNIGENT_DATA_DIR
+    # the seeded $HOME/.kimi-code; ZOF_NEUTRAL_CONFIG_HOME / ZOF_NEUTRAL_DATA_DIR
     # bypass the isolated $HOME's config; the kimi binary-path overrides
     # would shadow the stub placed first on PATH.
     for var in (
         "KIMI_CODE_HOME",
-        "OMNIGENT_DATA_DIR",
-        "OMNIGENT_KIMI_PATH",
+        "ZOF_NEUTRAL_DATA_DIR",
+        "ZOF_NEUTRAL_KIMI_PATH",
         "HARNESS_KIMI_PATH",
     ):
         env.pop(var, None)
-    env["OMNIGENT_CONFIG_HOME"] = str(home / ".omnigent")
+    env["ZOF_NEUTRAL_CONFIG_HOME"] = str(home / ".zof-neutral")
     pythonpath = [
         str(_REPO_ROOT),
         str(_REPO_ROOT / "sdks" / "python-client"),
@@ -126,7 +126,7 @@ def test_kimi_version_floor_targets_kimi_code_0x_series() -> None:
     itself installs. Also asserts the report's shipping build (0.32.0)
     satisfies the declared floor.
     """
-    from omnigent.onboarding import harness_install as hi
+    from zof_neutral.onboarding import harness_install as hi
 
     spec = hi.harness_install_spec(hi.KIMI_KEY)
     assert spec is not None, "kimi install spec missing"
@@ -143,10 +143,10 @@ def test_kimi_version_floor_targets_kimi_code_0x_series() -> None:
 
 
 def test_setup_kimi_row_does_not_read_needs_upgrade(tmp_path: Path) -> None:
-    """``omni setup`` with a current Kimi Code CLI never shows "Needs upgrade".
+    """``zof-neutral setup`` with a current Kimi Code CLI never shows "Needs upgrade".
 
     Reconstructs the reported journey: a fully up-to-date Kimi Code CLI
-    (0.32.0) on PATH, fresh config, run ``omni setup``. On the buggy build the
+    (0.32.0) on PATH, fresh config, run ``zof-neutral setup``. On the buggy build the
     Kimi Code row read ``✗ Needs upgrade``; on a fixed build it reads
     ``Not configured`` (installed, no credential yet) or ``Signed in``.
     """
@@ -159,7 +159,7 @@ def test_setup_kimi_row_does_not_read_needs_upgrade(tmp_path: Path) -> None:
 
     child = pexpect.spawn(
         sys.executable,
-        ["-m", "omnigent", "setup"],
+        ["-m", "zof_neutral", "setup"],
         env=env,
         encoding=None,
         dimensions=(50, 120),
@@ -190,7 +190,7 @@ def test_setup_kimi_row_does_not_read_needs_upgrade(tmp_path: Path) -> None:
                 for marker in ("Needs upgrade", "Not configured", "Not installed", "Signed in")
             ):
                 break
-        assert kimi_lines, "omni setup never rendered a Kimi Code row"
+        assert kimi_lines, "zof-neutral setup never rendered a Kimi Code row"
         joined = "\n".join(kimi_lines)
         assert "Needs upgrade" not in joined, (
             "a current Kimi Code CLI "
@@ -267,7 +267,7 @@ def test_kimi_auth_rejection_names_the_real_kimi_code_config_path(tmp_path: Path
     )
 
     proc = subprocess.run(
-        [sys.executable, "-m", "omnigent", "run", str(agent_yaml), "-p", "hi"],
+        [sys.executable, "-m", "zof_neutral", "run", str(agent_yaml), "-p", "hi"],
         env=env,
         cwd=str(_REPO_ROOT),
         capture_output=True,

@@ -23,14 +23,14 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import (
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.runtime.policies.engine import PolicyEngine
+from zof_neutral.spec.types import (
     LabelDef,
     Phase,
     PolicyAction,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -207,8 +207,8 @@ def test_spec_for_finds_policy_by_name(
 ) -> None:
     """When a policy with the given name exists, spec_for
     returns its spec. Proves the YAML-order list lookup works."""
-    from omnigent.spec.types import PhaseSelector
     from tests.runtime.policies.conftest import make_fixed_policy
+    from zof_neutral.spec.types import PhaseSelector
 
     conv = conversation_store.create_conversation()
     policies = [
@@ -310,15 +310,15 @@ def test_policy_writes_cannot_set_or_change_the_session_cap(
     conversation_store: SqlAlchemyConversationStore,
     existing: str | None,
 ) -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.session_level_cap import TURN_LEVEL_CAP_LABEL
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.session_level_cap import TURN_LEVEL_CAP_LABEL
 
     key = TURN_LEVEL_CAP_LABEL
 
     if existing is not None:
         conversation_store.set_labels(engine._conversation_id, {key: existing})
     before = dict(conversation_store.get_conversation(engine._conversation_id).labels)
-    with pytest.raises(OmnigentError, match="server-internal"):
+    with pytest.raises(ZofNeutralError, match="server-internal"):
         engine.apply_label_writes({"ordinary": "new", key: "1"})
     assert conversation_store.get_conversation(engine._conversation_id).labels == before
     assert "ordinary" not in engine.labels

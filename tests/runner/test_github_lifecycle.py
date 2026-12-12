@@ -12,15 +12,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_resource as github
-from omnigent.runner import pr_actions, pr_resource
-from omnigent.runner.pull_request_errors import (
+from zof_neutral.runner import github_resource as github
+from zof_neutral.runner import pr_actions, pr_resource
+from zof_neutral.runner.pull_request_errors import (
     PULL_REQUEST_CHANGED_MESSAGE,
     UNKNOWN_OUTCOME_MESSAGE,
     InvalidPullRequestInput,
     UnknownOutcomeError,
 )
-from omnigent.runner.session_prs import PullRequestRef
+from zof_neutral.runner.session_prs import PullRequestRef
 
 TOKEN = "ghp_example_token_value"
 OTHER_TOKEN = "ghp_other_account_token"

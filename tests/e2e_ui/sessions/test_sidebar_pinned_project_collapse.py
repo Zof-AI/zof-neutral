@@ -42,14 +42,14 @@ def _set_title(base_url: str, session_id: str, title: str) -> None:
 
 
 def _file_into_project(base_url: str, session_id: str, project: str) -> None:
-    """File a session under *project* via the reserved ``omni_project`` label.
+    """File a session under *project* via the reserved ``zof_neutral_project`` label.
 
     Mirrors what the row kebab's "Add to project" does, but skips the UI so
     the test can prepare the fixture state in one call.
     """
     resp = httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omni_project": project}},
+        json={"labels": {"zof_neutral_project": project}},
         timeout=10.0,
     )
     resp.raise_for_status()
@@ -203,7 +203,7 @@ def test_collapsing_project_of_open_session_stays_collapsed(
 
     expect(folder_header).to_have_attribute("aria-expanded", "false")
     assert project not in json.loads(
-        page.evaluate("localStorage.getItem('omnigent:expanded-project-sections') ?? '[]'")
+        page.evaluate("localStorage.getItem('zof-neutral:expanded-project-sections') ?? '[]'")
     )
     expect(_section(page, project).locator(f'a[href="/c/{member_id}"]')).to_have_count(1)
 

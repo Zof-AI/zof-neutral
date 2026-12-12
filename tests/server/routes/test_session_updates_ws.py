@@ -25,14 +25,14 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-import omnigent.server.routes.sessions as sessions_routes
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.routes.sessions import SessionLiveness, create_sessions_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+import zof_neutral.server.routes.sessions as sessions_routes
 from tests._helpers.websocket import receive_json_before
+from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from zof_neutral.server.routes.sessions import SessionLiveness, create_sessions_router
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"
@@ -521,7 +521,7 @@ def test_watch_set_truncated_at_cap(
     s1 = _seed_session(stores, owner=ALICE, title="one")
     s2 = _seed_session(stores, owner=ALICE, title="two")
     s3 = _seed_session(stores, owner=ALICE, title="three")
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.routes.sessions"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.server.routes.sessions"):
         with TestClient(app).websocket_connect(
             "/v1/sessions/updates", headers={"X-Forwarded-Email": ALICE}
         ) as ws:
@@ -685,13 +685,13 @@ def test_session_added_for_watched_session_pushes_access_changed(
 def test_pin_label_collapses_to_canonical_key_on_the_wire(
     app: FastAPI, stores, fast_rescan: None
 ) -> None:
-    """Pins are stored per-user (``omnigent.pinned.<user>``), but the watch
+    """Pins are stored per-user (``zof_neutral.pinned.<user>``), but the watch
     stream collapses the caller's own pin key to the canonical
-    ``omnigent.pinned`` and never emits another user's per-user key. Exercised
+    ``zof_neutral.pinned`` and never emits another user's per-user key. Exercised
     via the normal rescan-diff path: pinning a watched session out of band
     surfaces on the next ``changed`` frame (``fast_rescan`` shrinks the tick).
     """
-    from omnigent.stores.conversation_store import pinned_label_key
+    from zof_neutral.stores.conversation_store import pinned_label_key
 
     conversation_store, _agent_store, _permission_store = stores
     s1 = _seed_session(stores, owner=ALICE, title="watched")
@@ -714,7 +714,7 @@ def test_pin_label_collapses_to_canonical_key_on_the_wire(
         assert s1 in items
         labels = items[s1]["labels"]
         # Alice's pin surfaces as the canonical bare key…
-        assert labels.get("omnigent.pinned") == "1721760000000"
+        assert labels.get("zof_neutral.pinned") == "1721760000000"
         # …and neither per-user key (hers or Bob's) leaks onto the wire.
         assert pinned_label_key(ALICE) not in labels
         assert pinned_label_key(BOB) not in labels
@@ -741,7 +741,7 @@ def comment_clock(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
     """
     state = {"now": 1_000}
     monkeypatch.setattr(
-        "omnigent.stores.comment_store.sqlalchemy_store.now_epoch_us",
+        "zof_neutral.stores.comment_store.sqlalchemy_store.now_epoch_us",
         lambda: state["now"] * _US,
     )
     return state
@@ -796,7 +796,7 @@ def test_reported_pull_request_reaches_the_session_list_and_stream(
     its list item instead of asking the runner, so they keep showing it
     while the host is offline.
     """
-    from omnigent.stores.session_pull_request_store import (
+    from zof_neutral.stores.session_pull_request_store import (
         FetchedState,
         PullRequestReport,
         SessionPullRequestStore,
@@ -911,7 +911,7 @@ def test_pull_requests_a_side_chat_reports_are_linked_to_its_editable_sources(
     app: FastAPI, stores, db_uri: str
 ) -> None:
     """A nested side chat's PR reaches each source it forked from, not one it only views."""
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         SIDE_CHAT_LABEL_KEY,
         SIDE_CHAT_SOURCE_LABEL_KEY,
     )
@@ -975,8 +975,8 @@ def test_listed_sessions_that_need_it_are_refreshed_in_the_background(
     """Never-imported sessions and stale open PRs are refreshed; fresh ones are not."""
     import time
 
-    from omnigent.server.session_pull_requests import PullRequestRefresher
-    from omnigent.stores.session_pull_request_store import (
+    from zof_neutral.server.session_pull_requests import PullRequestRefresher
+    from zof_neutral.stores.session_pull_request_store import (
         FetchedState,
         PullRequestReport,
         SessionPullRequestStore,

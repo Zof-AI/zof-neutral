@@ -2,8 +2,8 @@
 
 import pytest
 
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.zof_speaker import addressed_absent_agent, direct_question
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.zof_speaker import addressed_absent_agent, direct_question
 
 
 def _event(text: str) -> SessionEventInput:

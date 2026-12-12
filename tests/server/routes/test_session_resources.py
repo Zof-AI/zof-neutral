@@ -25,43 +25,43 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.types import Message, Receive, Scope, Send
 
-from omnigent.entities import DEFAULT_ENVIRONMENT_ID, Conversation, ConversationItem, PagedList
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import HOST_CAPABILITIES, HostHelloFrame
-from omnigent.host.workspace_tokens import TOKEN_TTL_S, WorkspaceGrant, verify_token
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
-from omnigent.runtime import (
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
+from zof_neutral.entities import DEFAULT_ENVIRONMENT_ID, Conversation, ConversationItem, PagedList
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.host.frames import HOST_CAPABILITIES, HostHelloFrame
+from zof_neutral.host.workspace_tokens import TOKEN_TTL_S, WorkspaceGrant, verify_token
+from zof_neutral.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from zof_neutral.runtime import (
     _globals,
     session_stream,
     set_runner_client,
     set_runner_direct_attach_resolver,
     set_runner_router,
 )
-from omnigent.server._runner_ws_tunnel import DirectAttachEndpoint
-from omnigent.server.auth import (
+from zof_neutral.server._runner_ws_tunnel import DirectAttachEndpoint
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
     LEVEL_READ,
     UnifiedAuthProvider,
 )
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._gzip_route import (
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.host_registry import HostRegistry
+from zof_neutral.server.routes._gzip_route import (
     GZIP_COMPRESSLEVEL,
     GZIP_MINIMUM_SIZE,
     SKIP_GZIP_STATE_KEY,
     _StateAwareGZipResponder,
 )
-from omnigent.server.routes.sessions import _ancestor_session_ids, create_sessions_router
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store import DeliveryClaim
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
+from zof_neutral.server.routes.sessions import _ancestor_session_ids, create_sessions_router
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.stores.conversation_store import DeliveryClaim
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
 
 
 class _ConversationStore:
@@ -98,8 +98,8 @@ class _ConversationStore:
                 root_conversation_id="64a784c3aa907d1774f44313546947c6",
                 agent_id="087b7cb7ac30abf4debfaa578d052ec6",
                 labels={
-                    "omnigent.ui": "terminal",
-                    "omnigent.wrapper": "claude-code-native-ui",
+                    "zof_neutral.ui": "terminal",
+                    "zof_neutral.wrapper": "claude-code-native-ui",
                 },
             ),
             "823dbd1aab969b5a813fac59bb977a77": Conversation(
@@ -109,8 +109,8 @@ class _ConversationStore:
                 root_conversation_id="823dbd1aab969b5a813fac59bb977a77",
                 agent_id="2c515637c67d0717ad0bebc2747b71bc",
                 labels={
-                    "omnigent.ui": "terminal",
-                    "omnigent.wrapper": "kiro-native-ui",
+                    "zof_neutral.ui": "terminal",
+                    "zof_neutral.wrapper": "kiro-native-ui",
                 },
             ),
             # A spec-driven native sub-agent child (e.g. a nessie
@@ -127,8 +127,8 @@ class _ConversationStore:
                 parent_conversation_id="ead6d59a6b650d19dbdf61ec32426f4e",
                 agent_id="087b7cb7ac30abf4debfaa578d052ec6",
                 labels={
-                    "omnigent.ui": "terminal",
-                    "omnigent.wrapper": "claude-code-native-ui",
+                    "zof_neutral.ui": "terminal",
+                    "zof_neutral.wrapper": "claude-code-native-ui",
                 },
             ),
             # A three-level spawn lineage for the file-copy tests:
@@ -264,7 +264,7 @@ class _ConversationStore:
         """
         import time
 
-        from omnigent.entities import ConversationItem
+        from zof_neutral.entities import ConversationItem
 
         result = []
         for item in items:
@@ -507,7 +507,7 @@ class _FakeRunnerRouter:
 
 @pytest.fixture
 def runner_globals_reset() -> Iterator[None]:
-    from omnigent.server.routes._sessions.common import (
+    from zof_neutral.server.routes._sessions.common import (
         get_server_runner_router,
         set_server_runner_router,
     )
@@ -539,10 +539,10 @@ def _sessions_app(conversation_store: _ConversationStore, **router_options: Any)
     app.state.test_conversation_store = conversation_store
     app.state.test_host_registry = host_registry
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @app.exception_handler(ZofNeutralError)
+    async def _handle_zof_neutral_error(
         request: Request,
-        exc: OmnigentError,
+        exc: ZofNeutralError,
     ) -> JSONResponse:
         del request
         return JSONResponse(
@@ -639,8 +639,8 @@ async def test_get_session_labels_uses_labels_only_path(
     assert resp.json() == {
         "id": "64a784c3aa907d1774f44313546947c6",
         "labels": {
-            "omnigent.ui": "terminal",
-            "omnigent.wrapper": "claude-code-native-ui",
+            "zof_neutral.ui": "terminal",
+            "zof_neutral.wrapper": "claude-code-native-ui",
         },
     }
     assert fake_runner.calls == []
@@ -775,10 +775,10 @@ async def test_claude_native_message_forwards_to_runner_without_persisting(
     stable_id: str | None,
 ) -> None:
     """
-    Claude-native web-chat input is runner injection, not Omnigent persistence.
+    Claude-native web-chat input is runner injection, not Zof Neutral persistence.
 
     This fails if the route regresses to the legacy create-or-steer
-    path, which would either start a duplicate Omnigent agent task or make
+    path, which would either start a duplicate Zof Neutral agent task or make
     the web UI render a non-terminal-originated user message.
     """
     fake_runner = _FakeRunnerClient(payload={})
@@ -894,7 +894,7 @@ async def test_claude_native_message_surfaces_runner_sse_failure(
     """
     Runner SSE ``response.failed`` means terminal injection failed.
 
-    This fails if the Omnigent route treats the runner's streaming HTTP 200
+    This fails if the Zof Neutral route treats the runner's streaming HTTP 200
     as success while the harness reports that ``tmux send-keys`` did
     not deliver the message.
     """
@@ -1322,7 +1322,7 @@ def _offer_direct_access(
     sandbox: str | None = "none",
 ) -> None:
     """Bind the canned session to a host; each keyword can break one precondition."""
-    from omnigent.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes import sessions as sessions_module
 
     if flag:
         app.state.feature_flags = FeatureFlags(frozenset({Feature.WORKSPACE_DIRECT_ACCESS}))
@@ -1337,7 +1337,7 @@ def _offer_direct_access(
                 version="0.1.0-test",
                 frame_protocol_version=1,
                 name="direct",
-                workspace_socket="/tmp/omnigent-workspace-t/workspace.sock" if socket else None,
+                workspace_socket="/tmp/zof-neutral-workspace-t/workspace.sock" if socket else None,
                 workspace_token_key=_DIRECT_ACCESS_KEY if socket else None,
             ),
             owner=None,
@@ -1348,8 +1348,8 @@ def _offer_direct_access(
 
 def _direct_access_spec(sandbox: str | None) -> Any:
     """An agent spec that is unconfined for ``"none"`` and confined for ``None``."""
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.spec.types import AgentSpec
 
     os_env = OSEnvSpec(sandbox=OSEnvSandboxSpec(type=sandbox) if sandbox else None)
     return AgentSpec(spec_version=1, os_env=os_env)
@@ -1369,7 +1369,7 @@ async def test_direct_access_for_a_hostless_child_uses_its_own_workspace_and_san
     """A sub-agent runs on its parent's host but keeps its own workspace and spec."""
     import dataclasses
 
-    from omnigent.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes import sessions as sessions_module
 
     _offer_direct_access(app, monkeypatch)
     conversations = app.state.test_conversation_store._conversations
@@ -1409,7 +1409,7 @@ async def test_direct_access_gives_the_owner_a_token_the_host_accepts(
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["host_id"] == "host_direct"
-    assert body["socket_path"] == "/tmp/omnigent-workspace-t/workspace.sock"
+    assert body["socket_path"] == "/tmp/zof-neutral-workspace-t/workspace.sock"
     assert verify_token(_DIRECT_ACCESS_KEY, body["token"], host_id="host_direct") == (
         WorkspaceGrant(session_id=_DIRECT_ACCESS_SESSION, workspace="/workspace")
     )
@@ -1444,12 +1444,12 @@ async def test_direct_access_readdresses_a_host_on_another_replica(
     """A host live on another replica gets the wrong-replica retry signal, not a 404."""
     from types import SimpleNamespace
 
-    from omnigent.errors import WrongReplicaError
+    from zof_neutral.errors import WrongReplicaError
 
     _offer_direct_access(app, monkeypatch, host=False)
     app.state.host_store = SimpleNamespace(get_host=lambda _host_id: object())
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_resources.host_absent_error",
+        "zof_neutral.server.routes.sessions.routes_resources.host_absent_error",
         lambda _host: WrongReplicaError("host is on another replica", host_id="host_direct"),
     )
 
@@ -1617,9 +1617,9 @@ def bash_terminal_spec(monkeypatch: pytest.MonkeyPatch) -> None:
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.spec.types import AgentSpec
 
     spec = AgentSpec(spec_version=1, terminals={"bash": TerminalEnvSpec(command="bash")})
     monkeypatch.setattr(
@@ -1632,9 +1632,9 @@ def bash_terminal_spec(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def bash_only_native_host(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     """Bind the canned session to a native spec on a bash-only host."""
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.spec.types import AgentSpec
 
     session_id = "79b22ebd2309e48fdeb450c65611d51b"
     conv = app.state.test_conversation_store._conversations[session_id]
@@ -1816,7 +1816,7 @@ async def test_create_terminal_native_bootstrap_exempt_from_gate(
 ) -> None:
     """``ensure_native_terminal`` requests bypass the declared-name gate.
 
-    The ``omnigent claude`` / ``codex`` wrappers launch the session's
+    The ``zof-neutral claude`` / ``codex`` wrappers launch the session's
     own CLI terminal under undeclared names (``"claude"`` /
     ``"codex"``); gating them would break every native session boot.
     No spec resolves here (stub agent store), so a recorded proxy call
@@ -1935,7 +1935,7 @@ async def test_create_terminal_surfaces_runner_error_without_crashing(
     """A runner ``>=400`` on terminal launch yields a clean error, not a 500 crash.
 
     Regression for the masking bug at ``create_session_terminal``: it built
-    ``OmnigentError(..., http_status=status)``, but ``OmnigentError``
+    ``ZofNeutralError(..., http_status=status)``, but ``ZofNeutralError``
     has no ``http_status`` arg (it is a derived property), so any runner
     error turned into an unhandled ``TypeError`` instead of a legible error.
     With the bug present, ``client.post`` below raises ``TypeError`` rather
@@ -2091,8 +2091,8 @@ async def test_terminal_transfer_requires_session_and_host_ownership(
             hosts.upsert_on_connect(host_id, "test-host", host_owner)
         application.state.host_store = hosts
 
-    @application.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @application.exception_handler(ZofNeutralError)
+    async def handle_error(request: Request, exc: ZofNeutralError) -> JSONResponse:
         del request
         return JSONResponse(status_code=exc.http_status, content={"error": exc.code})
 
@@ -2234,8 +2234,8 @@ async def test_transfer_terminal_surfaces_runner_error_without_crashing(
 
     Regression for the masking bug at ``transfer_session_terminal`` — the
     exact sibling of the one already fixed at ``create_session_terminal``:
-    its ``status >= 400`` branch built ``OmnigentError(..., http_status=status)``,
-    but ``OmnigentError`` has no ``http_status`` arg (it is a derived
+    its ``status >= 400`` branch built ``ZofNeutralError(..., http_status=status)``,
+    but ``ZofNeutralError`` has no ``http_status`` arg (it is a derived
     property), so any runner error other than 404/409 turned into an
     unhandled ``TypeError`` instead of a legible error. With the bug present,
     ``client.post`` below raises ``TypeError`` rather than returning a
@@ -2380,7 +2380,7 @@ def file_conv_store() -> _ConversationStore:
 @pytest.fixture
 def file_store(db_uri: str) -> Any:
     """Real SqlAlchemy file store for file endpoint tests."""
-    from omnigent.stores.file_store.sqlalchemy_store import (
+    from zof_neutral.stores.file_store.sqlalchemy_store import (
         SqlAlchemyFileStore,
     )
 
@@ -2428,10 +2428,10 @@ def file_app(
     for session_id in ("64a784c3aa907d1774f44313546947c6", "405bfe154d5c0e795a2b87021bc897bf"):
         file_conv_store._conversations[session_id].host_id = "host_files"
 
-    @test_app.exception_handler(OmnigentError)
+    @test_app.exception_handler(ZofNeutralError)
     async def _handle(
         request: Request,
-        exc: OmnigentError,
+        exc: ZofNeutralError,
     ) -> JSONResponse:
         del request
         return JSONResponse(
@@ -2800,10 +2800,10 @@ async def test_copy_spends_the_child_workspace_quota(
     recorded_type: bool,
 ) -> None:
     """Copies count against the child's workspace quota, like uploads."""
-    from omnigent.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
+    from zof_neutral.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
 
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_file_limit",
+        "zof_neutral.server.server_config.filesystem_attachment_file_limit",
         lambda: 1,
     )
     file_conv_store._conversations["405bfe154d5c0e795a2b87021bc897bf"].labels.update(
@@ -2913,10 +2913,10 @@ async def test_downscaled_upload_reaches_native_resolver(
 
     from PIL import Image
 
-    from omnigent.inner.codex_native_executor import _content_to_input_items
-    from omnigent.inner.native_attachments import framework_notices
-    from omnigent.runner.app_support import _resolve_forwarded_message_content
-    from omnigent.runtime import content_resolver
+    from zof_neutral.inner.codex_native_executor import _content_to_input_items
+    from zof_neutral.inner.native_attachments import framework_notices
+    from zof_neutral.runner.app_support import _resolve_forwarded_message_content
+    from zof_neutral.runtime import content_resolver
 
     monkeypatch.setattr(content_resolver, "IMAGE_MODEL_BUDGET_BYTES", 1024)
     monkeypatch.setattr(content_resolver, "IMAGE_MAX_EDGE_PX", 64)
@@ -3200,7 +3200,7 @@ async def test_copy_files_rollback_deletes_blobs_when_row_delete_fails(
     artifact_store.put = _put_then_fail  # type: ignore[assignment]
     artifact_store.delete = _record_blob_delete  # type: ignore[assignment]
     monkeypatch.setattr(file_store, "delete", _row_delete_fails)
-    caplog.set_level(logging.WARNING, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.WARNING, logger="zof_neutral.server.routes.sessions")
 
     resp = await file_client.post(
         "/v1/sessions/405bfe154d5c0e795a2b87021bc897bf/resources/files:copy",
@@ -3247,7 +3247,7 @@ async def test_copy_files_rollback_logs_blob_delete_failures(
     artifact_store.put = _put_then_fail  # type: ignore[assignment]
     artifact_store.delete = _blob_delete_fails  # type: ignore[assignment]
     monkeypatch.setattr(file_store, "delete", _record_row_delete)
-    caplog.set_level(logging.WARNING, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.WARNING, logger="zof_neutral.server.routes.sessions")
 
     resp = await file_client.post(
         "/v1/sessions/405bfe154d5c0e795a2b87021bc897bf/resources/files:copy",
@@ -3293,7 +3293,7 @@ async def test_copy_files_rejects_over_count_before_any_blob_read(
     request must not call ``artifact_store.get`` even once — that is the
     whole point of the bound (a rejected request never buffers a blob).
     """
-    import omnigent.server.server_config as server_config
+    import zof_neutral.server.server_config as server_config
 
     monkeypatch.setattr(server_config, "copy_file_count_limit", lambda: 2)
     f1 = await _upload_file(file_client, "b460374fc8e697b296708f52dc9d8179", "a.txt", b"a")
@@ -3330,7 +3330,7 @@ async def test_copy_files_rejects_over_total_bytes_before_any_blob_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Over the total-bytes limit → 400, with NO blob reads and no copies."""
-    import omnigent.server.server_config as server_config
+    import zof_neutral.server.server_config as server_config
 
     monkeypatch.setattr(server_config, "copy_total_bytes_limit", lambda: 5)
     f1 = await _upload_file(file_client, "b460374fc8e697b296708f52dc9d8179", "a.txt", b"aaa")
@@ -3364,7 +3364,7 @@ async def test_copy_files_at_limit_boundary_succeeds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Exactly at the count and total-bytes limits → succeeds."""
-    import omnigent.server.server_config as server_config
+    import zof_neutral.server.server_config as server_config
 
     monkeypatch.setattr(server_config, "copy_file_count_limit", lambda: 2)
     monkeypatch.setattr(server_config, "copy_total_bytes_limit", lambda: 6)
@@ -3422,7 +3422,7 @@ async def test_files_route_not_captured_as_resource_id(
 async def test_repository_branches_use_stored_launch_targets(
     app: FastAPI, client: httpx.AsyncClient, multiple: bool
 ) -> None:
-    from omnigent.server.managed_hosts import managed_repo_labels
+    from zof_neutral.server.managed_hosts import managed_repo_labels
 
     session_id = "79b22ebd2309e48fdeb450c65611d51b"
     conversation = app.state.test_conversation_store.get_conversation(session_id)
@@ -3461,9 +3461,9 @@ async def test_repository_branches_use_stored_launch_targets(
 async def test_repository_branches_fall_back_without_waking_source(
     app: FastAPI, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, source_state: str
 ) -> None:
-    from omnigent.server.managed_hosts import managed_repo_labels
-    from omnigent.server.routes import _host_filesystem
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.server.managed_hosts import managed_repo_labels
+    from zof_neutral.server.routes import _host_filesystem
+    from zof_neutral.server.routes.sessions import routes_resources
 
     session_id = "79b22ebd2309e48fdeb450c65611d51b"
     url = "https://github.com/one/api"
@@ -3484,7 +3484,7 @@ async def test_repository_branches_fall_back_without_waking_source(
             runner,
             "client_for_session_resources",
             Mock(
-                side_effect=OmnigentError(
+                side_effect=ZofNeutralError(
                     "Session is not bound to a runner", code=ErrorCode.CONFLICT
                 )
             ),
@@ -3602,14 +3602,14 @@ async def test_github_info_serves_a_tunnelled_runners_late_answer_unchanged(
     client: httpx.AsyncClient, params: dict[str, str]
 ) -> None:
     """A runner answer that arrives over the tunnel late and in parts is served unchanged."""
-    from omnigent.runner.transports.ws_tunnel.frames import (
+    from zof_neutral.runner.transports.ws_tunnel.frames import (
         HelloFrame,
         ResponseBodyFrame,
         ResponseEndFrame,
         ResponseHeadFrame,
     )
-    from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-    from omnigent.runner.transports.ws_tunnel.transport import WSTunnelTransport
+    from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
+    from zof_neutral.runner.transports.ws_tunnel.transport import WSTunnelTransport
 
     class _QuietRunnerSocket:
         async def send_text(self, data: str) -> None:
@@ -3712,7 +3712,9 @@ class _WrongReplicaRunnerClient:
     """Runner client on a sharded deployment whose tunnel is on another replica."""
 
     async def post(self, url: str, **_kwargs: Any) -> Any:
-        raise OmnigentError(f"runner is on another replica ({url})", code=ErrorCode.WRONG_REPLICA)
+        raise ZofNeutralError(
+            f"runner is on another replica ({url})", code=ErrorCode.WRONG_REPLICA
+        )
 
 
 @pytest.mark.asyncio
@@ -3895,7 +3897,7 @@ async def test_a_cached_runner_answer_does_not_replace_a_newer_stored_state(
 async def test_linking_checks_the_session_limit_before_asking_the_host(
     pr_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores import session_pull_request_store
+    from zof_neutral.stores import session_pull_request_store
 
     monkeypatch.setattr(session_pull_request_store, "MAX_PRS_PER_SESSION", 2)
     runner = _FakeRunnerClient(payload=_pr_info())
@@ -3945,7 +3947,7 @@ async def test_a_listed_session_is_imported_from_its_runner_in_the_background(
     runner_globals_reset: None, db_uri: str
 ) -> None:
     """An idle session's PRs reach the server without anyone opening the session."""
-    from omnigent.server.session_pull_requests import PullRequestRefresher
+    from zof_neutral.server.session_pull_requests import PullRequestRefresher
 
     del runner_globals_reset
     SqlAlchemyConversationStore(db_uri).create_conversation(conversation_id=_PR_SESSION)
@@ -3975,7 +3977,7 @@ async def test_background_pr_refreshes_and_plain_reads_ask_the_runner_for_a_fres
     runner_globals_reset: None, db_uri: str
 ) -> None:
     """Only a client's poll may take the runner's earlier read; refreshes after turns may not."""
-    from omnigent.server.session_pull_requests import PullRequestRefresher
+    from zof_neutral.server.session_pull_requests import PullRequestRefresher
 
     del runner_globals_reset
     SqlAlchemyConversationStore(db_uri).create_conversation(conversation_id=_PR_SESSION)
@@ -4029,7 +4031,7 @@ async def test_pull_request_list_pages_by_url(pr_client: httpx.AsyncClient) -> N
 async def test_github_routes_keep_working_when_pull_request_storage_fails(
     pr_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores.session_pull_request_store import SessionPullRequestStore
+    from zof_neutral.stores.session_pull_request_store import SessionPullRequestStore
 
     def unavailable(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("no such column: pull_requests")
@@ -4101,9 +4103,9 @@ async def test_github_pr_edit_relays_the_runner_refusal(
     client: httpx.AsyncClient, resource: str, added: object
 ) -> None:
     """A provider refusal keeps the runner's status and message for the panel."""
-    from omnigent.runner import github_resource
-    from omnigent.server.routes import _host_filesystem
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.runner import github_resource
+    from zof_neutral.server.routes import _host_filesystem
+    from zof_neutral.server.routes.sessions import routes_resources
 
     path = f"/v1/sessions/79b22ebd2309e48fdeb450c65611d51b/resources/github/{resource}"
     detail = f"The GitHub account on the host cannot edit this pull request's {resource}."
@@ -4145,8 +4147,8 @@ async def test_github_attachment_forwards_the_bytes_and_relays_the_refusal(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The file's raw bytes reach the runner with the PR and name, under the upload wait."""
-    from omnigent.runner import github_resource
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.runner import github_resource
+    from zof_neutral.server.routes.sessions import routes_resources
 
     path = "/v1/sessions/79b22ebd2309e48fdeb450c65611d51b/resources/github/attachments"
     pr_url = "https://github.com/acme/widgets/pull/17"
@@ -4206,9 +4208,9 @@ def test_pr_attachments_fit_one_tunnel_frame() -> None:
     A bigger frame is refused with close code 1009, which drops every request on
     that tunnel. The host's ``websockets.connect`` uses the same 100 MB limit.
     """
-    from omnigent.runner import pr_resource
-    from omnigent.server.routes.sessions import routes_resources
-    from omnigent.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
+    from zof_neutral.runner import pr_resource
+    from zof_neutral.server.routes.sessions import routes_resources
+    from zof_neutral.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
 
     largest = routes_resources._MAX_PR_ATTACHMENT_BYTES
     assert largest == pr_resource.MAX_VIDEO_ATTACHMENT_BYTES
@@ -4224,7 +4226,7 @@ async def test_github_merge_relays_the_runner_refusal(
     client: httpx.AsyncClient, route: str, extra: dict[str, str]
 ) -> None:
     """A refused merge keeps the runner's status and message, with the PR edit wait."""
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.server.routes.sessions import routes_resources
 
     path = f"/v1/sessions/79b22ebd2309e48fdeb450c65611d51b/resources/github/{route}"
     detail = "The pull request's branch changed since the panel loaded."
@@ -4505,7 +4507,7 @@ def test_resource_lifecycle_event_schemas_in_union() -> None:
     """Session resource events are part of the ServerStreamEvent union."""
     from pydantic import TypeAdapter
 
-    from omnigent.server.schemas import (
+    from zof_neutral.server.schemas import (
         ServerStreamEvent,
         SessionResourceCreatedEvent,
         SessionResourceDeletedEvent,
@@ -4888,11 +4890,11 @@ async def test_filesystem_workspace_scope_validates_the_request(
     )
     assert response.status_code == status, response.text
     if status == 200:
-        assert response.headers["X-Omnigent-File-Scope"] == "workspace"
-        assert response.headers["Access-Control-Expose-Headers"] == "X-Omnigent-File-Scope"
+        assert response.headers["X-Zof-Neutral-File-Scope"] == "workspace"
+        assert response.headers["Access-Control-Expose-Headers"] == "X-Zof-Neutral-File-Scope"
     else:
         assert fake_runner.calls == []
-        assert "X-Omnigent-File-Scope" not in response.headers
+        assert "X-Zof-Neutral-File-Scope" not in response.headers
 
 
 _FAMILY_SOURCE_ID = "79b22ebd2309e48fdeb450c65611d51b"
@@ -5044,8 +5046,8 @@ async def test_filesystem_family_scope_reads_the_member_workspace(
     )
 
     assert response.status_code == 200, response.text
-    assert response.headers["X-Omnigent-File-Scope"] == "family"
-    assert response.headers["Access-Control-Expose-Headers"] == "X-Omnigent-File-Scope"
+    assert response.headers["X-Zof-Neutral-File-Scope"] == "family"
+    assert response.headers["Access-Control-Expose-Headers"] == "X-Zof-Neutral-File-Scope"
     assert response.json()["content"] == "iVBORw0KGgo="
     [(method, url)] = fake_runner.calls
     assert method == "GET"
@@ -5101,7 +5103,7 @@ async def test_filesystem_family_scope_rejects_reads_outside_member_workspaces(
 
     assert response.status_code == status, response.text
     assert fake_runner.calls == []
-    assert "X-Omnigent-File-Scope" not in response.headers
+    assert "X-Zof-Neutral-File-Scope" not in response.headers
 
 
 @pytest.mark.asyncio
@@ -5120,7 +5122,7 @@ async def test_filesystem_family_scope_reads_only_the_primary_environment(
 
     assert response.status_code == 400, response.text
     assert fake_runner.calls == []
-    assert "X-Omnigent-File-Scope" not in response.headers
+    assert "X-Zof-Neutral-File-Scope" not in response.headers
 
 
 @pytest.mark.asyncio
@@ -5152,7 +5154,7 @@ async def test_filesystem_family_scope_fails_closed_without_a_host_or_bounded_wo
 
     assert response.status_code == 404, response.text
     assert fake_runner.calls == []
-    assert "X-Omnigent-File-Scope" not in response.headers
+    assert "X-Zof-Neutral-File-Scope" not in response.headers
 
 
 @pytest.mark.asyncio
@@ -5232,11 +5234,11 @@ async def test_filesystem_family_scope_requires_browse_access_to_both_sessions(
 
     assert response.status_code == status, response.text
     if status == 200:
-        assert response.headers["X-Omnigent-File-Scope"] == "family"
+        assert response.headers["X-Zof-Neutral-File-Scope"] == "family"
         assert len(fake_runner.calls) == 1
     else:
         assert fake_runner.calls == []
-        assert "X-Omnigent-File-Scope" not in response.headers
+        assert "X-Zof-Neutral-File-Scope" not in response.headers
 
 
 @contextlib.asynccontextmanager
@@ -5323,7 +5325,7 @@ async def test_filesystem_download_streams_runner_attachment(
         assert resp.headers["content-range"] == f"bytes 4096-8191/{len(payload)}"
     assert "content-encoding" not in resp.headers
     assert resp.headers["cache-control"] == "no-store"
-    assert resp.headers.get("X-Omnigent-File-Scope") == scope
+    assert resp.headers.get("X-Zof-Neutral-File-Scope") == scope
 
 
 @pytest.mark.asyncio
@@ -5599,8 +5601,8 @@ async def test_filesystem_operation_reconnects_runner_on_live_host(
     from dataclasses import replace
     from types import SimpleNamespace
 
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes._sessions import orchestration
 
     session_id = "79b22ebd2309e48fdeb450c65611d51b"
     store = app.state.test_conversation_store
@@ -5636,7 +5638,7 @@ async def test_filesystem_operation_reconnects_runner_on_live_host(
             self, session_id: str, *, conversation: Conversation | None = None
         ) -> _RoutedRunner:
             if not connected:
-                raise OmnigentError("runner disconnected", code=ErrorCode.RUNNER_UNAVAILABLE)
+                raise ZofNeutralError("runner disconnected", code=ErrorCode.RUNNER_UNAVAILABLE)
             assert conversation is not None and conversation.runner_id == "runner_new"
             return super().client_for_session_resources(session_id, conversation=conversation)
 
@@ -5647,7 +5649,7 @@ async def test_filesystem_operation_reconnects_runner_on_live_host(
         attempts += 1
         assert runner_calls == []
         if fail_first_wake and attempts == 1:
-            raise OmnigentError("wake timed out", code=ErrorCode.RUNNER_UNAVAILABLE)
+            raise ZofNeutralError("wake timed out", code=ErrorCode.RUNNER_UNAVAILABLE)
         # Recovery replaces the row: forwarding with the old binding would fail.
         store._conversations[session_id] = replace(conv, runner_id="runner_new")
         connected = True
@@ -5700,7 +5702,7 @@ async def test_filesystem_operation_authorizes_before_reconnecting(
     """An invalid session must not trigger runner recovery."""
     from unittest.mock import AsyncMock
 
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.server.routes.sessions import routes_resources
 
     wake = AsyncMock()
     monkeypatch.setattr(routes_resources, "ensure_runner_connected", wake)
@@ -6101,12 +6103,12 @@ async def test_relay_persists_terminal_resource_created_from_runner() -> None:
     """The relay persists a ``resource_event`` for a runner-emitted create.
 
     An agent ``sys_terminal_launch`` makes the runner emit
-    ``session.resource.created`` on its SSE stream. The Omnigent relay must
+    ``session.resource.created`` on its SSE stream. The Zof Neutral relay must
     persist a durable ``resource_event`` item so a client reconnecting
     mid-turn rediscovers the terminal in the snapshot — matching the
     REST resource path.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6146,7 +6148,7 @@ async def test_relay_persists_terminal_resource_created_from_runner() -> None:
 @pytest.mark.asyncio
 async def test_relay_does_not_persist_transient_terminal_resource_created() -> None:
     """Retry recovery publishes terminal readiness without changing history."""
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6181,7 +6183,7 @@ async def test_relay_persists_terminal_resource_deleted_from_runner() -> None:
     runner emit ``session.resource.deleted``; the relay persists the
     durable delete item.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6212,7 +6214,7 @@ async def test_relay_persists_terminal_resource_deleted_from_runner() -> None:
 @pytest.mark.asyncio
 async def test_relay_persists_failed_status_error_labels_from_runner() -> None:
     """Runner ``session.status: failed`` error details survive reload."""
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6235,13 +6237,13 @@ async def test_relay_persists_failed_status_error_labels_from_runner() -> None:
 
     assert (
         store._conversations["79b22ebd2309e48fdeb450c65611d51b"].labels[
-            "omnigent.last_task_error_code"
+            "zof_neutral.last_task_error_code"
         ]
         == "required_terminal_exited"
     )
     assert (
         store._conversations["79b22ebd2309e48fdeb450c65611d51b"].labels[
-            "omnigent.last_task_error_message"
+            "zof_neutral.last_task_error_message"
         ]
         == "Required terminal exited unexpectedly"
     )
@@ -6258,7 +6260,7 @@ async def test_relay_truncates_long_error_message_before_persisting() -> None:
     Truncation must happen inside the relay (the real call site) so no
     long message ever reaches the store.
     """
-    from omnigent.server.routes.sessions import _LABEL_VALUE_MAX_LEN, _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _LABEL_VALUE_MAX_LEN, _relay_runner_stream
 
     store = _ConversationStore()
     long_message = "Runner MCP execute failed: " + "x" * 300  # 327 chars, well over 256
@@ -6281,7 +6283,7 @@ async def test_relay_truncates_long_error_message_before_persisting() -> None:
     await _relay_runner_stream("79b22ebd2309e48fdeb450c65611d51b", client, store)  # type: ignore[arg-type]
 
     stored = store._conversations["79b22ebd2309e48fdeb450c65611d51b"].labels[
-        "omnigent.last_task_error_message"
+        "zof_neutral.last_task_error_message"
     ]
     assert len(stored) <= _LABEL_VALUE_MAX_LEN
 
@@ -6297,7 +6299,7 @@ async def test_relay_persists_routing_decision_before_assistant_output() -> None
     relay must persist it as a durable, display-only item at that position
     so a reload renders the chip before the answer it sized — not after.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6359,8 +6361,8 @@ async def test_relay_routing_decision_live_event_carries_persisted_id() -> None:
     ``response.output_item.done`` carrying the persisted item id so the
     web UI dedups both copies by ``ctx.itemId`` — exactly one chip.
     """
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import session_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     published: list[dict[str, Any]] = []
     routing_seen = asyncio.Event()
@@ -6430,7 +6432,7 @@ async def test_relay_drops_malformed_routing_decision() -> None:
     ``RoutingDecisionData`` (which rejects an empty model); on failure the
     relay drops it.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6470,7 +6472,7 @@ async def test_relay_does_not_persist_session_level_response_error() -> None:
     message fast-fails and records its own ordered ``message,error``
     pair.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6504,7 +6506,7 @@ async def test_relay_persists_in_turn_response_error_once_from_runner() -> None:
     persists that visible error payload so refresh shows the banner, but
     still dedupes identical frames so history is not spammed.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -6561,8 +6563,8 @@ async def test_relay_dedupes_duplicate_error_persistence_but_forwards_live_frame
     persists only the first matching banner until another user message
     starts a new transcript turn.
     """
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import session_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     published: list[dict[str, Any]] = []
     live_errors_seen = asyncio.Event()
@@ -6641,7 +6643,7 @@ async def test_relay_dedupes_duplicate_error_persistence_but_forwards_live_frame
                 "exception_cause_type": "FileNotFoundError",
                 "native_launch_os_errno": 2,
                 "native_launch_os_errno_name": "ENOENT",
-                "native_launch_code_origin": "omnigent.runner.native.orchestration.launch:42",
+                "native_launch_code_origin": ("zof_neutral.runner.native.orchestration.launch:42"),
                 "origin": "forged",
                 "exception_message": "private launch path",
             },
@@ -6655,12 +6657,12 @@ async def test_native_dispatch_fast_fails_and_consumes_message_on_terminal_error
 ) -> None:
     """Definitive native terminal failure consumes the user message quickly.
 
-    The Omnigent server first asks the runner to ensure the native terminal.
-    When the runner returns a structured startup failure, Omnigent must not
+    The Zof Neutral server first asks the runner to ensure the native terminal.
+    When the runner returns a structured startup failure, Zof Neutral must not
     create a pending input or forward into the dead terminal. It should
     persist the user message plus a durable error item instead.
     """
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -6707,7 +6709,7 @@ async def test_native_dispatch_fast_fails_and_consumes_message_on_terminal_error
     errors = [i for i in store.appended_items if i.type == "error"]
     assert [i.type for i in store.appended_items] == ["message", "error"]
     # One message means the failed turn was consumed. Zero would leave
-    # the input pending forever; two would mean the Omnigent fast-fail path
+    # the input pending forever; two would mean the Zof Neutral fast-fail path
     # duplicated the user's message.
     assert len(messages) == 1
     assert messages[0].created_by == "alice@example.com"
@@ -6740,8 +6742,8 @@ async def test_kiro_native_dispatch_forwards_without_persisting(
     agent_revision: str | None,
 ) -> None:
     """Kiro web-chat input is mirrored by Kiro's session forwarder."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -6828,15 +6830,15 @@ async def test_codex_side_dispatch_forwards_without_pending_input_diagnostics(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A side-chat command bypasses the parent's pending-input queue."""
-    from omnigent.native.input_diagnostics import INPUT_FIELDS, input_delivery_scope
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.native.input_diagnostics import INPUT_FIELDS, input_delivery_scope
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
     conv = store.get_conversation("823dbd1aab969b5a813fac59bb977a77")
     assert conv is not None
-    conv.labels["omnigent.wrapper"] = "codex-native-ui"
+    conv.labels["zof_neutral.wrapper"] = "codex-native-ui"
     client = _FakeRunnerClient()
     body = SessionEventInput(
         type="message",
@@ -6884,8 +6886,8 @@ async def test_kiro_native_dispatch_clears_pending_when_injection_fails(
     cancelled: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A failed Kiro tmux injection must not leave a ghost pending input."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -6952,8 +6954,8 @@ async def test_kiro_native_dispatch_clears_pending_when_injection_fails(
 @pytest.mark.asyncio
 async def test_kiro_external_prompt_matches_pending_and_reports_skipped_input() -> None:
     """A failed Kiro prompt must not make the next prompt clear the wrong pending input."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7008,8 +7010,8 @@ async def test_kiro_external_prompt_matches_pending_and_reports_skipped_input() 
 @pytest.mark.asyncio
 async def test_kiro_skipped_entries_persist_before_the_matched_item() -> None:
     """Failed Kiro prompts must precede the accepted prompt in stored order."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7063,8 +7065,8 @@ async def test_kiro_skipped_entries_persist_before_the_matched_item() -> None:
 @pytest.mark.asyncio
 async def test_kiro_duplicate_repost_restores_skipped_entries_unpersisted() -> None:
     """A duplicate re-post restores skipped drains instead of persisting them."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     class _DedupingStore(_ConversationStore):
         """Store whose matched item is already persisted: every append dedupes."""
@@ -7143,8 +7145,8 @@ async def test_claude_native_mirror_matches_pending_text_and_reports_lost_input(
     new message renders twice. The mirror's text selects its own entry; the
     skipped one is persisted as an undelivered message with an error.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7199,8 +7201,8 @@ async def test_claude_native_mirror_without_text_match_drains_the_oldest_entry()
     Nothing is skipped and no undelivered pair is written: the oldest entry is
     the message, exactly as before text matching existed.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7249,8 +7251,8 @@ async def test_claude_native_mirror_without_text_match_never_takes_an_interrupte
     entry is never that guess: the TUI message would inherit its attachment,
     author and client id, and the entry would be reported as settled.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7303,8 +7305,8 @@ async def test_claude_native_mirror_without_text_match_never_takes_an_interrupte
 @pytest.mark.asyncio
 async def test_claude_native_mirror_matches_text_behind_attachment_markers() -> None:
     """Attachment marker lines the executor prepends don't defeat the text match."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7318,7 +7320,7 @@ async def test_claude_native_mirror_matches_text_behind_attachment_markers() -> 
     pending_inputs.record(
         sid, [image, {"type": "input_text", "text": "look at this"}], created_by="a@example.com"
     )
-    mirrored_text = "[Attached: /tmp/omnigent/shot.png]\n\nlook at this"
+    mirrored_text = "[Attached: /tmp/zof_neutral/shot.png]\n\nlook at this"
     body = SessionEventInput(
         type="external_conversation_item",
         data={
@@ -7360,8 +7362,8 @@ async def test_claude_native_retried_mirror_leaves_the_queue_alone() -> None:
     it may still be on its way. The store already holds the item under its
     source-derived id, so the retry returns that id and changes nothing.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7420,8 +7422,8 @@ async def test_claude_native_mirrored_slash_command_drains_its_queued_entry(
     command Claude ran. Older entries are left in place, and the receipt names
     the command's entry so clients drop that bubble, not their oldest.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     published: list[dict[str, Any]] = []
     monkeypatch.setattr(session_stream, "publish", lambda _sid, event: published.append(event))
@@ -7482,8 +7484,8 @@ async def test_claude_native_overlapping_retries_persist_nothing_extra() -> None
     returns its id even though messages were queued in between — none of which
     may be marked undelivered.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _BlockingStore()
@@ -7592,8 +7594,8 @@ async def test_claude_native_failed_append_restores_the_queue_for_the_retry(
     order; otherwise the retry matches nothing, drains whatever is oldest, and
     the lost message's undelivered pair is never written.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     published: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -7659,8 +7661,8 @@ async def test_claude_native_failed_append_restores_the_queue_for_the_retry(
 @pytest.mark.asyncio
 async def test_kiro_prompt_with_literal_attachment_text_matches_its_entry() -> None:
     """A marker-like phrase the person typed is not stripped, so Kiro's exact match holds."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -7703,8 +7705,8 @@ async def test_claude_native_failed_slash_command_append_restores_its_entry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A slash-command mirror whose append fails puts its queued entry back, in order."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     now = [100.0]
@@ -7808,8 +7810,8 @@ async def test_claude_native_failed_append_keeps_held_entries_when_the_queue_ref
     retry then persists A as undelivered, matches B, and the receipts name A
     then B.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     published: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -7901,8 +7903,8 @@ async def test_claude_native_cancelled_mirror_still_settles_its_held_entries(
     and a retry, finding the item persisted, would return without ever
     acknowledging them.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     published: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -7990,8 +7992,8 @@ async def test_claude_native_attachment_message_is_not_confused_with_a_typed_mar
     match the image message (persisting its image block and naming its entry
     in the receipt) and surface the older lost message as undelivered.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     published: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -8009,7 +8011,7 @@ async def test_claude_native_attachment_message_is_not_confused_with_a_typed_mar
     )
     image = {"type": "input_image", "file_id": "file_x", "filename": "shot.png"}
     with_image = pending_inputs.record(sid, [image, {"type": "input_text", "text": "same"}])
-    mirrored_text = "[Attached: /tmp/omnigent/shot.png]\n\nsame"
+    mirrored_text = "[Attached: /tmp/zof_neutral/shot.png]\n\nsame"
     body = SessionEventInput(
         type="external_conversation_item",
         data={
@@ -8058,8 +8060,8 @@ async def test_claude_native_source_less_mirror_never_marks_older_entries_undeli
     entries in between undelivered would be a false failure. Without a
     retry-safe identity the older entries stay queued for their own mirrors.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -8114,8 +8116,8 @@ async def test_claude_native_append_stays_bounded_after_a_rolled_back_overflow()
     entries, so the append writes at most ``2 * cap + 1`` rows and the rest
     stays queued for later drains.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _BlockingStore(fail_first_append=True)
@@ -8178,8 +8180,8 @@ async def test_claude_native_reformatted_mirror_never_brands_later_messages_unde
     queued although B was delivered. When C's exact mirror jumps over B, B
     must not be persisted a second time as undelivered; it is drained quietly.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     published: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -8244,12 +8246,12 @@ async def test_native_dispatch_reports_malformed_runner_error_body(
     """Opaque framework 500 bodies become explicit ensure errors.
 
     If the runner/tunnel returns a plain ``Internal Server Error`` body
-    instead of the structured native startup error JSON, Omnigent still fast
+    instead of the structured native startup error JSON, Zof Neutral still fast
     fails the message. The transcript should not invent a missing
     native CLI cause or persist the raw HTTP body; it should say the
     runner returned a malformed ensure response.
     """
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -8263,7 +8265,9 @@ async def test_native_dispatch_reports_malformed_runner_error_body(
                     "failure_id": "err_opaque_startup",
                     "failure_source": "runner_request",
                     "exception_type": "RuntimeError",
-                    "native_launch_code_origin": "omnigent.runner.native.orchestration.launch:42",
+                    "native_launch_code_origin": (
+                        "zof_neutral.runner.native.orchestration.launch:42"
+                    ),
                     "origin": "forged",
                 },
             }
@@ -8320,12 +8324,12 @@ async def test_native_dispatch_reports_malformed_runner_error_body(
 async def test_native_dispatch_transport_error_does_not_fallback_to_forwarding() -> None:
     """Runner transport failure is a definitive AP-side ensure error.
 
-    If Omnigent cannot reach the runner's terminal ensure endpoint, it must
+    If Zof Neutral cannot reach the runner's terminal ensure endpoint, it must
     consume the user message and record an explicit ensure failure. It
     should not fall back to forwarding the message and waiting on the
     old boot grace path, because that reintroduces the slow hang.
     """
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -8386,7 +8390,7 @@ async def test_native_dispatch_tunnel_close_is_definitive_ensure_error() -> None
     error. The dispatch must treat it exactly like an httpx transport
     failure: consume the user message and persist an explicit error.
     """
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -8479,9 +8483,9 @@ async def test_native_dispatch_tunnel_drop_retries_ensure_after_runner_reconnect
     """
     import dataclasses
 
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes._sessions import orchestration as orchestration_module
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes._sessions import orchestration as orchestration_module
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -8538,7 +8542,7 @@ async def test_native_dispatch_tunnel_drop_fails_when_runner_stays_gone() -> Non
     """A runner that never re-registers within the grace fails the turn as before."""
     import dataclasses
 
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -8583,7 +8587,7 @@ async def test_native_dispatch_unrelated_transport_error_fails_without_waiting()
     """A transport error that is not a tunnel drop keeps the immediate durable failure."""
     import dataclasses
 
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -8627,7 +8631,7 @@ async def test_native_dispatch_tunnel_drop_retry_failure_is_durable_after_one_at
     """A retry that also fails stops there and reports the retry's error."""
     import dataclasses
 
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -8686,7 +8690,7 @@ def published_stream_events(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, A
     """Capture what the server publishes to a session's live stream."""
     published: list[dict[str, Any]] = []
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.session_stream.publish",
+        "zof_neutral.server.routes.sessions.session_stream.publish",
         lambda _session_id, event: published.append(event),
     )
     return published
@@ -8717,7 +8721,7 @@ async def _send_native_message(
     router: _ReconnectWaitRouter,
 ) -> Any:
     """Send a user message to the native session through the event dispatch."""
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     body = SessionEventInput(
         type="message",
@@ -8749,8 +8753,8 @@ async def test_native_dispatch_host_bound_tunnel_drop_refuses_send_when_runner_s
     to boot. Recording a failed turn would consume the message and leave the
     session failed after the host returns.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes._sessions import orchestration as orchestration_module
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes._sessions import orchestration as orchestration_module
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -8760,7 +8764,7 @@ async def test_native_dispatch_host_bound_tunnel_drop_refuses_send_when_runner_s
     client = _FailingEnsureRunnerClient(terminals_path, [drop])
     router = _ReconnectWaitRouter(reconnects=False)
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(ZofNeutralError) as exc:
         await _send_native_message(store, conv, client, router)
 
     assert exc.value.code == ErrorCode.RUNNER_UNAVAILABLE
@@ -8782,7 +8786,7 @@ async def test_native_dispatch_host_bound_retry_failure_refuses_send_after_one_a
     published_stream_events: list[dict[str, Any]],
 ) -> None:
     """A repeat ensure that loses the tunnel again stops there and keeps the message."""
-    from omnigent.runtime import pending_inputs
+    from zof_neutral.runtime import pending_inputs
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -8794,7 +8798,7 @@ async def test_native_dispatch_host_bound_retry_failure_refuses_send_after_one_a
     )
     router = _ReconnectWaitRouter(reconnects=True)
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(ZofNeutralError) as exc:
         await _send_native_message(store, conv, client, router)
 
     assert exc.value.code == ErrorCode.RUNNER_UNAVAILABLE
@@ -8817,7 +8821,7 @@ async def test_native_dispatch_host_bound_tunnel_drop_forwards_after_runner_reco
     drop_kind: str,
 ) -> None:
     """A host-bound send still rides out a short drop: the repeat ensure succeeds."""
-    from omnigent.runtime import pending_inputs
+    from zof_neutral.runtime import pending_inputs
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -8851,8 +8855,8 @@ async def test_native_dispatch_host_bound_readiness_timeout_keeps_input(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A readiness timeout cannot consume input that has not reached the native agent."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes import sessions as sessions_module
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes import sessions as sessions_module
 
     store = _ConversationStore()
     conv = _host_bound_native_conv(store)
@@ -8865,7 +8869,7 @@ async def test_native_dispatch_host_bound_readiness_timeout_keeps_input(
     client = _FailingEnsureRunnerClient(terminals_path, failures)
     router = _ReconnectWaitRouter(reconnects=True)
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(ZofNeutralError) as exc:
         await _send_native_message(store, conv, client, router)
 
     assert exc.value.code == ErrorCode.RUNNER_UNAVAILABLE
@@ -8911,7 +8915,7 @@ async def test_ensure_native_terminal_ready_host_bound_refuses_unwaitable_tunnel
     """With no router or runner id to wait on, a host-bound tunnel loss is still refused."""
     import dataclasses
 
-    from omnigent.server.routes.sessions import _ensure_native_terminal_ready
+    from zof_neutral.server.routes.sessions import _ensure_native_terminal_ready
 
     store = _ConversationStore()
     conv = _host_bound_native_conv(store)
@@ -8923,7 +8927,7 @@ async def test_ensure_native_terminal_ready_host_bound_refuses_unwaitable_tunnel
     if missing == "runner_id":
         conv = dataclasses.replace(conv, runner_id=None)
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(ZofNeutralError) as exc:
         await _ensure_native_terminal_ready(
             client,  # type: ignore[arg-type]
             conv.id,
@@ -8947,16 +8951,16 @@ async def test_ensure_native_terminal_ready_retries_over_the_runners_new_tunnel(
     """
     import dataclasses
 
-    from omnigent.runner.routing import RunnerRouter
-    from omnigent.runner.transports.ws_tunnel.frames import (
+    from zof_neutral.runner.routing import RunnerRouter
+    from zof_neutral.runner.transports.ws_tunnel.frames import (
         HelloFrame,
         ResponseBodyFrame,
         ResponseEndFrame,
         ResponseHeadFrame,
     )
-    from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-    from omnigent.runner.transports.ws_tunnel.transport import WSTunnelTransport
-    from omnigent.server.routes.sessions import _ensure_native_terminal_ready
+    from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
+    from zof_neutral.runner.transports.ws_tunnel.transport import WSTunnelTransport
+    from zof_neutral.server.routes.sessions import _ensure_native_terminal_ready
 
     class _IdleWS:
         async def send_text(self, data: str) -> None:
@@ -9027,7 +9031,7 @@ async def test_native_dispatch_persists_error_for_each_user_retry() -> None:
     must be written after that user message so refresh still shows why
     the retry failed.
     """
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -9090,8 +9094,8 @@ async def test_native_dispatch_records_same_error_after_recovery_boundary() -> N
     retry should record a new visible error instead of being suppressed
     by the previous failure.
     """
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.entities import MessageData, NewConversationItem
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     store = _ConversationStore()
     conv = store.get_conversation("64a784c3aa907d1774f44313546947c6")
@@ -9172,7 +9176,7 @@ async def test_relay_skips_malformed_resource_created_from_runner() -> None:
     A malformed frame must not poison the relay or persist a partial
     item — the snapshot endpoint stays the source of truth.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -9197,12 +9201,12 @@ async def test_relay_persists_harness_reported_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """SDK terminal usage records the concrete model on the session snapshot."""
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     session_id = "79b22ebd2309e48fdeb450c65611d51b"
     published: list[dict[str, Any]] = []
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.session_stream.publish",
+        "zof_neutral.server.routes.sessions.session_stream.publish",
         lambda _session_id, event: published.append(event),
     )
     store = _ConversationStore()
@@ -9278,7 +9282,7 @@ async def test_relay_skips_empty_resource_id_or_type_from_runner(
     to a real resource. The relay must drop it (regression guard for
     the ``isinstance(x, str)``-only check that accepted ``""``).
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient([_sse_frame(frame_payload), "data: [DONE]\n\n"])
@@ -9300,7 +9304,7 @@ async def test_relay_pairs_function_call_output_with_call_response_id() -> None:
     new id and the web UI can't pair it with the spinner — the tool
     card shows "Waiting for output" forever.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     store = _ConversationStore()
     client = _FakeStreamingRunnerClient(
@@ -9387,8 +9391,8 @@ async def test_relay_publishes_inflight_frames_and_discards_on_exit() -> None:
       would strand the entry forever and replay stale text on the next
       reload (and grow the index unbounded).
     """
-    from omnigent.runtime import inflight_text, session_stream
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import inflight_text, session_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     inflight_text.reset_for_tests()
     published: list[dict[str, Any]] = []
@@ -9463,9 +9467,9 @@ async def test_relay_fences_cancelled_turn_and_resumes_on_next_turn(
     and is processed normally) flushes nothing for the abandoned tail. The
     follow-up turn persists + forwards normally so it has a real effect.
     """
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import session_stream
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     sid = "693c79ed3286f353bfb89489e0f4f643"
     published: list[dict[str, Any]] = []
@@ -9539,11 +9543,11 @@ async def test_relay_settles_queued_native_message_on_failed_turn(
     publishes the consumed event that swaps the optimistic bubble, and leaves
     nothing queued for a later mirrored message to drain by mistake.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes._sessions.orchestration import (
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes._sessions.orchestration import (
         _settle_undelivered_native_input,
     )
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     pending_inputs.reset_for_tests()
     sid = "64a784c3aa907d1774f44313546947c6"
@@ -9577,7 +9581,7 @@ async def test_relay_settles_queued_native_message_on_failed_turn(
         published.append(event)
         real_publish(session_id, event)
 
-    monkeypatch.setattr("omnigent.server.routes.sessions.session_stream.publish", _capture)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions.session_stream.publish", _capture)
     client = _ScriptedStreamingRunnerClient(
         [
             _sse_frame(
@@ -9717,10 +9721,10 @@ async def test_relay_records_queued_native_messages_reported_after_a_long_prompt
     there. The parked turn, with or without a tracked response, keeps its
     status and response id.
     """
-    from omnigent.runner.app import _prompt_wait_expired_failure
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runner.app import _prompt_wait_expired_failure
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     pending_inputs.reset_for_tests()
     clock = {"t": 1000.0}
@@ -9875,7 +9879,7 @@ def test_undelivered_input_content_is_bounded_and_well_formed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Runner-sent content is used only as a list of blocks within the event size limit."""
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     block = {"type": "input_text", "text": "hi"}
     encoded_bytes = len(json.dumps([block], separators=(",", ":")).encode())
@@ -9905,9 +9909,9 @@ async def test_relay_records_each_contentless_input_only_failure(
     user message separates them; the errors are keyed by their own response
     ids, not their text, so the second is still stored and shown.
     """
-    from omnigent.runner.app import _prompt_wait_expired_failure
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runner.app import _prompt_wait_expired_failure
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     pending_inputs.reset_for_tests()
     session_id = "64a784c3aa907d1774f44313546947c6"
@@ -9947,8 +9951,8 @@ async def test_relay_records_each_contentless_input_only_failure(
 async def test_turnless_setup_failure_settles_by_stable_id_without_a_second_card(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     pending_inputs.reset_for_tests()
     session_id = "64a784c3aa907d1774f44313546947c6"
@@ -10034,15 +10038,15 @@ async def test_uncoded_executor_failure_settles_only_a_proven_undelivered_input(
     identity_kind: str,
 ) -> None:
     """Preserve one real error without a second missing-transcript error on the next turn."""
-    from omnigent.inner.executor import ExecutorError, MockExecutor
-    from omnigent.runtime import pending_inputs
-    from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-    from omnigent.runtime.harnesses._scaffold import TurnContext
-    from omnigent.server.routes.sessions import (
+    from zof_neutral.inner.executor import ExecutorError, MockExecutor
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
+    from zof_neutral.runtime.harnesses._scaffold import TurnContext
+    from zof_neutral.server.routes.sessions import (
         _persist_external_conversation_item,
         _relay_runner_stream,
     )
-    from omnigent.server.schemas import CreateResponseRequest
+    from zof_neutral.server.schemas import CreateResponseRequest
 
     pending_inputs.reset_for_tests()
     sid = "64a784c3aa907d1774f44313546947c6"
@@ -10161,15 +10165,15 @@ async def test_claude_auth_refusal_is_not_reclassified_as_missing_by_later_mirro
     message's transcript mirror skips it and persists a second error with code
     ``native_prompt_not_recorded``.
     """
-    from omnigent.inner.claude_native_executor import ClaudeNativeExecutor
-    from omnigent.runtime import pending_inputs
-    from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-    from omnigent.runtime.harnesses._scaffold import TurnContext
-    from omnigent.server.routes.sessions import (
+    from zof_neutral.inner.claude_native_executor import ClaudeNativeExecutor
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
+    from zof_neutral.runtime.harnesses._scaffold import TurnContext
+    from zof_neutral.server.routes.sessions import (
         _persist_external_conversation_item,
         _relay_runner_stream,
     )
-    from omnigent.server.schemas import CreateResponseRequest
+    from zof_neutral.server.schemas import CreateResponseRequest
 
     pending_inputs.reset_for_tests()
     session_id = "64a784c3aa907d1774f44313546947c6"
@@ -10275,8 +10279,8 @@ async def test_relay_leaves_the_queue_alone_when_the_harness_may_have_the_messag
     give this message that entry's identity and attachments. So the message
     stays queued for its own mirror, and the entry behind it is untouched.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     pending_inputs.reset_for_tests()
     sid = "86c9a6e5cc129f3996166535768169e8"
@@ -10301,7 +10305,7 @@ async def test_relay_leaves_the_queue_alone_when_the_harness_may_have_the_messag
         published.append(event)
         real_publish(session_id, event)
 
-    monkeypatch.setattr("omnigent.server.routes.sessions.session_stream.publish", _capture)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions.session_stream.publish", _capture)
     client = _ScriptedStreamingRunnerClient(
         [
             _sse_frame(
@@ -10349,8 +10353,8 @@ async def test_relay_leaves_later_queued_messages_when_a_delivered_turn_fails(
     A's response and let B's own mirror consume C. Settlement is by the id
     the runner stamps on the failure, so B and C stay queued, in order.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     pending_inputs.reset_for_tests()
     sid = "75b895d4bb018e2885055424657058d7"
@@ -10383,7 +10387,7 @@ async def test_relay_leaves_later_queued_messages_when_a_delivered_turn_fails(
         published.append(event)
         real_publish(session_id, event)
 
-    monkeypatch.setattr("omnigent.server.routes.sessions.session_stream.publish", _capture)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions.session_stream.publish", _capture)
     client = _ScriptedStreamingRunnerClient(
         [
             _sse_frame(
@@ -10426,8 +10430,8 @@ async def test_relay_flushes_partial_text_on_failed_turn_before_error_item() -> 
     (before the durable error item, matching what the user watched stream),
     and the terminal's publish must clear the in-flight replay entry.
     """
-    from omnigent.runtime import inflight_text
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import inflight_text
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     inflight_text.reset_for_tests()
     sid = "79b22ebd2309e48fdeb450c65611d51b"
@@ -10514,9 +10518,9 @@ async def test_relay_flushes_final_text_on_fenced_response_completed(
     completed proves the turn was NOT cancelled: it must flush + publish
     normally and lift the fence.
     """
-    from omnigent.runtime import inflight_text, session_stream
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import inflight_text, session_stream
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     inflight_text.reset_for_tests()
     sid = "0324351dd7cff62baefd1172b4d99a31"
@@ -10583,9 +10587,9 @@ async def test_relay_persists_pre_stop_narration_on_fenced_incomplete(
     stream, so persisting them would make reload diverge from what was
     watched.
     """
-    from omnigent.runtime import inflight_text, session_stream
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import inflight_text, session_stream
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     inflight_text.reset_for_tests()
     sid = "b47007d2de93605dd8229a49620b190a"
@@ -10655,9 +10659,9 @@ async def test_relay_lets_elicitation_resolved_pass_the_fence(
     event, so swallowing it leaks the entry — every later snapshot replays a
     dead approval card and the "Needs input" badge never clears.
     """
-    from omnigent.runtime import inflight_text, pending_elicitations, session_stream
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import inflight_text, pending_elicitations, session_stream
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     inflight_text.reset_for_tests()
     pending_elicitations.reset_for_tests()
@@ -10729,9 +10733,9 @@ async def test_relay_suppresses_fenced_deltas_until_running_when_no_terminal_arr
     trailing deltas and lift only on the next turn's ``running`` status, so
     the follow-up turn flows normally.
     """
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import session_stream
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     sid = "7e19212006f58af9e334464ad92d69d8"
     published: list[dict[str, Any]] = []
@@ -10789,8 +10793,8 @@ async def test_relay_interleaves_text_segments_with_tool_calls() -> None:
     the tool call that followed it — not one concatenated message after all
     the tools (which renders tools-above-text + run-on text on reload).
     """
-    from omnigent.runtime import inflight_text
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import inflight_text
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     inflight_text.reset_for_tests()
     store = _ConversationStore()
@@ -10890,8 +10894,8 @@ async def test_relay_flush_drops_committed_text_from_inflight_replay(
     text both committed AND no longer replays. Without the reset call this
     fails (the in-flight buffer would still replay the committed text).
     """
-    from omnigent.runtime import inflight_text
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.runtime import inflight_text
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     inflight_text.reset_for_tests()
     # The relay's finally discards the in-flight entry (the leak fix);
@@ -11008,7 +11012,7 @@ class _SubagentTerminalStore:
         type: str,
     ) -> Any:
         """Return a one-item assistant page (or empty) as a real PagedList."""
-        from omnigent.entities import ConversationItem, MessageData, PagedList
+        from zof_neutral.entities import ConversationItem, MessageData, PagedList
 
         del conversation_id, limit, order, type
         if self._assistant_text is None:
@@ -11032,7 +11036,7 @@ def _make_subagent_conv(child_id: str, *, wrapper: str, kind: str = "sub_agent")
     """Build a sub-agent conversation row for terminal-delivery relay tests.
 
     :param child_id: Child session id, e.g. ``"81c8ded726a170a0b623598bcc465efc"``.
-    :param wrapper: ``omnigent.wrapper`` label, e.g.
+    :param wrapper: ``zof_neutral.wrapper`` label, e.g.
         ``"claude-code-native-ui"`` or ``"codex-native-ui"``.
     :param kind: Conversation kind, ``"sub_agent"`` or ``"default"``.
     :returns: A real :class:`Conversation` carrying the wrapper label.
@@ -11045,7 +11049,7 @@ def _make_subagent_conv(child_id: str, *, wrapper: str, kind: str = "sub_agent")
         parent_conversation_id="ead6d59a6b650d19dbdf61ec32426f4e",
         agent_id="087b7cb7ac30abf4debfaa578d052ec6",
         kind=kind,
-        labels={"omnigent.ui": "terminal", "omnigent.wrapper": wrapper},
+        labels={"zof_neutral.ui": "terminal", "zof_neutral.wrapper": wrapper},
     )
 
 
@@ -11076,7 +11080,7 @@ async def test_relay_never_delivers_terminal_on_pty_status(
     must forward nothing on a PTY status edge — it only republishes the UI
     status. Were the relay to deliver here, ``posts`` would be non-empty.
     """
-    from omnigent.server.routes.sessions import _relay_runner_stream
+    from zof_neutral.server.routes.sessions import _relay_runner_stream
 
     child_id = "d30d5c132923e646113e9a2bfb28f15a"
     store = _SubagentTerminalStore(
@@ -11103,10 +11107,14 @@ class _OfflineRunnerClient:
 
     async def get(self, url: str, *, params: Any = None, timeout: float | None = None) -> Any:
         del params, timeout
-        raise OmnigentError(f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE)
+        raise ZofNeutralError(
+            f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE
+        )
 
     async def post(self, url: str, **_kwargs: Any) -> Any:
-        raise OmnigentError(f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE)
+        raise ZofNeutralError(
+            f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE
+        )
 
 
 @pytest.fixture
@@ -11118,8 +11126,8 @@ def offline_env_app(
     del runner_globals_reset
     from types import SimpleNamespace
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.server.routes.sessions import routes_resources as _routes
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.server.routes.sessions import routes_resources as _routes
 
     conv = Conversation(
         id=_OFFLINE_SESSION,
@@ -11147,8 +11155,8 @@ def offline_env_app(
 
     application = FastAPI()
 
-    @application.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @application.exception_handler(ZofNeutralError)
+    async def _handle(request: Request, exc: ZofNeutralError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -11179,8 +11187,8 @@ async def test_workspace_scope_keeps_host_fallback_confined(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    from omnigent.server.routes import _host_filesystem
-    from omnigent.workspace_fs import WorkspaceReader, WorkspaceReaderError
+    from zof_neutral.server.routes import _host_filesystem
+    from zof_neutral.workspace_fs import WorkspaceReader, WorkspaceReaderError
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -11202,11 +11210,11 @@ async def test_workspace_scope_keeps_host_fallback_confined(
     response = await offline_env_client.get(f"{prefix}/sample.txt?scope=workspace")
     assert response.status_code == 200, response.text
     assert response.json()["content"] == "workspace content"
-    assert response.headers["X-Omnigent-File-Scope"] == "workspace"
+    assert response.headers["X-Zof-Neutral-File-Scope"] == "workspace"
 
     denied = await offline_env_client.get(f"{prefix}/linked.txt?scope=workspace")
     assert denied.status_code == 400, denied.text
-    assert "X-Omnigent-File-Scope" not in denied.headers
+    assert "X-Zof-Neutral-File-Scope" not in denied.headers
 
 
 @pytest.mark.asyncio
@@ -11247,8 +11255,8 @@ async def test_offline_environment_reach_does_not_require_server_sandbox(
     """Remote file metadata uses declared grants without a server-side sandbox."""
     from types import SimpleNamespace
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.server.routes.sessions import routes_resources
 
     spec = OSEnvSpec(
         type="caller_process",
@@ -11299,9 +11307,9 @@ async def test_offline_confined_browsing_preserves_declared_grants(
     """Missing server sandbox tools cannot expand the remote browsing grants."""
     from types import SimpleNamespace
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.server.routes import _host_filesystem
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.server.routes import _host_filesystem
+    from zof_neutral.server.routes.sessions import routes_resources
 
     monkeypatch.setattr(
         routes_resources,
@@ -11340,7 +11348,7 @@ async def test_github_info_falls_back_to_host_when_runner_offline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """GitHub info is served over the host tunnel when the runner is offline."""
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     captured: dict[str, Any] = {}
 
@@ -11400,7 +11408,7 @@ async def test_github_diff_falls_back_to_host_when_runner_offline(
     Proves the file-read router's GitHub diff route is wired to the fallback,
     and that the ``base`` + ``path`` reach the host op.
     """
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     captured: dict[str, Any] = {}
 
@@ -11451,7 +11459,7 @@ async def test_github_set_preference_falls_back_to_host_when_runner_offline(
     Proves the POST endpoint's runner-offline branch routes to the host write op
     with the selection params, and returns the refreshed info.
     """
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     captured: dict[str, Any] = {}
 
@@ -11909,7 +11917,7 @@ async def test_selected_pr_reaches_offline_host(
     resource: str,
     op: str,
 ) -> None:
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     captured: dict[str, Any] = {}
 
@@ -11990,7 +11998,7 @@ async def test_offline_host_predating_commit_ops_reports_not_found(
     status: int,
 ) -> None:
     """An older host's 400 for an op it lacks reads as a missing route."""
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     async def read(**kwargs: Any) -> dict[str, Any]:
         assert kwargs["op"] == op
@@ -12008,7 +12016,7 @@ async def test_pr_attachment_uses_bound_session_when_runner_offline(
     offline_env_client: httpx.AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     captured: dict[str, Any] = {}
 
@@ -12079,7 +12087,7 @@ async def test_pr_edit_reaches_offline_host(
     op: str,
     params: dict[str, Any],
 ) -> None:
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     captured: dict[str, Any] = {}
     result = {"object": "session.github.result"}
@@ -12108,8 +12116,8 @@ async def test_pr_attachment_reaches_offline_host_base64_encoded(
     """With the runner offline the file crosses the host tunnel, within the frame limit."""
     import base64
 
-    from omnigent.server.routes import _host_filesystem
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.server.routes import _host_filesystem
+    from zof_neutral.server.routes.sessions import routes_resources
 
     captured: list[dict[str, Any]] = []
     asset = {
@@ -12164,8 +12172,8 @@ async def test_copy_requires_the_hosts_attachment_support(
     status: int,
 ) -> None:
     """A copy into a capable harness still needs a host that can deliver the file."""
-    from omnigent.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
-    from omnigent.inner.native_attachments import CAP_FILESYSTEM_ATTACHMENTS
+    from zof_neutral.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
+    from zof_neutral.inner.native_attachments import CAP_FILESYSTEM_ATTACHMENTS
 
     child = "405bfe154d5c0e795a2b87021bc897bf"
     parent = "b460374fc8e697b296708f52dc9d8179"
@@ -12217,7 +12225,7 @@ async def test_native_send_rechecks_runtime_after_upload(
     retained_history: bool,
 ) -> None:
     """A downgrade/fork binding rejects incoming and retained files before dispatch."""
-    from omnigent.entities import MessageData
+    from zof_neutral.entities import MessageData
 
     session_id = "64a784c3aa907d1774f44313546947c6"
     runner = _FakeRunnerClient(payload={})
@@ -12248,7 +12256,7 @@ async def test_native_send_rechecks_runtime_after_upload(
         json={"type": "message", "data": {"role": "user", "content": content}},
     )
     assert response.status_code == 409, response.text
-    assert "Update Omnigent" in response.text
+    assert "Update Zof Neutral" in response.text
     assert runner.post_json_calls == []
     assert len(file_conv_store.appended_items) == 1 + int(retained_history)
 
@@ -12272,8 +12280,8 @@ async def test_native_send_requires_delivery_support_for_new_types(
 
     A recorded file in retained history still needs filesystem attachment support.
     """
-    from omnigent.entities import MessageData
-    from omnigent.inner.native_attachments import (
+    from zof_neutral.entities import MessageData
+    from zof_neutral.inner.native_attachments import (
         CAP_FILESYSTEM_ATTACHMENTS,
         FilesystemAttachmentPolicy,
     )
@@ -12346,8 +12354,8 @@ async def test_claude_native_slash_command_drains_its_queued_entry_under_either_
 
     The older entry still waits for its own mirror.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -12394,9 +12402,9 @@ async def test_claude_native_top_level_local_command_echo_drains_its_queued_entr
     Only the matching entry drains: an older message and a different queued
     command keep waiting for their own mirrors.
     """
-    from omnigent.harnesses.claude_native.bridge import read_transcript_items_since
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.harnesses.claude_native.bridge import read_transcript_items_since
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     transcript_path = tmp_path / "session.jsonl"
     transcript_path.write_text(
@@ -12465,8 +12473,8 @@ async def test_claude_native_plugin_slash_command_leaves_a_different_queued_comm
 
     The receipt says so: it names no entry, so clients leave their bubbles alone.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _persist_external_conversation_item
 
     published: list[dict[str, Any]] = []
     monkeypatch.setattr(session_stream, "publish", lambda _sid, event: published.append(event))
@@ -12522,8 +12530,8 @@ async def test_claude_native_btw_message_is_forwarded_without_a_queued_entry(
     text: str,
 ) -> None:
     """A /btw never reaches the transcript, so it must not leave a skippable entry."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -12582,8 +12590,8 @@ async def test_native_message_that_is_not_a_claude_btw_is_still_queued(
     attachments: list[dict[str, str]],
 ) -> None:
     """Only a text-only /btw on a Claude pane skips the queue; anything else keeps its entry."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _dispatch_session_event_to_runner
+    from zof_neutral.runtime import pending_inputs
+    from zof_neutral.server.routes.sessions import _dispatch_session_event_to_runner
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -12594,7 +12602,7 @@ async def test_native_message_that_is_not_a_claude_btw_is_still_queued(
         updated_at=1,
         root_conversation_id=sid,
         agent_id="087b7cb7ac30abf4debfaa578d052ec6",
-        labels={"omnigent.ui": "terminal", "omnigent.wrapper": wrapper},
+        labels={"zof_neutral.ui": "terminal", "zof_neutral.wrapper": wrapper},
     )
     client = _FakeRunnerClient()
     content = [*attachments, {"type": "input_text", "text": text}]
@@ -12667,7 +12675,7 @@ async def test_comment_transport_timeout_does_not_retry_on_host(
     monkeypatch: pytest.MonkeyPatch,
     resource: str,
 ) -> None:
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     runner = _FakeRunnerClient()
     set_runner_router(_FakeRunnerRouter(runner))  # type: ignore[arg-type]
@@ -12708,7 +12716,7 @@ async def test_host_write_timeout_preserves_comment_uncertainty(
 ) -> None:
     from types import SimpleNamespace
 
-    from omnigent.server.routes import _host_filesystem
+    from zof_neutral.server.routes import _host_filesystem
 
     sent: list[str] = []
     connection = SimpleNamespace(host_id="test-host", pending_fs_requests={})
@@ -12862,7 +12870,7 @@ async def test_terminal_shell_turns_runner_failures_into_fixed_messages(
     body: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.server.routes.sessions import routes_resources
 
     # A CI pause must not turn a mapped error into a timeout 502; that path has its own test.
     monkeypatch.setattr(routes_resources, "_SHELL_PROXY_TIMEOUT_S", 30.0)
@@ -12893,7 +12901,7 @@ class _SilentRunnerClient(_FakeRunnerClient):
 async def test_terminal_shell_answers_the_fixed_502_when_the_runner_never_answers(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.routes.sessions import routes_resources
+    from zof_neutral.server.routes.sessions import routes_resources
 
     monkeypatch.setattr(routes_resources, "_SHELL_PROXY_TIMEOUT_S", 0.05)
     runner = _SilentRunnerClient()
@@ -12922,7 +12930,7 @@ class _UnroutableRunnerRouter(_FakeRunnerRouter):
 async def test_terminal_shell_keeps_the_wrong_replica_signal_for_the_client_to_resend(
     app: FastAPI, client: httpx.AsyncClient
 ) -> None:
-    from omnigent.errors import WrongReplicaError
+    from zof_neutral.errors import WrongReplicaError
 
     host_id = uuid.uuid4().hex
     wrong_replica = WrongReplicaError("host is on another replica", host_id=host_id)
@@ -12949,7 +12957,7 @@ async def test_terminal_shell_keeps_the_wrong_replica_signal_for_the_client_to_r
 async def test_terminal_shell_tells_an_offline_runner_from_an_older_one(
     client: httpx.AsyncClient,
 ) -> None:
-    offline = OmnigentError("runner 'laptop' is offline", code=ErrorCode.RUNNER_UNAVAILABLE)
+    offline = ZofNeutralError("runner 'laptop' is offline", code=ErrorCode.RUNNER_UNAVAILABLE)
     set_runner_router(_UnroutableRunnerRouter(offline))  # type: ignore[arg-type]
 
     resp = await client.get(_SHELL_PATH)

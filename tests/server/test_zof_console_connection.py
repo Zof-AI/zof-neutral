@@ -7,10 +7,10 @@ from contextlib import contextmanager
 import httpx
 import pytest
 
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.passwords import hash_password
 from tests.server.test_accounts import _build_accounts_app
 from tests.server.test_credential_store import _store
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.passwords import hash_password
 
 BASE = "/v1/connections/zof"
 ORIGIN = "https://console.example.test"
@@ -43,7 +43,7 @@ def console(pilot, db_uri):
     """Mock only the remote issuer; use the app's real accounts and credential store."""
     from types import SimpleNamespace
 
-    from omnigent.server.zof_console_connection import ZofConsoleConnection
+    from zof_neutral.server.zof_console_connection import ZofConsoleConnection
 
     device = "synthetic-device-code"
     state = SimpleNamespace(
@@ -114,7 +114,7 @@ def console(pilot, db_uri):
 def test_personal_link_checks_actor_scope_and_current_membership(pilot, db_uri, console):
     from starlette.requests import Request
 
-    from omnigent.server.zof_console_connection import (
+    from zof_neutral.server.zof_console_connection import (
         ZofConsoleConnectionError,
         resolve_zof_console_grant,
     )
@@ -257,8 +257,8 @@ def test_stale_connect_cannot_supersede_concurrent_new_consent(pilot, console, m
 
 
 def test_old_status_request_cannot_read_recreated_account(pilot, db_uri, console, monkeypatch):
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.server.routes import connections_zof
+    from zof_neutral.db.account_authority import account_authority_scope
+    from zof_neutral.server.routes import connections_zof
 
     accounts = SqlAlchemyAccountStore(db_uri)
     accounts.create_user_with_password("member", hash_password("first-fixture-password"))
@@ -317,18 +317,18 @@ def test_azure_console_grant_survives_reopening_then_disconnects(
 ):
     import sqlalchemy as sa
 
-    from omnigent.server.zof_console_connection import build_zof_console_connection
     from tests.server.test_azure_cipher import KEY, MemoryKeyTransport
+    from zof_neutral.server.zof_console_connection import build_zof_console_connection
 
     key_service = MemoryKeyTransport()
     monkeypatch.setattr(
-        "omnigent.stores.credential_store.azure_cipher._AzureKeyVaultTransport",
+        "zof_neutral.stores.credential_store.azure_cipher._AzureKeyVaultTransport",
         lambda *args: key_service,
     )
     monkeypatch.setenv("ZOF_CONSOLE_ORIGIN", ORIGIN)
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_CIPHER", "azure")
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_AZURE_KEY_ID", KEY)
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_AZURE_AUTH", "cli")
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_CIPHER", "azure")
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_AZURE_KEY_ID", KEY)
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_AZURE_AUTH", "cli")
 
     def reopen():
         link = build_zof_console_connection(db_uri)
@@ -368,11 +368,11 @@ def test_backend_change_keeps_pending_grant_on_reconnect_and_disconnect(
 
     import sqlalchemy as sa
 
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.credential_store.azure_cipher import AzureKeyVaultSecretCipher
-    from omnigent.stores.credential_store.secret_cipher import KmsSecretCipher
-    from omnigent.stores.credential_store.sqlalchemy_store import CredentialStore
     from tests.server.test_azure_cipher import KEY, SECOND, MemoryKeyTransport
+    from zof_neutral.db.utils import get_or_create_engine
+    from zof_neutral.stores.credential_store.azure_cipher import AzureKeyVaultSecretCipher
+    from zof_neutral.stores.credential_store.secret_cipher import KmsSecretCipher
+    from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
 
     keys = MemoryKeyTransport()
     azure = CredentialStore(db_uri, AzureKeyVaultSecretCipher(KEY, transport=keys))
@@ -406,18 +406,21 @@ def test_backend_change_keeps_pending_grant_on_reconnect_and_disconnect(
 
 
 def test_operator_origin_and_cipher_required(monkeypatch, db_uri):
-    from omnigent.server.zof_console_connection import build_zof_console_connection, console_origin
+    from zof_neutral.server.zof_console_connection import (
+        build_zof_console_connection,
+        console_origin,
+    )
 
     monkeypatch.setenv("ZOF_CONSOLE_ORIGIN", ORIGIN)
     for key in (
-        "OMNIGENT_CREDENTIAL_CIPHER",
-        "OMNIGENT_CREDENTIAL_AZURE_KEY_ID",
-        "OMNIGENT_CREDENTIAL_VAULT_KEY",
-        "OMNIGENT_CREDENTIAL_KMS_KEY_ID",
+        "ZOF_NEUTRAL_CREDENTIAL_CIPHER",
+        "ZOF_NEUTRAL_CREDENTIAL_AZURE_KEY_ID",
+        "ZOF_NEUTRAL_CREDENTIAL_VAULT_KEY",
+        "ZOF_NEUTRAL_CREDENTIAL_KMS_KEY_ID",
     ):
         monkeypatch.delenv(key, raising=False)
     assert build_zof_console_connection(db_uri) is None
-    monkeypatch.setenv("OMNIGENT_CREDENTIAL_KMS_KEY_ID", "alias/fixture")
+    monkeypatch.setenv("ZOF_NEUTRAL_CREDENTIAL_KMS_KEY_ID", "alias/fixture")
     assert build_zof_console_connection(db_uri).origin == ORIGIN
     monkeypatch.delenv("ZOF_CONSOLE_ORIGIN")
     assert build_zof_console_connection(db_uri) is None
@@ -428,7 +431,7 @@ def test_operator_origin_and_cipher_required(monkeypatch, db_uri):
 
 
 def test_origin_change_does_not_send_previous_bearer(pilot, console):
-    from omnigent.server.zof_console_connection import ZofConsoleConnection
+    from zof_neutral.server.zof_console_connection import ZofConsoleConnection
 
     assert pilot.post(BASE + "/connect", headers=BROWSER, json={}).is_success
     assert pilot.post(BASE + "/poll", headers=BROWSER, json={}).json() == {"status": "connected"}

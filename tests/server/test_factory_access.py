@@ -13,26 +13,6 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import get_or_create_engine
-from omnigent.debug_logging import current_user_id
-from omnigent.errors import OmnigentError
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.auth import (
-    LEVEL_EDIT,
-    LEVEL_MANAGE,
-    LEVEL_OWNER,
-    LEVEL_READ,
-    RESERVED_USER_PUBLIC,
-)
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.permissions import check_session_access, project_session_access_scope
-from omnigent.server.session_orchestration import require_owned_session
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.test_factory_lifecycle import FACTORY_TABLES
 from tests.server.test_project_access_provider import (
     _PROVIDER_METHODS,
@@ -42,6 +22,26 @@ from tests.server.test_project_access_provider import (
     _build_app,
     _seed_session,
 )
+from zof_neutral.db.query_context import current_query_name
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.debug_logging import current_user_id
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory import runtime as runtime_module
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.server.auth import (
+    LEVEL_EDIT,
+    LEVEL_MANAGE,
+    LEVEL_OWNER,
+    LEVEL_READ,
+    RESERVED_USER_PUBLIC,
+)
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.permissions import check_session_access, project_session_access_scope
+from zof_neutral.server.session_orchestration import require_owned_session
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 AS_ALICE = {"X-Forwarded-Email": ALICE}
 AS_BOB = {"X-Forwarded-Email": BOB}
@@ -165,7 +165,7 @@ async def test_gated_off_sharing_asks_no_provider_and_runs_no_factory_query(
             (name, statement)
             for name, statement in statements
             if any(table in statement for table in FACTORY_TABLES)
-            or (name or "").startswith("omnigent.factory")
+            or (name or "").startswith("zof_neutral.factory")
         ] == []
         # With the flag off, not even the project a session is filed in is read.
         project_reads = [name for name, _ in statements if name and name.endswith("for_access")]
@@ -396,7 +396,7 @@ async def test_a_session_a_project_shares_for_editing_counts_as_shared_for_agent
     # Outside a request no project is consulted, as on main.
     assert require_owned_session(session_id, ALICE, conversations, permissions, private=True)
     refusal = (
-        pytest.raises(OmnigentError, match="shared with edit access")
+        pytest.raises(ZofNeutralError, match="shared with edit access")
         if refused
         else contextlib.nullcontext()
     )

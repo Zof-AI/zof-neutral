@@ -10,12 +10,12 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.inner.databricks_executor import DatabricksAuthError
 from tests.harnesses.codex_native.forwarder._support import (
     _RaisingPostClient,
     _RecordingClient,
 )
+from zof_neutral.harnesses.codex_native import forwarder as fwd
+from zof_neutral.inner.databricks_executor import DatabricksAuthError
 
 
 @pytest.mark.asyncio
@@ -674,7 +674,7 @@ async def test_post_session_event_records_connectivity_failure_for_watchdog(
     ``_log_post_transport_failure``) so the harness idle-turn watchdog can name
     the connectivity cause instead of a generic "wedged LLM" reason.
     """
-    from omnigent.native import _native_forwarder_health as health
+    from zof_neutral.native import _native_forwarder_health as health
 
     class _AlwaysConnectError:
         """Stub client whose every POST fails to connect."""

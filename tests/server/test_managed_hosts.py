@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.server.managed_hosts`."""
+"""Tests for :mod:`zof_neutral.server.managed_hosts`."""
 
 from __future__ import annotations
 
@@ -23,27 +23,43 @@ from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, TypeAdapter
 
-from omnigent.db.utils import builtin_agent_id, generate_agent_id, now_epoch
-from omnigent.entities.agent import Agent
-from omnigent.onboarding.sandboxes.base import (
+from tests.server.helpers import (
+    FakeSandboxLauncher,
+    HostStartInvocation,
+    install_fake_blaxel_launcher,
+    install_fake_boxlite_launcher,
+    install_fake_daytona_launcher,
+    install_fake_e2b_launcher,
+    install_fake_islo_launcher,
+    install_fake_kubernetes_launcher,
+    install_fake_lambda_microvm_launcher,
+    install_fake_microsandbox_launcher,
+    install_fake_modal_launcher,
+    install_fake_openshell_launcher,
+)
+from zof_neutral.db.utils import builtin_agent_id, generate_agent_id, now_epoch
+from zof_neutral.entities.agent import Agent
+from zof_neutral.onboarding.sandboxes.base import (
     SandboxGoneError,
     SandboxHostLauncher,
     render_host_config_write_command,
 )
-from omnigent.onboarding.sandboxes.blaxel import managed_token_ttl_s as blaxel_managed_token_ttl_s
-from omnigent.onboarding.sandboxes.e2b import managed_token_ttl_s as e2b_managed_token_ttl_s
-from omnigent.onboarding.sandboxes.lambda_microvm import (
+from zof_neutral.onboarding.sandboxes.blaxel import (
+    managed_token_ttl_s as blaxel_managed_token_ttl_s,
+)
+from zof_neutral.onboarding.sandboxes.e2b import managed_token_ttl_s as e2b_managed_token_ttl_s
+from zof_neutral.onboarding.sandboxes.lambda_microvm import (
     managed_token_ttl_s as lambda_microvm_managed_token_ttl_s,
 )
-from omnigent.onboarding.sandboxes.registry import (
+from zof_neutral.onboarding.sandboxes.registry import (
     COMMUNITY_MODULE_PREFIX,
     SandboxProviderContribution,
     SandboxProviderMetadata,
     reset_plugin_state_for_tests,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.managed_hosts import (
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.managed_hosts import (
     BOXLITE_MANAGED_TOKEN_TTL_S,
     DAYTONA_MANAGED_TOKEN_TTL_S,
     ISLO_MANAGED_TOKEN_TTL_S,
@@ -72,27 +88,13 @@ from omnigent.server.managed_hosts import (
     resume_managed_host,
     terminate_managed_host,
 )
-from omnigent.server.managed_sandbox_reaper import ManagedSandboxReaper
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import DeliveryClaim
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import Host, HostStore
-from tests.server.helpers import (
-    FakeSandboxLauncher,
-    HostStartInvocation,
-    install_fake_blaxel_launcher,
-    install_fake_boxlite_launcher,
-    install_fake_daytona_launcher,
-    install_fake_e2b_launcher,
-    install_fake_islo_launcher,
-    install_fake_kubernetes_launcher,
-    install_fake_lambda_microvm_launcher,
-    install_fake_microsandbox_launcher,
-    install_fake_modal_launcher,
-    install_fake_openshell_launcher,
-)
+from zof_neutral.server.managed_sandbox_reaper import ManagedSandboxReaper
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store import DeliveryClaim
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import Host, HostStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -343,9 +345,9 @@ def test_parse_valid_modal_config_builds_image_parameterized_factory(
         {
             "provider": "modal",
             # Trailing slash is normalized: the URL is interpolated into
-            # `omnigent host --server <url>` and double slashes break joins.
+            # `zof-neutral host --server <url>` and double slashes break joins.
             "server_url": "https://srv.example.com/",
-            "modal": {"image": "docker.io/me/omnigent-host:latest"},
+            "modal": {"image": "docker.io/me/zof-neutral-host:latest"},
         }
     )
     assert cfg is not None
@@ -363,7 +365,7 @@ def test_parse_valid_modal_config_builds_image_parameterized_factory(
     fake = FakeSandboxLauncher()
     install_fake_modal_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.image == "docker.io/me/omnigent-host:latest"
+    assert fake.image == "docker.io/me/zof-neutral-host:latest"
     # No secrets configured → None reaches the launcher (its env-var
     # fallback applies), not an empty list.
     assert fake.secrets is None
@@ -424,7 +426,7 @@ def test_parse_valid_daytona_config_builds_parameterized_factory(
             "provider": "daytona",
             "server_url": "https://srv.example.com/",
             "daytona": {
-                "image": "docker.io/me/omnigent-host:latest",
+                "image": "docker.io/me/zof-neutral-host:latest",
                 "env": ["OPENAI_API_KEY", "GIT_TOKEN"],
                 "cpu": 4,
                 "memory": 8,
@@ -443,7 +445,7 @@ def test_parse_valid_daytona_config_builds_parameterized_factory(
     fake = FakeSandboxLauncher()
     install_fake_daytona_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.image == "docker.io/me/omnigent-host:latest"
+    assert fake.image == "docker.io/me/zof-neutral-host:latest"
     assert fake.env == ["OPENAI_API_KEY", "GIT_TOKEN"]
     assert (fake.cpu, fake.memory, fake.disk) == (4, 8, 20)
     assert fake.auto_delete_interval == 60
@@ -496,7 +498,7 @@ def test_daytona_auto_stop_must_outlast_the_keepalive(
     A positive idle auto-stop shorter than twice the 600 s keepalive could
     stop a sandbox whose runner is still working; ``0`` keeps it disabled.
     """
-    monkeypatch.delenv("OMNIGENT_MANAGED_KEEPALIVE_INTERVAL_S", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_MANAGED_KEEPALIVE_INTERVAL_S", raising=False)
     raw = {
         "provider": "daytona",
         "server_url": "https://s.example.com",
@@ -517,7 +519,7 @@ def test_parse_valid_blaxel_config_builds_parameterized_factory(
             "provider": "blaxel",
             "server_url": "https://srv.example.com/",
             "blaxel": {
-                "image": "blaxel/omnigent-host:test-tag",
+                "image": "blaxel/zof-neutral-host:test-tag",
                 "env": ["OPENAI_API_KEY"],
                 "region": "us-test-1",
                 "memory_mb": 8192,
@@ -534,7 +536,7 @@ def test_parse_valid_blaxel_config_builds_parameterized_factory(
     fake = FakeSandboxLauncher()
     install_fake_blaxel_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.image == "blaxel/omnigent-host:test-tag"
+    assert fake.image == "blaxel/zof-neutral-host:test-tag"
     assert fake.env == ["OPENAI_API_KEY"]
     assert fake.region == "us-test-1"
     assert fake.memory_mb == 8192
@@ -604,7 +606,7 @@ def test_parse_valid_boxlite_cloud_config_builds_parameterized_factory(
             "provider": "boxlite",
             "server_url": "https://srv.example.com/",
             "boxlite": {
-                "image": "docker.io/me/omnigent-host:latest",
+                "image": "docker.io/me/zof-neutral-host:latest",
                 "env": ["OPENAI_API_KEY", "GIT_TOKEN"],
                 "cloud": {"endpoint": "https://boxlite.example.com:8100"},
                 "disk_size_gb": 100,
@@ -621,7 +623,7 @@ def test_parse_valid_boxlite_cloud_config_builds_parameterized_factory(
     install_fake_boxlite_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
     assert fake.endpoint == "https://boxlite.example.com:8100"
-    assert fake.image == "docker.io/me/omnigent-host:latest"
+    assert fake.image == "docker.io/me/zof-neutral-host:latest"
     assert fake.env == ["OPENAI_API_KEY", "GIT_TOKEN"]
     assert fake.disk_size_gb == 100
 
@@ -695,7 +697,7 @@ def test_parse_valid_islo_config_builds_parameterized_factory(
             "provider": "islo",
             "server_url": "https://srv.example.com/",
             "islo": {
-                "image": "docker.io/me/omnigent-host:latest",
+                "image": "docker.io/me/zof-neutral-host:latest",
                 "env": ["OPENAI_API_KEY", "GIT_TOKEN"],
                 "base_url": "https://api.islo.dev/",
                 "gateway_profile": "default",
@@ -717,7 +719,7 @@ def test_parse_valid_islo_config_builds_parameterized_factory(
     fake = FakeSandboxLauncher()
     install_fake_islo_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.image == "docker.io/me/omnigent-host:latest"
+    assert fake.image == "docker.io/me/zof-neutral-host:latest"
     assert fake.env == ["OPENAI_API_KEY", "GIT_TOKEN"]
     assert fake.base_url == "https://api.islo.dev/"
     assert fake.gateway_profile == "default"
@@ -789,7 +791,7 @@ def test_parse_valid_e2b_config_builds_parameterized_factory(
             "provider": "e2b",
             "server_url": "https://srv.example.com/",
             "e2b": {
-                "template": "omnigent-host",
+                "template": "zof-neutral-host",
                 "env": ["OPENAI_API_KEY", "GIT_TOKEN"],
             },
         }
@@ -803,7 +805,7 @@ def test_parse_valid_e2b_config_builds_parameterized_factory(
     fake = FakeSandboxLauncher()
     install_fake_e2b_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.template == "omnigent-host"
+    assert fake.template == "zof-neutral-host"
     assert fake.env == ["OPENAI_API_KEY", "GIT_TOKEN"]
 
 
@@ -850,7 +852,7 @@ def test_parse_valid_openshell_config_builds_parameterized_factory(
             "provider": "openshell",
             "server_url": "https://srv.example.com/",
             "openshell": {
-                "image": "docker.io/me/omnigent-host:latest",
+                "image": "docker.io/me/zof-neutral-host:latest",
                 "env": ["OPENAI_API_KEY", "GIT_TOKEN"],
                 "cluster": "my-gateway",
                 "workspace": "team-alpha",
@@ -868,7 +870,7 @@ def test_parse_valid_openshell_config_builds_parameterized_factory(
     fake = FakeSandboxLauncher()
     install_fake_openshell_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.image == "docker.io/me/omnigent-host:latest"
+    assert fake.image == "docker.io/me/zof-neutral-host:latest"
     assert fake.env == ["OPENAI_API_KEY", "GIT_TOKEN"]
     assert fake.cluster == "my-gateway"
     assert fake.workspace == "team-alpha"
@@ -908,14 +910,14 @@ def test_parse_valid_kubernetes_config_builds_parameterized_factory(
     cfg = parse_sandbox_config(
         {
             "provider": "kubernetes",
-            "server_url": "http://omnigent.omnigent.svc.cluster.local/",
+            "server_url": "http://zof-neutral.zof-neutral.svc.cluster.local/",
             "kubernetes": {
-                "image": "ghcr.io/me/omnigent-host:latest",
+                "image": "ghcr.io/me/zof-neutral-host:latest",
                 "env": ["OPENAI_API_KEY", "GIT_TOKEN"],
-                "namespace": "omnigent-sandboxes",
-                "secret_name": "omnigent-creds",
-                "service_account": "omnigent-runner",
-                "node_selector": {"omnigent.ai/runner-ready": "true"},
+                "namespace": "zof-neutral-sandboxes",
+                "secret_name": "zof-neutral-creds",
+                "service_account": "zof-neutral-runner",
+                "node_selector": {"neutral.zof.ai/runner-ready": "true"},
                 "runtime_class": "kata",
                 "in_cluster": True,
                 "resources": {
@@ -929,19 +931,19 @@ def test_parse_valid_kubernetes_config_builds_parameterized_factory(
     )
     assert cfg is not None
     cfg = cfg.default
-    assert cfg.server_url == "http://omnigent.omnigent.svc.cluster.local"
+    assert cfg.server_url == "http://zof-neutral.zof-neutral.svc.cluster.local"
     assert cfg.token_ttl_s == KUBERNETES_MANAGED_TOKEN_TTL_S
     assert cfg.managed_launch_supported is True
     assert cfg.provider == "kubernetes"
     fake = FakeSandboxLauncher()
     install_fake_kubernetes_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.image == "ghcr.io/me/omnigent-host:latest"
+    assert fake.image == "ghcr.io/me/zof-neutral-host:latest"
     assert fake.env == ["OPENAI_API_KEY", "GIT_TOKEN"]
-    assert fake.namespace == "omnigent-sandboxes"
-    assert fake.secret_name == "omnigent-creds"
-    assert fake.service_account == "omnigent-runner"
-    assert fake.node_selector == {"omnigent.ai/runner-ready": "true"}
+    assert fake.namespace == "zof-neutral-sandboxes"
+    assert fake.secret_name == "zof-neutral-creds"
+    assert fake.service_account == "zof-neutral-runner"
+    assert fake.node_selector == {"neutral.zof.ai/runner-ready": "true"}
     assert fake.runtime_class == "kata"
     assert fake.in_cluster is True
     assert fake.resources == {
@@ -977,7 +979,7 @@ def test_parse_kubernetes_without_section_defaults(monkeypatch: pytest.MonkeyPat
 
 def test_parse_kubernetes_home_size_limit_default_mirrors_launcher() -> None:
     """The parse-time default and the launcher's manifest default stay in step."""
-    import omnigent.onboarding.sandboxes.kubernetes as k8s
+    import zof_neutral.onboarding.sandboxes.kubernetes as k8s
 
     assert KUBERNETES_HOME_SIZE_LIMIT_DEFAULT == k8s._HOME_SIZE_LIMIT_DEFAULT
 
@@ -1011,7 +1013,7 @@ def test_parse_host_config_threads_verbatim_without_resolving_secrets(
     must succeed with the variable unset on the server.
     """
     monkeypatch.delenv("LITELLM_API_KEY", raising=False)
-    monkeypatch.delenv("OMNIGENT_LITELLM_API_KEY", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_LITELLM_API_KEY", raising=False)
     host_config = {
         "providers": {
             "litellm": {
@@ -1127,7 +1129,7 @@ def test_parse_host_config_lossy_json_key_collision_fails_loud() -> None:
     ("kubernetes_block", "expected_fragment"),
     [
         ({"namespace": "Bad_NS"}, "sandbox.kubernetes.namespace"),
-        ({"node_selector": {"omnigent.ai/x": "Bad Value"}}, "node_selector"),
+        ({"node_selector": {"neutral.zof.ai/x": "Bad Value"}}, "node_selector"),
         ({"runtime_class": "Not_A_DNS_Name"}, "sandbox.kubernetes.runtime_class"),
         ({"resources": {"requests": {"cpu": "not a quantity!"}}}, "valid Kubernetes quantity"),
         ({"resources": {"requests": {"disk": "1Gi"}}}, "unknown key"),
@@ -1176,7 +1178,7 @@ def test_parse_kubernetes_pvc_mounts_normalizes_and_reaches_launcher(
             "server_url": "http://s.svc.cluster.local",
             "kubernetes": {
                 "pvc_mounts": [
-                    {"claim_name": "omnigent-datasets", "mount_path": "/mnt/datasets"},
+                    {"claim_name": "zof-neutral-datasets", "mount_path": "/mnt/datasets"},
                     {"claim_name": "scratch", "mount_path": "/mnt/scratch", "read_only": False},
                 ]
             },
@@ -1188,7 +1190,7 @@ def test_parse_kubernetes_pvc_mounts_normalizes_and_reaches_launcher(
     install_fake_kubernetes_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
     assert fake.pvc_mounts == [
-        {"claim_name": "omnigent-datasets", "mount_path": "/mnt/datasets", "read_only": True},
+        {"claim_name": "zof-neutral-datasets", "mount_path": "/mnt/datasets", "read_only": True},
         {"claim_name": "scratch", "mount_path": "/mnt/scratch", "read_only": False},
     ]
 
@@ -1224,9 +1226,9 @@ def test_parse_valid_lambda_microvm_config_builds_parameterized_factory(
             "server_url": "https://srv.example.com/",
             "lambda_microvm": {
                 "region": "us-east-1",
-                "image_identifier": "omnigent-host",
+                "image_identifier": "zof-neutral-host",
                 "image_version": "1.0",
-                "execution_role_arn": "arn:aws:iam::123456789012:role/omnigent-microvm-exec",
+                "execution_role_arn": "arn:aws:iam::123456789012:role/zof-neutral-microvm-exec",
                 "env": ["ANTHROPIC_API_KEY", "GIT_TOKEN"],
                 "egress_network_connectors": [
                     "arn:aws:lambda:us-east-1:123456789012:network-connector:nc-abc",
@@ -1245,9 +1247,9 @@ def test_parse_valid_lambda_microvm_config_builds_parameterized_factory(
     install_fake_lambda_microvm_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
     assert fake.region == "us-east-1"
-    assert fake.image_identifier == "omnigent-host"
+    assert fake.image_identifier == "zof-neutral-host"
     assert fake.image_version == "1.0"
-    assert fake.execution_role_arn == "arn:aws:iam::123456789012:role/omnigent-microvm-exec"
+    assert fake.execution_role_arn == "arn:aws:iam::123456789012:role/zof-neutral-microvm-exec"
     assert fake.env == ["ANTHROPIC_API_KEY", "GIT_TOKEN"]
     assert fake.egress_network_connectors == [
         "arn:aws:lambda:us-east-1:123456789012:network-connector:nc-abc",
@@ -1307,7 +1309,7 @@ def test_parse_lambda_microvm_rejects_unknown_key() -> None:
             {
                 "provider": "lambda_microvm",
                 "server_url": "https://srv.example.com",
-                "lambda_microvm": {"image_identifer": "omnigent-host"},
+                "lambda_microvm": {"image_identifer": "zof-neutral-host"},
             }
         )
 
@@ -1324,7 +1326,7 @@ def test_parse_kubernetes_tolerations_normalizes_and_reaches_launcher(
                 "tolerations": [
                     {
                         "key": "sei.io/node-role",
-                        "value": "omnigent-sandbox",
+                        "value": "zof-neutral-sandbox",
                         "effect": "NoSchedule",
                     },
                     {"operator": "Exists", "effect": "NoExecute", "tolerationSeconds": 300},
@@ -1341,7 +1343,7 @@ def test_parse_kubernetes_tolerations_normalizes_and_reaches_launcher(
         {
             "key": "sei.io/node-role",
             "operator": "Equal",
-            "value": "omnigent-sandbox",
+            "value": "zof-neutral-sandbox",
             "effect": "NoSchedule",
         },
         {"operator": "Exists", "effect": "NoExecute", "tolerationSeconds": 300},
@@ -1433,17 +1435,17 @@ def test_parse_kubernetes_tolerations_invalid_fails_loud(
         ([{"claim_name": "c", "mount_path": "mnt/x"}], "absolute"),
         ([{"claim_name": "c", "mount_path": "/mnt/../etc"}], "normalized"),
         ([{"claim_name": "c", "mount_path": "/mnt/x/"}], "normalized"),
-        ([{"claim_name": "c", "mount_path": "/home//omnigent"}], "normalized"),
-        ([{"claim_name": "c", "mount_path": "/home/./omnigent"}], "normalized"),
+        ([{"claim_name": "c", "mount_path": "/home//zof-neutral"}], "normalized"),
+        ([{"claim_name": "c", "mount_path": "/home/./zof-neutral"}], "normalized"),
         # Exactly two leading slashes survive posixpath.normpath (POSIX) but
-        # the kernel collapses them, so '//home/omnigent' would shadow HOME.
-        ([{"claim_name": "c", "mount_path": "//home/omnigent"}], "normalized"),
+        # the kernel collapses them, so '//home/zof-neutral' would shadow HOME.
+        ([{"claim_name": "c", "mount_path": "//home/zof-neutral"}], "normalized"),
         ([{"claim_name": "c", "mount_path": "//mnt/x"}], "normalized"),
         ([{"claim_name": "c", "mount_path": "/"}], "reserved"),
-        ([{"claim_name": "c", "mount_path": "/home/omnigent/data"}], "reserved"),
+        ([{"claim_name": "c", "mount_path": "/home/zof-neutral/data"}], "reserved"),
         ([{"claim_name": "c", "mount_path": "/var/run/secrets/x"}], "reserved"),
         # Ancestors of reserved paths: a PVC at /home would mount over the
-        # HOME emptyDir's /home/omnigent mountpoint (likewise /var, /var/run
+        # HOME emptyDir's /home/zof-neutral mountpoint (likewise /var, /var/run
         # over the Secret projections).
         ([{"claim_name": "c", "mount_path": "/home"}], "reserved"),
         ([{"claim_name": "c", "mount_path": "/var"}], "reserved"),
@@ -1459,7 +1461,7 @@ def test_parse_kubernetes_tolerations_invalid_fails_loud(
         ([{"claim_name": "c", "mount_path": "/var/lock/cache"}], "reserved"),
         ([{"claim_name": "c", "mount_path": "/tmp"}], "reserved"),
         ([{"claim_name": "c", "mount_path": "/etc"}], "reserved"),
-        # /opt hosts the image's omnigent venv (/opt/venv).
+        # /opt hosts the image's zof-neutral venv (/opt/venv).
         ([{"claim_name": "c", "mount_path": "/opt"}], "reserved"),
         ([{"claim_name": "c", "mount_path": "/opt/venv"}], "reserved"),
         # read_only must be a boolean, not a truthy string.
@@ -1496,7 +1498,7 @@ def test_parse_kubernetes_pvc_mounts_invalid_fails_loud(
 
 
 @pytest.mark.parametrize(
-    "mount_path", ["/home/other", "/home/omnigent-data", "/var/lib", "/runway"]
+    "mount_path", ["/home/other", "/home/zof-neutral-data", "/var/lib", "/runway"]
 )
 def test_parse_kubernetes_pvc_mounts_reserved_check_is_segment_aware(mount_path: str) -> None:
     """Siblings sharing a string prefix with a reserved path (or its parent) are allowed."""
@@ -1564,8 +1566,8 @@ def test_parse_kubernetes_pvc_mounts_rejects_explicit_null_read_only() -> None:
 def test_reserved_mount_prefixes_pin_the_launcher_home_dir() -> None:
     """The mirrored HOME prefix must track the launcher's _HOME_DIR — a rename
     there without updating the reserved list would let a mount shadow HOME."""
-    from omnigent.onboarding.sandboxes.kubernetes import _HOME_DIR
-    from omnigent.server.managed_hosts import _KUBERNETES_RESERVED_MOUNT_PREFIXES
+    from zof_neutral.onboarding.sandboxes.kubernetes import _HOME_DIR
+    from zof_neutral.server.managed_hosts import _KUBERNETES_RESERVED_MOUNT_PREFIXES
 
     assert _HOME_DIR in _KUBERNETES_RESERVED_MOUNT_PREFIXES
 
@@ -1652,7 +1654,7 @@ def test_parse_kubernetes_without_secret_mounts_is_none(monkeypatch: pytest.Monk
         ([{"secret_name": "s", "mount_path": "/mnt/x/"}], "normalized"),
         ([{"secret_name": "s", "mount_path": "//mnt/x"}], "normalized"),
         ([{"secret_name": "s", "mount_path": "/"}], "reserved"),
-        ([{"secret_name": "s", "mount_path": "/home/omnigent/data"}], "reserved"),
+        ([{"secret_name": "s", "mount_path": "/home/zof-neutral/data"}], "reserved"),
         ([{"secret_name": "s", "mount_path": "/var/run/secrets/x"}], "reserved"),
         # Ancestors of reserved paths would mount over HOME / the Secret projections.
         ([{"secret_name": "s", "mount_path": "/home"}], "reserved"),
@@ -1816,7 +1818,7 @@ def test_parse_valid_microsandbox_config_builds_parameterized_factory(
             "provider": "microsandbox",
             "server_url": "http://host.microsandbox.internal:8799/",
             "microsandbox": {
-                "image": "docker.io/me/omnigent-host:latest",
+                "image": "docker.io/me/zof-neutral-host:latest",
                 "env": ["OPENAI_API_KEY", "GIT_TOKEN"],
                 "cpus": 4,
                 "memory_mib": 8192,
@@ -1835,7 +1837,7 @@ def test_parse_valid_microsandbox_config_builds_parameterized_factory(
     fake = FakeSandboxLauncher()
     install_fake_microsandbox_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.image == "docker.io/me/omnigent-host:latest"
+    assert fake.image == "docker.io/me/zof-neutral-host:latest"
     assert fake.env == ["OPENAI_API_KEY", "GIT_TOKEN"]
     assert fake.cpus == 4
     assert fake.memory_mib == 8192
@@ -1877,7 +1879,7 @@ def test_parse_microsandbox_public_server_does_not_open_host_port(
 ) -> None:
     """A public server URL needs no corresponding host-machine rule."""
     cfg = parse_sandbox_config(
-        {"provider": "microsandbox", "server_url": "https://omnigent.example.com"}
+        {"provider": "microsandbox", "server_url": "https://zof-neutral.example.com"}
     )
     assert cfg is not None
     cfg = cfg.default
@@ -1894,7 +1896,7 @@ def test_parse_microsandbox_public_server_keeps_explicit_host_ports(
     cfg = parse_sandbox_config(
         {
             "provider": "microsandbox",
-            "server_url": "https://omnigent.example.com",
+            "server_url": "https://zof-neutral.example.com",
             "microsandbox": {"host_ports": [8317]},
         }
     )
@@ -1969,7 +1971,7 @@ def test_parse_microsandbox_public_server_keeps_explicit_host_ports(
         ({"provider": "blaxel", "server_url": "https://s", "blaxel": "x"}, "sandbox.blaxel"),
         (
             {"provider": "blaxel", "server_url": "https://s", "blaxel": {"image": " "}},
-            "OMNIGENT_BLAXEL_HOST_IMAGE",
+            "ZOF_NEUTRAL_BLAXEL_HOST_IMAGE",
         ),
         (
             {"provider": "blaxel", "server_url": "https://s", "blaxel": {"memory_mb": 0}},
@@ -2242,7 +2244,7 @@ def test_parse_microsandbox_public_server_keeps_explicit_host_ports(
             "sandbox.host_config.providers",
         ),
         # An invalid provider entry (bad kind) is caught by the same parser
-        # omnigent itself uses — inside the sandbox this would degrade
+        # zof-neutral itself uses — inside the sandbox this would degrade
         # silently, so parse time is the only loud failure point.
         (
             {
@@ -2432,10 +2434,10 @@ def test_managed_repo_labels_round_trip() -> None:
     workspaces = ["https://github.com/org/api#main", "https://github.com/org/web"]
     labels = managed_repo_labels(workspaces)
     assert labels == {
-        "omnigent.sandbox.repo.0": "https://github.com/org/api#main",
-        "omnigent.sandbox.repo.1": "https://github.com/org/web",
+        "zof_neutral.sandbox.repo.0": "https://github.com/org/api#main",
+        "zof_neutral.sandbox.repo.1": "https://github.com/org/web",
         # Legacy bare key for a rolled-back/older reader (written only when it fits).
-        "omnigent.sandbox.repo": "https://github.com/org/api#main https://github.com/org/web",
+        "zof_neutral.sandbox.repo": "https://github.com/org/api#main https://github.com/org/web",
     }
     assert read_managed_repo_workspaces(labels) == workspaces
     assert managed_repo_labels([]) == {}
@@ -2447,17 +2449,17 @@ def test_managed_repo_labels_omit_bare_key_when_over_cap() -> None:
     # Enough long URLs that the space-joined value exceeds 256 chars.
     workspaces = [f"https://github.com/some-long-org-name/repository-number-{i}" for i in range(6)]
     labels = managed_repo_labels(workspaces)
-    assert "omnigent.sandbox.repo" not in labels  # no truncated bare value stored
+    assert "zof_neutral.sandbox.repo" not in labels  # no truncated bare value stored
     assert read_managed_repo_workspaces(labels) == workspaces  # indexed labels intact
 
 
 def test_read_managed_repo_workspaces_orders_numerically_and_falls_back() -> None:
     """Indices order numerically (not lexically), and the legacy single label still reads."""
     # .10 must sort after .2, not before it (lexical order would break past 9).
-    many = {f"omnigent.sandbox.repo.{i}": f"https://github.com/o/r{i}" for i in range(11)}
+    many = {f"zof_neutral.sandbox.repo.{i}": f"https://github.com/o/r{i}" for i in range(11)}
     assert read_managed_repo_workspaces(many)[-1] == "https://github.com/o/r10"
     # Legacy single space-joined label (pre-per-repo storage) still round-trips.
-    legacy = {"omnigent.sandbox.repo": "https://github.com/o/a https://github.com/o/b"}
+    legacy = {"zof_neutral.sandbox.repo": "https://github.com/o/a https://github.com/o/b"}
     assert read_managed_repo_workspaces(legacy) == [
         "https://github.com/o/a",
         "https://github.com/o/b",
@@ -2980,7 +2982,7 @@ async def test_relaunch_threads_agent_name_to_classifying_start_host(db_uri: str
 async def test_launch_materializes_host_config_before_host_start(db_uri: str) -> None:
     """
     A configured host_config is written into the sandbox strictly BEFORE
-    ``omnigent host`` starts — the whole point of the injection is that the
+    ``zof-neutral host`` starts — the whole point of the injection is that the
     host boots with its providers already on disk.
     """
     host_store = HostStore(db_uri)
@@ -3003,7 +3005,9 @@ async def test_launch_materializes_host_config_before_host_start(db_uri: str) ->
     )
 
     write_index = fake.commands.index(render_host_config_write_command(host_config))
-    host_index = next(i for i, cmd in enumerate(fake.commands) if "omnigent host --server" in cmd)
+    host_index = next(
+        i for i, cmd in enumerate(fake.commands) if "zof-neutral host --server" in cmd
+    )
     assert write_index < host_index
 
 
@@ -3041,16 +3045,16 @@ async def test_resume_rematerializes_host_config_before_host_restart(db_uri: str
         render_host_config_write_command({**host_config, "host": {"slice_key_enabled": True}})
     )
     host_index = next(
-        i for i, cmd in enumerate(resumed_commands) if "omnigent host --server" in cmd
+        i for i, cmd in enumerate(resumed_commands) if "zof-neutral host --server" in cmd
     )
     assert write_index < host_index
 
 
 def test_host_slice_key_enabled_only_for_the_requested_host() -> None:
     """Relaunch and wake key only the host the create named, so a later host can't inherit it."""
-    from omnigent.server.managed_hosts import host_slice_key_enabled
+    from zof_neutral.server.managed_hosts import host_slice_key_enabled
 
-    requested = {"omnigent.sandbox.requested_host_id": "0123456789abcdef0123456789abcdef"}
+    requested = {"zof_neutral.sandbox.requested_host_id": "0123456789abcdef0123456789abcdef"}
 
     assert host_slice_key_enabled(requested, "0123456789abcdef0123456789abcdef") is True
     assert host_slice_key_enabled(requested, "fedcba9876543210fedcba9876543210") is False
@@ -3223,8 +3227,8 @@ async def test_launch_failure_terminates_start_assigned_sandbox_id(
     poll times out), failure cleanup terminates the REAL id, not the reserved
     one, so the just-started sandbox does not leak.
     """
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.05)
-    monkeypatch.setattr("omnigent.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.05)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
     host_store = HostStore(db_uri)
     fake = FakeSandboxLauncher(started_sandbox_id="microvm-real-2")
     config = _injected_config(fake)
@@ -3329,8 +3333,8 @@ async def test_relaunch_timeout_releases_the_start_assigned_sandbox(
     assert host is not None and host.sandbox_id == "microvm-gen-1"
 
     # The replacement starts but its host never connects.
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.05)
-    monkeypatch.setattr("omnigent.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.05)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
     fake._on_host_start = None
     fake._started_sandbox_id = "microvm-gen-2"
 
@@ -3377,7 +3381,7 @@ async def test_update_sandbox_id_is_fenced_to_the_armed_generation(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, rearmed: bool
 ) -> None:
     """An ID swap preserves both the armed credential and the last liveness observation."""
-    import omnigent.stores.host_store as hosts
+    import zof_neutral.stores.host_store as hosts
 
     observed_at = now_epoch()
     monkeypatch.setattr(hosts, "now_epoch", lambda: observed_at)
@@ -3509,7 +3513,7 @@ async def test_launch_host_start_failure_terminates_and_deletes_host(db_uri: str
 async def test_cancelled_launch_releases_provider_recovery_hint(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, relaunch: bool
 ) -> None:
-    from omnigent.server.routes._sessions.helpers import _provision_managed_sandbox
+    from zof_neutral.server.routes._sessions.helpers import _provision_managed_sandbox
 
     tracker = ManagedLaunchTracker()
     tracker.begin("conv-hint")
@@ -3652,8 +3656,8 @@ async def test_launch_online_timeout_terminates_and_deletes_host(
     # Shrink the polling budget so the timeout path runs in
     # milliseconds; production values are module constants read at
     # call time.
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.05)
-    monkeypatch.setattr("omnigent.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.05)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
     host_store = HostStore(db_uri)
 
     with pytest.raises(HTTPException) as exc:
@@ -3710,7 +3714,7 @@ async def test_launch_with_repo_clones_into_workspace(db_uri: str) -> None:
     assert clone_cmd in fake.commands
     # Clone runs before the host starts — the workspace must be ready
     # by the time the runner can launch on the registered host.
-    host_start_index = next(i for i, c in enumerate(fake.commands) if "omnigent host" in c)
+    host_start_index = next(i for i, c in enumerate(fake.commands) if "zof-neutral host" in c)
     assert fake.commands.index(clone_cmd) < host_start_index
     assert fake.terminated == []
 
@@ -3763,7 +3767,7 @@ class _EntrypointFakeLauncher(FakeSandboxLauncher):
     def provision(self, name: str) -> str:
         """Reserve a sandbox id (no box created); recorded + deterministic."""
         self.provisioned_names.append(name)
-        return f"omnigent-pod-{len(self.provisioned_names)}"
+        return f"zof-neutral-pod-{len(self.provisioned_names)}"
 
     def run(self, sandbox_id: str, command: str, *, check: bool = True):
         """The entrypoint model never execs in — the base default is overridden."""
@@ -3799,9 +3803,9 @@ class _EntrypointFakeLauncher(FakeSandboxLauncher):
         self._host_store.upsert_on_connect(host_id=host_id, name=host_name, user_id=_OWNER)
         # One repo → its clone dir; none or several → the workspace parent.
         return (
-            f"/home/omnigent/workspace/{repos[0].repo_name}"
+            f"/home/zof-neutral/workspace/{repos[0].repo_name}"
             if len(repos) == 1
-            else "/home/omnigent/workspace"
+            else "/home/zof-neutral/workspace"
         )
 
 
@@ -3824,19 +3828,19 @@ async def test_launch_entrypoint_provider_arms_token_before_launch_host(db_uri: 
     # start_host ran once, with the reserved id and repo info.
     assert len(fake.start_calls) == 1
     call = fake.start_calls[0]
-    assert call["sandbox_id"] == "omnigent-pod-1"
+    assert call["sandbox_id"] == "zof-neutral-pod-1"
     assert call["server_url"] == "https://srv.example.com"
     assert [r.url for r in call["repos"]] == ["https://github.com/org/repo.git"]
     assert [r.repo_name for r in call["repos"]] == ["repo"]
     # The token was already resolvable when start_host ran (no dial-back race).
     assert fake.token_resolved_at_start is True
     # The workspace (cloned dir) is returned and the host is online + bound.
-    assert result.workspace == "/home/omnigent/workspace/repo"
+    assert result.workspace == "/home/zof-neutral/workspace/repo"
     host = host_store.get_host(result.host_id)
     assert host is not None
     assert host.status == "online"
     assert host.sandbox_provider == "kubernetes"
-    assert host.sandbox_id == "omnigent-pod-1"
+    assert host.sandbox_id == "zof-neutral-pod-1"
 
 
 async def test_launch_entrypoint_provider_cleans_up_on_launch_failure(db_uri: str) -> None:
@@ -3858,7 +3862,7 @@ async def test_launch_entrypoint_provider_cleans_up_on_launch_failure(db_uri: st
     assert exc.value.status_code == 502
     assert "pod could not be scheduled" in exc.value.detail
     # The reserved sandbox was terminated and no host row survives.
-    assert fake.terminated == ["omnigent-pod-1"]
+    assert fake.terminated == ["zof-neutral-pod-1"]
     assert host_store.list_hosts(_OWNER) == []
 
 
@@ -4074,7 +4078,7 @@ async def test_relaunch_failure_keeps_host_row_and_revokes_token(
         """Simulate the sandbox host connecting over the tunnel."""
         if fail_launch:
             monkeypatch.setattr(
-                "omnigent.stores.host_store.now_epoch", lambda: gen1.updated_at + 1
+                "zof_neutral.stores.host_store.now_epoch", lambda: gen1.updated_at + 1
             )
         host_store.upsert_on_connect(
             host_id=invocation.host_id,
@@ -4246,7 +4250,7 @@ async def test_resume_agent_sandbox_prepares_recorded_workspace(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workspace_state: str
 ) -> None:
     """Wake restores a lost clone and preserves a persistent repository's local work."""
-    from omnigent.onboarding.sandboxes.kubernetes import _render_workspace_prep_command
+    from zof_neutral.onboarding.sandboxes.kubernetes import _render_workspace_prep_command
 
     class _AgentSandboxFakeLauncher(_EntrypointFakeLauncher):
         provider: ClassVar[str] = "agent_sandbox"
@@ -4255,7 +4259,7 @@ async def test_resume_agent_sandbox_prepares_recorded_workspace(
     clone_dir = workspace / "repo"
     temporary = workspace / "repo.tmp"
     staged_clone = temporary / "clone"
-    ownership_marker = temporary / ".omnigent-workspace-prep"
+    ownership_marker = temporary / ".zof-neutral-workspace-prep"
     call_log = tmp_path / "calls.log"
     broken_gitfile = workspace_state in {"dangling_gitfile", "malformed_gitfile"}
     malformed_head = workspace_state == "malformed_head"
@@ -4516,14 +4520,14 @@ async def test_run_managed_wake_forwards_recorded_repo(
     monkeypatch: pytest.MonkeyPatch, raw_repo: str | None
 ) -> None:
     """The session's saved URL supplies wake prep, as it does for a fresh generation."""
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
     async def _resume(*args: object, **kwargs: object) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", _resume)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.resume_managed_host", _resume)
     conv = SimpleNamespace(
         inference_snapshot=None,
         labels={MANAGED_REPO_LABEL_KEY: raw_repo} if raw_repo is not None else {},
@@ -4559,10 +4563,10 @@ async def test_wake_rendezvous_reports_sandbox_host_that_cannot_register(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, resume_preserves_host: bool, hint: str | None
 ) -> None:
     """A message waiting on a wake whose host cannot register is not told it is provisioning."""
-    from omnigent.errors import OmnigentError
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.server.routes._sessions.helpers import _await_settled_managed_launch
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions.helpers import _await_settled_managed_launch
 
     host_store = HostStore(db_uri)
     host_signs_in = threading.Event()
@@ -4583,13 +4587,15 @@ async def test_wake_rendezvous_reports_sandbox_host_that_cannot_register(
     # The sandbox keeps running, but its host has lost the login it registers with.
     host_signs_in.clear()
     host_store.set_offline(first.host_id)
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 60)
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.5)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 60)
+    monkeypatch.setattr(
+        "zof_neutral.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.5
+    )
     tracker = ManagedLaunchTracker()
     tracker.begin("conv-wake")
     state = tracker.get("conv-wake")
     assert state is not None
-    with pytest.raises(OmnigentError, match="still provisioning"):
+    with pytest.raises(ZofNeutralError, match="still provisioning"):
         await _await_settled_managed_launch(state)
 
     conv = SimpleNamespace(inference_snapshot=None, labels={}, host_id=first.host_id)
@@ -4609,7 +4615,7 @@ async def test_wake_rendezvous_reports_sandbox_host_that_cannot_register(
         await poll_until_async(
             lambda: fake.resumed if resume_preserves_host else len(fake.host_starts) == 2
         )
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(ZofNeutralError) as error:
             await _await_settled_managed_launch(state)
     finally:
         wake.cancel()
@@ -5100,9 +5106,9 @@ async def test_lambda_forced_wake_preserves_existing_tunnel_liveness(
     import boto3
     from botocore.stub import Stubber
 
-    import omnigent.server.managed_hosts as managed
-    import omnigent.stores.host_store as hosts
-    from omnigent.onboarding.sandboxes.lambda_microvm import LambdaMicroVMSandboxLauncher
+    import zof_neutral.server.managed_hosts as managed
+    import zof_neutral.stores.host_store as hosts
+    from zof_neutral.onboarding.sandboxes.lambda_microvm import LambdaMicroVMSandboxLauncher
 
     store = HostStore(db_uri)
     host_id = uuid.uuid4().hex
@@ -5182,9 +5188,9 @@ async def test_lambda_forced_wake_preserves_existing_tunnel_liveness(
 async def test_managed_online_timeout_environment(
     monkeypatch: pytest.MonkeyPatch, value: str | None
 ) -> None:
-    import omnigent.server.managed_hosts as managed
+    import zof_neutral.server.managed_hosts as managed
 
-    name = "OMNIGENT_MANAGED_HOST_ONLINE_TIMEOUT_S"
+    name = "ZOF_NEUTRAL_MANAGED_HOST_ONLINE_TIMEOUT_S"
     monkeypatch.delenv(name, raising=False)
     if value is not None:
         monkeypatch.setenv(name, value)
@@ -5198,12 +5204,12 @@ async def test_managed_online_timeout_environment(
 async def test_managed_online_timeout_is_applied_at_startup(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_MANAGED_HOST_ONLINE_TIMEOUT_S", "600")
+    monkeypatch.setenv("ZOF_NEUTRAL_MANAGED_HOST_ONLINE_TIMEOUT_S", "600")
     result = subprocess.run(
         [
             sys.executable,
             "-c",
-            "from omnigent.server.managed_hosts import "
+            "from zof_neutral.server.managed_hosts import "
             "MANAGED_HOST_ONLINE_TIMEOUT_S, MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S; "
             "print(MANAGED_HOST_ONLINE_TIMEOUT_S, MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S)",
         ],
@@ -5327,7 +5333,7 @@ class _LogCapturingFakeLauncher(FakeSandboxLauncher):
             self._capture_blocks.wait()
         if self._capture_error is not None:
             raise self._capture_error
-        return "## /tmp/omnigent-host.log\nhost exiting (fatal_connect)"
+        return "## /tmp/zof-neutral-host.log\nhost exiting (fatal_connect)"
 
     def terminate(self, sandbox_id: str) -> None:
         self.events.append(("terminate", sandbox_id))
@@ -5354,7 +5360,7 @@ async def test_terminate_managed_host_capture_logs_logs_before_terminating(
     host_store = HostStore(db_uri)
     host = _register_capture_host(host_store, "0f7c1e9a2b3d4c5e8f9a0b1c2d3e4f5a")
 
-    with caplog.at_level(logging.ERROR, logger="omnigent.server.managed_hosts"):
+    with caplog.at_level(logging.ERROR, logger="zof_neutral.server.managed_hosts"):
         await terminate_managed_host(host, host_store, _injected_config(fake), capture_logs=True)
 
     assert fake.events == [("capture", "sb-capture"), ("terminate", "sb-capture")]
@@ -5390,14 +5396,14 @@ async def test_terminate_managed_host_terminates_when_log_capture_hangs(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A capture that never returns times out and the sandbox is still terminated."""
-    monkeypatch.setattr("omnigent.server.managed_hosts.SANDBOX_LOG_CAPTURE_TIMEOUT_S", 0.05)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.SANDBOX_LOG_CAPTURE_TIMEOUT_S", 0.05)
     release = threading.Event()
     fake = _LogCapturingFakeLauncher(capture_blocks=release)
     host_store = HostStore(db_uri)
     host = _register_capture_host(host_store, "4d5e6f7a8b9c40d1a2b3c4d5e6f7a8b9")
 
     try:
-        with caplog.at_level(logging.WARNING, logger="omnigent.server.managed_hosts"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.server.managed_hosts"):
             await terminate_managed_host(
                 host, host_store, _injected_config(fake), capture_logs=True
             )
@@ -5672,7 +5678,7 @@ def test_parse_modal_secrets_thread_to_launcher(monkeypatch: pytest.MonkeyPatch)
         {
             "provider": "modal",
             "server_url": "https://s.example.com",
-            "modal": {"secrets": ["omnigent-llm", "gateway-extras"]},
+            "modal": {"secrets": ["zof-neutral-llm", "gateway-extras"]},
         }
     )
     assert cfg is not None
@@ -5680,7 +5686,7 @@ def test_parse_modal_secrets_thread_to_launcher(monkeypatch: pytest.MonkeyPatch)
     fake = FakeSandboxLauncher()
     install_fake_modal_launcher(monkeypatch, fake)
     assert cfg.launcher_factory() is fake
-    assert fake.secrets == ["omnigent-llm", "gateway-extras"]
+    assert fake.secrets == ["zof-neutral-llm", "gateway-extras"]
     # secrets without image: the official-image default still applies.
     assert fake.image is None
 
@@ -5688,8 +5694,8 @@ def test_parse_modal_secrets_thread_to_launcher(monkeypatch: pytest.MonkeyPatch)
 @pytest.mark.parametrize(
     "secrets",
     [
-        "omnigent-llm",  # scalar, not a list
-        ["omnigent-llm", 7],  # non-string entry
+        "zof-neutral-llm",  # scalar, not a list
+        ["zof-neutral-llm", 7],  # non-string entry
         ["  "],  # empty name
     ],
 )
@@ -6036,14 +6042,14 @@ def test_host_slice_key_is_injected_only_to_override_the_hosts_default(
     launchers an unchanged call; an explicit deployment value never wins over
     the launch's decision.
     """
-    from omnigent.server.managed_hosts import _with_host_slice_key
+    from zof_neutral.server.managed_hosts import _with_host_slice_key
 
     assert _with_host_slice_key(host_config, enabled, server_url) == expected
 
 
 def test_host_slice_key_keeps_the_deployments_host_section() -> None:
     """The setting joins an operator's ``host`` section without mutating it."""
-    from omnigent.server.managed_hosts import _with_host_slice_key
+    from zof_neutral.server.managed_hosts import _with_host_slice_key
 
     config = {"host": {"name": "kept"}, "runner": {"idle_timeout_s": 60}}
 
@@ -6235,7 +6241,7 @@ async def test_kick_managed_relaunch_defers_the_classifier_to_the_launch_task(
     so the claim-to-task region stays synchronous and only the winning caller
     ever pays for the read.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
@@ -6300,7 +6306,7 @@ async def test_relaunch_claim_and_launch_task_are_one_synchronous_step(
     """
     import inspect
 
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     assert not inspect.iscoroutinefunction(orchestration._kick_managed_relaunch), (
         "_kick_managed_relaunch must stay synchronous: an await between "
@@ -6337,7 +6343,7 @@ async def test_kick_managed_relaunch_without_agent_store_threads_none(
     """No agent store on app.state (a stripped app) degrades the relaunch to an
     unclassified runner rather than raising — a fail-safe deny, never a spurious
     label."""
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
@@ -6378,7 +6384,7 @@ async def test_run_managed_launch_leaves_the_runner_unclassified(
     """Without both an agent store and a bound agent id there is nothing to
     resolve, and the launch proceeds with an unclassified runner rather than
     raising — the same fail-safe the gate itself applies."""
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
@@ -6414,7 +6420,7 @@ async def test_run_managed_launch_resolves_the_classifier_on_its_own_task(
     so the request path never awaits between claiming and spawning, and a losing
     concurrent message never reaches this function at all.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
@@ -6453,7 +6459,7 @@ async def test_run_managed_launch_omits_the_classifier_for_a_session_scoped_impo
     """A session-scoped agent named after a built-in resolves to no classifier
     even now that the resolve runs on the launch task — the gate travels with the
     read, so moving it did not weaken the anti-spoof property."""
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
@@ -6495,7 +6501,7 @@ async def test_kick_managed_wake_defers_the_classifier_to_the_wake_task(
     claim-to-task region stays synchronous and only the winning caller pays for
     the read.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
@@ -6546,7 +6552,7 @@ async def test_relaunch_and_wake_seed_the_launch_status_with_the_host_provider(
     A relaunch and a wake seed ``provisioning`` with the host's provider, so the
     launch's stage rows name it even on a replica that never cached the launch.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     async def _noop(**kwargs: object) -> None:
         return None
@@ -6594,8 +6600,8 @@ def test_launch_stage_rows_name_the_provider(caplog: pytest.LogCaptureFixture) -
     Each launch-stage debug row names the provider, and later stages and a failure
     keep the one the launch started with.
     """
-    from omnigent.server.routes._sessions import helpers
-    from omnigent.server.routes._sessions.common import _session_sandbox_status_cache
+    from zof_neutral.server.routes._sessions import helpers
+    from zof_neutral.server.routes._sessions.common import _session_sandbox_status_cache
 
     session_id = "conv_provider_rows"
     try:
@@ -6624,14 +6630,14 @@ async def test_run_managed_wake_re_stamps_the_woken_runner(
     The wake task resolves the bound agent through the built-in gate and forwards
     the name into the resume, so the rebuilt runner carries its classifier again.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
     async def _resume(*args: object, **kwargs: object) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", _resume)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.resume_managed_host", _resume)
 
     builtin = Agent(
         id=builtin_agent_id("code-reviewer"),
@@ -6666,14 +6672,14 @@ async def test_run_managed_wake_omits_the_classifier_for_a_session_scoped_impost
     the wake path too, so a wake cannot be used to obtain a label the initial
     launch would have refused.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     captured: dict[str, object] = {}
 
     async def _resume(*args: object, **kwargs: object) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", _resume)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.resume_managed_host", _resume)
 
     impostor = Agent(
         id="9f2c1b7e4a5d4c8fa1b2c3d4e5f60718",
@@ -6704,7 +6710,7 @@ async def test_run_managed_wake_recreates_a_definitively_gone_sandbox(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A gone wake reuses the host identity and create-time session metadata."""
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     async def _resume(*args: object, **kwargs: object) -> None:
         raise SandboxGoneError("sandbox no longer exists")
@@ -6714,7 +6720,7 @@ async def test_run_managed_wake_recreates_a_definitively_gone_sandbox(
     async def _launch(**kwargs: object) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", _resume)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.resume_managed_host", _resume)
     monkeypatch.setattr(orchestration, "_run_managed_launch", _launch)
 
     builtin = Agent(
@@ -6733,7 +6739,7 @@ async def test_run_managed_wake_recreates_a_definitively_gone_sandbox(
     tunnel_registry = SimpleNamespace()
     conv = SimpleNamespace(
         inference_snapshot=None,
-        labels={MANAGED_REPO_LABEL_KEY: "https://github.com/omnigent-ai/omnigent#main"},
+        labels={MANAGED_REPO_LABEL_KEY: "https://github.com/Zof-AI/zof-neutral#main"},
         host_id=host.host_id,
         agent_id=builtin.id,
     )
@@ -6765,16 +6771,16 @@ async def test_run_managed_wake_recreates_a_definitively_gone_sandbox(
     assert isinstance(repos, list)
     assert len(repos) == 1
     assert isinstance(repos[0], RepoWorkspace)
-    assert repos[0].url == "https://github.com/omnigent-ai/omnigent"
+    assert repos[0].url == "https://github.com/Zof-AI/zof-neutral"
     assert repos[0].branch == "main"
-    assert repos[0].repo_name == "omnigent"
+    assert repos[0].repo_name == "zof-neutral"
 
 
 async def test_recreated_sandbox_records_and_publishes_workspace_reset_notice(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Each fresh generation records and publishes one visible reset notice."""
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     appended: list[object] = []
     surfaced: list[object] = []
@@ -6783,7 +6789,7 @@ async def test_recreated_sandbox_records_and_publishes_workspace_reset_notice(
         def set_host_id(self, session_id: str, host_id: str, workspace: str) -> object:
             assert session_id == "conv_1"
             assert host_id == "host_1"
-            assert workspace == "/root/workspace/omnigent"
+            assert workspace == "/root/workspace/zof-neutral"
             return SimpleNamespace(
                 id=session_id,
                 host_id=host_id,
@@ -6821,7 +6827,7 @@ async def test_recreated_sandbox_records_and_publishes_workspace_reset_notice(
         session_id="conv_1",
         managed=ManagedHostLaunch(
             host_id="host_1",
-            workspace="/root/workspace/omnigent",
+            workspace="/root/workspace/zof-neutral",
         ),
         sandbox_config=SimpleNamespace(configs=()),
         tracker=tracker,
@@ -6849,7 +6855,7 @@ async def test_concurrent_relaunch_messages_kick_a_single_launch(
     launch: the check→begin region carries no ``await``, so the loser
     rendezvouses on the winner's entry instead of double-launching a second Pod.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     monkeypatch.setattr(orchestration, "host_resume_supported", lambda *a, **k: False)
 
@@ -6946,9 +6952,9 @@ async def test_unattended_relaunch_backs_off_after_failed_launches(
     Each failure doubles the wait an unattended caller must sit out; a user's
     message still relaunches at once, and a success clears the streak.
     """
-    from omnigent.errors import OmnigentError
-    from omnigent.server.managed_hosts import unattended_relaunch_backoff_s
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.server.managed_hosts import unattended_relaunch_backoff_s
+    from zof_neutral.server.routes._sessions import orchestration
 
     monkeypatch.setattr(orchestration, "host_resume_supported", lambda *a, **k: False)
     now = [1000.0]
@@ -6991,29 +6997,29 @@ async def test_unattended_relaunch_backs_off_after_failed_launches(
         finally:
             await asyncio.gather(*list(orchestration._managed_launch_tasks))
 
-    with pytest.raises(OmnigentError, match="failed to launch"):
+    with pytest.raises(ZofNeutralError, match="failed to launch"):
         await _relaunch(unattended=True)
-    with pytest.raises(OmnigentError, match=r"1 time\(s\) in a row.*another 15 min"):
+    with pytest.raises(ZofNeutralError, match=r"1 time\(s\) in a row.*another 15 min"):
         await _relaunch(unattended=True)
     assert launches == ["fail"]
 
     # A user's message is not held back, and its failure doubles the wait.
-    with pytest.raises(OmnigentError, match="failed to launch"):
+    with pytest.raises(ZofNeutralError, match="failed to launch"):
         await _relaunch(unattended=False)
     now[0] += 15 * 60 + 1
-    with pytest.raises(OmnigentError, match=r"2 time\(s\) in a row.*another 15 min"):
+    with pytest.raises(ZofNeutralError, match=r"2 time\(s\) in a row.*another 15 min"):
         await _relaunch(unattended=True)
     assert launches == ["fail", "fail"]
 
     # Once the wait passes, an automation tries again; a success clears the streak.
     now[0] += 15 * 60
-    with pytest.raises(OmnigentError, match="failed to launch"):
+    with pytest.raises(ZofNeutralError, match="failed to launch"):
         await _relaunch(unattended=True)
     now[0] += 60 * 60 + 1
     assert await _relaunch(unattended=True) is True
-    with pytest.raises(OmnigentError, match="failed to launch"):
+    with pytest.raises(ZofNeutralError, match="failed to launch"):
         await _relaunch(unattended=True)
-    with pytest.raises(OmnigentError, match=r"1 time\(s\) in a row"):
+    with pytest.raises(ZofNeutralError, match=r"1 time\(s\) in a row"):
         await _relaunch(unattended=True)
     assert launches == ["fail", "fail", "fail", "succeed", "fail"]
     # The wait never grows past four hours however long the sandbox stays broken.
@@ -7030,12 +7036,12 @@ async def test_unattended_relaunch_backs_off_after_failed_launches(
 
 def test_parse_gensee_builds_core_launcher() -> None:
     """The built-in Gensee provider receives its validated server config."""
-    from omnigent.onboarding.sandboxes.gensee import GenseeSandboxLauncher
+    from zof_neutral.onboarding.sandboxes.gensee import GenseeSandboxLauncher
 
     deployment = parse_sandbox_config(
         {
             "provider": "gensee",
-            "server_url": "https://omnigent.example.com",
+            "server_url": "https://zof-neutral.example.com",
             "gensee": {
                 "endpoint": "https://sandbox.example.com/control/",
                 "api_token_env": "CUSTOM_GENSEE_TOKEN",
@@ -7065,12 +7071,12 @@ def test_parse_gensee_builds_core_launcher() -> None:
 
 def test_parse_gensee_uses_safe_defaults() -> None:
     """A minimal Gensee block targets the production control endpoint."""
-    from omnigent.onboarding.sandboxes.gensee import GenseeSandboxLauncher
+    from zof_neutral.onboarding.sandboxes.gensee import GenseeSandboxLauncher
 
     deployment = parse_sandbox_config(
         {
             "provider": "gensee",
-            "server_url": "https://omnigent.example.com",
+            "server_url": "https://zof-neutral.example.com",
         }
     )
 
@@ -7086,7 +7092,7 @@ def test_parse_gensee_rejects_unknown_config_key() -> None:
         parse_sandbox_config(
             {
                 "provider": "gensee",
-                "server_url": "https://omnigent.example.com",
+                "server_url": "https://zof-neutral.example.com",
                 "gensee": {"project": "not-a-public-provider-setting"},
             }
         )
@@ -7109,7 +7115,7 @@ def test_parse_gensee_rejects_invalid_config(gensee: dict[str, object]) -> None:
         parse_sandbox_config(
             {
                 "provider": "gensee",
-                "server_url": "https://omnigent.example.com",
+                "server_url": "https://zof-neutral.example.com",
                 "gensee": gensee,
             }
         )
@@ -7151,7 +7157,7 @@ class _AcmeLauncher(SandboxHostLauncher):
 def contributed_acme_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     """Register an `acme` provider through the entry point group.
 
-    Installs a real module under the `omnigent.community.sandbox.*` namespace
+    Installs a real module under the `zof_neutral.community.sandbox.*` namespace
     the registry requires, so `instantiate` can import the launcher class
     rather than only resolve its name.
     """
@@ -7167,7 +7173,7 @@ def contributed_acme_provider(monkeypatch: pytest.MonkeyPatch) -> None:
 
     def _contribution() -> SandboxProviderContribution:
         return SandboxProviderContribution(
-            name="omnigent-acme",
+            name="zof-neutral-acme",
             providers={
                 "acme": SandboxProviderMetadata(
                     name="acme",
@@ -7179,7 +7185,7 @@ def contributed_acme_provider(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.registry._entry_points",
+        "zof_neutral.onboarding.sandboxes.registry._entry_points",
         lambda: (SimpleNamespace(name="acme", load=lambda: _contribution),),
     )
     reset_plugin_state_for_tests()
@@ -7197,7 +7203,7 @@ def test_parse_contributed_provider_builds_registry_backed_factory(
     A provider contributed through the entry point group is configurable and
     serves managed sessions, without being named in this module.
     """
-    from omnigent.onboarding.sandboxes import registry
+    from zof_neutral.onboarding.sandboxes import registry
 
     metadata = registry.get_provider_metadata("acme")
     assert metadata is not None
@@ -7249,7 +7255,7 @@ def test_parse_default_profile_id(
     error: str | None,
 ) -> None:
     """`sandbox.default_profile_id` names a profile only for a profile-managing provider."""
-    from omnigent.onboarding.sandboxes import registry
+    from zof_neutral.onboarding.sandboxes import registry
 
     metadata = registry.get_provider_metadata("acme")
     assert metadata is not None
@@ -7340,15 +7346,15 @@ def test_agent_sandbox_reuses_the_kubernetes_config_block() -> None:
     Job provider, so switching between them needs no other config change, and
     builds the agent-sandbox launcher.
     """
-    from omnigent.onboarding.sandboxes.agent_sandbox import AgentSandboxLauncher
+    from zof_neutral.onboarding.sandboxes.agent_sandbox import AgentSandboxLauncher
 
     cfg = parse_sandbox_config(
         {
             "provider": "agent_sandbox",
-            "server_url": "http://omnigent.omnigent.svc.cluster.local/",
+            "server_url": "http://zof-neutral.zof-neutral.svc.cluster.local/",
             "kubernetes": {
-                "namespace": "omnigent-sandboxes",
-                "secret_name": "omnigent-creds",
+                "namespace": "zof-neutral-sandboxes",
+                "secret_name": "zof-neutral-creds",
                 "in_cluster": True,
             },
         }
@@ -7369,7 +7375,7 @@ def test_agent_sandbox_reuses_the_kubernetes_config_block() -> None:
 def test_keep_warm_sets_runner_idle_timeout() -> None:
     """keep_warm_s maps onto runner.idle_timeout_s and is authoritative (wins over
     an explicit value, preserves other runner keys); a no-op when unset."""
-    from omnigent.server.managed_hosts import _apply_keep_warm, _parse_keep_warm_s
+    from zof_neutral.server.managed_hosts import _apply_keep_warm, _parse_keep_warm_s
 
     assert _parse_keep_warm_s({"keep_warm_s": 30}) == 30
     assert _parse_keep_warm_s({"keep_warm_s": 30.0}) == 30  # whole float ok
@@ -7396,8 +7402,8 @@ def test_keep_warm_sets_runner_idle_timeout() -> None:
 
 @pytest.mark.parametrize("relaunch", [False, True])
 async def test_account_deleted_after_provision_terminates_unregistered_sandbox(db_uri, relaunch):
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.db.account_authority import account_authority_scope
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     account = accounts.create_user_with_password(_OWNER, "test-password-hash")
@@ -7456,9 +7462,9 @@ async def test_siblings_share_one_recovery_across_host_stores(
 ) -> None:
     if waiter_timeout:
         monkeypatch.setattr(
-            "omnigent.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.05
+            "zof_neutral.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.05
         )
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 1)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 1)
     store = HostStore(db_uri)
     host = store.register_managed_host(
         host_id=uuid.uuid4().hex,
@@ -7469,8 +7475,8 @@ async def test_siblings_share_one_recovery_across_host_stores(
         sandbox_id="old-sandbox",
         token_expires_at=now_epoch() + 3600,
     )
-    from omnigent.server.routes._sessions.orchestration import _run_managed_launch
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.server.routes._sessions.orchestration import _run_managed_launch
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     conversations = SqlAlchemyConversationStore(db_uri)
     sessions = [conversations.create_conversation() for _ in range(2)]
@@ -7485,7 +7491,7 @@ async def test_siblings_share_one_recovery_across_host_stores(
         recovered.append(result)
         return result
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.relaunch_managed_host", capture_recovery)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts.relaunch_managed_host", capture_recovery)
 
     async def recover(index, host_store):
         tracker = ManagedLaunchTracker()
@@ -7565,7 +7571,7 @@ async def test_siblings_share_one_recovery_across_host_stores(
 
 @pytest.mark.parametrize("outcome", ["success", "error", "cancel"])
 async def test_recovery_bookkeeping_errors_preserve_launch_outcome(db_uri, monkeypatch, outcome):
-    from omnigent.server import managed_hosts
+    from zof_neutral.server import managed_hosts
 
     store = HostStore(db_uri)
     host = store.register_managed_host(
@@ -7623,12 +7629,12 @@ async def test_wait_for_host_online_wakes_on_local_registration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A host registering on this replica, even mid DB check, ends the wait early."""
-    from omnigent.host.frames import HostHelloFrame
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.managed_hosts import _wait_for_host_online
-    from omnigent.server.routes._sessions.common import set_server_host_registry
+    from zof_neutral.host.frames import HostHelloFrame
+    from zof_neutral.server.host_registry import HostRegistry
+    from zof_neutral.server.managed_hosts import _wait_for_host_online
+    from zof_neutral.server.routes._sessions.common import set_server_host_registry
 
-    monkeypatch.setattr("omnigent.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 30.0)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 30.0)
     loop = asyncio.get_running_loop()
     registry = HostRegistry()
     online = threading.Event()
@@ -7663,11 +7669,11 @@ async def test_wait_for_host_online_polls_when_the_host_registers_elsewhere(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """With no local registration, the wait still ends once the DB reports the host online."""
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.managed_hosts import _wait_for_host_online
-    from omnigent.server.routes._sessions.common import set_server_host_registry
+    from zof_neutral.server.host_registry import HostRegistry
+    from zof_neutral.server.managed_hosts import _wait_for_host_online
+    from zof_neutral.server.routes._sessions.common import set_server_host_registry
 
-    monkeypatch.setattr("omnigent.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
+    monkeypatch.setattr("zof_neutral.server.managed_hosts._ONLINE_POLL_INTERVAL_S", 0.01)
     checks: list[str] = []
 
     def _is_online(host_id: str) -> bool:

@@ -15,7 +15,7 @@ import { settingsControlProps } from "@/pages/settings/search/settingsControl";
 const ROW_CONTROLS_KEY = "row-controls";
 
 /**
- * One scope's switch; `entry` is that scope's Settings row, e.g. the Omni Advisor row. `children`
+ * One scope's switch; `entry` is that scope's Settings row, e.g. the Zof Neutral Advisor row. `children`
  * are that row's other controls, such as an admin's prompt editor.
  */
 export function ProactiveAgentSettingControl({

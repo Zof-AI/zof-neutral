@@ -1,20 +1,20 @@
-# omnigent-client
+# zof-neutral-client
 
-Python client SDK for the [omnigent](https://github.com/omnigent-ai/omnigent)
+Python client SDK for the [zof-neutral](https://github.com/Zof-AI/zof-neutral)
 server API.
 
-`omnigent-client` is a typed client for driving omnigent sessions over the
+`zof-neutral-client` is a typed client for driving zof-neutral sessions over the
 server's HTTP + SSE API — creating sessions, sending turns, and streaming
 responses. It shares the `StreamEvent` / `SessionStreamEventType` types that the
 server emits, so streamed envelopes are validated against a single source of
 truth.
 
-It is released in lockstep with the core `omnigent` package at a matching
+It is released in lockstep with the core `zof-neutral` package at a matching
 version:
 
 ```bash
-pip install omnigent-client
+pip install zof-neutral-client
 ```
 
-See the [omnigent repository](https://github.com/omnigent-ai/omnigent) for full
+See the [zof-neutral repository](https://github.com/Zof-AI/zof-neutral) for full
 documentation.

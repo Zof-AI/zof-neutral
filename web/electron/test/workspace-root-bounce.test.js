@@ -22,7 +22,7 @@ class FakeWebContents extends EventEmitter {
 }
 
 describe("registerWorkspaceRootBounce", () => {
-  it("redirects a completed workspace-root navigation to /omnigent", () => {
+  it("redirects a completed workspace-root navigation to /zof-neutral", () => {
     const webContents = new FakeWebContents();
     registerWorkspaceRootBounce(webContents, () => "https://ws.cloud.databricks.com");
 

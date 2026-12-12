@@ -28,7 +28,7 @@ import {
   type TicketEvent,
   type TicketPullRequestRead,
 } from "@/lib/factoryApi";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setZofNeutralHostConfig } from "@/lib/host";
 import { resolveIdentity } from "@/lib/identity";
 import { COMPOSER_SEND_SHORTCUT_STORAGE_KEY } from "@/lib/composerSendShortcutPreferences";
 import { LEVEL_MANAGE, LEVEL_READ } from "@/lib/permissionsApi";
@@ -221,7 +221,7 @@ function serve({
       path,
       body,
       sliceKey: new Headers(init?.headers).get("x-databricks-omnigent-slice-key"),
-      replay: new Headers(init?.headers).get("x-omnigent-manager-setup-replay"),
+      replay: new Headers(init?.headers).get("x-zof-neutral-manager-setup-replay"),
     });
     if (method === "POST" && path.startsWith(LINKS) && remainingRoutingRefusals-- > 0)
       return json({ error: { code: "wrong_replica", slice_key: "owner-host" } }, 400);
@@ -623,7 +623,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
   clients.splice(0).forEach((client) => client.clear());
   clearFactoryDraftsForTests();
   localStorage.removeItem(COMPOSER_SEND_SHORTCUT_STORAGE_KEY);
@@ -746,7 +746,7 @@ function sourceAutomation(linkBack = false) {
       scope: "PAY",
       worker: { placement: "same_host", agentId: null, model: "", effort: "", permissionMode: "" },
     },
-    { sessionLink: "https://omni.example.test/c/example" },
+    { sessionLink: "https://zof-neutral.example.test/c/example" },
   );
   return {
     prompt,
@@ -965,7 +965,7 @@ it("keeps source-comment choices and untouched defaults through edit and save", 
           permissionMode: "",
         },
       },
-      { sessionLink: "https://omni.example.test/c/example" },
+      { sessionLink: "https://zof-neutral.example.test/c/example" },
     ),
   };
   await editAndSave({
@@ -1530,7 +1530,7 @@ it.each(["standalone", "host", "host with member"])(
     });
     let rejectEmptySearch = true;
     if (hostSearch) {
-      setOmnigentHostConfig({
+      setZofNeutralHostConfig({
         searchUsers: async (query) => {
           if (query === "stranger@example.test") {
             await emptySearch;

@@ -91,7 +91,7 @@ export type FeatureKey =
   | "floating_panes"
   | "spaces"
   | "pull_requests_v2"
-  | "pull_request_open_in_omnigent"
+  | "pull_request_open_in_zof_neutral"
   | "shared_session_updates_socket"
   | "factory"
   | "terminal_theme_colors"
@@ -122,7 +122,7 @@ export interface ServerInfo {
   accounts_enabled: boolean;
   /**
    * True only on an explicit single-user local runtime
-   * (``OMNIGENT_LOCAL_SINGLE_USER=1``). This is the sole signal that
+   * (``ZOF_NEUTRAL_LOCAL_SINGLE_USER=1``). This is the sole signal that
    * separates a genuine one-user server from a multi-user header-auth
    * deploy (e.g. an SSO proxy injecting ``X-Forwarded-Email``) — both
    * report ``accounts_enabled: false`` / ``login_url: null``. Gates
@@ -215,7 +215,7 @@ export interface ServerInfo {
   /** Public permission ceiling; older servers support Read only. */
   public_sharing_max_level?: "read" | "edit";
   /**
-   * Installed omnigent server version (same value as ``/api/version``),
+   * Installed zof-neutral server version (same value as ``/api/version``),
    * e.g. ``"0.3.0.dev0"``. Shown in the session info popover's version
    * footer. ``null`` only when the probe failed (the OFF sentinel) — a
    * live server always reports it.
@@ -245,7 +245,7 @@ export interface ServerInfo {
    * New consumers should use :func:`isFeatureEnabled`.
    *
    * True when the server accepts UI-driven harness installs
-   * (``harness_install`` in ``OMNIGENT_FEATURES``). Gates the New Chat dialog's
+   * (``harness_install`` in ``ZOF_NEUTRAL_FEATURES``). Gates the New Chat dialog's
    * one-click "Install" action for a missing harness. Fails to ``false`` so a
    * failed probe never offers an install the server would reject.
    */
@@ -291,7 +291,7 @@ export interface ServerInfo {
    */
   session_search_scope?: boolean;
   /**
-   * True when the server keeps the ``omnigent.muted`` label per viewer. Older
+   * True when the server keeps the ``zofNeutral.muted`` label per viewer. Older
    * servers would store it as a label every collaborator sees, so the client
    * offers Mute only when this is set. Fails to ``false``.
    */
@@ -366,7 +366,7 @@ export interface ServerInfo {
    */
   move_to_managed_sandbox?: boolean;
   /**
-   * True when the server stores user agents (``omnigent agent add``,
+   * True when the server stores user agents (``zof-neutral agent add``,
    * ``GET /v1/agents?scope=user``). Gates the picker's "my agents" source
    * and the Import bundle button. Absent on older servers (off).
    */
@@ -502,7 +502,7 @@ export interface ServerInfo {
    */
   scheduled_task_overlap_modes?: string[];
   /**
-   * The deployment offers the proactive agent (Omni Advisor) to this caller;
+   * The deployment offers the proactive agent (Zof Neutral Advisor) to this caller;
    * whether it is on for them is at ``GET /v1/proactive-agent/settings``.
    */
   proactive_agent_available?: boolean;
@@ -733,7 +733,7 @@ export function sandboxProfilesEnabled(info: ServerInfo | "loading"): boolean {
   );
 }
 
-/** Whether the Admin > General page has a setting to show: nested agents or Omni Advisor. */
+/** Whether the Admin > General page has a setting to show: nested agents or Zof Neutral Advisor. */
 export function adminGeneralSettingsAvailable(info: ServerInfo | "loading"): boolean {
   return (
     info !== "loading" &&
@@ -809,7 +809,7 @@ export async function resolveServerInfo(): Promise<ServerInfo> {
   pendingServerInfo = (async () => {
     try {
       // Route through the host transport (`hostFetch`) so the embed hits the
-      // proxied omnigent API; standalone `hostFetch` falls back to plain
+      // proxied zof-neutral API; standalone `hostFetch` falls back to plain
       // `fetch("/v1/info")`, preserving the original behavior.
       const res = await observeServerResponse(() =>
         hostFetch("/v1/info", undefined, { hostless: true }),
@@ -976,7 +976,7 @@ export function getCachedServerInfo(): ServerInfo | null {
 
 /**
  * Whether the server is an explicit single-user local runtime, per the
- * server's ``single_user`` signal (``OMNIGENT_LOCAL_SINGLE_USER=1``). This
+ * server's ``single_user`` signal (``ZOF_NEUTRAL_LOCAL_SINGLE_USER=1``). This
  * is NOT the same as "no accounts / no login" — a multi-user header-auth
  * deploy (SSO proxy injecting ``X-Forwarded-Email``) also reports
  * ``accounts_enabled: false`` / ``login_url: null`` but is genuinely
@@ -988,7 +988,7 @@ export function isSingleUserMode(info: ServerInfo | "loading"): boolean {
 }
 
 /** Why Share controls are disabled while the server turns sharing off. */
-export const SHARING_OFF_REASON = "Sharing has been disabled for this Omnigent server.";
+export const SHARING_OFF_REASON = "Sharing has been disabled for this Zof Neutral server.";
 
 /** Whether the server turns sharing off; `false` while the probe loads (fail open). */
 export function isSharingOff(info: ServerInfo | "loading"): boolean {

@@ -13,21 +13,21 @@ import pytest
 import yaml
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import (
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
     LEVEL_READ,
     UnifiedAuthProvider,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.util import ssrf
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.util import ssrf
 
 pytestmark = pytest.mark.asyncio
 
@@ -55,7 +55,7 @@ def app(
     permission_store: SqlAlchemyPermissionStore,
 ) -> FastAPI:
     """Use real session permissions and the deployed server's strict header auth."""
-    monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", raising=False)
 
     def resolve_test_host(
         host: str, *_args: object, **_kwargs: object
@@ -166,7 +166,7 @@ async def test_mcp_crud_requires_owner(
 ) -> None:
     """All collaborators may read MCPs; only owners may create, replace, or delete."""
     if transport == "stdio":
-        monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+        monkeypatch.setenv("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "1")
     session_id, headers = await _create_session(client, db_uri, _bundle(), level)
     url = f"/v1/sessions/{session_id}/agent/mcp-servers"
     config = _mcp_config(transport)
@@ -370,7 +370,7 @@ async def test_live_mcp_reads_need_read_and_reconnects_need_edit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Readers may see live MCP status; reconnecting a running harness needs edit access."""
-    from omnigent.server.routes import session_mcp_servers
+    from zof_neutral.server.routes import session_mcp_servers
 
     forwarded: list[str] = []
 

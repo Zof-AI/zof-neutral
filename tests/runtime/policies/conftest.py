@@ -13,10 +13,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.function import FunctionPolicy
-from omnigent.policies.types import PolicyResult
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, PhaseSelector, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.policies.function import FunctionPolicy
+from zof_neutral.policies.types import PolicyResult
+from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef, PhaseSelector, PolicyAction
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 

@@ -6,7 +6,7 @@ import {
   noteSavedDesignRequests,
 } from "./designOutboxPresence";
 
-const HINT = "omnigent.designOutbox.saved";
+const HINT = "zof_neutral.designOutbox.saved";
 
 afterEach(async () => {
   vi.restoreAllMocks();

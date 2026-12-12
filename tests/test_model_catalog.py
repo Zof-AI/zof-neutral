@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent/model_catalog.py``.
+"""Unit tests for ``zof_neutral/model_catalog.py``.
 
 The catalog backs ``sys_list_models`` and the dispatch gate's
 canonical→local model-id normalization: provider resolution must mirror
@@ -22,8 +22,8 @@ import httpx
 import pytest
 from cachetools import TTLCache
 
-import omnigent.models.model_catalog as model_catalog
-from omnigent.models.model_catalog import (
+import zof_neutral.models.model_catalog as model_catalog
+from zof_neutral.models.model_catalog import (
     ModelEntry,
     ModelListing,
     ResolvedModelProvider,
@@ -36,8 +36,8 @@ from omnigent.models.model_catalog import (
     resolve_model_provider,
     spec_harness,
 )
-from omnigent.models.model_fallbacks import _SMART_ROUTING_FALLBACKS
-from omnigent.models.model_metadata import (
+from zof_neutral.models.model_fallbacks import _SMART_ROUTING_FALLBACKS
+from zof_neutral.models.model_metadata import (
     ModelCapability,
     ModelCostTier,
     ModelIntent,
@@ -46,11 +46,17 @@ from omnigent.models.model_metadata import (
     ModelReasoningMode,
     ModelWireAPI,
 )
-from omnigent.models.model_resolver import ModelResolutionError, ModelResolutionSource
-from omnigent.onboarding.ambient import DetectedProvider
-from omnigent.onboarding.providers import ModelInfo
-from omnigent.runtime.credentials.databricks import WorkspaceCreds
-from omnigent.spec.types import AgentSpec, ApiKeyAuth, DatabricksAuth, ExecutorSpec, ProviderAuth
+from zof_neutral.models.model_resolver import ModelResolutionError, ModelResolutionSource
+from zof_neutral.onboarding.ambient import DetectedProvider
+from zof_neutral.onboarding.providers import ModelInfo
+from zof_neutral.runtime.credentials.databricks import WorkspaceCreds
+from zof_neutral.spec.types import (
+    AgentSpec,
+    ApiKeyAuth,
+    DatabricksAuth,
+    ExecutorSpec,
+    ProviderAuth,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -74,7 +80,7 @@ def _no_ambient_detection(monkeypatch: pytest.MonkeyPatch) -> None:
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    monkeypatch.setattr("omnigent.onboarding.detected.detect_providers", list)
+    monkeypatch.setattr("zof_neutral.onboarding.detected.detect_providers", list)
 
 
 def _isolate_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, yaml_text: str) -> None:
@@ -84,8 +90,8 @@ def _isolate_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, yaml_text: 
     :param tmp_path: Per-test temp dir to hold ``config.yaml``.
     :param yaml_text: The config file contents, e.g. a ``providers:`` block.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DISABLE_KEYRING", "1")
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
     (tmp_path / "config.yaml").write_text(yaml_text)
 
@@ -101,7 +107,7 @@ def _worker_spec(harness: str, **executor_kwargs: object) -> AgentSpec:
     return AgentSpec(
         spec_version=1,
         name="worker",
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}, **executor_kwargs),  # type: ignore[arg-type]
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": harness}, **executor_kwargs),  # type: ignore[arg-type]
     )
 
 
@@ -114,8 +120,8 @@ def _worker_spec(harness: str, **executor_kwargs: object) -> AgentSpec:
 def test_managed_claude_gateway_uses_native_catalog(
     cache_state: str, provider_config: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.harnesses.claude_native.main import claude_catalog_fingerprint
-    from omnigent.models import model_catalog_store
+    from zof_neutral.harnesses.claude_native.main import claude_catalog_fingerprint
+    from zof_neutral.models import model_catalog_store
 
     _isolate_config(monkeypatch, tmp_path, provider_config)
     managed_settings = tmp_path / "managed-settings.json"
@@ -128,7 +134,7 @@ def test_managed_claude_gateway_uses_native_catalog(
         )
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     monkeypatch.setattr(model_catalog_store, "_data_dir", lambda: tmp_path)
     model_id = "system.ai.claude-sonnet-5-5[1m]"
@@ -175,7 +181,7 @@ def test_managed_claude_gateway_preserves_explicit_provider(
         )
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     spec = _worker_spec(harness, auth=DatabricksAuth(profile="explicit"))
 
@@ -184,11 +190,11 @@ def test_managed_claude_gateway_preserves_explicit_provider(
     assert provider.profile == "explicit"
     unconfigured = resolve_model_provider(_worker_spec(harness), harness)
     assert unconfigured.kind == ("none" if harness == "claude-sdk" else "cli-config")
-    monkeypatch.delenv("OMNIGENT_TEST_MISSING_KEY", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_TEST_MISSING_KEY", raising=False)
     (tmp_path / "config.yaml").write_text(
         "providers:\n  explicit:\n    kind: key\n    anthropic:\n"
         "      base_url: https://api.anthropic.com\n"
-        "      api_key: $OMNIGENT_TEST_MISSING_KEY\n"
+        "      api_key: $ZOF_NEUTRAL_TEST_MISSING_KEY\n"
     )
     unusable = _worker_spec(harness, auth=ProviderAuth(name="explicit"))
     assert resolve_model_provider(unusable, harness).kind == "none"
@@ -209,7 +215,7 @@ def test_managed_claude_gateway_beats_global_auth_label(
         )
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
 
     provider = resolve_model_provider(_worker_spec("claude-native"), "claude-native")
@@ -234,11 +240,11 @@ def test_managed_claude_gateway_keeps_ambient_key_label(
         )
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
     monkeypatch.setattr(
-        "omnigent.onboarding.detected.detect_providers",
+        "zof_neutral.onboarding.detected.detect_providers",
         lambda: [
             DetectedProvider(
                 name="anthropic", kind="key", family="anthropic", source="$ANTHROPIC_API_KEY"
@@ -267,7 +273,7 @@ def test_managed_claude_settings_require_gateway_and_credential(
         json.dumps({"env": {"ANTHROPIC_BASE_URL": managed_url}, "apiKeyHelper": helper})
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
 
     assert resolve_model_provider(_worker_spec("claude-native"), "claude-native").kind == "none"
@@ -549,7 +555,7 @@ def test_resolve_provider_cursor_is_cli_login(
 ) -> None:
     """Cursor harnesses resolve to cursor-agent's own login, not ``none``.
 
-    cursor-agent has no omnigent-side provider config — it always brings
+    cursor-agent has no zof-neutral-side provider config — it always brings
     its own stored login — so the resolution must not fall through to the
     "harness has no model-provider resolution" dead-worker note.
 
@@ -609,7 +615,7 @@ def test_resolve_provider_legacy_profile(monkeypatch: pytest.MonkeyPatch, tmp_pa
         spec_version=1,
         name="worker",
         executor=ExecutorSpec(
-            type="omnigent", config={"harness": "codex-native", "profile": "legacy-prof"}
+            type="zof-neutral", config={"harness": "codex-native", "profile": "legacy-prof"}
         ),
     )
     provider = resolve_model_provider(spec, "codex-native")
@@ -638,7 +644,7 @@ def test_resolve_provider_databricks_model_prefix_uses_env_profile(
         spec_version=1,
         name="worker",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "pi"},
             model=model,
         ),
@@ -657,7 +663,7 @@ def test_resolve_provider_databricks_model_prefix_uses_env_profile(
         pytest.param(_worker_spec("unknown-harness"), "unknown-harness", id="unknown-harness"),
         # A structural stub without spec attributes must degrade, not raise.
         pytest.param(
-            SimpleNamespace(executor=SimpleNamespace(type="omnigent", config={})),
+            SimpleNamespace(executor=SimpleNamespace(type="zof-neutral", config={})),
             "claude-native",
             id="structural-stub",
         ),
@@ -1321,8 +1327,8 @@ def test_codex_cli_config_uses_native_catalog(
     cache_state: str, explicit: bool, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Discovery uses the selected worker's cached wire IDs, not another provider's."""
-    from omnigent.harnesses.codex_native import app_server
-    from omnigent.models import model_catalog_store
+    from zof_neutral.harnesses.codex_native import app_server
+    from zof_neutral.models import model_catalog_store
 
     _isolate_config(
         monkeypatch,
@@ -1426,16 +1432,16 @@ def _isolate_native_probe_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Per-test temp dir.
     """
-    from omnigent.harnesses.codex_native import app_server
-    from omnigent.models import model_catalog_store
+    from zof_neutral.harnesses.codex_native import app_server
+    from zof_neutral.models import model_catalog_store
 
     monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
-    monkeypatch.delenv("OMNIGENT_INFERENCE_CONFIG", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_INFERENCE_CONFIG", raising=False)
     for name in (
         "CLAUDE_CODE_OAUTH_TOKEN",
-        "OMNIGENT_CLAUDE_CODE_OAUTH_TOKEN",
+        "ZOF_NEUTRAL_CLAUDE_CODE_OAUTH_TOKEN",
         "ANTHROPIC_AUTH_TOKEN",
-        "OMNIGENT_ANTHROPIC_AUTH_TOKEN",
+        "ZOF_NEUTRAL_ANTHROPIC_AUTH_TOKEN",
         "CLAUDE_CODE_USE_BEDROCK",
         "CLAUDE_CODE_USE_VERTEX",
         "CLAUDE_CODE_USE_FOUNDRY",
@@ -1446,9 +1452,9 @@ def _isolate_native_probe_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
         "HARNESS_CODEX_DATABRICKS_PROFILE",
         "HARNESS_CODEX_GATEWAY_AUTH_COMMAND",
         "HARNESS_CODEX_SIGNER_PROVIDER",
-        "OMNIGENT_CLAUDE_PATH",
-        "OMNIGENT_CLAUDE_LAUNCHER",
-        "OMNIGENT_CODEX_PATH",
+        "ZOF_NEUTRAL_CLAUDE_PATH",
+        "ZOF_NEUTRAL_CLAUDE_LAUNCHER",
+        "ZOF_NEUTRAL_CODEX_PATH",
         "HARNESS_CODEX_PATH",
     ):
         monkeypatch.delenv(name, raising=False)
@@ -1458,8 +1464,8 @@ def _isolate_native_probe_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude-config"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(tmp_path / "missing-databrickscfg"))
-    monkeypatch.setattr("omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", ())
-    monkeypatch.setattr("omnigent.onboarding.ambient.codex_config_detection", lambda: None)
+    monkeypatch.setattr("zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", ())
+    monkeypatch.setattr("zof_neutral.onboarding.ambient.codex_config_detection", lambda: None)
     source = tmp_path / "codex-source"
     source.mkdir()
     monkeypatch.setattr(app_server, "_codex_home_config_source_from_env", lambda: source)
@@ -1489,7 +1495,7 @@ def _codex_fingerprint(*overrides: str) -> str:
     :param overrides: ``-c`` config overrides, e.g. ``'model_provider="openai"'``.
     :returns: The catalog fingerprint.
     """
-    from omnigent.harnesses.codex_native import app_server
+    from zof_neutral.harnesses.codex_native import app_server
 
     launch = app_server.NativeCodexLaunch(
         config_overrides=list(overrides), model=None, profile=None
@@ -1502,11 +1508,11 @@ def _seed_cli_login_catalogs(*, codex_pinned: bool) -> None:
 
     :param codex_pinned: Whether the Codex launch pins the built-in provider.
     """
-    from omnigent.harnesses.claude_native.main import (
+    from zof_neutral.harnesses.claude_native.main import (
         claude_catalog_fingerprint,
         resolve_native_claude_config,
     )
-    from omnigent.models import model_catalog_store
+    from zof_neutral.models import model_catalog_store
 
     claude_config = resolve_native_claude_config(spec=None, refresh_models=False)
     catalogs = {
@@ -1535,22 +1541,22 @@ def _cli_login_parent() -> AgentSpec:
     return AgentSpec(
         spec_version=1,
         name="orchestrator",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         sub_agents=[
             AgentSpec(
                 spec_version=1,
                 name="claude_code",
-                executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+                executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"}),
             ),
             AgentSpec(
                 spec_version=1,
                 name="codex",
-                executor=ExecutorSpec(type="omnigent", config={"harness": "codex"}),
+                executor=ExecutorSpec(type="zof-neutral", config={"harness": "codex"}),
             ),
             AgentSpec(
                 spec_version=1,
                 name="codex_native",
-                executor=ExecutorSpec(type="omnigent", config={"harness": "codex-native"}),
+                executor=ExecutorSpec(type="zof-neutral", config={"harness": "codex-native"}),
             ),
         ],
     )
@@ -1581,9 +1587,9 @@ def test_cli_login_rows_replay_native_probe_catalogs(
     A subscription, or a dismissed config.toml provider, pins the built-in Codex
     provider, so the Codex row reads the pinned catalog and never the decoy.
     """
-    from omnigent.harnesses.claude_native import main as claude_native
-    from omnigent.harnesses.codex_native import app_server
-    from omnigent.runtime.workflow import _build_codex_spawn_env
+    from zof_neutral.harnesses.claude_native import main as claude_native
+    from zof_neutral.harnesses.codex_native import app_server
+    from zof_neutral.runtime.workflow import _build_codex_spawn_env
 
     _isolate_config(monkeypatch, tmp_path, provider_config)
     _isolate_native_probe_store(monkeypatch, tmp_path)
@@ -1596,13 +1602,13 @@ def test_cli_login_rows_replay_native_probe_catalogs(
             name="codex-custom", kind="cli-config", family="openai", source="config.toml"
         )
         monkeypatch.setattr(
-            "omnigent.onboarding.ambient.codex_config_detection", lambda: detection
+            "zof_neutral.onboarding.ambient.codex_config_detection", lambda: detection
         )
     spawn_pin = _build_codex_spawn_env(_worker_spec("codex")).get("HARNESS_CODEX_MODEL_PROVIDER")
     assert spawn_pin == ("openai" if codex_pinned else None)
     _seed_cli_login_catalogs(codex_pinned=codex_pinned)
     if subscribed:
-        from omnigent.models import model_catalog_store
+        from zof_neutral.models import model_catalog_store
 
         model_catalog_store.write_catalog(
             "claude-native",
@@ -1675,7 +1681,7 @@ def test_codex_login_catalog_is_not_replayed_for_other_harnesses(
 _GATEWAY_PROVIDER_CONFIG = (
     "  gw:\n    kind: gateway\n    openai:\n"
     "      base_url: https://gw.example/v1\n"
-    "      api_key_ref: env:OMNIGENT_TEST_GW_KEY\n"
+    "      api_key_ref: env:ZOF_NEUTRAL_TEST_GW_KEY\n"
     "      wire_api: responses\n"
     "      models:\n        default: gpt-gw\n"
 )
@@ -1710,9 +1716,9 @@ def test_codex_login_catalog_requires_a_usable_child_launch(
     Auth is judged in the child env: a host-only env_key credential is stripped
     unless passed through.
     """
-    from omnigent.harnesses.codex_native import app_server
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.models import model_catalog_store
+    from zof_neutral.harnesses.codex_native import app_server
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.models import model_catalog_store
 
     _isolate_config(monkeypatch, tmp_path, provider_config)
     _isolate_native_probe_store(monkeypatch, tmp_path)
@@ -1732,7 +1738,7 @@ def test_codex_login_catalog_requires_a_usable_child_launch(
     spec = AgentSpec(
         spec_version=1,
         name="worker",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "codex"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "codex"}),
         os_env=OSEnvSpec(
             sandbox=OSEnvSandboxSpec(
                 type="none", env_passthrough=["CUSTOM_CODEX_TOKEN"] if passthrough else []
@@ -1813,7 +1819,11 @@ def test_codex_login_catalog_follows_the_child_launch_env(
             id="claude-probe-command",
         ),
         pytest.param(
-            "claude-sdk", {}, {"OMNIGENT_CLAUDE_LAUNCHER": "wrapper"}, False, id="claude-launcher"
+            "claude-sdk",
+            {},
+            {"ZOF_NEUTRAL_CLAUDE_LAUNCHER": "wrapper"},
+            False,
+            id="claude-launcher",
         ),
         pytest.param(
             "codex", {"codex": {"command": "OTHER/codex"}}, {}, False, id="codex-sdk-command"
@@ -1860,7 +1870,7 @@ def test_unconfigured_claude_sdk_without_a_token_login_lists_nothing(
 
     The token check comes first, so the listing never pays for launch resolution.
     """
-    from omnigent.runtime import workflow
+    from zof_neutral.runtime import workflow
 
     _isolate_config(monkeypatch, tmp_path, "{}")
     _isolate_native_probe_store(monkeypatch, tmp_path)
@@ -1926,7 +1936,7 @@ def test_claude_transport_overrides_skip_login_catalog(
     user_settings = tmp_path / "claude-config" / "settings.json"
     managed_settings = tmp_path / "managed-settings.json"
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     user_settings.write_text(json.dumps(settings))
     managed_settings.write_text(json.dumps(managed))
@@ -1956,7 +1966,7 @@ def test_managed_api_key_helper_alone_keeps_the_login_catalog(
     managed_settings = tmp_path / "managed-settings.json"
     managed_settings.write_text(json.dumps({"apiKeyHelper": "echo test-token"}))
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "zof_neutral.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     _seed_cli_login_catalogs(codex_pinned=True)
 
@@ -1969,10 +1979,10 @@ def test_native_only_binding_does_not_feed_the_sdk_worker(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A gateway bound only to native Codex never supplies the SDK worker's catalog."""
-    from omnigent.harnesses.codex_native import app_server
-    from omnigent.models import model_catalog_store
+    from zof_neutral.harnesses.codex_native import app_server
+    from zof_neutral.models import model_catalog_store
 
-    monkeypatch.setenv("OMNIGENT_TEST_GW_KEY", "sk-test")
+    monkeypatch.setenv("ZOF_NEUTRAL_TEST_GW_KEY", "sk-test")
     _isolate_config(
         monkeypatch,
         tmp_path,
@@ -2001,9 +2011,9 @@ def test_unconfigured_rows_require_a_cli_login_launch(
     The listing stops before building that provider's launch env, which can
     adjust the spec's sandbox and resolve a live model.
     """
-    from omnigent.runtime import workflow
+    from zof_neutral.runtime import workflow
 
-    monkeypatch.setenv("OMNIGENT_TEST_GW_KEY", "sk-test")
+    monkeypatch.setenv("ZOF_NEUTRAL_TEST_GW_KEY", "sk-test")
     # A configured but non-default provider is picked only at launch.
     _isolate_config(monkeypatch, tmp_path, "providers:\n" + _GATEWAY_PROVIDER_CONFIG)
     _isolate_native_probe_store(monkeypatch, tmp_path)
@@ -2050,7 +2060,7 @@ def test_cursor_listing_uses_live_cli_base_models(
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Per-test temp dir.
     """
-    from omnigent.harnesses.cursor_native import main as cursor_native
+    from zof_neutral.harnesses.cursor_native import main as cursor_native
 
     _isolate_config(monkeypatch, tmp_path, "")
     monkeypatch.setattr(
@@ -2076,7 +2086,7 @@ def test_cursor_listing_failure_is_empty_and_retryable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A transient Cursor CLI failure does not cache an empty catalog."""
-    from omnigent.harnesses.cursor_native import main as cursor_native
+    from zof_neutral.harnesses.cursor_native import main as cursor_native
 
     _isolate_config(monkeypatch, tmp_path, "")
     calls = 0
@@ -2110,7 +2120,7 @@ def test_cursor_listing_failure_degrades_to_usable_static_row(
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Per-test temp dir.
     """
-    from omnigent.harnesses.cursor_native import main as cursor_native
+    from zof_neutral.harnesses.cursor_native import main as cursor_native
 
     _isolate_config(monkeypatch, tmp_path, "")
 
@@ -2320,7 +2330,7 @@ def test_failed_auth_command_note_never_leaks_the_command(
     parent = AgentSpec(
         spec_version=1,
         name="orchestrator",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "pi"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "pi"}),
         sub_agents=[_worker_spec("pi")],
     )
     catalog = catalog_for_spec(parent, transport=httpx.MockTransport(_handler))
@@ -2366,13 +2376,13 @@ def test_catalog_isolates_per_worker_failures(
     parent = AgentSpec(
         spec_version=1,
         name="orchestrator",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         sub_agents=[
             _worker_spec("claude-native"),
             AgentSpec(
                 spec_version=1,
                 name="codex",
-                executor=ExecutorSpec(type="omnigent", config={"harness": "codex-native"}),
+                executor=ExecutorSpec(type="zof-neutral", config={"harness": "codex-native"}),
             ),
         ],
     )
@@ -2413,7 +2423,7 @@ def test_catalog_payload_is_json_serializable_and_omits_unknown_context(
     parent = AgentSpec(
         spec_version=1,
         name="orchestrator",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "pi"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "pi"}),
         sub_agents=[_worker_spec("pi")],
     )
 
@@ -2498,7 +2508,9 @@ def test_bundled_catalog_entries_normalize_capabilities_context_and_cost(
             output_price=6.0,
         ),
     ]
-    monkeypatch.setattr("omnigent.onboarding.providers.get_chat_models", lambda _provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models
+    )
 
     entries = catalog_model_entries("provider")
 
@@ -2533,7 +2545,9 @@ def test_resolve_catalog_model_uses_intent_and_configured_precedence(
             output_price=30.0,
         ),
     ]
-    monkeypatch.setattr("omnigent.onboarding.providers.get_chat_models", lambda _provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models
+    )
 
     powerful = resolve_catalog_model("provider", intent=ModelIntent.POWERFUL)
     configured = resolve_catalog_model(
@@ -2558,7 +2572,9 @@ def test_resolve_catalog_default_preserves_provider_policy(
         ModelInfo(name="gpt-general", provider="gateway", mode="chat"),
         ModelInfo(name="claude-general", provider="gateway", mode="chat"),
     ]
-    monkeypatch.setattr("omnigent.onboarding.providers.get_chat_models", lambda provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda provider: models
+    )
 
     resolution = resolve_catalog_model("gateway", family="openai")
 
@@ -2571,7 +2587,7 @@ def test_resolve_catalog_default_preserves_provider_tier_policy(
 ) -> None:
     """Default resolution retains broadly accessible provider tiers."""
     monkeypatch.setattr(
-        "omnigent.onboarding.providers.get_chat_models",
+        "zof_neutral.onboarding.providers.get_chat_models",
         lambda _provider: [
             ModelInfo(name="claude-opus-new", provider="anthropic", mode="chat"),
             ModelInfo(name="claude-sonnet-stable", provider="anthropic", mode="chat"),
@@ -2603,7 +2619,9 @@ def test_resolve_databricks_default_requires_gateway_routable_id(
         ModelInfo(name="databricks-claude-general", provider="databricks", mode="chat"),
         ModelInfo(name="databricks-gpt-general", provider="databricks", mode="chat"),
     ]
-    monkeypatch.setattr("omnigent.onboarding.providers.get_chat_models", lambda _provider: models)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.providers.get_chat_models", lambda _provider: models
+    )
 
     resolution = resolve_catalog_model("databricks", family=family)
 
@@ -2615,7 +2633,7 @@ def test_resolve_databricks_default_requires_gateway_routable_id(
 def test_resolve_catalog_model_fails_when_discovery_is_empty(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("omnigent.onboarding.providers.get_chat_models", lambda provider: [])
+    monkeypatch.setattr("zof_neutral.onboarding.providers.get_chat_models", lambda provider: [])
 
     with pytest.raises(
         ModelResolutionError,
@@ -2822,7 +2840,7 @@ def test_model_services_listing_is_scoped_and_paginated() -> None:
     reported a handful of unrelated user schemas with a ``next_page_token`` this
     call never followed. Scope to ``schemas/system.ai`` and page through.
     """
-    from omnigent.models import model_catalog
+    from zof_neutral.models import model_catalog
 
     requests_seen: list[httpx.Request] = []
 
@@ -2879,7 +2897,7 @@ def test_model_services_listing_stops_on_repeated_page_token(
     bundled catalog's retired ``databricks-`` ids, so failing loud would
     reintroduce the 501 this scoping fix removes; a partial list still launches.
     """
-    from omnigent.models import model_catalog
+    from zof_neutral.models import model_catalog
 
     def _handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -2896,7 +2914,7 @@ def test_model_services_listing_stops_on_repeated_page_token(
             request=request,
         )
 
-    with caplog.at_level("WARNING", logger="omnigent.models.model_catalog"):
+    with caplog.at_level("WARNING", logger="zof_neutral.models.model_catalog"):
         entries = model_catalog.fetch_databricks_model_service_entries(
             "https://workspace.example.com",
             "token",
@@ -3247,7 +3265,7 @@ def test_acp_curated_models_do_not_include_agent_default(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """An agent default outside the provider set cannot silently expand its policy."""
-    from omnigent.errors import ErrorCode, OmnigentError
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
 
     _isolate_config(monkeypatch, tmp_path, _GATEWAY_WITH_MODELS)
     spec = _worker_spec("acp:custom", auth=ProviderAuth(name="bifrost"))
@@ -3259,7 +3277,7 @@ def test_acp_curated_models_do_not_include_agent_default(
     launch = model_catalog._acp_launch_model(spec)
     assert launch == "outside-configured-list"
     assert launch not in model_catalog.acp_curated_models(spec)
-    with pytest.raises(OmnigentError, match="configured model list") as error:
+    with pytest.raises(ZofNeutralError, match="configured model list") as error:
         model_catalog.validate_acp_model(spec, launch)
     assert error.value.code == ErrorCode.INVALID_INPUT
     model_catalog.validate_acp_model(spec, "gpt-5.4")
@@ -3271,14 +3289,14 @@ def test_acp_missing_explicit_provider_is_not_unrestricted(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, model: str | None
 ) -> None:
     """A stale provider reference rejects both ordinary selections and resets."""
-    from omnigent.errors import ErrorCode, OmnigentError
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
 
     _isolate_config(monkeypatch, tmp_path, "")
     spec = _worker_spec("acp:custom", auth=ProviderAuth(name="removed-provider"))
-    with pytest.raises(OmnigentError, match="no such provider") as error:
+    with pytest.raises(ZofNeutralError, match="no such provider") as error:
         model_catalog.validate_acp_model(spec, model)
     assert error.value.code == ErrorCode.INVALID_INPUT
-    with pytest.raises(OmnigentError, match="no such provider"):
+    with pytest.raises(ZofNeutralError, match="no such provider"):
         model_catalog._acp_launch_model(spec)
 
 
@@ -3286,7 +3304,7 @@ def test_acp_provider_resolution_failure_does_not_become_empty_catalog(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A failed provider read preserves its cause and never advertises unrestricted models."""
-    from omnigent.errors import ErrorCode, OmnigentError
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
 
     _isolate_config(monkeypatch, tmp_path, _GATEWAY_WITH_MODELS)
     failure = RuntimeError("provider configuration unavailable")
@@ -3294,13 +3312,15 @@ def test_acp_provider_resolution_failure_does_not_become_empty_catalog(
     def fail_resolution(*_args: object, **_kwargs: object) -> None:
         raise failure
 
-    monkeypatch.setattr("omnigent.runtime.workflow._resolve_provider_for_build", fail_resolution)
+    monkeypatch.setattr(
+        "zof_neutral.runtime.workflow._resolve_provider_for_build", fail_resolution
+    )
     spec = _worker_spec("acp:custom", auth=ProviderAuth(name="bifrost"))
-    with pytest.raises(OmnigentError, match="Cannot resolve ACP provider 'bifrost'") as error:
+    with pytest.raises(ZofNeutralError, match="Cannot resolve ACP provider 'bifrost'") as error:
         model_catalog.acp_curated_models(spec)
     assert error.value.code == ErrorCode.INTERNAL_ERROR
     assert error.value.__cause__ is failure
-    with pytest.raises(OmnigentError, match="Cannot resolve ACP provider"):
+    with pytest.raises(ZofNeutralError, match="Cannot resolve ACP provider"):
         model_catalog._acp_launch_model(spec)
 
     unbound = _worker_spec("acp:custom")

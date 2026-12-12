@@ -67,7 +67,7 @@ def test_claude_refused_message_survives_reload(
         startup_code = (
             "import json\n"
             "from pathlib import Path\n"
-            "from omnigent.harnesses.claude_native import bridge\n"
+            "from zof_neutral.harnesses.claude_native import bridge\n"
         )
         if delivery_timeout_s is not None:
             startup_code += (
@@ -101,7 +101,7 @@ def test_claude_refused_message_survives_reload(
             ]
         )
     with (
-        tempfile.TemporaryDirectory(prefix="omni-refusal-") as native_tmp,
+        tempfile.TemporaryDirectory(prefix="zof-neutral-refusal-") as native_tmp,
         contextlib.ExitStack() as resources,
     ):
         monkeypatch.setenv("TMPDIR", native_tmp)

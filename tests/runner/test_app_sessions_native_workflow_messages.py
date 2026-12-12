@@ -14,16 +14,6 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.codex_native.shell_input import CODEX_SHELL_AUTHORIZED_HEADER
-from omnigent.runner import create_runner_app
-from omnigent.runner.resource_registry import (
-    SessionResourceRegistry,
-)
-from omnigent.scheduled_context import SCHEDULED_RUN_HEADER
-from omnigent.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.debug_log_helpers import capture_debug_rows
@@ -39,6 +29,16 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
+from zof_neutral.entities.session_resources import SessionResourceView
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.harnesses.codex_native.shell_input import CODEX_SHELL_AUTHORIZED_HEADER
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.resource_registry import (
+    SessionResourceRegistry,
+)
+from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 @pytest.mark.asyncio
@@ -47,7 +47,7 @@ from tests.runner.helpers import NullServerClient
 async def test_native_shell_authorization_requires_server_transport(
     header: str | None, stream: bool
 ) -> None:
-    from omnigent.runtime.harnesses._scaffold import MessageEvent
+    from zof_neutral.runtime.harnesses._scaffold import MessageEvent
 
     app, _pm, harness = _build_lifecycle_app()
     async with _runner_client(app) as client:
@@ -76,7 +76,7 @@ async def test_native_shell_authorization_requires_server_transport(
 
 @pytest.mark.asyncio
 async def test_native_shell_authorization_stays_with_each_buffered_message() -> None:
-    from omnigent.runtime.harnesses._scaffold import MessageEvent
+    from zof_neutral.runtime.harnesses._scaffold import MessageEvent
 
     gate = asyncio.Event()
     app, _pm, harness = _build_native_app(gate)
@@ -119,7 +119,7 @@ async def test_native_shell_authorization_stays_with_each_buffered_message() -> 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("harness", ["claude-native", "codex-native"])
 async def test_native_input_identity_reaches_the_harness_request(harness: str) -> None:
-    from omnigent.runtime.harnesses._scaffold import MessageEvent
+    from zof_neutral.runtime.harnesses._scaffold import MessageEvent
 
     hc = _ScriptedHarnessClient(
         [
@@ -603,7 +603,7 @@ async def test_midturn_message_not_double_delivered_to_harness(
     stream = hc.stream
 
     def record_turn(*args, **kwargs):
-        logging.getLogger("omnigent.runner.test").info("steering turn dispatched")
+        logging.getLogger("zof_neutral.runner.test").info("steering turn dispatched")
         return stream(*args, **kwargs)
 
     monkeypatch.setattr(hc, "stream", record_turn)
@@ -876,16 +876,16 @@ async def test_repeated_forward_of_a_queued_or_running_message_is_dropped(
         session_id = "11b4a5755857531509b492c3f9a7a1a6"
         server_client = None
         if identity != "pending":
-            from omnigent.runtime import pending_inputs
-            from omnigent.runtime.agent_cache import AgentCache
-            from omnigent.server.app import create_app
-            from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-            from omnigent.stores.artifact_store.local import LocalArtifactStore
-            from omnigent.stores.conversation_store.sqlalchemy_store import (
+            from tests.server.helpers import create_test_agent
+            from zof_neutral.runtime import pending_inputs
+            from zof_neutral.runtime.agent_cache import AgentCache
+            from zof_neutral.server.app import create_app
+            from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+            from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+            from zof_neutral.stores.conversation_store.sqlalchemy_store import (
                 SqlAlchemyConversationStore,
             )
-            from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-            from tests.server.helpers import create_test_agent
+            from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
             artifacts = LocalArtifactStore(str(tmp_path / "mirror-artifacts"))
             server = create_app(
@@ -1081,7 +1081,7 @@ async def test_messages_reach_harness_in_submission_order() -> None:
     """Two messages must reach the harness in the order they were sent.
 
     Repro for the web→TUI / claude-native out-of-order symptom. In
-    ``post_session_events`` (omnigent/runner/app.py) the turn-vs-buffer
+    ``post_session_events`` (zof_neutral/runner/app.py) the turn-vs-buffer
     decision (the ``if conversation_id in _active_turns`` check at ~4237)
     runs *after* ``await _resolve_forwarded_message_content`` (~4230).
     A message with slow content resolution (e.g. a remote runner inlining
@@ -1389,7 +1389,7 @@ async def test_refused_codex_startup_effort_follows_the_server_rollback_contract
     rollback_on_refusal: bool,
 ) -> None:
     """An older server keeps a refused startup effort for the next turn; a newer one rolls back."""
-    from omnigent.harnesses.codex_native import bridge as codex_native_bridge
+    from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
 
     monkeypatch.setattr(
         claude_native_bridge, "post_tools_changed", lambda _bridge_dir, **kwargs: None
@@ -1670,7 +1670,7 @@ def _build_recovery_app(
     }
     if harness_name is not None:
         spec_kwargs["executor"] = ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": harness_name},
         )
     spec = AgentSpec(**spec_kwargs)
@@ -1789,9 +1789,9 @@ async def test_session_creation_does_not_replay_trailing_user_for_codex_native(
     Codex-native startup must not replay a trailing user item as recovery.
 
     Native transcripts are mirrored from Codex. If a Codex turn errors before
-    producing an assistant item, Omnigent history can end with the user prompt even
+    producing an assistant item, Zof Neutral history can end with the user prompt even
     though Codex already consumed it. Generic crash recovery would treat that
-    as an unanswered Omnigent turn and resend the same prompt when ``omnigent
+    as an unanswered Zof Neutral turn and resend the same prompt when ``zof-neutral
     codex`` reattaches.
 
     :param monkeypatch: Pytest monkeypatch fixture used to bypass real
@@ -1799,7 +1799,7 @@ async def test_session_creation_does_not_replay_trailing_user_for_codex_native(
     """
     import asyncio as _aio
 
-    from omnigent.runner import app as runner_app_mod
+    from zof_neutral.runner import app as runner_app_mod
 
     session_id = "c5bceafbef391eeff567c144d1d33f3f"
     runner_app_mod._session_histories_ref.pop(session_id, None)
@@ -1853,12 +1853,12 @@ async def test_codex_native_message_does_not_reload_server_history(
     :param monkeypatch: Pytest monkeypatch fixture used to bypass real
         terminal auto-create.
     """
-    from omnigent.runner import app as runner_app_mod
+    from zof_neutral.runner import app as runner_app_mod
 
     session_id = "0d6c1f8f2a2e4b7c9e3a5d1b7f9c2e4a"
     runner_app_mod._session_histories_ref.pop(session_id, None)
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_codex_terminal",
+        "zof_neutral.runner.native.orchestration._auto_create_codex_terminal",
         _fake_auto_create_codex_terminal,
     )
     history = [
@@ -1928,7 +1928,7 @@ async def test_catch_up_scan_skips_codex_native_history_entries(
     """
     import asyncio as _aio
 
-    from omnigent.runner import app as runner_app_mod
+    from zof_neutral.runner import app as runner_app_mod
 
     session_id = "97990a9c3b849bb4710a9fb1e9fdc6c8"
     saved_histories = dict(runner_app_mod._session_histories_ref)
@@ -1944,7 +1944,7 @@ async def test_catch_up_scan_skips_codex_native_history_entries(
         spec_version=1,
         name="catchup-codex-native",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "codex-native"},
         ),
     )
@@ -1999,7 +1999,7 @@ async def test_catch_up_scan_skips_codex_native_history_entries(
         runner_app_mod._session_histories_ref.update(saved_histories)
 
     assert server_client.get_calls == [], (
-        "Catch-up scan must skip Codex-native sessions before fetching Omnigent "
+        "Catch-up scan must skip Codex-native sessions before fetching Zof Neutral "
         "items. A GET here means reconnect recovery can observe mirrored "
         "native transcript items and replay them."
     )
@@ -2717,7 +2717,7 @@ def _build_fwd_blocking_app(
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "runner-test-default"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "runner-test-default"}),
     )
     sse_frames = [
         _sse({"type": "response.created", "response": {"id": "resp_fwd"}}),
@@ -2753,7 +2753,7 @@ async def test_interrupt_forwards_to_harness_before_cancelling() -> None:
     """
     import asyncio as _aio
 
-    from omnigent.runner.app import _session_histories_ref
+    from zof_neutral.runner.app import _session_histories_ref
 
     gate = _aio.Event()  # stream blocks forever
     fwd_gate = _aio.Event()  # interrupt forward blocks until released
@@ -2815,7 +2815,7 @@ async def test_interrupt_forwards_to_harness_before_cancelling() -> None:
 @pytest.mark.parametrize("external_item", [False, True], ids=["cold", "external-item-race"])
 async def test_cold_forward_keeps_initiating_item_id(external_item: bool) -> None:
     """A later external item in history must not take over the forwarded prompt."""
-    from omnigent.runtime.harnesses._executor_adapter import _translate_input_to_messages
+    from zof_neutral.runtime.harnesses._executor_adapter import _translate_input_to_messages
 
     current = {
         "id": "msg_current",

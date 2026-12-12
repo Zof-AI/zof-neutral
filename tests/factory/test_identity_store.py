@@ -12,16 +12,17 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import (
+from tests._helpers.statements import recorded_statements
+from zof_neutral.db.db_models import (
     SqlProjectIdentity,
     SqlProjectShare,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.db.envelope_rows import flush_envelope_rows
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import identity_store, redaction
-from omnigent.factory.identity_store import (
+from zof_neutral.db.envelope_rows import flush_envelope_rows
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import identity_store, redaction
+from zof_neutral.factory.identity_store import (
     IDENTITY_MAX_COUNT,
     LEAD_IDENTITY_UUID,
     LEAD_NAME,
@@ -29,10 +30,9 @@ from omnigent.factory.identity_store import (
     SESSION_OVERRIDE_KEYS,
     SqlAlchemyProjectIdentityStore,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.stores.project_store.access import LEVEL_MANAGE
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.stores.project_store.access import LEVEL_MANAGE
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 OWNER = "owner@example.com"
 MANAGER = "manager@example.com"
@@ -90,7 +90,7 @@ def managed_project(db_uri: str, store: SqlAlchemyProjectIdentityStore) -> str:
 
 
 def _refused(code: str, call: Any, *args: Any, **kwargs: Any) -> None:
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(ZofNeutralError) as caught:
         call(*args, **kwargs)
     assert caught.value.code == code
 
@@ -149,8 +149,8 @@ def test_other_names_bounds_the_query_and_decryption_without_negative_filters(
     include_lead: bool,
     exclude_self: bool,
 ) -> None:
-    from omnigent.db import envelope
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db import envelope
 
     cipher = _BatchCipher()
     monkeypatch.setitem(envelope._ciphers, "factory", cipher)

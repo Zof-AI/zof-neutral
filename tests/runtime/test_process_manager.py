@@ -17,8 +17,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
-from omnigent.runtime.harnesses.process_manager import (
+from zof_neutral.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
+from zof_neutral.runtime.harnesses.process_manager import (
     HarnessProcessManager,
     _acp_startup_config,
     _build_harness_spawn_env,

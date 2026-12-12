@@ -7,7 +7,7 @@ import logging
 
 import pytest
 
-from omnigent.server.feature_flags import (
+from zof_neutral.server.feature_flags import (
     FEATURE_DEFINITIONS,
     FEATURES_ENV_VAR,
     Feature,
@@ -78,7 +78,7 @@ def test_unset_or_empty_uses_feature_defaults(environ: dict[str, str]) -> None:
         "floating_panes": False,
         "shared_session_updates_socket": False,
         "pull_requests_v2": False,
-        "pull_request_open_in_omnigent": False,
+        "pull_request_open_in_zof_neutral": False,
         "factory": False,
         "terminal_theme_colors": False,
         "terminal_file_upload": False,
@@ -220,12 +220,12 @@ def test_retired_gadgets_flag_never_touches_spaces() -> None:
 
 
 def test_removed_harness_install_variable_fails_with_migration_hint() -> None:
-    with pytest.raises(ValueError, match="OMNIGENT_FEATURES=harness_install"):
-        resolve_feature_flags({"OMNIGENT_HARNESS_INSTALL_ENABLED": "1"})
+    with pytest.raises(ValueError, match="ZOF_NEUTRAL_FEATURES=harness_install"):
+        resolve_feature_flags({"ZOF_NEUTRAL_HARNESS_INSTALL_ENABLED": "1"})
 
 
 def test_removed_harness_install_variable_allows_explicit_off() -> None:
-    flags = resolve_feature_flags({"OMNIGENT_HARNESS_INSTALL_ENABLED": "0"})
+    flags = resolve_feature_flags({"ZOF_NEUTRAL_HARNESS_INSTALL_ENABLED": "0"})
 
     assert not flags.enabled(Feature.HARNESS_INSTALL)
 
@@ -364,17 +364,17 @@ def test_floating_panes_follows_workspace_sidebar_v2_unless_named(
     [
         ("", False),
         ("pull_requests_v2", True),
-        ("pull_requests_v2,-pull_request_open_in_omnigent", False),
-        ("pull_request_open_in_omnigent", True),
+        ("pull_requests_v2,-pull_request_open_in_zof_neutral", False),
+        ("pull_request_open_in_zof_neutral", True),
     ],
 )
-def test_pull_request_open_in_omnigent_follows_pull_requests_v2_unless_named(
+def test_pull_request_open_in_zof_neutral_follows_pull_requests_v2_unless_named(
     override: str, enabled: bool
 ) -> None:
     flags = resolve_feature_flags({FEATURES_ENV_VAR: override})
 
-    assert flags.enabled(Feature.PULL_REQUEST_OPEN_IN_OMNIGENT) is enabled
-    assert flags.frontend_dict()["pull_request_open_in_omnigent"] is enabled
+    assert flags.enabled(Feature.PULL_REQUEST_OPEN_IN_ZOF_NEUTRAL) is enabled
+    assert flags.frontend_dict()["pull_request_open_in_zof_neutral"] is enabled
 
 
 def test_a_following_feature_on_automatic_takes_its_policys_new_value() -> None:
@@ -529,7 +529,7 @@ def test_unknown_identity_flags_only_skip_provably_disabled_snapshots(enabled: b
     "claude,codex", [(False, False), (True, False), (False, True), (True, True)]
 )
 def test_mcp_active_harnesses(master, claude, codex):
-    from omnigent.server.feature_flags import FeatureFlags, active_harnesses
+    from zof_neutral.server.feature_flags import FeatureFlags, active_harnesses
 
     features = FeatureFlags(
         frozenset(
@@ -548,7 +548,7 @@ def test_mcp_active_harnesses(master, claude, codex):
 
 
 def test_mcp_gate_fails_closed():
-    from omnigent.server.feature_flags import FeatureFlags, active_harnesses
+    from zof_neutral.server.feature_flags import FeatureFlags, active_harnesses
 
     def broken():
         raise RuntimeError("SAFE unavailable")
@@ -557,8 +557,8 @@ def test_mcp_gate_fails_closed():
 
 
 def test_mcp_harness_feature_mapping_is_complete():
-    from omnigent.mcp_disabled_servers import HARNESS_EXECUTORS
-    from omnigent.server.feature_flags import MCP_DISABLED_SERVERS_HARNESS_FEATURES
+    from zof_neutral.mcp_disabled_servers import HARNESS_EXECUTORS
+    from zof_neutral.server.feature_flags import MCP_DISABLED_SERVERS_HARNESS_FEATURES
 
     assert MCP_DISABLED_SERVERS_HARNESS_FEATURES.keys() == HARNESS_EXECUTORS.keys()
 

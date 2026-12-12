@@ -19,35 +19,6 @@ import pytest_asyncio
 from fastapi import FastAPI
 from starlette.datastructures import Headers
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.entities.conversation import ErrorData, MessageData, NewConversationItem
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.harness_plugins import CLAUDE_NATIVE_CODING_AGENT, CODEX_NATIVE_CODING_AGENT
-from omnigent.host.frames import HostHelloFrame
-from omnigent.runtime import pending_inputs
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.server.routes._sessions.helpers import _HostLaunchAttempt
-from omnigent.server.routes.sessions import routes_core
-from omnigent.server.scheduled.telemetry import scheduled_run_scope
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import (
-    STARTUP_LABEL,
-    ManagedStartupInputs,
-    StartupInputContext,
-    automatic_kind,
-    restore_pending_inputs,
-    wake_startup_worker,
-)
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.server.helpers import (
@@ -66,6 +37,35 @@ from tests.server.integration.test_sessions_native_kickoff_duplicate import (
     _simulate_transcript_forwarder_echo,
 )
 from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
+from zof_neutral.db.db_models import current_workspace_id
+from zof_neutral.entities.conversation import ErrorData, MessageData, NewConversationItem
+from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
+from zof_neutral.harness_plugins import CLAUDE_NATIVE_CODING_AGENT, CODEX_NATIVE_CODING_AGENT
+from zof_neutral.host.frames import HostHelloFrame
+from zof_neutral.runtime import pending_inputs
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.managed_hosts import parse_sandbox_config
+from zof_neutral.server.routes._sessions.helpers import _HostLaunchAttempt
+from zof_neutral.server.routes.sessions import routes_core
+from zof_neutral.server.scheduled.telemetry import scheduled_run_scope
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.startup_inputs import (
+    STARTUP_LABEL,
+    ManagedStartupInputs,
+    StartupInputContext,
+    automatic_kind,
+    restore_pending_inputs,
+    wake_startup_worker,
+)
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 _TEXT = "Run the saved first message after the browser has gone."
@@ -102,7 +102,7 @@ def auth_app(
     startup_permissions: SqlAlchemyPermissionStore,
 ) -> FastAPI:
     """The shared auth-enabled app, with managed sandboxes configured."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -120,7 +120,7 @@ def auth_app(
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/zof-neutral-host:latest"},
             }
         ),
     )
@@ -140,7 +140,9 @@ async def startup_env(teardown_env: _Env, monkeypatch: pytest.MonkeyPatch) -> As
         pass
 
     monkeypatch.setattr(routes_core, "_run_managed_launch", wait_for_provisioning)
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", relay_ready)
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", relay_ready
+    )
     yield teardown_env
     await teardown_env.app.state.startup_inputs.shutdown()
     for task in tasks:
@@ -172,8 +174,8 @@ async def test_dropped_automatic_windows_keep_authored_inputs_and_queue_one_catc
     from sqlalchemy import event
     from sqlalchemy.orm import Session
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.stores.automatic_updates import ExpiredAutomatic, parse_automatic_expiry
+    from zof_neutral.server.host_registry import HostRegistry
+    from zof_neutral.stores.automatic_updates import ExpiredAutomatic, parse_automatic_expiry
 
     wide_ledger = ExpiredAutomatic(s=2**63 - 1, c=2**63 - 1, t="f" * 32, a=2**63 - 1, p="f" * 32)
     assert len(wide_ledger.model_dump_json(by_alias=True)) == 151 < 256
@@ -187,7 +189,7 @@ async def test_dropped_automatic_windows_keep_authored_inputs_and_queue_one_catc
     service = ManagedStartupInputs(store, HostRegistry())
     app = FastAPI()
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"ZOF_NEUTRAL_FEATURES": "saved_message_delivery"}
     )
 
     async def save(
@@ -315,15 +317,18 @@ async def test_dropped_automatic_windows_keep_authored_inputs_and_queue_one_catc
 
 async def test_catch_up_survives_legacy_reader_refusal(db_uri: str) -> None:
     """Guard a mixed-version refusal that can erase a note after its count was reset."""
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.stores.automatic_updates import parse_automatic_expiry, record_expired_automatic
+    from zof_neutral.server.host_registry import HostRegistry
+    from zof_neutral.stores.automatic_updates import (
+        parse_automatic_expiry,
+        record_expired_automatic,
+    )
 
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
     service = ManagedStartupInputs(store, HostRegistry())
     app = FastAPI()
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"ZOF_NEUTRAL_FEATURES": "saved_message_delivery"}
     )
     record_expired_automatic(store, session.id, trigger=uuid4().hex, since=session.created_at)
     try:
@@ -360,17 +365,19 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
     from sqlalchemy import insert
     from starlette.websockets import WebSocket
 
-    from omnigent.db.db_models import SqlConversationLabel
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.server import session_live_state
-    from omnigent.server.scheduled.telemetry import run_log_context
-    from omnigent.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL
-    from omnigent.stores.conversation_store import MAX_PENDING_INPUTS
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.db.db_models import SqlConversationLabel
+    from zof_neutral.db.utils import get_or_create_engine
+    from zof_neutral.server import session_live_state
+    from zof_neutral.server.scheduled.telemetry import run_log_context
+    from zof_neutral.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL
+    from zof_neutral.stores.conversation_store import MAX_PENDING_INPUTS
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     service = auth_app.state.startup_inputs
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"ZOF_NEUTRAL_FEATURES": "saved_message_delivery"}
     )
     store = service.conversations
     session = store.create_conversation()
@@ -409,7 +416,7 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
     if fault == "refused_scheduled_prompt":
         # A real run catches silent prompt expiry that can later report false success.
         auth_app.state.feature_flags = resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "automations,saved_message_delivery"}
+            {"ZOF_NEUTRAL_FEATURES": "automations,saved_message_delivery"}
         )
         scheduled = SqlAlchemyScheduledTaskStore(db_uri)
         task = scheduled.create(
@@ -445,7 +452,7 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
                 )
             )
     elif fault not in ("refused_scheduled_prompt", "unlisted_kind"):
-        from omnigent.stores.automatic_updates import record_expired_automatic
+        from zof_neutral.stores.automatic_updates import record_expired_automatic
 
         record_expired_automatic(store, session.id, trigger=uuid4().hex, since=human.created_at)
         if fault == "full_queue":
@@ -506,7 +513,9 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
 async def test_workflow_plan_is_available_while_managed_first_input_waits_for_host(
     startup_env: _Env,
 ) -> None:
-    startup_env.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "workflows"})
+    startup_env.app.state.feature_flags = resolve_feature_flags(
+        {"ZOF_NEUTRAL_FEATURES": "workflows"}
+    )
     saved = await startup_env.client.post(
         "/v1/workflows",
         json={
@@ -649,7 +658,7 @@ async def test_refused_delivery_retains_input_until_explicit_retry(
         return {"verdict": "deny", "reason": "Blocked test input"} if denied else None
 
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
+        "zof_neutral.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
     )
     forwarded: list[dict[str, Any]] = []
     runner = _stub_runner(monkeypatch, forwarded)
@@ -943,7 +952,7 @@ async def test_cancelled_child_undo_outlasts_another_cancel(
 async def test_cancelled_bundled_validation_leaves_no_session(
     startup_env: _Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.routes import sandbox_inference
+    from zof_neutral.server.routes import sandbox_inference
 
     env = startup_env
     before = {conv.id for conv in env.conv_store.list_conversations().data}
@@ -1276,7 +1285,7 @@ async def test_stop_joins_a_claim_before_deciding_whether_to_clear_cancellation(
         assert await startup.snapshot(session_id) == ([], [])
         # Expiry of the stopped claim must not create a visible retryable failure.
         await startup.shutdown()
-        monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+        monkeypatch.setattr("zof_neutral.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
         await startup._expire_unconfirmed(session_id, entry.id, entry.id)
         assert env.conv_store.list_pending_inputs(session_id) == []
         assert await startup.snapshot(session_id) == ([], [])
@@ -1335,7 +1344,7 @@ async def test_stop_rechecks_a_claim_that_committed_after_its_initial_snapshot(
     assert env.conv_store.get_conversation(session_id).labels[STARTUP_LABEL] == "cancelled"
     assert await startup.snapshot(session_id) == ([], [])
     await startup.shutdown()
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+    monkeypatch.setattr("zof_neutral.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
     await startup._expire_unconfirmed(session_id, entry.id, pending_id)
     assert env.conv_store.list_pending_inputs(session_id) == []
     assert await startup.snapshot(session_id) == ([], [])
@@ -1555,7 +1564,7 @@ async def test_saved_input_waits_while_clear_moves_the_session(
     It is neither run in the session being moved nor marked failed; once the
     move ends the worker delivers it on its own, exactly once.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from zof_neutral.server.routes._sessions import orchestration
 
     env = startup_env
     forwarded: list[dict[str, Any]] = []
@@ -1657,9 +1666,9 @@ async def test_host_refusal_keeps_startup_input_without_repeated_launches(
         )
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
+        "zof_neutral.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
     )
-    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", launch)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._launch_runner_on_host", launch)
     startup = env.app.state.startup_inputs
     await startup._deliver(env.app, session_id, saved)
     await startup._deliver(env.app, session_id, saved)
@@ -1691,7 +1700,7 @@ async def test_saved_sdk_skill_resolves_after_launch_and_replaces_pending_bubble
         async def get_runner(*_: Any, **__: Any) -> httpx.AsyncClient:
             return runner
 
-        monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", get_runner)
+        monkeypatch.setattr("zof_neutral.server.routes.sessions._get_runner_client", get_runner)
         agent = await create_test_agent(
             env.client,
             skills=[{"name": "review", "description": "Review a change", "content": meta_text}],
@@ -1758,7 +1767,7 @@ def _stub_launch(
         return _HostLaunchAttempt(runner_id=runner_id, error_code=error_code, error=error)
 
     stub = AsyncMock(side_effect=launch)
-    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", stub)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._launch_runner_on_host", stub)
     return stub
 
 
@@ -2003,12 +2012,14 @@ async def test_undelivered_inputs_name_the_transcript_items_around_them(
 async def test_registration_timeout_fences_prompt_before_provider_hint(
     startup_env: _Env, db_uri: str
 ) -> None:
-    from omnigent.server.managed_hosts import ManagedLaunchTracker
-    from omnigent.server.scheduled.fire import _ClaimedRunRecorder
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.helpers import FakeSandboxLauncher
     from tests.server.scheduled.test_claimed_fire import _claim, _deps, _runs
     from tests.server.test_managed_hosts import _injected_config
+    from zof_neutral.server.managed_hosts import ManagedLaunchTracker
+    from zof_neutral.server.scheduled.fire import _ClaimedRunRecorder
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     env = startup_env
     session_id = await _create(env)
@@ -2176,7 +2187,7 @@ async def test_launch_cancelled_at_shutdown_before_binding_fails_its_saved_input
 ) -> None:
     """A launch shutdown gives up on before it binds a host leaves no replica to deliver
     the saved first message, so the session reports that instead of waiting forever."""
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from zof_neutral.server.routes.sessions import cancel_managed_launch_tasks
 
     env = startup_env
     session_id = await _create(env)
@@ -2224,7 +2235,7 @@ async def test_refused_input_does_not_hold_back_the_next_one(
         )
 
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
+        "zof_neutral.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
     )
     forwarded: list[dict[str, Any]] = []
     runner = _stub_runner(monkeypatch, forwarded)
@@ -2330,7 +2341,7 @@ async def test_native_receipt_wakes_the_host_worker(
     assert env.conv_store.list_pending_inputs(session_id)[0].status == "incomplete"
     woken: list[str] = []
     monkeypatch.setattr(
-        "omnigent.server.routes._sessions.orchestration.wake_startup_worker", woken.append
+        "zof_neutral.server.routes._sessions.orchestration.wake_startup_worker", woken.append
     )
     pending_inputs.reset_for_tests()
     await _simulate_transcript_forwarder_echo(env.client, session_id, _TEXT)
@@ -2344,7 +2355,7 @@ async def test_unconfirmed_native_submission_stops_holding_later_inputs(
 ) -> None:
     """A submitted input the CLI never echoes is failed, so later messages are not held."""
     env = startup_env
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+    monkeypatch.setattr("zof_neutral.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name)
     entry = _bind(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2358,7 +2369,7 @@ async def test_unconfirmed_native_submission_stops_holding_later_inputs(
 
     startup.dispatch = dispatch
     woken: list[str] = []
-    monkeypatch.setattr("omnigent.server.startup_inputs.wake_startup_worker", woken.append)
+    monkeypatch.setattr("zof_neutral.server.startup_inputs.wake_startup_worker", woken.append)
     await startup._deliver(env.app, session_id, entry)
     await asyncio.gather(*startup._receipt_watches.values())
 
@@ -2376,11 +2387,11 @@ async def test_runner_held_native_submission_waits_out_its_hold_before_failing(
     startup_env: _Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The receipt deadline waits while the runner reports the input held before handoff."""
-    from omnigent.server.routes._sessions.orchestration import _record_native_input_lifecycle
+    from zof_neutral.server.routes._sessions.orchestration import _record_native_input_lifecycle
 
     env = startup_env
     window = 1.0
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", window)
+    monkeypatch.setattr("zof_neutral.server.startup_inputs._RECEIPT_TIMEOUT_S", window)
     session_id = await _create(env, name=CODEX_NATIVE_CODING_AGENT.agent_name)
     entry = _bind(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2440,7 +2451,7 @@ async def test_confirmed_native_submission_is_not_failed_by_its_receipt_watch(
     await _simulate_transcript_forwarder_echo(env.client, session_id, _TEXT)
     assert env.conv_store.list_pending_inputs(session_id) == []
 
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+    monkeypatch.setattr("zof_neutral.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
     await startup._expire_unconfirmed(session_id, entry.id, "pending")
     assert not [
         item
@@ -2461,11 +2472,11 @@ async def test_runner_recovery_backs_off_resets_for_work_and_stops_on_disconnect
     from dataclasses import replace
     from types import SimpleNamespace
 
-    from omnigent.server import startup_inputs
+    from zof_neutral.server import startup_inputs
 
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"ZOF_NEUTRAL_FEATURES": "saved_message_delivery"}
     )
     session_id = await _create(env, initial_input=None)
     conversation = env.conv_store.get_conversation(session_id)
@@ -2474,15 +2485,15 @@ async def test_runner_recovery_backs_off_resets_for_work_and_stops_on_disconnect
     if failed_reads in ("blocked_catch_up", "housekeeping_off"):
         caplog.set_level(logging.INFO)
         # Admission refusal must not turn a failed-only queue into busy-looping work.
-        from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-        from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-        from omnigent.stores.automatic_updates import record_expired_automatic
-        from omnigent.stores.conversation_store import MAX_PENDING_INPUTS
         from tests._helpers.statements import recorded_statements
+        from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame
+        from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
+        from zof_neutral.stores.automatic_updates import record_expired_automatic
+        from zof_neutral.stores.conversation_store import MAX_PENDING_INPUTS
 
         env.app.state.feature_flags = resolve_feature_flags(
             {
-                "OMNIGENT_FEATURES": "saved_message_delivery"
+                "ZOF_NEUTRAL_FEATURES": "saved_message_delivery"
                 if failed_reads == "blocked_catch_up"
                 else ""
             }
@@ -2561,7 +2572,7 @@ async def test_runner_recovery_backs_off_resets_for_work_and_stops_on_disconnect
             [
                 record
                 for record in caplog.records
-                if record.name == "omnigent.server.startup_inputs"
+                if record.name == "zof_neutral.server.startup_inputs"
                 and record.levelno == logging.WARNING
                 and record.msg == "Admission refused catch-up for session %s: %s"
             ]
@@ -2666,7 +2677,7 @@ async def test_saved_delivery_identifies_failed_boundary(
     )
     if failed_stage == "runner_start":
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._get_runner_client",
+            "zof_neutral.server.routes.sessions._get_runner_client",
             AsyncMock(side_effect=ConnectionError("runner unavailable")),
         )
     elif failed_stage == "input_claim":
@@ -2679,7 +2690,7 @@ async def test_saved_delivery_identifies_failed_boundary(
 
         monkeypatch.setattr(env.conv_store, "transition_pending_input", fail_claim)
     elif failed_stage == "dispatch_bookkeeping":
-        from omnigent.server.routes._sessions import orchestration
+        from zof_neutral.server.routes._sessions import orchestration
 
         monkeypatch.setattr(
             orchestration,
@@ -2751,10 +2762,10 @@ async def test_saved_input_scans_obey_live_load_gates(
 
     import sqlalchemy as sa
 
-    from omnigent.server.feature_flags import FeatureFlags
-    from omnigent.server.host_registry import HostRegistry
     from tests._helpers.statements import recorded_statements
     from tests.server.test_host_registry import FakeWebSocket, _make_hello
+    from zof_neutral.server.feature_flags import FeatureFlags
+    from zof_neutral.server.host_registry import HostRegistry
 
     store = SqlAlchemyConversationStore(db_uri)
     host_id, runner_id = uuid4().hex, uuid4().hex
@@ -2815,7 +2826,7 @@ async def test_host_scan_resumes_saved_input_on_next_event_after_enable(
 
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "-host_saved_input_scan"}
+        {"ZOF_NEUTRAL_FEATURES": "-host_saved_input_scan"}
     )
     session_id = await _create(env)
     _bind(env, session_id)
@@ -2857,9 +2868,9 @@ async def test_cancelled_receipt_wait_uses_a_five_second_off_budget(
     """A stopped session stays idle for four seconds and still releases on receipt completion."""
     from types import SimpleNamespace
 
-    from omnigent.server.feature_flags import FeatureFlags
-    from omnigent.server.host_registry import HostRegistry
     from tests._helpers.statements import recorded_statements
+    from zof_neutral.server.feature_flags import FeatureFlags
+    from zof_neutral.server.host_registry import HostRegistry
 
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation(agent_id=uuid4().hex, runner_id="receipt-runner")
@@ -2904,7 +2915,7 @@ async def test_cancelled_receipt_wait_uses_a_five_second_off_budget(
                 ],
             )
         else:
-            monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+            monkeypatch.setattr("zof_neutral.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
             await inputs._expire_unconfirmed(session.id, item.id, item.id)
         remaining = max(0, deadline - asyncio.get_running_loop().time())
         await asyncio.wait_for(task, timeout=remaining if receipt == "settled" else 1)

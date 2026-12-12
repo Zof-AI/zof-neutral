@@ -1,4 +1,4 @@
-"""Run the real ``omnigent pi --server ''`` CLI with a tmux shim that passes ``-V`` but fails
+"""Run the real ``zof-neutral pi --server ''`` CLI with a tmux shim that passes ``-V`` but fails
 ``new-session`` with its reason on stdout: the CLI must die on the terminal ensure, and the
 runner log's ``tmux launch failed (rc=1): ...`` line must carry that reason, never nothing."""
 
@@ -16,7 +16,7 @@ import pytest
 
 from tests._helpers.polling import poll_until
 from tests.e2e._harness_probes import cli_unavailable_reason
-from tests.e2e._native_resume_helpers import cli_env, omnigent_console_script
+from tests.e2e._native_resume_helpers import cli_env, zof_neutral_console_script
 
 pexpect = pytest.importorskip("pexpect")
 
@@ -76,13 +76,13 @@ def _make_failing_tmux(bin_dir: Path) -> None:
 def _journey_env(
     shim_dir: Path, config_home: Path, data_dir: Path, home_dir: Path
 ) -> dict[str, str]:
-    """Isolated environment for the ``omnigent pi`` subprocess and everything it spawns."""
+    """Isolated environment for the ``zof-neutral pi`` subprocess and everything it spawns."""
     env = cli_env()
     for stale in _EXTRA_STALE_ENV_VARS:
         env.pop(stale, None)
     env["PATH"] = f"{shim_dir}{os.pathsep}{env.get('PATH', '')}"
-    env["OMNIGENT_CONFIG_HOME"] = str(config_home)
-    env["OMNIGENT_DATA_DIR"] = str(data_dir)
+    env["ZOF_NEUTRAL_CONFIG_HOME"] = str(config_home)
+    env["ZOF_NEUTRAL_DATA_DIR"] = str(data_dir)
     env["HOME"] = str(home_dir)
     env["LINES"] = str(_PTY_ROWS)
     env["COLUMNS"] = str(_PTY_COLS)
@@ -120,18 +120,18 @@ def _wait_for_runner_log(data_dir: Path, needle: str, timeout_s: float) -> str:
     return text
 
 
-def _stop_local_stack(omnigent: Path, env: dict[str, str]) -> None:
+def _stop_local_stack(zof_neutral: Path, env: dict[str, str]) -> None:
     for args in (["server", "stop"], ["stop"]):
         try:
             result = subprocess.run(
-                [str(omnigent), *args], env=env, capture_output=True, text=True, timeout=60
+                [str(zof_neutral), *args], env=env, capture_output=True, text=True, timeout=60
             )
         except (subprocess.SubprocessError, OSError) as exc:
-            warnings.warn(f"teardown `omnigent {' '.join(args)}` failed: {exc}", stacklevel=2)
+            warnings.warn(f"teardown `zof-neutral {' '.join(args)}` failed: {exc}", stacklevel=2)
             continue
         if result.returncode != 0:
             warnings.warn(
-                f"teardown `omnigent {' '.join(args)}` exited {result.returncode}: "
+                f"teardown `zof-neutral {' '.join(args)}` exited {result.returncode}: "
                 f"{result.stderr.strip()[-300:]}",
                 stacklevel=2,
             )
@@ -154,11 +154,11 @@ def test_pi_terminal_ensure_failure_keeps_tmux_diagnostic(tmp_path: Path) -> Non
     home_dir.mkdir()
     env = _journey_env(shim_dir, config_home, data_dir, home_dir)
 
-    omnigent = omnigent_console_script()
+    zof_neutral = zof_neutral_console_script()
 
     captured = io.BytesIO()
     child = pexpect.spawn(
-        str(omnigent),
+        str(zof_neutral),
         ["pi", "--server", ""],
         env=env,
         encoding=None,
@@ -174,7 +174,7 @@ def test_pi_terminal_ensure_failure_keeps_tmux_diagnostic(tmp_path: Path) -> Non
         )
         cli_output = _plain_text(captured.getvalue())
         assert outcome == 0, (
-            "`omnigent pi` with a launch-failing tmux never printed 'Pi terminal "
+            "`zof-neutral pi` with a launch-failing tmux never printed 'Pi terminal "
             f"ensure failed' within {_JOURNEY_TIMEOUT_S}s (outcome={outcome}). "
             f"CLI output tail:\n{cli_output[-2500:]}"
         )
@@ -207,4 +207,4 @@ def test_pi_terminal_ensure_failure_keeps_tmux_diagnostic(tmp_path: Path) -> Non
     finally:
         with contextlib.suppress(Exception):
             child.close(force=True)
-        _stop_local_stack(omnigent, env)
+        _stop_local_stack(zof_neutral, env)

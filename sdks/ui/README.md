@@ -1,15 +1,15 @@
-# omnigent-ui-sdk
+# zof-neutral-ui-sdk
 
 Terminal UI components (Rich + prompt_toolkit) for building
-[omnigent](https://github.com/omnigent-ai/omnigent) frontends.
+[zof-neutral](https://github.com/Zof-AI/zof-neutral) frontends.
 
-`omnigent-ui-sdk` provides the reusable rendering and input building blocks used
-by the omnigent CLI to display streaming agent output in the terminal. It is
-released in lockstep with the core `omnigent` package at a matching version:
+`zof-neutral-ui-sdk` provides the reusable rendering and input building blocks used
+by the zof-neutral CLI to display streaming agent output in the terminal. It is
+released in lockstep with the core `zof-neutral` package at a matching version:
 
 ```bash
-pip install omnigent-ui-sdk
+pip install zof-neutral-ui-sdk
 ```
 
-See the [omnigent repository](https://github.com/omnigent-ai/omnigent) for full
+See the [zof-neutral repository](https://github.com/Zof-AI/zof-neutral) for full
 documentation.

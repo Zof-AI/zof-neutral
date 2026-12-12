@@ -9,7 +9,7 @@ import {
   writeRecentSessionHistory,
 } from "./recentSessionHistory";
 
-const STORAGE_KEY = "omnigent:recent-session-history";
+const STORAGE_KEY = "zof-neutral:recent-session-history";
 
 afterEach(() => localStorage.clear());
 

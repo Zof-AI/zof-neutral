@@ -8,29 +8,29 @@ import httpx
 import pytest
 from fastapi import Request
 
-from omnigent.db.db_models import LABEL_VALUE_MAX_LEN
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER
-from omnigent.server.passwords import hash_password
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes._sessions.orchestration import (
+from tests.server.helpers import install_recording_runner
+from tests.server.test_accounts import _build_accounts_app
+from zof_neutral.db.db_models import LABEL_VALUE_MAX_LEN
+from zof_neutral.entities.conversation import MessageData, NewConversationItem
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER
+from zof_neutral.server.passwords import hash_password
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.server.routes._sessions.orchestration import (
     _mark_runner_sessions_offline_once,
     _relay_runner_stream_once,
 )
-from omnigent.server.schemas import ErrorDetail, SessionEventInput
-from omnigent.server.zof_turn import (
+from zof_neutral.server.schemas import ErrorDetail, SessionEventInput
+from zof_neutral.server.zof_turn import (
     ZOF_TURNS_LABEL,
     discard_zof_turns,
     register_zof_turn,
     require_zof_turn_actor,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.server.helpers import install_recording_runner
-from tests.server.test_accounts import _build_accounts_app
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 
 @pytest.fixture
@@ -78,13 +78,15 @@ async def test_only_current_forwarded_human_input_authorizes_its_bound_runner(
         )
 
     async def refused(session_id, item, binding=token):
-        with pytest.raises(OmnigentError) as exc:
+        with pytest.raises(ZofNeutralError) as exc:
             await actor(session_id, item, binding)
         assert exc.value.http_status in (403, 404)
 
     monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
     monkeypatch.setenv("ZOF_TENANT_ID", "fixture-tenant")
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     ack = "current"
     terminal = {}
 
@@ -93,7 +95,7 @@ async def test_only_current_forwarded_human_input_authorizes_its_bound_runner(
             return httpx.Response(200, text=f"data: {json.dumps(terminal)}\n\ndata: [DONE]\n\n")
         item = json.loads(request.content).get("persisted_item_id")
         headers = (
-            {"X-Omnigent-Zof-Accepted-Input": item if ack == "current" else ack}
+            {"X-Zof-Neutral-Zof-Accepted-Input": item if ack == "current" else ack}
             if ack and item
             else {}
         )
@@ -202,7 +204,7 @@ async def test_disconnect_revokes_idle_room_grant_without_probing_dormant_rooms(
     snapshots = store.list_conversations_by_runner_id(runner)
     assert {snapshot.id for snapshot in snapshots} == {granted, dormant}
     cleanup = Mock(wraps=discard_zof_turns)
-    monkeypatch.setattr("omnigent.server.zof_turn.discard_zof_turns", cleanup)
+    monkeypatch.setattr("zof_neutral.server.zof_turn.discard_zof_turns", cleanup)
     await _mark_runner_sessions_offline_once(
         snapshots,
         ErrorDetail(code="runner_disconnected", message="Fixture disconnect"),
@@ -218,7 +220,7 @@ async def test_disconnect_revokes_idle_room_grant_without_probing_dormant_rooms(
 async def test_relay_transport_loss_retires_only_its_uncertain_turns(
     db_uri, monkeypatch, scenario
 ):
-    from omnigent.server import zof_turn
+    from zof_neutral.server import zof_turn
 
     monkeypatch.delenv("ZOF_COPILOT_URL", raising=False)
     monkeypatch.setattr(orchestration, "_zof_grants_observed", False, raising=False)
@@ -234,7 +236,7 @@ async def test_relay_transport_loss_retires_only_its_uncertain_turns(
     def respond(request):
         if request.method == "POST":
             item_id = json.loads(request.content)["persisted_item_id"]
-            return httpx.Response(202, headers={"X-Omnigent-Zof-Accepted-Input": item_id})
+            return httpx.Response(202, headers={"X-Zof-Neutral-Zof-Accepted-Input": item_id})
         cleanups_before_connect.append(cleanup.call_count)
         return httpx.Response(200, content=next(frames))
 

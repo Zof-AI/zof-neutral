@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.inner._subprocess_lifecycle import (
+from zof_neutral.inner._subprocess_lifecycle import (
     subprocess_exited,
     terminate_direct_subprocess,
     terminate_subprocess,

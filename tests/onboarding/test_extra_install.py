@@ -1,4 +1,4 @@
-"""Tests for ``omnigent/onboarding/extra_install.py``."""
+"""Tests for ``zof_neutral/onboarding/extra_install.py``."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.onboarding import extra_install
-from omnigent.onboarding.antigravity_auth import ANTIGRAVITY_EXTRA
-from omnigent.onboarding.copilot_auth import COPILOT_EXTRA
-from omnigent.onboarding.cursor_auth import CURSOR_EXTRA
-from omnigent.onboarding.extra_install import (
+from zof_neutral.onboarding import extra_install
+from zof_neutral.onboarding.antigravity_auth import ANTIGRAVITY_EXTRA
+from zof_neutral.onboarding.copilot_auth import COPILOT_EXTRA
+from zof_neutral.onboarding.cursor_auth import CURSOR_EXTRA
+from zof_neutral.onboarding.extra_install import (
     _installed_vcs_url,
     _is_uv_tool_install,
     extra_install_command,
@@ -26,15 +26,15 @@ from omnigent.onboarding.extra_install import (
     "prefix, expected",
     [
         # Default Linux/macOS layout
-        ("/home/user/.local/share/uv/tools/omnigent/bin/python", True),
+        ("/home/user/.local/share/uv/tools/zof_neutral/bin/python", True),
         # Windows layout (forward-slash normalized)
-        ("C:/Users/user/AppData/Local/uv/tools/omnigent/Scripts/python", True),
+        ("C:/Users/user/AppData/Local/uv/tools/zof_neutral/Scripts/python", True),
         # Regular virtualenv — not a uv tool install
-        ("/home/user/repos/omnigent/.venv", False),
+        ("/home/user/repos/zof_neutral/.venv", False),
         # System Python
         ("/usr", False),
         # pipx venv (should NOT be detected as uv tool)
-        ("/home/user/.local/pipx/venvs/omnigent/bin/python", False),
+        ("/home/user/.local/pipx/venvs/zof_neutral/bin/python", False),
     ],
     ids=["linux-uv-tool", "windows-uv-tool", "venv", "system", "pipx"],
 )
@@ -48,9 +48,9 @@ def test_is_uv_tool_install(monkeypatch: pytest.MonkeyPatch, prefix: str, expect
 
 def test_installed_vcs_url_git_source(monkeypatch: pytest.MonkeyPatch) -> None:
     """Surfaces the ``vcs_url`` recorded for a git-source install."""
-    url = "git+https://github.com/omnigent-ai/omnigent.git"
+    url = "git+https://github.com/Zof-AI/zof-neutral.git"
     monkeypatch.setattr(
-        "omnigent.update_check._read_installed_wheel_info",
+        "zof_neutral.update_check._read_installed_wheel_info",
         lambda: SimpleNamespace(vcs_url=url),
     )
     assert _installed_vcs_url() == url
@@ -63,7 +63,7 @@ def test_installed_vcs_url_git_source(monkeypatch: pytest.MonkeyPatch) -> None:
 )
 def test_installed_vcs_url_none(monkeypatch: pytest.MonkeyPatch, info: object) -> None:
     """Returns ``None`` for registry installs and when the dist is absent."""
-    monkeypatch.setattr("omnigent.update_check._read_installed_wheel_info", lambda: info)
+    monkeypatch.setattr("zof_neutral.update_check._read_installed_wheel_info", lambda: info)
     assert _installed_vcs_url() is None
 
 
@@ -80,19 +80,19 @@ def test_extra_install_command_uv_tool(monkeypatch: pytest.MonkeyPatch) -> None:
         "tool",
         "install",
         "--with",
-        "omnigent[cursor]",
-        "omnigent",
+        "zof-neutral[cursor]",
+        "zof-neutral",
         "--force",
     ]
 
 
 def test_extra_install_command_uv_tool_git_source(monkeypatch: pytest.MonkeyPatch) -> None:
     """A git-source uv tool install reinstalls from that source, not PyPI."""
-    url = "git+https://github.com/omnigent-ai/omnigent.git"
+    url = "git+https://github.com/Zof-AI/zof-neutral.git"
     monkeypatch.setattr(extra_install, "_is_uv_tool_install", lambda: True)
     monkeypatch.setattr(extra_install, "_installed_vcs_url", lambda: url)
     cmd = extra_install_command("cursor")
-    assert cmd == ["uv", "tool", "install", "--force", f"omnigent[cursor] @ {url}"]
+    assert cmd == ["uv", "tool", "install", "--force", f"zof-neutral[cursor] @ {url}"]
 
 
 def test_extra_install_command_uv_on_path(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -107,7 +107,7 @@ def test_extra_install_command_uv_on_path(monkeypatch: pytest.MonkeyPatch) -> No
         "install",
         "--python",
         "/opt/venv/bin/python",
-        "omnigent[antigravity]",
+        "zof-neutral[antigravity]",
     ]
 
 
@@ -122,13 +122,13 @@ def test_extra_install_command_uv_on_path_targets_running_interpreter(
     ``--python sys.executable`` also keeps the install off an unrelated
     virtualenv that happens to be active in the user's shell.
     """
-    brew_python = "/opt/homebrew/Cellar/omnigent/0.8.2/libexec/bin/python"
+    brew_python = "/opt/homebrew/Cellar/zof_neutral/0.8.2/libexec/bin/python"
     monkeypatch.setattr(extra_install, "_is_uv_tool_install", lambda: False)
     monkeypatch.setattr(extra_install.shutil, "which", lambda name: "/opt/homebrew/bin/uv")
     monkeypatch.setattr(extra_install.sys, "executable", brew_python)
     monkeypatch.delenv("VIRTUAL_ENV", raising=False)
     cmd = extra_install_command("copilot")
-    assert cmd == ["uv", "pip", "install", "--python", brew_python, "omnigent[copilot]"]
+    assert cmd == ["uv", "pip", "install", "--python", brew_python, "zof-neutral[copilot]"]
 
 
 def test_extra_install_command_pip_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -142,7 +142,7 @@ def test_extra_install_command_pip_fallback(monkeypatch: pytest.MonkeyPatch) -> 
         "-m",
         "pip",
         "install",
-        "omnigent[copilot]",
+        "zof-neutral[copilot]",
     ]
 
 
@@ -156,7 +156,7 @@ def test_extra_install_display_matches_command(
     monkeypatch.setattr(extra_install, "_is_uv_tool_install", lambda: False)
     monkeypatch.setattr(extra_install.shutil, "which", lambda name: "/usr/bin/uv")
     display = extra_install_display("cursor")
-    assert "omnigent[cursor]" in display
+    assert "zof-neutral[cursor]" in display
     assert display.startswith("uv")
 
 
@@ -171,7 +171,7 @@ def test_extra_install_display_matches_command(
 def test_harness_extra_is_a_real_pyproject_extra(extra: str) -> None:
     """Each harness ``*_EXTRA`` must name a real ``optional-dependencies`` key.
 
-    The install command interpolates the constant into ``omnigent[<extra>]``; a
+    The install command interpolates the constant into ``zof-neutral[<extra>]``; a
     typo or a rename in ``pyproject.toml`` would silently produce a command that
     installs a nonexistent extra. This ties the code's name to the packaging.
     """

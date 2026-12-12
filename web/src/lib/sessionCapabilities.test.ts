@@ -10,7 +10,7 @@ import {
 
 describe("session action restrictions", () => {
   it("keeps host switching restricted for the managed snapshot without access to its host record", () => {
-    expect(sessionActionRestrictions({ labels: { "omnigent.host_type": "managed" } })).toEqual({
+    expect(sessionActionRestrictions({ labels: { "zof_neutral.host_type": "managed" } })).toEqual({
       switchHostDisabledReason: SANDBOX_SWITCH_HOST_UNSUPPORTED,
     });
   });
@@ -27,7 +27,7 @@ describe("session action restrictions", () => {
   it("keeps host switching restricted for other sandbox providers, including repository labels", () => {
     expect(
       sessionActionRestrictions(
-        { labels: { "omnigent.sandbox.repo": "https://github.com/org/repo" } },
+        { labels: { "zof_neutral.sandbox.repo": "https://github.com/org/repo" } },
         { sandbox_provider: "modal" },
       ),
     ).toEqual({ switchHostDisabledReason: SANDBOX_SWITCH_HOST_UNSUPPORTED });
@@ -96,15 +96,15 @@ describe("supportsEffortControl with a declared effort family", () => {
   });
 
   it("leaves the native wrapper-label gate exactly as before", () => {
-    expect(supportsEffortControl({ labels: { "omnigent.wrapper": "claude-code-native-ui" } })).toBe(
+    expect(supportsEffortControl({ labels: { "zof_neutral.wrapper": "claude-code-native-ui" } })).toBe(
       true,
     );
-    expect(supportsEffortControl({ labels: { "omnigent.wrapper": "cursor-native-ui" } })).toBe(
+    expect(supportsEffortControl({ labels: { "zof_neutral.wrapper": "cursor-native-ui" } })).toBe(
       false,
     );
     // A labelled native row ignores the family entirely.
     expect(
-      supportsEffortControl({ labels: { "omnigent.wrapper": "cursor-native-ui" } }, "anthropic"),
+      supportsEffortControl({ labels: { "zof_neutral.wrapper": "cursor-native-ui" } }, "anthropic"),
     ).toBe(false);
     expect(supportsEffortControl(null, "anthropic")).toBe(false);
   });

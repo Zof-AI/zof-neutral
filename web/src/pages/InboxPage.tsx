@@ -137,7 +137,7 @@ import {
 } from "@/lib/proactiveInbox";
 import { relativeTime } from "@/lib/relativeTime";
 import { Link, useNavigate } from "@/lib/routing";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { useZofNeutralAnalytics } from "@/lib/analytics";
 import { ApiError, HOST_OFFLINE_CODE, fetchSessionItemsPage, postEvent } from "@/lib/sessionsApi";
 import { AVATAR_INITIALS_CLASS, userAvatarStyle, userInitials } from "@/lib/userBadge";
 import { cn } from "@/lib/utils";
@@ -223,7 +223,7 @@ const PRIMARY_ACTION =
 
 export function InboxPage() {
   const queryClient = useQueryClient();
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: ["automation-inbox"] });
     void queryClient.invalidateQueries({ queryKey: [PROACTIVE_INBOX_QUERY_ROOT] });
@@ -246,7 +246,7 @@ export function InboxPage() {
     settings: advisorSettings,
     query: advisorSettingsQuery,
   } = useProactiveAgentSettings();
-  // The Omni Advisor tab exists only while the agent is on for the viewer. While
+  // The Zof Neutral Advisor tab exists only while the agent is on for the viewer. While
   // the settings are still loading it shows only where it was already selected,
   // so a viewer who turned the agent off never sees it appear and vanish.
   const advisorTab =
@@ -639,7 +639,7 @@ export function InboxPage() {
           </FileViewerContext.Provider>
           <SuggestionMedia media={item.media} />
           <SuggestionLinks item={item} />
-          {/* Omni Advisor runs in hidden sessions; any other agent's session is the source. */}
+          {/* Zof Neutral Advisor runs in hidden sessions; any other agent's session is the source. */}
           {!fromAdvisor && (
             <SuggestionOrigin
               sessionId={item.sourceSessionId}

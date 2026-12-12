@@ -9,7 +9,7 @@ import { authenticatedFetch } from "@/lib/identity";
 
 /**
  * Brain harnesses offered as a per-session override on bundle agents
- * (executor.type: omnigent — polly, debby, and other YAML agents). Keys
+ * (executor.type: zof-neutral — polly, debby, and other YAML agents). Keys
  * are canonical server harness ids, values are picker labels. Native
  * terminal wrappers (claude-native / codex-native) are deliberately
  * absent: an agent whose declared harness isn't in this map gets no
@@ -202,7 +202,7 @@ const NO_ACP_HARNESSES: ReadonlySet<string> = new Set<string>();
  * user-configured ``acp:<slug>`` agents alike.
  *
  * Server-derived on purpose: a new builtin ACP row is one data entry in
- * ``omnigent/acp_cli_harnesses.py``, and the picker recognizes it (grouping +
+ * ``zof_neutral/acp_cli_harnesses.py``, and the picker recognizes it (grouping +
  * label) with no frontend change. Empty until the catalog loads, and on a
  * server too old to report capabilities — callers fall back to the id
  * heuristic in ``agentGrouping``.

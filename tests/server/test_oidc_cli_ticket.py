@@ -13,9 +13,6 @@ import httpx
 import jwt
 import pytest
 
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.device_grant_store import DeviceGrantStore
-from omnigent.server.oidc import mint_session_cookie
 from tests.server.integration.oidc_fixtures import (
     TEST_SIGNING_KEY,
     _mint_state_cookie,
@@ -26,6 +23,9 @@ from tests.server.integration.oidc_fixtures import (
 from tests.server.integration.oidc_fixtures import (
     build_oidc_transport as _build_app,
 )
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.device_grant_store import DeviceGrantStore
+from zof_neutral.server.oidc import mint_session_cookie
 
 pytestmark = pytest.mark.asyncio
 
@@ -46,7 +46,7 @@ async def _complete_callback(
     state_cookie = _mint_state_cookie(state, ticket=ticket)
     cookie_name = "__Host-ap_auth_state" if client.base_url.scheme == "https" else "ap_auth_state"
     mock_cm = _mock_httpx_client_for_github()
-    with patch("omnigent.server.routes.auth.httpx.AsyncClient", return_value=mock_cm):
+    with patch("zof_neutral.server.routes.auth.httpx.AsyncClient", return_value=mock_cm):
         return await client.get(
             f"{base_path}/auth/callback",
             params={"code": "auth-code", "state": state},
@@ -166,7 +166,7 @@ async def test_cli_poll_responses_cannot_be_cached(outcome: str, status: int) ->
     ) as client:
         ticket, verifier = await _create_ticket(client)
         params = {"ticket": ticket}
-        headers = {"X-Omnigent-Code-Verifier": verifier}
+        headers = {"X-Zof-Neutral-Code-Verifier": verifier}
         if outcome == "missing_ticket":
             params = {}
         elif outcome == "unknown_ticket":
@@ -176,16 +176,16 @@ async def test_cli_poll_responses_cannot_be_cached(outcome: str, status: int) ->
         elif outcome == "missing_verifier":
             headers = {}
         elif outcome == "malformed_verifier":
-            headers["X-Omnigent-Code-Verifier"] = "invalid"
+            headers["X-Zof-Neutral-Code-Verifier"] = "invalid"
         elif outcome == "wrong_verifier":
-            headers["X-Omnigent-Code-Verifier"] = "b" * 64
+            headers["X-Zof-Neutral-Code-Verifier"] = "b" * 64
         elif outcome in ("approve", "deny"):
             await _complete_callback(client, ticket)
             await client.post(
                 f"/auth/cli-{outcome}", data=params, headers={"Origin": "http://test"}
             )
         now = time.time() + (301 if outcome == "expired" else 0)
-        with patch("omnigent.server.routes.auth.time.time", return_value=now):
+        with patch("zof_neutral.server.routes.auth.time.time", return_value=now):
             response = await client.get("/auth/cli-poll", params=params, headers=headers)
         assert response.status_code == status
         assert response.headers.get("Cache-Control") == "no-store"
@@ -219,7 +219,7 @@ async def test_cli_poll_shared_cache_cannot_replay_credentials(tmp_path: Path) -
             transport=httpx.MockTransport(caching_proxy), base_url="http://test"
         ) as proxy:
             url = f"/auth/cli-poll?ticket={ticket}"
-            redeemed = await proxy.get(url, headers={"X-Omnigent-Code-Verifier": verifier})
+            redeemed = await proxy.get(url, headers={"X-Zof-Neutral-Code-Verifier": verifier})
             assert redeemed.status_code == 200
             assert redeemed.json()["token"]
             assert redeemed.json()["refresh_token"]
@@ -274,15 +274,15 @@ async def test_cli_approve_requires_origin_and_session() -> None:
 @pytest.mark.parametrize("endpoint", ["cli-approve", "cli-deny"])
 @pytest.mark.parametrize("allowlisted", [False, True])
 @pytest.mark.parametrize(
-    "origin", ["https://evil.example", "http://sub.test", "null", "omnigent://internal"]
+    "origin", ["https://evil.example", "http://sub.test", "null", "zof-neutral://internal"]
 )
 async def test_cli_consent_rejects_foreign_origins(
     monkeypatch: pytest.MonkeyPatch, endpoint: str, origin: str, allowlisted: bool
 ) -> None:
     if allowlisted:
-        monkeypatch.setenv("OMNIGENT_WS_ALLOWED_ORIGINS", origin)
+        monkeypatch.setenv("ZOF_NEUTRAL_WS_ALLOWED_ORIGINS", origin)
     else:
-        monkeypatch.delenv("OMNIGENT_WS_ALLOWED_ORIGINS", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_WS_ALLOWED_ORIGINS", raising=False)
     async with httpx.AsyncClient(
         transport=_build_app(), base_url="http://test", follow_redirects=False
     ) as client:
@@ -341,7 +341,7 @@ async def test_cli_consent_canonicalizes_public_origin_behind_proxy(
         poll = await client.get(
             "/auth/cli-poll",
             params={"ticket": ticket},
-            headers={"X-Omnigent-Code-Verifier": verifier},
+            headers={"X-Zof-Neutral-Code-Verifier": verifier},
         )
         assert poll.status_code == (200 if decision == "approve" else 410)
 
@@ -372,7 +372,7 @@ async def test_cli_consent_origin_normalization_remains_strict(origin: str) -> N
         pending = await client.get(
             "/auth/cli-poll",
             params={"ticket": ticket},
-            headers={"X-Omnigent-Code-Verifier": verifier},
+            headers={"X-Zof-Neutral-Code-Verifier": verifier},
         )
         assert pending.status_code == 202
 
@@ -385,7 +385,7 @@ async def test_cli_decision_rejects_stale_session(decision: str) -> None:
     ) as client:
         ticket, verifier = await _create_ticket(client)
         await _complete_callback(client, ticket)
-        with patch("omnigent.server.oidc.time.time", return_value=time.time() - 10):
+        with patch("zof_neutral.server.oidc.time.time", return_value=time.time() - 10):
             stale = mint_session_cookie(
                 "alice@example.com", TEST_SIGNING_KEY, 8, "github", cli_login_ticket=ticket
             )
@@ -420,7 +420,7 @@ async def test_cli_decision_requires_ticket_login_provenance(
         else:
             token = mint_session_cookie("alice@example.com", TEST_SIGNING_KEY, 8, "github")
         client.cookies.set("ap_session", token)
-        with patch("omnigent.server.routes.auth.issue_login_grant") as issue_grant:
+        with patch("zof_neutral.server.routes.auth.issue_login_grant") as issue_grant:
             approval = await client.post(
                 f"/auth/cli-{decision}", data={"ticket": ticket}, headers={"Origin": "http://test"}
             )
@@ -465,13 +465,13 @@ async def test_cli_poll_accepts_header_proof_and_rejects_conflicting_query_proof
         rejected = await client.get(
             "/auth/cli-poll",
             params={"ticket": ticket, "code_verifier": verifier},
-            headers={"X-Omnigent-Code-Verifier": "b" * 64},
+            headers={"X-Zof-Neutral-Code-Verifier": "b" * 64},
         )
         assert rejected.status_code == 403
         approved = await client.get(
             "/auth/cli-poll",
             params={"ticket": ticket},
-            headers={"X-Omnigent-Code-Verifier": verifier},
+            headers={"X-Zof-Neutral-Code-Verifier": verifier},
         )
         assert approved.status_code == 200
 
@@ -497,7 +497,7 @@ async def test_legacy_login_opens_upgrade_instructions_and_stops_polling() -> No
         assert "ticket=" not in body["login_url"]
         page = await client.get(body["login_url"])
         assert page.status_code == 200
-        assert "Update Omnigent to sign in" in page.text
+        assert "Update Zof Neutral to sign in" in page.text
         assert "zof-neutral login" in page.text
         assert "iOS or Android" in page.text
         assert "Slack integration" in page.text
@@ -524,7 +524,7 @@ async def test_legacy_upgrade_page_does_not_promise_a_store_update() -> None:
     assert page.status_code == 200
     assert "may not be released yet" in page.text
     assert "security update" not in page.text
-    assert "Update the Omnigent app through" not in page.text
+    assert "Update the Zof Neutral app through" not in page.text
     assert rejected.status_code == 400
     assert "if the app store has no compatible build yet" in rejected.json()["error"]
 
@@ -536,7 +536,7 @@ async def test_legacy_upgrade_notice_cannot_issue_credentials(tmp_path: Path) ->
     ) as client:
         response = await client.post("/auth/cli-login")
         ticket = response.json()["ticket"]
-        with patch("omnigent.server.routes.auth.issue_login_grant") as issue_grant:
+        with patch("zof_neutral.server.routes.auth.issue_login_grant") as issue_grant:
             await _complete_callback(client, ticket)
             consent = await client.get("/auth/cli-consent", params={"ticket": ticket})
             assert "invalid or has expired" in consent.text
@@ -643,4 +643,4 @@ async def test_cli_consent_flow_under_base_path(decision: str) -> None:
         legacy = await client.post(f"{base_path}/auth/cli-login")
         upgrade = await client.get(base_path + legacy.json()["login_url"])
         assert upgrade.status_code == 200
-        assert "Update Omnigent to sign in" in upgrade.text
+        assert "Update Zof Neutral to sign in" in upgrade.text

@@ -186,13 +186,13 @@ describe("NewChatLandingScreen onboarding runner", () => {
 
   it("in the floating panel, skips an offline onboarding host that isn't this Mac, and doesn't remember it", async () => {
     // The shell says this Mac never hosted, so the panel offers only online hosts.
-    const shell = window as unknown as { omnigentDesktop?: unknown };
-    shell.omnigentDesktop = {
+    const shell = window as unknown as { zofNeutralDesktop?: unknown };
+    shell.zofNeutralDesktop = {
       kind: "electron",
       getHostIdentity: async () => ({ cliInstalled: false, hostId: null }),
     };
     onTestFinished(() => {
-      delete shell.omnigentDesktop;
+      delete shell.zofNeutralDesktop;
     });
     vi.mocked(useHosts).mockReturnValue({
       data: [

@@ -11,7 +11,17 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from tests.host.test_workspace_git_runner import _git, _repository
+from tests.host.test_workspace_git_working_copy import (
+    _add_remote,
+    _commit,
+    _file,
+    _head,
+    _paths,
+    _snapshot,
+    _write,
+)
+from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     COMPARISON_FIELD_BASE,
     COMPARISON_FIELD_BOTH,
@@ -29,24 +39,14 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     ListWorkingCopyChangesResponse,
     ReadBaseFileRequest,
 )
-from omnigent.host.workspace_git import comparison
-from omnigent.host.workspace_git.comparison import (
+from zof_neutral.host.workspace_git import comparison
+from zof_neutral.host.workspace_git.comparison import (
     EMPTY_TREES,
     MAXIMUM_COMMIT_BODY_BYTES,
     list_branch_commits,
     list_repository_refs,
 )
-from omnigent.host.workspace_git.working_copy import list_working_copy_changes, read_base_file
-from tests.host.test_workspace_git_runner import _git, _repository
-from tests.host.test_workspace_git_working_copy import (
-    _add_remote,
-    _commit,
-    _file,
-    _head,
-    _paths,
-    _snapshot,
-    _write,
-)
+from zof_neutral.host.workspace_git.working_copy import list_working_copy_changes, read_base_file
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the runner signals POSIX process groups"

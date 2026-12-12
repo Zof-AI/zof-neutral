@@ -15,21 +15,22 @@ import pytest
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.db_models import SqlProject
-from omnigent.entities import Project
-from omnigent.errors import OmnigentError
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.sharing_policy import SharingPolicyProvider
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.server.feature_flags import FeatureFlags, resolve_feature_flags
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import (
+from tests._helpers.statements import recorded_statements
+from zof_neutral.db.db_models import SqlProject
+from zof_neutral.entities import Project
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.sharing_policy import SharingPolicyProvider
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_OWNER, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import FeatureFlags, resolve_feature_flags
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.access import (
     GRANTABLE_LEVELS,
     LEVEL_EDIT,
     LEVEL_MANAGE,
@@ -42,8 +43,7 @@ from omnigent.stores.project_store.access import (
     ProjectGrantCleanup,
     session_level_via_project,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"
@@ -118,7 +118,7 @@ def test_default_provider_refuses_every_grant_and_never_lists_the_owner(
     provider = DefaultProjectAccessProvider()
     project = _project(ALICE)
 
-    with pytest.raises(OmnigentError, match="doesn't support sharing projects"):
+    with pytest.raises(ZofNeutralError, match="doesn't support sharing projects"):
         provider.grant(project, grantee, level, actor=ALICE)
     assert provider.level(project, BOB) is None
     # The owner's MANAGE isn't a grant: a grant can't lower it and it's never listed.
@@ -215,7 +215,7 @@ def _build_app(
         feature_flags=(
             features
             if isinstance(features, FeatureFlags)
-            else resolve_feature_flags({"OMNIGENT_FEATURES": features})
+            else resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": features})
         ),
         project_access_provider=provider,
         **({"plane": plane} if plane is not None else {}),

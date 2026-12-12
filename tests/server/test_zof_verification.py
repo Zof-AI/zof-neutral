@@ -6,7 +6,7 @@ import json
 import httpx
 import pytest
 
-from omnigent.server.zof_verification import (
+from zof_neutral.server.zof_verification import (
     LedgerEntry,
     ZofVerificationClient,
     ZofVerificationError,

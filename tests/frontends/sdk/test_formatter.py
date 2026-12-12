@@ -6,7 +6,12 @@ import io
 import json
 
 import pytest
-from omnigent_client._blocks import (
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.padding import Padding
+from rich.style import Style
+from rich.text import Text
+from zof_neutral_client._blocks import (
     BlockContext,
     CompactionBlock,
     ErrorBlock,
@@ -21,18 +26,13 @@ from omnigent_client._blocks import (
     ToolExecution,
     ToolGroup,
 )
-from omnigent_ui_sdk.terminal._formatter import (
+from zof_neutral_ui_sdk.terminal._formatter import (
     RichBlockFormatter,
     StreamingText,
     StreamLive,
     StreamReplace,
     _LeftHeading,
 )
-from rich.console import Console
-from rich.markdown import Markdown
-from rich.padding import Padding
-from rich.style import Style
-from rich.text import Text
 
 
 def test_format_response_start() -> None:
@@ -390,7 +390,7 @@ def test_duplicate_tool_call_renders_call_line_once() -> None:
     on the first occurrence; the second should be suppressed.
 
     Reproduces the bug observed in the debug log at
-    ``~/.omnigent/debug/events-fresh-1778791015.jsonl``: every tool
+    ``~/.zof-neutral/debug/events-fresh-1778791015.jsonl``: every tool
     call's ``⏵ tool_name(args)`` line appeared twice in the TUI.
     """
     fmt = RichBlockFormatter()

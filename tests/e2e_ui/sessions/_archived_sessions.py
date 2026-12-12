@@ -11,7 +11,7 @@ from tests.e2e_ui.conftest import _build_hello_world_bundle
 
 # Reserved label key that stores project membership (see
 # ``sqlalchemy_store.list_projects`` and ``web/src/lib/sessionListCache.ts``).
-_PROJECT_LABEL_KEY = "omni_project"
+_PROJECT_LABEL_KEY = "zof_neutral_project"
 
 
 def seed_archived_session(base_url: str, *, title: str, project: str | None) -> str:

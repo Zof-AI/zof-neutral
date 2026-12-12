@@ -6,7 +6,7 @@ Exercises the two HTTP surfaces added on top of the projects Stage-1 store:
   project (non-empty id), unfile it (``""``), leave unchanged (omitted). Filing
   is by project **id** (the client holds it after create/list).
 - ``GET /v1/sessions?project=<name>`` — list a project's member sessions by
-  **name**, dual-reading the first-class entity and the legacy ``omni_project``
+  **name**, dual-reading the first-class entity and the legacy ``zof_neutral_project``
   label; ``?project=`` (empty) lists unfiled sessions. The name→id resolution is
   server-side, so the client passes only the name it renders in the sidebar.
 
@@ -23,24 +23,24 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.server.auth import (
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     UnifiedAuthProvider,
 )
-from omnigent.server.routes.projects import create_projects_router
-from omnigent.server.routes.sessions import create_sessions_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.server.routes.projects import create_projects_router
+from zof_neutral.server.routes.sessions import create_sessions_router
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from zof_neutral.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"
@@ -64,8 +64,8 @@ def _single_user_app(db_uri: str) -> FastAPI:
     """Build an app (no auth provider) mounting sessions + projects at ``/v1``."""
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def _handle(request: Request, exc: ZofNeutralError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -263,7 +263,7 @@ def test_project_filter_excludes_other_projects(db_uri: str) -> None:
     client.patch(f"/v1/sessions/{a.id}", json={"project_id": p1["id"]})
     # File b under P2 by name via the legacy label, to prove the dual-read OR
     # branch surfaces label members under the same ?project= filter.
-    conv_store.set_labels(b.id, {"omni_project": "P2"})
+    conv_store.set_labels(b.id, {"zof_neutral_project": "P2"})
 
     assert [s["id"] for s in client.get("/v1/sessions?project=P1").json()["data"]] == [a.id]
     assert [s["id"] for s in client.get("/v1/sessions?project=P2").json()["data"]] == [b.id]
@@ -279,7 +279,7 @@ def test_project_filter_dual_reads_label_and_entity(db_uri: str) -> None:
     client = TestClient(_single_user_app(db_uri))
     project = client.post("/v1/projects", json={"name": "Work"}).json()
     client.patch(f"/v1/sessions/{entity_member.id}", json={"project_id": project["id"]})
-    conv_store.set_labels(label_member.id, {"omni_project": "Work"})
+    conv_store.set_labels(label_member.id, {"zof_neutral_project": "Work"})
 
     listed = client.get("/v1/sessions?project=Work").json()["data"]
     assert {s["id"] for s in listed} == {entity_member.id, label_member.id}
@@ -292,8 +292,8 @@ def _multi_user_app(db_uri: str) -> FastAPI:
     """Build a header-auth app mounting sessions + projects at ``/v1``."""
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def _handle(request: Request, exc: ZofNeutralError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,

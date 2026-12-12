@@ -27,9 +27,9 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.auth import create_auth_provider
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.auth import create_auth_provider
+from zof_neutral.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
 
@@ -59,36 +59,36 @@ def _build_app(
     so it can be used with ``httpx.ASGITransport``.
     """
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "accounts")
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_COOKIE_SECRET", _COOKIE_SECRET_HEX)
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_BASE_URL", "http://localhost:8000")
+    monkeypatch.setenv("ZOF_NEUTRAL_AUTH_PROVIDER", "accounts")
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET", _COOKIE_SECRET_HEX)
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_BASE_URL", "http://localhost:8000")
     if init_admin_password is not None:
-        monkeypatch.setenv("OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD", init_admin_password)
+        monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD", init_admin_password)
     else:
-        monkeypatch.delenv("OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD", raising=False)
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME", _ADMIN_USERNAME)
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-creds"))
-    monkeypatch.setenv("OMNIGENT_ACCOUNTS_AUTO_OPEN", "0")
+        monkeypatch.delenv("ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_PASSWORD", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_INIT_ADMIN_USERNAME", _ADMIN_USERNAME)
+    monkeypatch.setenv("ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-creds"))
+    monkeypatch.setenv("ZOF_NEUTRAL_ACCOUNTS_AUTO_OPEN", "0")
     # Strip ambient OIDC issuer so the enable switch resolves to accounts.
-    monkeypatch.delenv("OMNIGENT_OIDC_ISSUER", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_OIDC_ISSUER", raising=False)
 
     db_url = f"sqlite:///{tmp_path}/test.db"
 
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.runtime import init as init_runtime
-    from omnigent.runtime import telemetry
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.runtime.caps import RuntimeCaps
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.app import create_app
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from zof_neutral.db.utils import get_or_create_engine
+    from zof_neutral.runtime import init as init_runtime
+    from zof_neutral.runtime import telemetry
+    from zof_neutral.runtime.agent_cache import AgentCache
+    from zof_neutral.runtime.caps import RuntimeCaps
+    from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+    from zof_neutral.server.app import create_app
+    from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+    from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from zof_neutral.stores.host_store import HostStore
 
     get_or_create_engine(db_url)
     telemetry.init()
@@ -111,7 +111,7 @@ def _build_app(
     )
 
     auth_provider = create_auth_provider()
-    from omnigent.server.managed_hosts import parse_sandbox_config
+    from zof_neutral.server.managed_hosts import parse_sandbox_config
 
     account_store = SqlAlchemyAccountStore(db_url)
     return create_app(
@@ -159,7 +159,7 @@ def setup_app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
 @pytest_asyncio.fixture()
 async def client(accounts_app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     """Async HTTP client wired to the pre-seeded accounts app."""
-    from omnigent.db.utils import clear_engine_cache
+    from zof_neutral.db.utils import clear_engine_cache
 
     transport = httpx.ASGITransport(app=accounts_app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
@@ -170,7 +170,7 @@ async def client(accounts_app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
 @pytest_asyncio.fixture()
 async def setup_client(setup_app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     """Async HTTP client wired to the needs-setup accounts app."""
-    from omnigent.db.utils import clear_engine_cache
+    from zof_neutral.db.utils import clear_engine_cache
 
     transport = httpx.ASGITransport(app=setup_app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
@@ -353,13 +353,13 @@ async def test_login_returns_session_cookie(
 async def test_only_browser_authored_chat_inputs_survive_queued_delivery(
     client: httpx.AsyncClient, accounts_app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.db.account_authority import account_authority_scope, account_generation
-    from omnigent.entities.conversation import MessageData
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.session_journal import open_store
-    from omnigent.server.startup_inputs import ManagedStartupInputs
     from tests.server.helpers import create_test_agent
+    from zof_neutral.db.account_authority import account_authority_scope, account_generation
+    from zof_neutral.entities.conversation import MessageData
+    from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER
+    from zof_neutral.server.routes.sessions import routes_core
+    from zof_neutral.server.session_journal import open_store
+    from zof_neutral.server.startup_inputs import ManagedStartupInputs
 
     monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
     monkeypatch.setenv("ZOF_TENANT_ID", "test")
@@ -396,7 +396,7 @@ async def test_only_browser_authored_chat_inputs_survive_queued_delivery(
     host = {cookie_name: cli.json()["token"]}
     actor_cookie = _cookie_header(browser)
     # Old sessions and the owner bearer issued to a managed runner have no browser purpose.
-    from omnigent.server.oidc import mint_session_cookie
+    from zof_neutral.server.oidc import mint_session_cookie
 
     generation = accounts_app.state.permission_store.get_user(_ADMIN_USERNAME).account_generation
     legacy = mint_session_cookie(
@@ -503,7 +503,7 @@ async def test_concurrent_logins_verify_one_password_at_a_time(
     itself ever gave it — so unauthenticated parallel requests cannot
     multiply the deliberately expensive verification work.
     """
-    from omnigent.server.routes import accounts_auth as accounts_auth_routes
+    from zof_neutral.server.routes import accounts_auth as accounts_auth_routes
 
     original = accounts_auth_routes.verify_password
     in_flight = threading.Lock()

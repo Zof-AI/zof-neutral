@@ -497,7 +497,7 @@ function installCollapsedToolbar(): void {
  * visibleHeight === layoutHeight to model a closed keyboard (inset 0).
  */
 function setIOSViewport(layoutHeight: number, visibleHeight: number): void {
-  (window as unknown as Record<string, unknown>).omnigentNative = { kind: "ios" };
+  (window as unknown as Record<string, unknown>).zofNeutralNative = { kind: "ios" };
   vi.stubGlobal("innerHeight", layoutHeight);
   vi.stubGlobal("visualViewport", {
     offsetTop: 0,
@@ -508,7 +508,7 @@ function setIOSViewport(layoutHeight: number, visibleHeight: number): void {
 }
 
 function clearIOSViewport(): void {
-  delete (window as unknown as Record<string, unknown>).omnigentNative;
+  delete (window as unknown as Record<string, unknown>).zofNeutralNative;
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -1052,7 +1052,7 @@ describe("FileViewer URL sync — diff param", () => {
 
     it("keeps a file a committed head deleted, but the workspace still has, readable and editable", async () => {
       useCommentsMock.mockReturnValue(makeCommentsQuery([]));
-      vi.stubGlobal("omnigentDesktop", {
+      vi.stubGlobal("zofNeutralDesktop", {
         kind: "electron",
         getHostIdentity: () => Promise.resolve({ cliInstalled: true, hostId: "this-mac" }),
       });
@@ -1731,7 +1731,7 @@ describe("FileViewer file sharing", () => {
 
   it("disables sharing and explains the server restriction", async () => {
     const onShare = vi.fn();
-    const reason = "Sharing has been disabled for this Omnigent server.";
+    const reason = "Sharing has been disabled for this Zof Neutral server.";
     renderViewer({ open: true, onShare, shareDisabledReason: reason });
 
     const button = screen.getByRole("button", { name: `Share file disabled: ${reason}` });
@@ -2930,7 +2930,7 @@ describe("FileViewer view-settings menu", () => {
 
   it("offers the file manager reveal for a file on this machine", async () => {
     const revealFile = vi.fn(() => Promise.resolve(true));
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("zofNeutralDesktop", {
       kind: "electron",
       revealFile,
       getHostIdentity: () => Promise.resolve({ cliInstalled: true, hostId: "this-mac" }),
@@ -2950,7 +2950,7 @@ describe("FileViewer view-settings menu", () => {
   it("opens the file in each editor from the ⋯ menu, after Copy link and Download", async () => {
     const openEditor = vi.fn();
     vi.stubGlobal("open", openEditor);
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("zofNeutralDesktop", {
       kind: "electron",
       getHostIdentity: () => Promise.resolve({ cliInstalled: true, hostId: "this-mac" }),
     });

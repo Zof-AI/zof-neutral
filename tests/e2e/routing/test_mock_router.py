@@ -5,7 +5,7 @@ if the mock's rule table is itself pinned. This module pins it two ways:
 
 * the rule table directly (:func:`~tests.e2e.routing._mock_router.decide`), and
 * the real client against the real HTTP surface — the request
-  :class:`~omnigent.server.smart_routing.ExternalRoutingClient` builds is
+  :class:`~zof_neutral.server.smart_routing.ExternalRoutingClient` builds is
   answered by the running mock, so the wire shape, the menu injection and the
   menu rejection are exercised end to end without a gateway.
 
@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.server.smart_routing import ExternalRoutingClient
 from tests.e2e.routing._mock_router import (
     CLAUDE_ARMS,
     CODEX_ARMS,
@@ -28,6 +27,7 @@ from tests.e2e.routing._mock_router import (
     select_route,
 )
 from tests.e2e.routing.conftest import MODEL_PREFIXES, prompts
+from zof_neutral.server.smart_routing import ExternalRoutingClient
 
 pytestmark = pytest.mark.smart_routing
 

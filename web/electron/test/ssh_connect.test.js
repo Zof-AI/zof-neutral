@@ -181,7 +181,7 @@ describe("loginScript on a real shell", () => {
     );
   }
 
-  it("returns the login's own exit code, including 127 when omnigent is missing", async (t) => {
+  it("returns the login's own exit code, including 127 when zof-neutral is missing", async (t) => {
     const ok = runLogin(fakeHome(t, "exit 0"));
     assert.equal((await ok.exited).code, 0, "stdin still open: the watchdog must not block exit");
     ok.child.stdin.end();
@@ -637,7 +637,7 @@ describe("runSshConnect", () => {
 
     assert.equal(
       (await runSshConnect(ctx)).error,
-      "Starting the Omnigent host on my-ec2 failed: not signed in",
+      "Starting the Zof Neutral host on my-ec2 failed: not signed in",
     );
   });
 });
@@ -889,7 +889,7 @@ describe("createSshSession", () => {
 
     assert.deepEqual(result, {
       ok: false,
-      error: "Starting the Omnigent host on my-ec2 failed: the connection closed",
+      error: "Starting the Zof Neutral host on my-ec2 failed: the connection closed",
     });
     assert.ok(spawned.some((line) => line.includes("zof-neutral login")));
     assert.ok(!spawned.some((line) => line.includes("zof-neutral host")), spawned.join("\n"));
@@ -977,8 +977,8 @@ describe("createSshSession", () => {
     await session.forwardLocal(8021);
     await session.cancelLocal(8021);
     await session.holdRemote(8020);
-    await session.forwardSocket("/tmp/s/w1.sock", "/tmp/omnigent-workspace-ab/workspace.sock");
-    await session.cancelSocket("/tmp/s/w1.sock", "/tmp/omnigent-workspace-ab/workspace.sock");
+    await session.forwardSocket("/tmp/s/w1.sock", "/tmp/zof-neutral-workspace-ab/workspace.sock");
+    await session.cancelSocket("/tmp/s/w1.sock", "/tmp/zof-neutral-workspace-ab/workspace.sock");
     await session.exec("true").promise;
 
     // The user's config reaches the connection and commands, but never its ControlMaster,
@@ -1010,14 +1010,14 @@ describe("createSshSession", () => {
         ...control,
         "forward",
         "-L",
-        "/tmp/s/w1.sock:/tmp/omnigent-workspace-ab/workspace.sock",
+        "/tmp/s/w1.sock:/tmp/zof-neutral-workspace-ab/workspace.sock",
         "my-ec2",
       ],
       [
         ...control,
         "cancel",
         "-L",
-        "/tmp/s/w1.sock:/tmp/omnigent-workspace-ab/workspace.sock",
+        "/tmp/s/w1.sock:/tmp/zof-neutral-workspace-ab/workspace.sock",
         "my-ec2",
       ],
       [

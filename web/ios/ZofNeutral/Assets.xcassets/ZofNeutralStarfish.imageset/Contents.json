@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "zof-neutral-starfish.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

@@ -5,8 +5,9 @@ from dataclasses import replace
 import pytest
 from fastapi import HTTPException
 
-from omnigent.onboarding.sandboxes.types import GitCloneOptions, SandboxCapabilities
-from omnigent.server.managed_hosts import (
+from tests.server.helpers import FakeSandboxLauncher, HostStartInvocation
+from zof_neutral.onboarding.sandboxes.types import GitCloneOptions, SandboxCapabilities
+from zof_neutral.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
     launch_managed_host,
@@ -15,8 +16,7 @@ from omnigent.server.managed_hosts import (
     relaunch_managed_host,
     resume_managed_host,
 )
-from omnigent.stores.host_store import HostStore
-from tests.server.helpers import FakeSandboxLauncher, HostStartInvocation
+from zof_neutral.stores.host_store import HostStore
 
 
 @pytest.mark.parametrize("block", [None, {}, {"depth": None, "single_branch": None}])

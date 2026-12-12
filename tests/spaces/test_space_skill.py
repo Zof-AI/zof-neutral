@@ -10,17 +10,17 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.automations_availability import without_space_tools
-from omnigent.spec.skill_sources import FRAMEWORK_SKILLS_DIR, framework_skills
-from omnigent.spec.types import AgentSpec, ToolGroupsConfig
-from omnigent.tools.builtins.spaces import SPACE_TOOL_NAMES, SPACE_TOOLS
+from zof_neutral.automations_availability import without_space_tools
+from zof_neutral.spec.skill_sources import FRAMEWORK_SKILLS_DIR, framework_skills
+from zof_neutral.spec.types import AgentSpec, ToolGroupsConfig
+from zof_neutral.tools.builtins.spaces import SPACE_TOOL_NAMES, SPACE_TOOLS
 
 SKILL_DIR = FRAMEWORK_SKILLS_DIR / "space"
 SKILL = SKILL_DIR / "SKILL.md"
 SDK_REFERENCE = SKILL_DIR / "references" / "sdk.md"
 EXAMPLE_PAGE = SKILL_DIR / "references" / "example-page.html"
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SDK_TYPES = REPO_ROOT / "web" / "src" / "spaces" / "sdk" / "omnigentSdkTypes.ts"
+SDK_TYPES = REPO_ROOT / "web" / "src" / "spaces" / "sdk" / "zofNeutralSdkTypes.ts"
 SPACE_PROTOCOL = SDK_TYPES.with_name("spaceProtocol.ts")
 
 
@@ -55,7 +55,7 @@ def test_the_skill_names_only_tools_that_exist_and_the_exact_watch_signatures() 
     named = set(re.findall(r"sys_space_[a-z_]+", text))
     assert named <= SPACE_TOOL_NAMES, named - SPACE_TOOL_NAMES
     assert {"sys_space_describe", "sys_space_action_update", "sys_space_records"} <= named
-    assert "watch: OmnigentWatch;" in SDK_REFERENCE.read_text()
+    assert "watch: ZofNeutralWatch;" in SDK_REFERENCE.read_text()
 
 
 def test_the_template_reference_uses_only_options_the_tools_take() -> None:
@@ -112,7 +112,7 @@ const client = {
 };
 const sandbox = {
   document,
-  window: { omnigent: { connect: async () => client, isOmnigentError: () => false } },
+  window: { zof_neutral: { connect: async () => client, isZofNeutralError: () => false } },
   console,
 };
 const observed = [];
@@ -235,10 +235,10 @@ def test_the_example_page_has_one_status_source_while_following_a_request(tmp_pa
 DESIGN_REFERENCE = SKILL_DIR / "references" / "design.md"
 DESIGN_KIT = REPO_ROOT / "web" / "src" / "spaces" / "sdk" / "spaceDesignKit.ts"
 _KIT_STYLESHEET = re.compile(r"export const SPACE_DESIGN_KIT_CSS = `(.*?)`;", re.DOTALL)
-_KIT_CLASS = re.compile(r"\.(omni-[a-z][a-z0-9_-]*)")
-_DOCUMENTED_CLASS = re.compile(r"(?<![\w-])(omni-[a-z][a-z0-9_-]*)")
-_KIT_TOKEN = re.compile(r"(--omni-[a-z][a-z-]*)\s*:")
-_DOCUMENTED_TOKEN = re.compile(r"(--omni-[a-z][a-z-]*)")
+_KIT_CLASS = re.compile(r"\.(zof-neutral-[a-z][a-z0-9_-]*)")
+_DOCUMENTED_CLASS = re.compile(r"(?<![\w-])(zof-neutral-[a-z][a-z0-9_-]*)")
+_KIT_TOKEN = re.compile(r"(--zof-neutral-[a-z][a-z-]*)\s*:")
+_DOCUMENTED_TOKEN = re.compile(r"(--zof-neutral-[a-z][a-z-]*)")
 
 
 def _kit_stylesheet() -> str:
@@ -260,10 +260,10 @@ def test_the_design_reference_documents_exactly_the_kit_classes_and_tokens() -> 
     assert kit_tokens - documented_tokens == set(), "declared but not documented"
 
 
-def test_the_example_page_uses_only_kit_classes_on_an_omni_page_body() -> None:
+def test_the_example_page_uses_only_kit_classes_on_an_zof_neutral_page_body() -> None:
     classes = set(_KIT_CLASS.findall(_kit_stylesheet()))
     page = EXAMPLE_PAGE.read_text()
-    assert '<body class="omni-page">' in page
+    assert '<body class="zof-neutral-page">' in page
     # Class names in HTML attributes and in the script's `className =` assignments.
     used = set(
         _DOCUMENTED_CLASS.findall(" ".join(re.findall(r'class(?:Name)?\s*=\s*"([^"]*)"', page)))
@@ -290,7 +290,7 @@ def test_the_tool_schemas_stay_small_and_point_to_the_skill() -> None:
         assert "Load the space skill" in schemas[name]["function"]["description"], name
 
 
-# -- SDK reference parity with web/src/spaces/sdk/omnigentSdkTypes.ts ---------------------------
+# -- SDK reference parity with web/src/spaces/sdk/zofNeutralSdkTypes.ts ---------------------------
 
 _DECLARATION = re.compile(r"^(export )?(interface|type|const) (\w+)", re.MULTILINE)
 # A string literal or a comment, whichever starts first; string contents are never comments.

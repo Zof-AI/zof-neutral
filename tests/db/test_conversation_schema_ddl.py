@@ -8,8 +8,8 @@ from typing import cast
 import pytest
 from sqlalchemy import Engine, ExecutableDDLElement, create_mock_engine
 
-from omnigent.db.db_models import ConversationBase
-from omnigent.db.utils import _ensure_conversation_tables
+from zof_neutral.db.db_models import ConversationBase
+from zof_neutral.db.utils import _ensure_conversation_tables
 
 _TITLE_INDEX = "ix_conversations_title_trgm"
 

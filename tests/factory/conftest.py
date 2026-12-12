@@ -7,17 +7,17 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.factory.beta import kinds
-from omnigent.factory.beta.kinds import (
+from tests.factory._beta_helpers import FakeClock
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.factory.beta import kinds
+from zof_neutral.factory.beta.kinds import (
     DocKind,
     EventStream,
     Scope,
     external_id,
     key_format,
 )
-from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore
-from tests.factory._beta_helpers import FakeClock
+from zof_neutral.factory.beta.store import SqlAlchemyBetaFactoryStore
 
 #: Test kinds' keys: short readable tokens, so the tests read plainly.
 TEST_KEY = key_format(external_id("test_key", r"\S+", "k"))

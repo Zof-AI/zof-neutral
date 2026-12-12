@@ -26,15 +26,15 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.server.routes import _host_launch
-from omnigent.server.routes import sessions as _sessions_facade
-from omnigent.server.routes._sessions import common as _sessions_common
-from omnigent.server.routes._sessions import orchestration as _sessions_orchestration
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from tests.server.helpers import create_test_session
+from zof_neutral.server.routes import _host_launch
+from zof_neutral.server.routes import sessions as _sessions_facade
+from zof_neutral.server.routes._sessions import common as _sessions_common
+from zof_neutral.server.routes._sessions import orchestration as _sessions_orchestration
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
-from tests.server.helpers import create_test_session
+from zof_neutral.stores.host_store import HostStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -479,7 +479,7 @@ async def test_failed_archive_leaves_session_running(
         with patch.object(_sessions_orchestration, "_stop_session_via_runner", mock_stop):
             resp = await client.patch(
                 f"/v1/sessions/{session_id}",
-                json={"archived": True, "labels": {"omnigent.pinned.someone": "1"}},
+                json={"archived": True, "labels": {"zof_neutral.pinned.someone": "1"}},
             )
             await _drain_detached_stops()
         assert resp.status_code >= 400

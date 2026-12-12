@@ -3337,10 +3337,10 @@ describe("CreateScheduledTaskDialog project", () => {
     resolveOrCreateProjectId.mockResolvedValueOnce("proj_automation");
     renderWithProjects();
     fillRequired();
-    expect(screen.getByTestId("task-project-trigger")).toHaveTextContent("Omnigent Automation");
+    expect(screen.getByTestId("task-project-trigger")).toHaveTextContent("Zof Neutral Automation");
     expect(resolveOrCreateProjectId).not.toHaveBeenCalled();
     expect(await submitCreate()).toMatchObject({ projectId: "proj_automation" });
-    expect(resolveOrCreateProjectId).toHaveBeenCalledWith("Omnigent Automation");
+    expect(resolveOrCreateProjectId).toHaveBeenCalledWith("Zof Neutral Automation");
   });
 
   it("allows opting out of the default project", async () => {
@@ -3790,7 +3790,7 @@ describe("CreateScheduledTaskDialog session mode", () => {
         instructions: "Triage it.",
         linkBack: true,
       },
-      { placement: "same_host", sessionLink: "https://omni.example.com/c/CONVERSATION_ID" },
+      { placement: "same_host", sessionLink: "https://zof-neutral.example.com/c/CONVERSATION_ID" },
     );
     renderWithSessionModes(scheduledTask({ sessionMode: "continue", sessionId: "conv_1", prompt }));
     expect(screen.getByTestId("task-session-mode-trigger")).toHaveTextContent(
@@ -3809,7 +3809,7 @@ describe("CreateScheduledTaskDialog session mode", () => {
 
   it("shows nothing about the session for a template automation that hasn't run", () => {
     const prompt =
-      "This automation watches Slack and starts one Omnigent session for each newly created message that matches.";
+      "This automation watches Slack and starts one Zof Neutral session for each newly created message that matches.";
     renderWithSessionModes(scheduledTask({ sessionMode: "continue", prompt }));
     expect(screen.queryByTestId("task-session-mode-field")).toBeNull();
   });
@@ -3897,7 +3897,7 @@ describe("CreateScheduledTaskDialog session mode", () => {
                 scope: "ES",
                 instructions: "Triage it.",
               },
-              { placement: "same_host", sessionLink: "https://omni.example.com/c/CONVERSATION_ID" },
+              { placement: "same_host", sessionLink: "https://zof-neutral.example.com/c/CONVERSATION_ID" },
             ),
           }),
         }),
@@ -4619,7 +4619,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
   function renderTrigger(
     source: TriggerSource,
     extraInfo: Partial<typeof SERVER_INFO_OFFLINE_FALLBACK> = {},
-    sessionLink = "https://omni.example.com/c/CONVERSATION_ID",
+    sessionLink = "https://zof-neutral.example.com/c/CONVERSATION_ID",
   ) {
     const onOpenChange = vi.fn();
     const result = render(
@@ -4750,7 +4750,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
       "Older tickets are skipped, even if they are edited to match later.",
     );
     expect(within(triggerDetails).getByTestId("task-trigger-attribution-note")).toHaveTextContent(
-      'Up to 10 matches per run; remaining matches wait for the next run · Posts include "Sent with Omnigent".',
+      'Up to 10 matches per run; remaining matches wait for the next run · Posts include "Sent with Zof Neutral".',
     );
     fireEvent.keyDown(screen.getByRole("button", { name: "More trigger details" }), {
       key: "Escape",
@@ -4894,7 +4894,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     // A new row starts empty and blocks saving until it's filled in or removed.
     fireEvent.click(screen.getByTestId("task-trigger-add-condition"));
     expect(submit).toBeDisabled();
-    type("task-trigger-condition-0-value", "omnigent");
+    type("task-trigger-condition-0-value", "zof-neutral");
     expect(submit).toBeEnabled();
     fireEvent.click(screen.getByTestId("task-trigger-condition-0-remove"));
     expect(screen.queryByTestId("task-trigger-condition-0")).toBeNull();
@@ -4931,9 +4931,9 @@ describe("CreateScheduledTaskDialog trigger template", () => {
       "an older host",
       { session_message_max_chars: 32_000 },
       false,
-      'Update Omnigent on "laptop" and keep it online to allow up to 16,000.',
+      'Update Zof Neutral on "laptop" and keep it online to allow up to 16,000.',
     ],
-    ["an older server", {}, true, "Update the Omnigent server to allow up to 16,000."],
+    ["an older server", {}, true, "Update the Zof Neutral server to allow up to 16,000."],
   ])(
     "keeps the 2,000-character instructions limit on %s",
     async (_case, extraInfo, hostSupported, upgradeHint) => {
@@ -5026,7 +5026,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     const submit = screen.getByTestId("create-scheduled-task-submit");
     expect(screen.getByTestId("task-trigger-instructions")).toHaveValue(longInstructions);
     expect(screen.queryByTestId("task-trigger-instructions-too-long-notice")).toBeNull();
-    expect(screen.queryByText(/Update the Omnigent server/)).toBeNull();
+    expect(screen.queryByText(/Update the Zof Neutral server/)).toBeNull();
     expect(submit).toBeDisabled();
 
     rerender(
@@ -5077,7 +5077,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
 
     await pickTarget("sandbox");
     expect(submit).toBeDisabled();
-    expect(notice()).toHaveTextContent("Run it on a host with the current Omnigent");
+    expect(notice()).toHaveTextContent("Run it on a host with the current Zof Neutral");
     await pickTarget("laptop");
     expect(submit).toBeEnabled();
     expect(notice()).toBeNull();
@@ -5153,7 +5153,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     await pickTarget("old-box");
     expect(submit).toBeDisabled();
     expect(screen.getByTestId("task-trigger-instructions-too-long-notice")).toHaveTextContent(
-      'Update Omnigent on "old-box" and keep it online to allow up to 16,000.',
+      'Update Zof Neutral on "old-box" and keep it online to allow up to 16,000.',
     );
     expect(screen.getByTestId("task-trigger-instructions")).toHaveValue("x".repeat(9_000));
 
@@ -5168,7 +5168,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     renderTrigger("jira", {}, "https://host.example.com/embed#/c/CONVERSATION_ID?o=42");
     fillJira();
     fireEvent.click(screen.getByTestId("task-trigger-add-condition"));
-    type("task-trigger-condition-0-value", "omnigent");
+    type("task-trigger-condition-0-value", "zof-neutral");
     fireEvent.click(screen.getByTestId("task-trigger-add-condition"));
     pick("task-trigger-condition-1-field", "task-trigger-condition-1-field-issuetype");
     pick("task-trigger-condition-1-operator", "task-trigger-condition-1-operator-is_not");
@@ -5189,11 +5189,11 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     });
     expect(arg.rrule).toMatch(/^FREQ=HOURLY/);
     expect(prompt).toContain(
-      '(project = "ES" AND labels = "omnigent" AND issuetype != "Epic" AND (summary ~ "crash")) AND created >= <that time> ORDER BY created ASC',
+      '(project = "ES" AND labels = "zof-neutral" AND issuetype != "Epic" AND (summary ~ "crash")) AND created >= <that time> ORDER BY created ASC',
     );
     expect(prompt).toContain('placement "same_host"');
     expect(prompt).toContain(
-      'Comment "Omnigent session: https://host.example.com/embed#/c/CONVERSATION_ID?o=42" on each ticket',
+      'Comment "Zof Neutral session: https://host.example.com/embed#/c/CONVERSATION_ID?o=42" on each ticket',
     );
     expect(prompt).toContain("Instructions for each session:\nTriage it.\n");
   });
@@ -5266,7 +5266,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     expect(prompt).toContain(
       'Watch: new Slack messages in #eng-support whose text contains "error"',
     );
-    expect(prompt).not.toContain("Omnigent session:");
+    expect(prompt).not.toContain("Zof Neutral session:");
     expect(prompt).toContain("call sys_session_create");
   });
 
@@ -5333,7 +5333,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     expect(mutateAsync.mock.calls[0][0].templateId).toBe("linear");
     expect(prompt).toContain("Watch: new Linear issues in team ENG that are unassigned");
     expect(prompt).toContain(
-      'Comment "Omnigent session: https://omni.example.com/c/CONVERSATION_ID" on each issue',
+      'Comment "Zof Neutral session: https://zof-neutral.example.com/c/CONVERSATION_ID" on each issue',
     );
   });
 
@@ -5361,7 +5361,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
       'Watch: new PagerDuty incidents on service Checkout API that have urgency "high"',
     );
     expect(prompt).toContain(
-      'Add a note "Omnigent session: https://omni.example.com/c/CONVERSATION_ID" to each incident',
+      'Add a note "Zof Neutral session: https://zof-neutral.example.com/c/CONVERSATION_ID" to each incident',
     );
   });
 
@@ -5406,7 +5406,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
       "Watch: Google Calendar meetings on your primary calendar that have an attendee outside your email domain, once each one ends",
     );
     expect(prompt).toContain(
-      'add a line "Omnigent session: https://omni.example.com/c/CONVERSATION_ID" to the end of its event\'s description',
+      'add a line "Zof Neutral session: https://zof-neutral.example.com/c/CONVERSATION_ID" to the end of its event\'s description',
     );
   });
 
@@ -5499,7 +5499,7 @@ describe("CreateScheduledTaskDialog trigger template", () => {
     );
     expect(prompt).toContain('title "GitHub <owner/repo>#<number> review <event id>"');
     expect(prompt).not.toContain("created:>=");
-    expect(prompt).not.toContain("Omnigent session:");
+    expect(prompt).not.toContain("Zof Neutral session:");
   });
 
   it("explains that a Reviewer filter on opened pull requests misses later requests", () => {
@@ -6391,7 +6391,7 @@ describe("editing triggers saved with a header", () => {
       { field: "text", operator: "contains", value: "hello" },
     ]);
     expect(stripTriggerHeader(input.prompt)).toContain('whose text contains "hello"');
-    expect(stripTriggerHeader(input.prompt)).not.toContain("omnigent-trigger");
+    expect(stripTriggerHeader(input.prompt)).not.toContain("zof-neutral-trigger");
     for (const key of ["agentId", "sessionId", "modelOverride", "reasoningEffort"])
       expect(input).not.toHaveProperty(key);
   });
@@ -6406,7 +6406,7 @@ describe("editing triggers saved with a header", () => {
     expect(screen.queryByTestId("task-trigger-fields")).toBeNull();
     const editor = screen.getByRole("textbox", { name: "Instructions" });
     expect(editor).toHaveValue(stripTriggerHeader(edited));
-    expect((editor as HTMLTextAreaElement).value).not.toContain("omnigent-trigger");
+    expect((editor as HTMLTextAreaElement).value).not.toContain("zof-neutral-trigger");
     fireEvent.change(screen.getByTestId("task-name-input"), { target: { value: "Renamed" } });
     fireEvent.click(screen.getByTestId("create-scheduled-task-submit"));
     await waitFor(() => expect(updateMutateAsync).toHaveBeenCalledTimes(1));
@@ -6470,7 +6470,7 @@ describe("scheduler capabilities", () => {
     const prompt = renderTriggerPrompt(
       "jira",
       { ...emptyTriggerFields("jira"), scope: "ES", instructions: "Triage it." },
-      { placement: "same_host", sessionLink: "https://omni.example.com/c/CONVERSATION_ID" },
+      { placement: "same_host", sessionLink: "https://zof-neutral.example.com/c/CONVERSATION_ID" },
     );
     render(
       <CapabilitiesProvider
@@ -6509,7 +6509,7 @@ describe("scheduler capabilities", () => {
     const prompt = renderTriggerPrompt(
       "jira",
       { ...emptyTriggerFields("jira"), scope: "ES", instructions: "Triage it." },
-      { placement: "same_host", sessionLink: "https://omni.example.com/c/CONVERSATION_ID" },
+      { placement: "same_host", sessionLink: "https://zof-neutral.example.com/c/CONVERSATION_ID" },
     );
     const dialog = (
       <CreateScheduledTaskDialog
@@ -7551,19 +7551,19 @@ describe("creating an automation from a session", () => {
     resolveOrCreateProjectId.mockResolvedValueOnce("proj_automation");
     renderFromSession({ info: { scheduled_task_projects: true } });
 
-    expect(screen.getByTestId("task-project-trigger")).toHaveTextContent("Omnigent Automation");
+    expect(screen.getByTestId("task-project-trigger")).toHaveTextContent("Zof Neutral Automation");
     expect(await submit()).toMatchObject({
       sourceSessionId: "conv_src",
       projectId: "proj_automation",
     });
-    expect(resolveOrCreateProjectId).toHaveBeenCalledWith("Omnigent Automation");
+    expect(resolveOrCreateProjectId).toHaveBeenCalledWith("Zof Neutral Automation");
   });
 
   it.each<[string, Record<string, string>]>([
     ["no repository", {}],
-    ["its joined repository label", { "omnigent.sandbox.repo": RUNTIME_REPO }],
+    ["its joined repository label", { "zof_neutral.sandbox.repo": RUNTIME_REPO }],
     // A long repository list carries only the indexed labels.
-    ["only indexed repository labels", { "omnigent.sandbox.repo.0": RUNTIME_REPO }],
+    ["only indexed repository labels", { "zof_neutral.sandbox.repo.0": RUNTIME_REPO }],
   ])("defaults to a sandbox whose provider lists repos (session with %s)", async (_, labels) => {
     renderFromSession({
       source: { ...SOURCE, labels },
@@ -7618,7 +7618,7 @@ describe("creating an automation from a session", () => {
     async (mode, info, kept) => {
       sourceSnapshot.current = {
         id: "conv_src",
-        labels: { "omnigent.claude_native.permission_mode": mode },
+        labels: { "zof_neutral.claude_native.permission_mode": mode },
       };
       renderFromSession({ info });
 
@@ -7979,7 +7979,7 @@ describe("CreateScheduledTaskDialog workflow", () => {
   it("saves a workflow run after a trigger header as the prompt it shows", async () => {
     const editingTask = {
       ...storedWorkflowTask(),
-      prompt: `<!-- omnigent-trigger v1 {} -->\n${run("The upload tests")}`,
+      prompt: `<!-- zof-neutral-trigger v1 {} -->\n${run("The upload tests")}`,
     };
     render(<CreateScheduledTaskDialog open onOpenChange={vi.fn()} editingTask={editingTask} />, {
       info: STORED_WORKFLOW_INFO,
@@ -8007,8 +8007,8 @@ describe("CreateScheduledTaskDialog workflow", () => {
         instructions: run("The upload tests"),
         linkBack: true,
       },
-      { placement: "same_host", sessionLink: "https://omni.example.com/c/CONVERSATION_ID" },
-    ).replace("and starts one Omnigent session", "and opens one Omnigent session");
+      { placement: "same_host", sessionLink: "https://zof-neutral.example.com/c/CONVERSATION_ID" },
+    ).replace("and starts one Zof Neutral session", "and opens one Zof Neutral session");
     render(
       <CreateScheduledTaskDialog
         open
@@ -8072,7 +8072,7 @@ describe("CreateScheduledTaskDialog workflow", () => {
     fireEvent.pointerDown(screen.getByTestId("task-workflow-trigger"), { button: 0 });
     fireEvent.click(screen.getByTestId("workflow-picker-clear"));
     const triggerPrompt =
-      "This automation watches Jira and starts one Omnigent session for each new issue.";
+      "This automation watches Jira and starts one Zof Neutral session for each new issue.";
     fireEvent.change(screen.getByTestId("task-prompt-input"), {
       target: { value: triggerPrompt },
     });
@@ -8544,7 +8544,7 @@ describe("CreateScheduledTaskDialog MCP services", () => {
   });
 
   it("starts a new automation with no services, whatever a new chat last picked", async () => {
-    localStorage.setItem("omnigent:last-mcp-services", JSON.stringify(["github"]));
+    localStorage.setItem("zof-neutral:last-mcp-services", JSON.stringify(["github"]));
     renderWithRegistry(<CreateScheduledTaskDialog open onOpenChange={vi.fn()} />);
     expect(await mcpSwitch("GitHub")).not.toBeChecked();
     expect(screen.getByTestId("task-mcp-services-trigger")).toHaveTextContent("No MCPs");

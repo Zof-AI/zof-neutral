@@ -11,7 +11,7 @@ from typing import Any
 
 import sqlalchemy as sa
 
-from omnigent.db.utils import get_or_create_engine
+from zof_neutral.db.utils import get_or_create_engine
 
 
 def is_write_statement(statement: str) -> bool:

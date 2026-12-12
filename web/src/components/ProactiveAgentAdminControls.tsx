@@ -35,7 +35,7 @@ function runSummary(result: ProactiveAgentRuns): string {
 }
 
 /**
- * Admin controls for iterating on Omni Advisor: replace its prompt for the
+ * Admin controls for iterating on Zof Neutral Advisor: replace its prompt for the
  * workspace, and start runs now for chosen users. Render only for admins.
  */
 export function ProactiveAgentAdminControls() {

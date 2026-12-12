@@ -39,7 +39,7 @@ function createPicker(t, html = MODAL_FORM, beforeEnable = () => {}) {
   });
   const { document } = window;
   t.after(() => {
-    window["__omniDisableDesignMode"]?.();
+    window["__zofNeutralDisableDesignMode"]?.();
     window.close();
     assert.deepEqual(errors, [], "event handlers must not throw inside JSDOM");
   });
@@ -84,7 +84,7 @@ function createPicker(t, html = MODAL_FORM, beforeEnable = () => {}) {
   document.elementFromPoint = () => hit;
   const script = buildDesignModeScript(NONCE);
   window.eval(script);
-  const popup = get("__omni-popup");
+  const popup = get("__zof_neutral-popup");
   Object.defineProperties(popup, {
     offsetWidth: { value: 300 },
     offsetHeight: { value: 110 },
@@ -108,8 +108,8 @@ function createPicker(t, html = MODAL_FORM, beforeEnable = () => {}) {
     document,
     get,
     popup,
-    input: get("__omni-popup-input"),
-    layer: get("__omni-design-layer"),
+    input: get("__zof_neutral-popup-input"),
+    layer: get("__zof_neutral-design-layer"),
     focus,
     listeners,
     observed,
@@ -135,12 +135,12 @@ function createPicker(t, html = MODAL_FORM, beforeEnable = () => {}) {
       return event;
     },
     payloads(kind) {
-      const prefix = `__omni_${NONCE}_element_${kind}__`;
+      const prefix = `__zof_neutral_${NONCE}_element_${kind}__`;
       return messages
         .filter((message) => message.startsWith(prefix))
         .map((message) => JSON.parse(message.slice(prefix.length)));
     },
-    dismissals: () => messages.filter((message) => message === `__omni_${NONCE}_element_dismiss__`),
+    dismissals: () => messages.filter((message) => message === `__zof_neutral_${NONCE}_element_dismiss__`),
   };
 }
 
@@ -170,7 +170,7 @@ describe("dialog-hosted design popup", () => {
       assert.equal(event.defaultPrevented, true);
       assert.equal(layer?.parentElement, document.querySelector(host));
       assert.equal(picker.get("period").childElementCount, 0);
-      for (const id of ["__omni-highlight", "__omni-label", "__omni-popup"]) {
+      for (const id of ["__zof_neutral-highlight", "__zof_neutral-label", "__zof_neutral-popup"]) {
         assert.equal(picker.get(id).parentElement, layer);
       }
       assert.equal(layer.getAttribute("popover"), "manual");
@@ -204,7 +204,7 @@ describe("dialog-hosted design popup", () => {
     assert.equal(picker.get("period").value, "W41");
     assert.equal(pageInputs, 0);
 
-    picker.mouse(picker.get("__omni-popup-close"), "click");
+    picker.mouse(picker.get("__zof_neutral-popup-close"), "click");
     assert.equal(picker.popup.style.display, "none");
     assert.equal(picker.document.activeElement, picker.get("period"));
     assert.equal(picker.dismissals().length, 1);
@@ -241,9 +241,9 @@ describe("dialog-hosted design popup", () => {
         assert.equal(picker.key(picker.input, "Enter").defaultPrevented, true);
         picker.key(picker.input, "Enter", { repeat: true });
       } else {
-        picker.mouse(picker.get("__omni-popup-send"), "click");
+        picker.mouse(picker.get("__zof_neutral-popup-send"), "click");
       }
-      picker.get("__omni-popup-send").click();
+      picker.get("__zof_neutral-popup-send").click();
       const submissions = picker.payloads("prompt_submit");
       assert.equal(submissions.length, 1);
       assert.equal(submissions[0].prompt, "Make the label clearer");
@@ -280,7 +280,7 @@ describe("dialog-hosted design popup", () => {
     picker.clock.tick(30);
     picker.input.value = "Keep the form unchanged";
     picker.key(picker.document.activeElement, "Enter");
-    assert.equal(picker.document.activeElement, picker.get("__omni-popup-close"));
+    assert.equal(picker.document.activeElement, picker.get("__zof_neutral-popup-close"));
     const repeat = picker.key(picker.document.activeElement, "Enter", { repeat: true });
     assert.equal(repeat.defaultPrevented, true);
     assert.equal(picker.payloads("prompt_submit").length, 1);
@@ -325,7 +325,7 @@ describe("dialog-hosted design popup", () => {
         );
       },
     );
-    for (const id of ["__omni-popup-input", "__omni-popup-close", "__omni-popup-send"]) {
+    for (const id of ["__zof_neutral-popup-input", "__zof_neutral-popup-close", "__zof_neutral-popup-send"]) {
       picker.select();
       picker.clock.tick(30);
       picker.get(id).focus();
@@ -360,8 +360,8 @@ describe("dialog-hosted design popup", () => {
     );
     picker.select();
     picker.clock.tick(30);
-    const close = picker.get("__omni-popup-close");
-    const send = picker.get("__omni-popup-send");
+    const close = picker.get("__zof_neutral-popup-close");
+    const send = picker.get("__zof_neutral-popup-send");
     let disabledAtCloseFocus;
     close.addEventListener("focus", () => {
       disabledAtCloseFocus = [picker.input.disabled, send.disabled];
@@ -388,9 +388,9 @@ describe("dialog-hosted design popup", () => {
       });
       picker.select();
       const focusTimer = picker.timeouts.scheduled.mock.calls.at(-1).result;
-      if (action === "disable") picker.window["__omniDisableDesignMode"]();
+      if (action === "disable") picker.window["__zofNeutralDisableDesignMode"]();
       else if (action === "Escape") picker.key(picker.input, "Escape");
-      else picker.mouse(picker.get("__omni-popup-close"), "click");
+      else picker.mouse(picker.get("__zof_neutral-popup-close"), "click");
       assert.ok(
         picker.timeouts.canceled.mock.calls.some((call) => call.arguments[0] === focusTimer),
         "the pending focus timer must be canceled",
@@ -409,7 +409,7 @@ describe("dialog-hosted design popup", () => {
   it("re-anchors the selected highlight and popup on nested scroll and window resize", (t) => {
     const picker = createPicker(t, `${MODAL_FORM}<button id="other">Other</button>`);
     const target = picker.get("period");
-    const highlight = picker.get("__omni-highlight");
+    const highlight = picker.get("__zof_neutral-highlight");
     picker.select();
     picker.mouse(picker.get("other"), "mousemove");
     setRect(target, { x: 300, y: 180, width: 200, height: 40 });
@@ -419,7 +419,7 @@ describe("dialog-hosted design popup", () => {
       ["300px", "180px", "200px", "40px"],
     );
     assert.deepEqual([picker.popup.style.left, picker.popup.style.top], ["250px", "228px"]);
-    assert.equal(picker.get("__omni-label").style.top, "158px");
+    assert.equal(picker.get("__zof_neutral-label").style.top, "158px");
 
     setRect(target, { x: 260, y: 240, width: 160, height: 32 });
     picker.window.dispatchEvent(new picker.window.Event("resize"));
@@ -438,8 +438,8 @@ describe("dialog-hosted design popup", () => {
     await new Promise(setImmediate);
     assert.equal(picker.get("period").getClientRects().length, 1);
     assert.equal(picker.layer.matches(":popover-open"), false);
-    assert.equal(picker.get("__omni-highlight").style.display, "none");
-    assert.equal(picker.get("__omni-label").style.display, "none");
+    assert.equal(picker.get("__zof_neutral-highlight").style.display, "none");
+    assert.equal(picker.get("__zof_neutral-label").style.display, "none");
     assert.deepEqual(picker.messages, []);
 
     picker.get("modal").removeAttribute("inert");
@@ -543,7 +543,7 @@ describe("dialog-hosted design popup", () => {
           <section id="next-modal" role="dialog"><button id="next">Next</button></section>`,
       );
       picker.select();
-      const highlight = picker.get("__omni-highlight");
+      const highlight = picker.get("__zof_neutral-highlight");
       // Drain mounting mutations so only dismissal can notify the observer below.
       await new Promise(setImmediate);
       picker.get("period").getClientRects = () => [];
@@ -572,7 +572,7 @@ describe("dialog-hosted design popup", () => {
     picker.window.eval(buildDesignModeScript(newNonce));
     assert.equal(picker.layer.isConnected, false);
     assert.equal(picker.popup.isConnected, false);
-    assert.equal(picker.document.querySelectorAll("#__omni-design-layer").length, 1);
+    assert.equal(picker.document.querySelectorAll("#__zof_neutral-design-layer").length, 1);
     assert.equal(picker.document.querySelectorAll("style").length, 1);
     for (const observer of oldObservers) {
       assert.ok(picker.disconnected.mock.calls.some((call) => call.this === observer));
@@ -580,7 +580,7 @@ describe("dialog-hosted design popup", () => {
     picker.messages.length = 0;
     picker.select();
     picker.clock.tick(30);
-    const input = picker.get("__omni-popup-input");
+    const input = picker.get("__zof_neutral-popup-input");
     assert.equal(picker.document.activeElement, input);
     assert.equal(picker.focus.mock.calls.filter((call) => call.this === picker.input).length, 0);
     input.value = "Use the new nonce";
@@ -589,9 +589,9 @@ describe("dialog-hosted design popup", () => {
     assert.deepEqual(
       picker.messages.map((message) => message.split("{", 1)[0]),
       [
-        `__omni_${newNonce}_element_select__`,
-        `__omni_${newNonce}_element_prompt_submit__`,
-        `__omni_${newNonce}_element_dismiss__`,
+        `__zof_neutral_${newNonce}_element_select__`,
+        `__zof_neutral_${newNonce}_element_prompt_submit__`,
+        `__zof_neutral_${newNonce}_element_dismiss__`,
       ],
     );
   });
@@ -606,7 +606,7 @@ describe("dialog-hosted design popup", () => {
     picker.input.value = "Make the label clearer";
     picker.key(picker.input, "Enter");
     const messages = [...picker.messages];
-    picker.window["__omniDisableDesignMode"]();
+    picker.window["__zofNeutralDisableDesignMode"]();
 
     for (const call of picker.timeouts.scheduled.mock.calls) {
       assert.ok(
@@ -638,10 +638,10 @@ describe("dialog-hosted design popup", () => {
     assert.equal(picker.popup.isConnected, false);
     assert.deepEqual([...picker.document.querySelectorAll("style")], [picker.get("page-style")]);
     for (const key of [
-      "__omniDesignMode",
-      "__omniDisableDesignMode",
-      "__omniOnDesignResult",
-      "__omniSelectedEl",
+      "__zofNeutralDesignMode",
+      "__zofNeutralDisableDesignMode",
+      "__zofNeutralOnDesignResult",
+      "__zofNeutralSelectedEl",
     ]) {
       assert.equal(picker.window[key], undefined);
     }
@@ -654,7 +654,7 @@ describe("dialog-hosted design popup", () => {
 
     picker.window.eval(picker.script);
     picker.select();
-    assert.equal(picker.get("__omni-design-layer").isConnected, true);
+    assert.equal(picker.get("__zof_neutral-design-layer").isConnected, true);
     assert.equal(picker.payloads("select").length, 2);
   });
 });

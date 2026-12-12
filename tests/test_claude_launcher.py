@@ -1,4 +1,4 @@
-"""Unit tests for :mod:`omnigent.claude_launcher`."""
+"""Unit tests for :mod:`zof_neutral.claude_launcher`."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import importlib.metadata
 
 import pytest
 
-from omnigent.claude_launcher import (
+from zof_neutral.claude_launcher import (
     CLAUDE_LAUNCHER_ENTRY_POINT_GROUP,
     CLAUDE_LAUNCHER_ENV_VAR,
     ClaudeLauncher,
@@ -63,12 +63,12 @@ def test_identity_returns_fresh_list(monkeypatch):
 
 
 def test_plugin_wraps_command(monkeypatch):
-    cls = _launcher_cls(lambda command, args: ("isaac", ["claude", "--omni", "--", *args]))
+    cls = _launcher_cls(lambda command, args: ("isaac", ["claude", "--zof-neutral", "--", *args]))
     _register(monkeypatch, _FakeEntryPoint("isaac", cls))
     monkeypatch.setenv(CLAUDE_LAUNCHER_ENV_VAR, "isaac")
     command, args = resolve_claude_launch("claude", ["--mcp-config", "{}"])
     assert command == "isaac"
-    assert args == ["claude", "--omni", "--", "--mcp-config", "{}"]
+    assert args == ["claude", "--zof-neutral", "--", "--mcp-config", "{}"]
 
 
 def test_plugin_selected_by_name_among_several(monkeypatch):

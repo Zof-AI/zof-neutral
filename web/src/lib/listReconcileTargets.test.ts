@@ -74,7 +74,7 @@ function targets(
 describe("projectNamesResolver", () => {
   it("dual-reads project_id and the legacy label, and flags unknown ids", () => {
     expect(projects(conv("a", { project_id: "proj_a" }))).toEqual(new Set(["Alpha"]));
-    expect(projects(conv("a", { labels: { omni_project: "Legacy" } }))).toEqual(
+    expect(projects(conv("a", { labels: { zof_neutral_project: "Legacy" } }))).toEqual(
       new Set(["Legacy"]),
     );
     expect(projects(conv("a"))).toEqual(new Set());
@@ -149,7 +149,7 @@ describe("listReconcileTargets", () => {
   });
 
   it("skips side chats and sub-agent children", () => {
-    const side = conv("side", { labels: { "omnigent.side_chat": "1" } });
+    const side = conv("side", { labels: { "zof_neutral.side_chat": "1" } });
     const child = conv("child", { parent_session_id: "s1" });
     expect(targets([mainList([]), alpha], [], [side, child])).toEqual(new Set());
     expect(

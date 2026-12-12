@@ -4,7 +4,7 @@ default:
 export FASTLANE_SKIP_UPDATE_CHECK := "1"
 
 # iOS simulator name override (default: an available iPhone, preferring a booted one)
-DEVICE := env("OMNIGENT_IOS_SIMULATOR", "")
+DEVICE := env("ZOF_NEUTRAL_IOS_SIMULATOR", "")
 
 # --- uv Python env ---
 
@@ -30,48 +30,48 @@ _check-ios:
 _ensure-ios:
     cd web/ios && (bundle check || bundle install)
 
-# --- omnidev Rust dev tool ---
+# --- zof-neutral-dev Rust dev tool ---
 
-_install-omnidev:
-    cargo install --path dev/omnidev --locked --force
+_install-zof-neutral-dev:
+    cargo install --path dev/zof-neutral-dev --locked --force
 
-_check-omnidev:
-    command -v omnidev >/dev/null 2>&1
+_check-zof-neutral-dev:
+    command -v zof-neutral-dev >/dev/null 2>&1
 
-# Reinstall unless the installed omnidev was built from this checkout's omnidev source (committed
+# Reinstall unless the installed zof-neutral-dev was built from this checkout's zof-neutral-dev source (committed
 # tree, local edits, untracked files). The binary reports its own build fingerprint via --source-id.
-_ensure-omnidev:
+_ensure-zof-neutral-dev:
     #!/usr/bin/env bash
     set -euo pipefail
-    untracked() { git ls-files --others --exclude-standard -- dev/omnidev; }
-    reported_id() { omnidev --source-id 2>/dev/null | sed -n "s/^omnidev-source-id //p"; }
+    untracked() { git ls-files --others --exclude-standard -- dev/zof-neutral-dev; }
+    reported_id() { zof-neutral-dev --source-id 2>/dev/null | sed -n "s/^zof-neutral-dev-source-id //p"; }
     if [ ! -e .git ]; then
         # Not a git checkout (e.g. a source archive): nothing to compare, so keep an installed binary.
-        if command -v omnidev >/dev/null 2>&1; then exit 0; fi
+        if command -v zof-neutral-dev >/dev/null 2>&1; then exit 0; fi
         source_id=unknown
-    elif ! source_id=$({ git rev-parse HEAD:dev/omnidev \
-        && git diff --no-ext-diff --no-textconv --no-color --binary HEAD -- dev/omnidev \
+    elif ! source_id=$({ git rev-parse HEAD:dev/zof-neutral-dev \
+        && git diff --no-ext-diff --no-textconv --no-color --binary HEAD -- dev/zof-neutral-dev \
         && untracked && untracked | git hash-object --stdin-paths; } | git hash-object --stdin); then
-        echo "warning: could not fingerprint dev/omnidev, so omnidev is rebuilt on every run" >&2
+        echo "warning: could not fingerprint dev/zof-neutral-dev, so zof-neutral-dev is rebuilt on every run" >&2
         # One-off ID: never matches an installed binary, yet still lets the check below verify this build.
         source_id="unfingerprinted-$$-$(date +%s)"
     fi
-    if command -v omnidev >/dev/null 2>&1 && [ "$(reported_id)" = "$source_id" ]; then exit 0; fi
-    echo "omnidev is missing or was built from other source (an older version or another checkout); reinstalling…"
-    if ! OMNIDEV_SOURCE_ID=$source_id just _install-omnidev; then
+    if command -v zof-neutral-dev >/dev/null 2>&1 && [ "$(reported_id)" = "$source_id" ]; then exit 0; fi
+    echo "zof-neutral-dev is missing or was built from other source (an older version or another checkout); reinstalling…"
+    if ! ZOF_NEUTRAL_DEV_SOURCE_ID=$source_id just _install-zof-neutral-dev; then
         # Offline, an old toolchain or a broken build: keep a working setup rather than block `just dev`.
-        if ! command -v omnidev >/dev/null 2>&1; then exit 1; fi
-        echo "warning: could not rebuild omnidev (see the cargo output above); running the installed one," \
+        if ! command -v zof-neutral-dev >/dev/null 2>&1; then exit 1; fi
+        echo "warning: could not rebuild zof-neutral-dev (see the cargo output above); running the installed one," \
             "which may be stale" >&2
         exit 0
     fi
-    hash -r  # the check above may have cached the path of an older omnidev
+    hash -r  # the check above may have cached the path of an older zof-neutral-dev
     if [ "$(reported_id)" != "$source_id" ]; then
-        if binary=$(command -v omnidev); then
-            echo "error: $binary still isn't this checkout's build after reinstalling (another omnidev" \
-                "earlier on PATH, or the new build fails to start); check with: omnidev --source-id" >&2
+        if binary=$(command -v zof-neutral-dev); then
+            echo "error: $binary still isn't this checkout's build after reinstalling (another zof-neutral-dev" \
+                "earlier on PATH, or the new build fails to start); check with: zof-neutral-dev --source-id" >&2
         else
-            echo "error: cargo installed omnidev, but cargo's bin dir is not on PATH" >&2
+            echo "error: cargo installed zof-neutral-dev, but cargo's bin dir is not on PATH" >&2
         fi
         exit 1
     fi
@@ -79,22 +79,22 @@ _ensure-omnidev:
 # --- Aggregate setup checks / installs ---
 
 [group('setup')]
-check: _check-uv _check-ios _check-omnidev
+check: _check-uv _check-ios _check-zof-neutral-dev
 
 [group('setup')]
-ensure: _ensure-uv _ensure-hooks _ensure-ios _ensure-omnidev
+ensure: _ensure-uv _ensure-hooks _ensure-ios _ensure-zof-neutral-dev
 
 # --- Local dev ---
 
 # Local dev pod; `just dev ui` runs only the UI against a remote server.
 [group('dev')]
 [positional-arguments]
-dev *args: _ensure-omnidev
-    omnidev "$@"
+dev *args: _ensure-zof-neutral-dev
+    zof-neutral-dev "$@"
 
 [group('dev')]
-dev-mobile: _ensure-omnidev
-    omnidev --vite-host 0.0.0.0 --trust-lan-origins
+dev-mobile: _ensure-zof-neutral-dev
+    zof-neutral-dev --vite-host 0.0.0.0 --trust-lan-origins
 
 [group('dev')]
 crdb-up:
@@ -196,7 +196,7 @@ electron-run *flags:
         esac
     done
     if [ "$reset_state" = 1 ]; then
-        echo "--reset-state will UNINSTALL the omnigent CLI and remove the desktop"
+        echo "--reset-state will UNINSTALL the zof-neutral CLI and remove the desktop"
         echo "app's data (session cookies, recent servers) for a fresh-user test."
         read -r -p 'Type "yes" to proceed: ' reply
         [ "$reply" = "yes" ] || { echo "Aborted."; exit 1; }
@@ -207,7 +207,7 @@ electron-run *flags:
         arm64) archdir="mac-arm64" ;;
         *) archdir="mac" ;;  # electron-builder names the x64 output "mac"
     esac
-    find_app() { ls -d "web/electron/dist-dev/$archdir/Omnigent Dev.app" 2>/dev/null | head -1 || true; }
+    find_app() { ls -d "web/electron/dist-dev/$archdir/Zof Neutral Dev.app" 2>/dev/null | head -1 || true; }
     app="$(find_app)"
     if [ "$rebuild" = 1 ] || [ -z "$app" ]; then
         echo "Building the packaged app (this takes a few minutes)…"
@@ -216,9 +216,9 @@ electron-run *flags:
         app="$(find_app)"
     fi
     [ -n "$app" ] || { echo "No $archdir build found after building."; exit 1; }
-    echo "Quitting any running Omnigent Dev…"
-    osascript -e 'quit app "Omnigent Dev"' 2>/dev/null || true
-    pkill -x 'Omnigent Dev' 2>/dev/null || true
+    echo "Quitting any running Zof Neutral Dev…"
+    osascript -e 'quit app "Zof Neutral Dev"' 2>/dev/null || true
+    pkill -x 'Zof Neutral Dev' 2>/dev/null || true
     sleep 1
     if [ "$reset_state" = 1 ]; then
         # Uninstall the CLI. The shared uninstaller exits non-zero both when no
@@ -229,21 +229,21 @@ electron-run *flags:
         # half-reset can't masquerade as a clean fresh-user state.
         sh scripts/uninstall_oss.sh cli --yes || true
         hash -r 2>/dev/null || true
-        if command -v omnigent >/dev/null 2>&1; then
-            echo "CLI uninstall did not remove 'omnigent' (still on PATH). Aborting" >&2
+        if command -v zof-neutral >/dev/null 2>&1; then
+            echo "CLI uninstall did not remove 'zof-neutral' (still on PATH). Aborting" >&2
             echo "before touching app data. Remove it manually, then retry." >&2
             exit 1
         fi
         # Wipe the desktop app data directly so a fresh-user reset works even with
         # no CLI installed (the uninstaller's global guard skips desktop-data in
         # that case). Intentional destroy — see the confirmation above.
-        rm -rf "$HOME/Library/Application Support/Omnigent Dev" \
-               "$HOME/Library/Caches/Omnigent Dev" \
-               "$HOME/Library/Logs/Omnigent Dev"
+        rm -rf "$HOME/Library/Application Support/Zof Neutral Dev" \
+               "$HOME/Library/Caches/Zof Neutral Dev" \
+               "$HOME/Library/Logs/Zof Neutral Dev"
     fi
     if [ "$v2" = 1 ]; then
         echo "Launching $app (v2 flow forced)"
-        open -n "$app" --env OMNIGENT_SERVER_SELECTOR_V2=1
+        open -n "$app" --env ZOF_NEUTRAL_SERVER_SELECTOR_V2=1
     else
         echo "Launching $app"
         open -n "$app"
@@ -253,15 +253,15 @@ electron-run *flags:
 #   import                              copy this Mac's MDM values for the release app
 #   show | clear
 # Relaunch to apply. Real MDM profiles and release builds are untouched.
-# Test managed preferences for local builds (ai.omnigent.desktop-dev).
+# Test managed preferences for local builds (ai.zof.neutral-dev).
 [group('electron')]
 [positional-arguments]
 electron-mdm cmd="show" *args:
     #!/usr/bin/env bash
     set -euo pipefail
     [ "$(uname)" = "Darwin" ] || { echo "electron-mdm is macOS-only."; exit 1; }
-    domain=ai.omnigent.desktop-dev
-    managed="/Library/Managed Preferences/ai.omnigent.desktop.plist"
+    domain=ai.zof.neutral-dev
+    managed="/Library/Managed Preferences/ai.zof.neutral.plist"
     usage="usage: just electron-mdm [set <url>[,<url>...] [--internal] | import | show | clear]"
     unset_all() {
         defaults delete "$domain" serverUrls 2>/dev/null || true
@@ -286,7 +286,7 @@ electron-mdm cmd="show" *args:
             [ "$internal" = 0 ] || defaults write "$domain" databricksInternalFeaturesEnabled -bool true
             ;;
         import)
-            [ -r "$managed" ] || { echo "No managed preferences for ai.omnigent.desktop on this Mac."; exit 1; }
+            [ -r "$managed" ] || { echo "No managed preferences for ai.zof.neutral on this Mac."; exit 1; }
             # import merges, so drop the old values first for an exact copy.
             unset_all
             defaults import "$domain" "$managed"
@@ -320,10 +320,10 @@ typecheck-python: _ensure-uv
 
 [group('lint')]
 lint-ts:
-    pnpm install --frozen-lockfile --filter web --filter omnigent-vscode
+    pnpm install --frozen-lockfile --filter web --filter zof-neutral-vscode
     pnpm --filter web run lint
     pnpm --filter web run type-check
-    pnpm --filter omnigent-vscode run type-check
+    pnpm --filter zof-neutral-vscode run type-check
 
 # --- Lockfile maintenance ---
 

@@ -5,7 +5,7 @@ import { isFeatureEnabled } from "./capabilities";
 import { useServerInfo } from "./CapabilitiesContext";
 import { createStoredPreference } from "./storedChoicePreference";
 
-export const PROJECT_KANBAN_BOARD_STORAGE_KEY = "omnigent:project-kanban-board";
+export const PROJECT_KANBAN_BOARD_STORAGE_KEY = "zof-neutral:project-kanban-board";
 
 export const DEFAULT_PROJECT_KANBAN_BOARD = true;
 

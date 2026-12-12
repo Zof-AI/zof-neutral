@@ -1,6 +1,6 @@
 // Unit tests for the deep-link decision logic (src/deepLink.js), run with
 // `node --test` (no extra deps, no Electron). Two pure functions:
-//   - parseOmnigentDeepLink: scheme inference + path validation
+//   - parseZofNeutralDeepLink: scheme inference + path validation
 //   - chooseDeepLinkStrategy: the window-selection decision table
 //
 // The behavior of the inferred http(s) scheme mirrors src/url.js (loopback →
@@ -11,39 +11,39 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
-  parseOmnigentDeepLink,
+  parseZofNeutralDeepLink,
   chooseDeepLinkStrategy,
   acceptCliDeepLink,
 } = require("../src/deepLink");
 
-describe("parseOmnigentDeepLink", () => {
+describe("parseZofNeutralDeepLink", () => {
   it("parses a loopback host with a port as http", () => {
-    assert.deepEqual(parseOmnigentDeepLink("omnigent://localhost:8000/c/conv_abc"), {
+    assert.deepEqual(parseZofNeutralDeepLink("zof-neutral://localhost:8000/c/conv_abc"), {
       origin: "http://localhost:8000",
       path: "/c/conv_abc",
     });
-    assert.deepEqual(parseOmnigentDeepLink("omnigent://127.0.0.1:8000/c/x"), {
+    assert.deepEqual(parseZofNeutralDeepLink("zof-neutral://127.0.0.1:8000/c/x"), {
       origin: "http://127.0.0.1:8000",
       path: "/c/x",
     });
   });
 
   it("parses a remote host as https", () => {
-    assert.deepEqual(parseOmnigentDeepLink("omnigent://my-workspace.cloud.databricks.com/c/x"), {
+    assert.deepEqual(parseZofNeutralDeepLink("zof-neutral://my-workspace.cloud.databricks.com/c/x"), {
       origin: "https://my-workspace.cloud.databricks.com",
       path: "/c/x",
     });
   });
 
   it("preserves a non-default port on a remote host", () => {
-    assert.deepEqual(parseOmnigentDeepLink("omnigent://example.com:8443/c/x"), {
+    assert.deepEqual(parseZofNeutralDeepLink("zof-neutral://example.com:8443/c/x"), {
       origin: "https://example.com:8443",
       path: "/c/x",
     });
   });
 
   it("accepts an IPv6 loopback host as http", () => {
-    assert.deepEqual(parseOmnigentDeepLink("omnigent://[::1]:8000/c/x"), {
+    assert.deepEqual(parseZofNeutralDeepLink("zof-neutral://[::1]:8000/c/x"), {
       origin: "http://[::1]:8000",
       path: "/c/x",
     });
@@ -51,13 +51,13 @@ describe("parseOmnigentDeepLink", () => {
 
   it("accepts an optional trailing slash on the path", () => {
     assert.equal(
-      parseOmnigentDeepLink("omnigent://localhost:8000/c/conv_abc/").path,
+      parseZofNeutralDeepLink("zof-neutral://localhost:8000/c/conv_abc/").path,
       "/c/conv_abc/",
     );
   });
 
   it("drops unrelated query parameters and hashes", () => {
-    const parsed = parseOmnigentDeepLink("omnigent://localhost:8000/c/conv_abc?reply=1#frag");
+    const parsed = parseZofNeutralDeepLink("zof-neutral://localhost:8000/c/conv_abc?reply=1#frag");
     assert.equal(parsed.path, "/c/conv_abc");
     assert.equal(parsed.origin, "http://localhost:8000");
   });
@@ -65,7 +65,7 @@ describe("parseOmnigentDeepLink", () => {
   it("preserves fullscreen file links while dropping unrelated parameters and hashes", () => {
     const file = "/repo/My notes/plot #1 & a+b.html";
     const query = new URLSearchParams({ file, fullscreen: "1", view: "terminal", reply: "1" });
-    const parsed = parseOmnigentDeepLink(`omnigent://example.com/c/conv_abc?${query}#frag`);
+    const parsed = parseZofNeutralDeepLink(`zof-neutral://example.com/c/conv_abc?${query}#frag`);
     const route = new URL(parsed.path, parsed.origin);
 
     assert.equal(route.pathname, "/c/conv_abc");
@@ -81,7 +81,7 @@ describe("parseOmnigentDeepLink", () => {
 
   it("preserves percent-encoded file paths without interpreting them as URL structure", () => {
     const query = "file=%2Frepo%2Freport%20%23draft%3Fview%3D1%26x%3D2%2B3.html&fullscreen=1";
-    const parsed = parseOmnigentDeepLink(`omnigent://localhost:8000/c/x/?${query}#frag`);
+    const parsed = parseZofNeutralDeepLink(`zof-neutral://localhost:8000/c/x/?${query}#frag`);
 
     assert.equal(parsed.path, `/c/x/?${query}`);
     assert.equal(
@@ -90,40 +90,40 @@ describe("parseOmnigentDeepLink", () => {
     );
   });
 
-  it("rejects a non-omnigent scheme", () => {
-    assert.equal(parseOmnigentDeepLink("https://localhost:8000/c/x"), null);
-    assert.equal(parseOmnigentDeepLink("vscode://localhost/c/x"), null);
+  it("rejects a non-zof-neutral scheme", () => {
+    assert.equal(parseZofNeutralDeepLink("https://localhost:8000/c/x"), null);
+    assert.equal(parseZofNeutralDeepLink("vscode://localhost/c/x"), null);
   });
 
   it("rejects a link with no host", () => {
-    assert.equal(parseOmnigentDeepLink("omnigent://"), null);
-    assert.equal(parseOmnigentDeepLink("omnigent:///c/x"), null);
+    assert.equal(parseZofNeutralDeepLink("zof-neutral://"), null);
+    assert.equal(parseZofNeutralDeepLink("zof-neutral:///c/x"), null);
   });
 
   it("accepts the server-home root path", () => {
-    // `omnigent start` opens the host UI root, not a conversation.
-    assert.deepEqual(parseOmnigentDeepLink("omnigent://localhost:8000/"), {
+    // `zof-neutral start` opens the host UI root, not a conversation.
+    assert.deepEqual(parseZofNeutralDeepLink("zof-neutral://localhost:8000/"), {
       origin: "http://localhost:8000",
       path: "/",
     });
-    assert.deepEqual(parseOmnigentDeepLink("omnigent://localhost:8000"), {
+    assert.deepEqual(parseZofNeutralDeepLink("zof-neutral://localhost:8000"), {
       origin: "http://localhost:8000",
       path: "/",
     });
   });
 
   it("rejects non-/c/<id> paths", () => {
-    assert.equal(parseOmnigentDeepLink("omnigent://localhost:8000/inbox"), null);
-    assert.equal(parseOmnigentDeepLink("omnigent://localhost:8000/settings/appearance"), null);
-    assert.equal(parseOmnigentDeepLink("omnigent://localhost:8000/c/"), null); // empty id
-    assert.equal(parseOmnigentDeepLink("omnigent://localhost:8000/c/a/b"), null); // nested path
+    assert.equal(parseZofNeutralDeepLink("zof-neutral://localhost:8000/inbox"), null);
+    assert.equal(parseZofNeutralDeepLink("zof-neutral://localhost:8000/settings/appearance"), null);
+    assert.equal(parseZofNeutralDeepLink("zof-neutral://localhost:8000/c/"), null); // empty id
+    assert.equal(parseZofNeutralDeepLink("zof-neutral://localhost:8000/c/a/b"), null); // nested path
   });
 
   it("rejects unparseable / non-string input", () => {
-    assert.equal(parseOmnigentDeepLink("not a url"), null);
-    assert.equal(parseOmnigentDeepLink(null), null);
-    assert.equal(parseOmnigentDeepLink(undefined), null);
-    assert.equal(parseOmnigentDeepLink(123), null);
+    assert.equal(parseZofNeutralDeepLink("not a url"), null);
+    assert.equal(parseZofNeutralDeepLink(null), null);
+    assert.equal(parseZofNeutralDeepLink(undefined), null);
+    assert.equal(parseZofNeutralDeepLink(123), null);
   });
 });
 
@@ -228,7 +228,7 @@ describe("CLI navigation acknowledgment", () => {
   const token = "a".repeat(64);
   it("preserves ordinary links without contacting a callback", async (t) => {
     const request = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected callback"));
-    assert.equal(await acceptCliDeepLink("omnigent://localhost:6767/"), true);
+    assert.equal(await acceptCliDeepLink("zof-neutral://localhost:6767/"), true);
     assert.equal(request.mock.callCount(), 0);
   });
 
@@ -242,7 +242,7 @@ describe("CLI navigation acknowledgment", () => {
     it(`rejects malformed callback ${acknowledgment}`, async (t) => {
       t.mock.method(globalThis, "fetch", () => assert.fail("unexpected callback"));
       assert.equal(
-        await acceptCliDeepLink(`omnigent://localhost/?desktop_ack=${acknowledgment}`),
+        await acceptCliDeepLink(`zof-neutral://localhost/?desktop_ack=${acknowledgment}`),
         false,
       );
     });
@@ -252,12 +252,12 @@ describe("CLI navigation acknowledgment", () => {
     t.mock.method(globalThis, "fetch", () => assert.fail("unexpected callback"));
     assert.equal(
       await acceptCliDeepLink(
-        `omnigent://localhost/?desktop_ack=123:${token}&desktop_ack=123:${token}`,
+        `zof-neutral://localhost/?desktop_ack=123:${token}&desktop_ack=123:${token}`,
       ),
       false,
     );
     assert.equal(
-      await acceptCliDeepLink(`omnigent://localhost/settings?desktop_ack=123:${token}`),
+      await acceptCliDeepLink(`zof-neutral://localhost/settings?desktop_ack=123:${token}`),
       false,
     );
   });
@@ -271,7 +271,7 @@ describe("CLI navigation acknowledgment", () => {
         return { status };
       });
       assert.equal(
-        await acceptCliDeepLink(`omnigent://localhost/?desktop_ack=1234:${token}`),
+        await acceptCliDeepLink(`zof-neutral://localhost/?desktop_ack=1234:${token}`),
         status === 204,
       );
     });
@@ -281,6 +281,6 @@ describe("CLI navigation acknowledgment", () => {
     t.mock.method(globalThis, "fetch", async () => {
       throw new Error("connection refused");
     });
-    assert.equal(await acceptCliDeepLink(`omnigent://localhost/?desktop_ack=1234:${token}`), false);
+    assert.equal(await acceptCliDeepLink(`zof-neutral://localhost/?desktop_ack=1234:${token}`), false);
   });
 });

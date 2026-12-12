@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.errors import ErrorCategory
-from omnigent.llms.errors import REQUEST_SIZE_OVERFLOW_GUIDANCE
-from omnigent.runner.launch_failure import (
+from zof_neutral.errors import ErrorCategory
+from zof_neutral.llms.errors import REQUEST_SIZE_OVERFLOW_GUIDANCE
+from zof_neutral.runner.launch_failure import (
     FailureDiagnosis,
     classify_native_turn_error,
     classify_terminal_failure,
@@ -526,7 +526,7 @@ def test_output_limit_text_does_not_override_specific_failure_codes(code: str) -
 @pytest.mark.parametrize("code", ["native_turn_error", "codex_turn_error"])
 def test_bridge_output_limit_guidance_is_classified(code: str) -> None:
     """The classifier keys on the bridge's rewrite, so the two must move together."""
-    from omnigent.harnesses.claude_native.bridge import _OUTPUT_TOKEN_LIMIT_REPLACEMENT
+    from zof_neutral.harnesses.claude_native.bridge import _OUTPUT_TOKEN_LIMIT_REPLACEMENT
 
     assert classify_native_turn_error(code, _OUTPUT_TOKEN_LIMIT_REPLACEMENT) == (
         "output_limit_exceeded"
@@ -535,8 +535,8 @@ def test_bridge_output_limit_guidance_is_classified(code: str) -> None:
 
 def test_forwarder_output_limit_fallback_is_classified() -> None:
     """The forwarder's category-only StopFailure detail must stay classifiable."""
-    from omnigent.harnesses.claude_native import forwarder
-    from omnigent.harnesses.claude_native.bridge import ClaudeHookRecord
+    from zof_neutral.harnesses.claude_native import forwarder
+    from zof_neutral.harnesses.claude_native.bridge import ClaudeHookRecord
 
     record = ClaudeHookRecord(
         event_cursor=5,
@@ -1051,7 +1051,7 @@ def test_codex_compaction_model_failure_names_both_models_and_the_way_out(
 @pytest.mark.parametrize("code", ["budget_exhausted", "codex_turn_error", "rate_limit_exceeded"])
 def test_codex_compaction_model_failure_cause_fits_its_label(code: str) -> None:
     """A reloaded card keeps the whole cause, even for long model names."""
-    from omnigent.db.db_models import LABEL_VALUE_MAX_LEN
+    from zof_neutral.db.db_models import LABEL_VALUE_MAX_LEN
 
     diagnosis = diagnose_codex_compaction_model_failure(
         code,

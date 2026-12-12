@@ -15,7 +15,7 @@ import {
   useSidebarSavedViews,
 } from "./sidebarSavedViews";
 
-const STORAGE_KEY = "omnigent:sidebar-saved-views";
+const STORAGE_KEY = "zof-neutral:sidebar-saved-views";
 const SCOPE = { server: "https://example.com", userId: "user-1" };
 const SETTINGS: SavedViewSettings = {
   grouping: "status",

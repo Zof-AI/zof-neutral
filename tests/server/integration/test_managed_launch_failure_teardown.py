@@ -30,26 +30,6 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.host.frames import (
-    HARNESS_NOT_CONFIGURED_ERROR_CODE,
-    HostHelloFrame,
-    HostLaunchRunnerFrame,
-    HostLaunchRunnerResultFrame,
-    decode_host_frame,
-    encode_host_frame,
-)
-from omnigent.runner.identity import token_bound_runner_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
-    SqlAlchemyConversationStore,
-)
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
 from tests.budgets import Deadline, budget
 from tests.server.helpers import (
     FakeSandboxLauncher,
@@ -58,6 +38,26 @@ from tests.server.helpers import (
     install_fake_modal_launcher,
 )
 from tests.server.helpers import websocket_scope as _websocket_scope
+from zof_neutral.host.frames import (
+    HARNESS_NOT_CONFIGURED_ERROR_CODE,
+    HostHelloFrame,
+    HostLaunchRunnerFrame,
+    HostLaunchRunnerResultFrame,
+    decode_host_frame,
+    encode_host_frame,
+)
+from zof_neutral.runner.identity import token_bound_runner_id
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.managed_hosts import parse_sandbox_config
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
+    SqlAlchemyConversationStore,
+)
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -115,7 +115,7 @@ async def teardown_env(
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/zof-neutral-host:latest"},
             }
         ),
     )
@@ -152,7 +152,7 @@ async def _sandbox_host(
         referenced for as long as the host should stay online.
     """
     scope = _websocket_scope(f"/v1/hosts/{host_id}/tunnel")
-    scope["headers"] = [(b"x-omnigent-host-token", token.encode("ascii"))]
+    scope["headers"] = [(b"x-zof-neutral-host-token", token.encode("ascii"))]
     comm = ApplicationCommunicator(app, scope)
     deadline = Deadline(15.0)
     await comm.send_input({"type": "websocket.connect"})
@@ -277,7 +277,9 @@ async def test_harness_refusal_failure_tears_down_managed_sandbox(
     env = teardown_env
     # A healthy fake host registers in well under a second; shrink the
     # online-poll budget so a registration regression fails in seconds.
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10))
+    monkeypatch.setattr(
+        "zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10)
+    )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
     launched_host_ids: list[str] = []
@@ -350,11 +352,13 @@ async def test_runner_connect_timeout_failure_tears_down_managed_sandbox(
     left to ever delete it.
     """
     env = teardown_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10))
+    monkeypatch.setattr(
+        "zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", budget(10)
+    )
     # No runner ever connects in this test by design; shrink the
     # connect grace so the launch settles in milliseconds, not 30s.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "zof_neutral.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []

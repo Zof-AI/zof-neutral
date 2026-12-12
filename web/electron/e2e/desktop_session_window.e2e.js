@@ -1,6 +1,6 @@
 // "Open in new window" pops a session out; opening it again brings that window forward.
-// Run: OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_session_window.e2e.js
-// Env: OMNIGENT_PYTHON (backend), OMNIGENT_DESKTOP_RECORD_DIR (paced recording).
+// Run: ZOF_NEUTRAL_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_session_window.e2e.js
+// Env: ZOF_NEUTRAL_PYTHON (backend), ZOF_NEUTRAL_DESKTOP_RECORD_DIR (paced recording).
 
 "use strict";
 
@@ -12,7 +12,7 @@ const path = require("node:path");
 const { desktopDepsAvailable, launchDesktop, saveRecording } = require("./desktopHarness");
 const { eventually, jsonRequest, startDesignBackend } = require("./desktopDesignPromptHarness");
 
-const RECORD_DIR = process.env.OMNIGENT_DESKTOP_RECORD_DIR;
+const RECORD_DIR = process.env.ZOF_NEUTRAL_DESKTOP_RECORD_DIR;
 const PRIOR_REPLY = "The rollout plan has two phases.";
 
 const deps = desktopDepsAvailable();
@@ -58,7 +58,7 @@ it(
   "opens a session in its own window and brings that window back on a second open",
   { skip: deps.ok ? false : `missing deps: ${deps.missing.join(", ")}`, timeout: 240_000 },
   async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-session-window-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-session-window-"));
     const recordDir = RECORD_DIR || path.join(tmpDir, "recordings");
     let backend;
     let app;

@@ -170,7 +170,7 @@ import {
 } from "@/lib/routing";
 import { SidebarHeaderActions, SidebarSearchButton } from "./SidebarHeaderActions";
 import { Button } from "@/components/ui/button";
-import { OmniGlassSurface } from "@/components/OmniGlassSurface";
+import { ZofNeutralGlassSurface } from "@/components/ZofNeutralGlassSurface";
 import {
   Dialog,
   DialogContent,
@@ -310,7 +310,7 @@ import {
 import { collectUnreadInboxItems } from "@/lib/inbox";
 import { cn } from "@/lib/utils";
 import { useFloatingPanes } from "@/shell/useFloatingPanes";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { useZofNeutralAnalytics } from "@/lib/analytics";
 import { isDesktopLayout, useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useOpenSessionWindow } from "@/hooks/useOpenSessionWindow";
 import { isOwnSessionWindow } from "@/lib/sessionWindow";
@@ -810,7 +810,7 @@ const EMPTY_CONVERSATIONS: Conversation[] = [];
  * One-time migration of localStorage pins to server-side labels.
  *
  * Pins used to live only in `localStorage` under
- * `PINNED_CONVERSATION_IDS_STORAGE_KEY`. Now they're an `omnigent.pinned`
+ * `PINNED_CONVERSATION_IDS_STORAGE_KEY`. Now they're a `zof_neutral.pinned`
  * session label so they follow the user across devices. On the first mount
  * after this ships, push any still-local pins the server doesn't already know
  * about (as the label) so no one loses their existing pins.
@@ -1142,9 +1142,9 @@ function SidebarImpl({
       return;
     }
     const bridge = window as unknown as {
-      omnigentDesktop?: { browserSetActive?: (id: string | null) => Promise<unknown> };
+      zofNeutralDesktop?: { browserSetActive?: (id: string | null) => Promise<unknown> };
     };
-    const canSetActive = bridge.omnigentDesktop?.browserSetActive !== undefined;
+    const canSetActive = bridge.zofNeutralDesktop?.browserSetActive !== undefined;
     const viewId = document
       .querySelector("[data-native-browser-view]")
       ?.getAttribute("data-native-browser-view");
@@ -1256,7 +1256,7 @@ function SidebarImpl({
   // the sidebar stays mounted across the transition into settings.
   useTrackSettingsReturn();
 
-  // Pins are stored on the server as an `omnigent.pinned` session label, so
+  // Pins are stored on the server as a `zof_neutral.pinned` session label, so
   // they follow the user across devices. `usePinnedConversations` is the
   // authoritative pinned set (independent of the paginated window); the toggle
   // mutation flips the label and refreshes that query.
@@ -1331,7 +1331,7 @@ function SidebarImpl({
   });
 
   // One-time migration: pins used to live only in localStorage. Push any
-  // still-local pins up to the server (as the `omnigent.pinned` label) the
+  // still-local pins up to the server (as the `zof_neutral.pinned` label) the
   // first time this build runs, so no one loses their existing pins, then
   // clear the legacy key so this runs at most once.
   useMigrateLocalPinsToServer(serverPinnedIdSet, pinnedLoaded, pinnedFilterHonored, ownedPinIds);
@@ -1648,7 +1648,7 @@ function SidebarImpl({
           // so muted session titles still look muted.
           "text-foreground [--foreground:var(--sidebar-foreground)]",
           "[&_[data-browser-pending]]:bg-[var(--sidebar-active)] [&_[data-browser-pending]]:text-[var(--sidebar-active-foreground)]",
-          nativeSidebarSurface ? "omnigent-native-sidebar-surface" : "omnigent-sidebar-panel",
+          nativeSidebarSurface ? "zof-neutral-native-sidebar-surface" : "zof-neutral-sidebar-panel",
           !isElectronShell() && !nativeSidebarSurface && (open || peek) && "md:pl-1",
           // Mobile (default): a fixed drawer that slides in via translate-x
           // and stops short of the right edge, leaving a tappable strip of the
@@ -1738,7 +1738,7 @@ function SidebarImpl({
         data-floating={peek ? "true" : "false"}
       >
         {mobileLayout && effectiveOpen && (
-          <OmniGlassSurface
+          <ZofNeutralGlassSurface
             variant="menu"
             borderRadius={0}
             className="sidebar-glass-surface -z-10"
@@ -2974,7 +2974,7 @@ function ConversationList({
   const workingIds = useSidebarWorkingIds(allConversations, startingId, statusView);
 
   // Project folders ({ id, name }) for grouping sessions — first-class id
-  // and/or the legacy omni_project label, unioned server-side.
+  // and/or the legacy zof_neutral_project label, unioned server-side.
   const { data: projects = [] } = useProjects();
   const sharedProjects = useSidebarSharedProjects(
     multiUser && (ownerFilter === "shared" || ownerFilter === "all"),
@@ -3132,7 +3132,7 @@ function ConversationList({
 
     // Pinned takes precedence over Project: pinning a session moves it OUT of
     // its project into the flat global Pinned section (no nested pins). Ordered
-    // by the `omnigent.pinned` label value (pin time, or a dragged position;
+    // by the `zof_neutral.pinned` label value (pin time, or a dragged position;
     // newest pin at the bottom), NOT by `updated_at`, so a
     // pinned session holds its slot when a new message bumps its `updated_at`.
     // Pins are ownership-agnostic, so the Pinned section always shows every
@@ -3175,7 +3175,7 @@ function ConversationList({
     }[] = folders.map((folder) => {
       const { id, name } = folder;
       // Dual-read membership: a session belongs to this folder if it has
-      // the first-class id OR the legacy omni_project label of this name,
+      // the first-class id OR the legacy zof_neutral_project label of this name,
       // and (filing being owner-only) the viewer owns it.
       const inProject = folderCandidates.filter(
         (c) =>
@@ -3997,7 +3997,7 @@ function ConversationList({
     [pinReorderEnabled, pinWriting, sections.pinned, activeDrag, overPin, pinBelow],
   );
 
-  // Pinned membership is server-authoritative (the `omnigent.pinned` label),
+  // Pinned membership is server-authoritative (the `zof_neutral.pinned` label),
   // so there's no client-side list to normalize against the loaded window —
   // the pinned query returns exactly the pinned sessions, unpinning removes the
   // label, and a deleted session drops out of the query on the server.
@@ -6000,7 +6000,7 @@ export function ConversationMenuItems({
   isPinned?: boolean;
   isArchived: boolean;
   isOwner: boolean;
-  // Server-wide sharing kill switch (OMNIGENT_SHARING_MODE=off): disables the
+  // Server-wide sharing kill switch (ZOF_NEUTRAL_SHARING_MODE=off): disables the
   // Share item for everyone, independent of the per-user ownership check.
   sharingOff: boolean;
   // Single-user mode: hide the Share item entirely (no other users to share
@@ -6069,7 +6069,7 @@ export function ConversationMenuItems({
   const openSessionWindow = useOpenSessionWindow();
   const { conversationId: routeSessionId } = useParams<{ conversationId: string }>();
   const showsOwnSessionWindow = isOwnSessionWindow(conversation.id, routeSessionId);
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = useZofNeutralAnalytics();
   const rebasePath = useRebasePath();
   const [view, setView] = useState<"main" | "move" | "projects" | "nests">("main");
 
@@ -7039,7 +7039,7 @@ function ConversationRowImpl({
   const viewerId = useContext(ViewerIdContext);
   const resolvedViewerId = useContext(ResolvedViewerIdContext);
   const isOwner = isOwnedByViewer(conversation, viewerId);
-  // Server-wide sharing kill switch (OMNIGENT_SHARING_MODE=off) reported by
+  // Server-wide sharing kill switch (ZOF_NEUTRAL_SHARING_MODE=off) reported by
   // /v1/info — disables the row's Share item even for managers. Fail open
   // (share enabled) while the capability probe is still loading. From context.
   const serverInfo = useContext(ServerInfoContext);
@@ -7069,7 +7069,7 @@ function ConversationRowImpl({
   // kebab submenu label ("Add to project" vs "Move session") and the pinned
   // flyout. Dual-read: prefer the first-class membership (project_id → name via
   // the list-level map from context — no per-row query), falling back to the
-  // legacy omni_project label.
+  // legacy zof_neutral_project label.
   const projectNamesById = useContext(ProjectNamesContext);
   const firstClassProjectName =
     conversation.project_id != null ? projectNamesById.get(conversation.project_id) : undefined;

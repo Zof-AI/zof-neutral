@@ -1,8 +1,8 @@
 // Persisted, per-device preference for which Inbox tab is selected ("All" /
-// "Unread" / "Awaiting response" / "Omni Advisor"), so a viewer who only wants
+// "Unread" / "Awaiting response" / "Zof Neutral Advisor"), so a viewer who only wants
 // approvals — or only new agent replies — lands on that view after a reload.
 
-const STORAGE_KEY = "omnigent:inbox-filter";
+const STORAGE_KEY = "zof-neutral:inbox-filter";
 
 /** Which slice of the Inbox is shown. */
 export type InboxFilter = "all" | "unread" | "awaiting" | "advisor";

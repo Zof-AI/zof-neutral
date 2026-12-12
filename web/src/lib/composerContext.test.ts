@@ -38,11 +38,11 @@ describe("composer context", () => {
   it("round-trips session labels and ignores malformed metadata", () => {
     expect(
       composerContextFromLabels({
-        "omnigent.composer_context.v1": composerContextToLabel(state),
+        "zof_neutral.composer_context.v1": composerContextToLabel(state),
       }),
     ).toEqual(state);
     expect(composerContextFromLabels(composerContextToLabels(state))).toEqual(state);
-    expect(composerContextFromLabels({ "omnigent.composer_context.v1": "not-json" })).toEqual({
+    expect(composerContextFromLabels({ "zof_neutral.composer_context.v1": "not-json" })).toEqual({
       workingDirectory: { kind: "unset" },
       worktree: { kind: "none" },
     });

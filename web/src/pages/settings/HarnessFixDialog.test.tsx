@@ -326,7 +326,7 @@ describe("HarnessFixDialog", () => {
     expect(screen.getByRole("heading", { name: "Set up tmux on Local laptop" })).toBeVisible();
     expect(screen.getByText("brew install tmux")).toBeVisible();
     expect(screen.getByText("brew upgrade tmux")).toBeVisible();
-    expect(screen.getByText(/quit and reopen the Omnigent app/)).toBeVisible();
+    expect(screen.getByText(/quit and reopen the Zof Neutral app/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Check again" }));
@@ -1509,7 +1509,7 @@ describe("HarnessFixDialog", () => {
     expect(screen.queryByText("Sign in with your subscription")).not.toBeInTheDocument();
   });
 
-  it("installs a cardless harness before showing the omni setup fallback", async () => {
+  it("installs a cardless harness before showing the zof-neutral setup fallback", async () => {
     vi.mocked(authenticatedFetch).mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === "/v1/harnesses") return json(catalog);
@@ -1743,7 +1743,7 @@ describe("HarnessFixDialog as a Settings overlay", () => {
     expect(check).toHaveAttribute("title", "");
     expect(screen.getByRole("button", { name: "Copy zof-neutral setup" })).toHaveAttribute(
       "data-settings-control",
-      "harness-cursor-native-detail:copyOmniSetup",
+      "harness-cursor-native-detail:copyZofNeutralSetup",
     );
     const footerClose = screen
       .getAllByRole("button", { name: "Close" })

@@ -20,7 +20,7 @@ const bridge = vi.hoisted(() => ({
 
 /** The shell's bridge, as the preload exposes it to a main window's page. */
 function stubShell(): void {
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+  (window as unknown as { zofNeutralDesktop?: unknown }).zofNeutralDesktop = {
     kind: "electron",
     floatingComposer: bridge,
   };
@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = undefined;
+  (window as unknown as { zofNeutralDesktop?: unknown }).zofNeutralDesktop = undefined;
   conversationRegistry.clear();
   useChatStore.setState({ conversationId: null });
   window.history.replaceState({}, "", "/");

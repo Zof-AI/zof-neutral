@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnigent.host.workspace_text_priority import (
+from zof_neutral.host.workspace_text_priority import (
     MAX_CHANGED_DIRECTORIES,
     ordered_directories,
     weighted_change_directories,

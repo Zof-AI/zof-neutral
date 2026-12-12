@@ -14,11 +14,11 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.db.utils import generate_task_id
-from omnigent.inner import acp_executor as acp
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-from omnigent.runtime.harnesses._scaffold import TurnContext
-from omnigent.server.schemas import CreateResponseRequest
+from zof_neutral.db.utils import generate_task_id
+from zof_neutral.inner import acp_executor as acp
+from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
+from zof_neutral.runtime.harnesses._scaffold import TurnContext
+from zof_neutral.server.schemas import CreateResponseRequest
 
 _AnswerMode = Literal["immediate", "delayed", "missing", "error"]
 _TIMING_SLACK_SECONDS = 0.5
@@ -123,7 +123,7 @@ def cancel_scenario(
         monkeypatch.setattr(acp._proc, "terminate_tree", terminate)
         monkeypatch.setattr(acp._proc, "kill_tree", kill)
         executor = acp.AcpExecutor(
-            acp.AcpAgentConfig(command="stub-agent", name="stub", omnigent_mcp=False)
+            acp.AcpAgentConfig(command="stub-agent", name="stub", zof_neutral_mcp=False)
         )
         adapter = ExecutorAdapter(lambda: executor, session_key="stub")
         ctx = TurnContext(
@@ -218,7 +218,7 @@ async def test_cancel_logs_prompt_error_before_teardown(
 
 
 def test_reap_budget_is_executor_owned() -> None:
-    from omnigent.inner.executor import MockExecutor
+    from zof_neutral.inner.executor import MockExecutor
 
     executor = acp.AcpExecutor(acp.AcpAgentConfig(command="stub-agent"))
     assert executor.close_timeout() > (

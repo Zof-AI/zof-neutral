@@ -1,5 +1,5 @@
 import { createContext, forwardRef, useContext, type ComponentPropsWithoutRef } from "react";
-import { OmniGlassSurface } from "@/components/OmniGlassSurface";
+import { ZofNeutralGlassSurface } from "@/components/ZofNeutralGlassSurface";
 import { Button } from "@/components/ui/button";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export function MobileHeaderButtonGroup({
           isMobile && "relative isolate h-11 rounded-[20px] px-2 [&:not(:has(button))]:hidden",
         )}
       >
-        {isMobile && <OmniGlassSurface borderRadius={20} className="-z-10" />}
+        {isMobile && <ZofNeutralGlassSurface borderRadius={20} className="-z-10" />}
         {children}
       </div>
     </MobileHeaderButtonGroupContext.Provider>
@@ -51,7 +51,7 @@ export const MobileHeaderButton = forwardRef<
       {isMobile ? (
         <>
           <span className="relative z-10 flex items-center justify-center">{children}</span>
-          {glass && !grouped && <OmniGlassSurface width={44} height={44} borderRadius={22} />}
+          {glass && !grouped && <ZofNeutralGlassSurface width={44} height={44} borderRadius={22} />}
         </>
       ) : (
         children

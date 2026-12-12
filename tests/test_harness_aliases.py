@@ -1,16 +1,16 @@
-"""Tests for omnigent.harness_aliases."""
+"""Tests for zof_neutral.harness_aliases."""
 
 from __future__ import annotations
 
 import pytest
 
-from omnigent.harness_aliases import (
+from zof_neutral.harness_aliases import (
     canonicalize_harness,
     harness_account_key,
     is_native_harness,
     native_terminal_name,
 )
-from omnigent.spec._omnigent_compat import OMNIGENT_HARNESSES
+from zof_neutral.spec._zof_neutral_compat import ZOF_NEUTRAL_HARNESSES
 
 
 @pytest.mark.parametrize(
@@ -20,7 +20,7 @@ from omnigent.spec._omnigent_compat import OMNIGENT_HARNESSES
         ("native-pi", "pi-native"),
         ("native-kiro", "kiro-native"),
         # Docs / runtime-dispatch spelling of the openai-agents harness;
-        # specs and OMNIGENT_HARNESSES use "openai-agents".
+        # specs and ZOF_NEUTRAL_HARNESSES use "openai-agents".
         ("openai-agents-sdk", "openai-agents"),
         # Canonical names pass through unchanged.
         ("openai-agents", "openai-agents"),
@@ -44,7 +44,7 @@ def test_canonicalize_harness(alias: str | None, canonical: str | None) -> None:
     """Alias spellings map to canonical ids; everything else passes through.
 
     A missing ``openai-agents-sdk`` mapping breaks the documented
-    ``omnigent run ... --harness openai-agents-sdk`` invocation at
+    ``zof-neutral run ... --harness openai-agents-sdk`` invocation at
     ``_validate_harness``.
     """
     assert canonicalize_harness(alias) == canonical
@@ -82,7 +82,7 @@ def test_harness_account_key(harness: str | None, expected: str | None) -> None:
         ("native-antigravity", True),
         ("agy-native", True),
         ("native-agy", True),
-        # SDK harnesses are NOT native — they replay the Omnigent
+        # SDK harnesses are NOT native — they replay the Zof Neutral
         # transcript and don't own an on-disk runtime transcript. A
         # regression that classified these as native would wrongly route a
         # fork into the native-rebuild path.
@@ -112,10 +112,10 @@ def test_is_native_harness(harness: str | None, expected: bool) -> None:
     assert is_native_harness(harness) is expected
 
 
-def test_kiro_native_is_valid_omnigent_harness_but_plain_kiro_is_not() -> None:
+def test_kiro_native_is_valid_zof_neutral_harness_but_plain_kiro_is_not() -> None:
     """Kiro's native identity is canonical; plain ``kiro`` is not a generic harness."""
-    assert "kiro-native" in OMNIGENT_HARNESSES
-    assert "kiro" not in OMNIGENT_HARNESSES
+    assert "kiro-native" in ZOF_NEUTRAL_HARNESSES
+    assert "kiro" not in ZOF_NEUTRAL_HARNESSES
 
 
 @pytest.mark.parametrize(

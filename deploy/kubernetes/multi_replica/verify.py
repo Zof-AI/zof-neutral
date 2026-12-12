@@ -90,7 +90,7 @@ def agent_bundle(name: str, mock_url: str) -> bytes:
         "name": name,
         "prompt": "You are a helpful assistant.",
         "executor": {
-            "type": "omnigent",
+            "type": "zof-neutral",
             "model": "mock-prototype",
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", **connection},
@@ -128,12 +128,12 @@ async def verify(args) -> None:
         "--kubeconfig",
         str(args.kubeconfig),
         "--context",
-        "kind-omnigent-nginx-prototype",
+        "kind-zof-neutral-nginx-prototype",
         "-n",
-        "omnigent-prototype",
+        "zof-neutral-prototype",
     ]
     host_id = uuid.uuid4().hex
-    container = f"omnigent-prototype-client-{host_id[:8]}"
+    container = f"zof-neutral-prototype-client-{host_id[:8]}"
     marker = uuid.uuid4().hex
     report = {"host_id": host_id, "samples": [], "sse_connections": 0}
     sse_text = []
@@ -153,7 +153,7 @@ async def verify(args) -> None:
         mock_url = f"http://127.0.0.1:{mock_port}"
         client = httpx.AsyncClient(
             base_url=args.url,
-            headers={"Origin": "omnigent://internal", KEY_HEADER: host_id},
+            headers={"Origin": "zof-neutral://internal", KEY_HEADER: host_id},
             timeout=5,
             trust_env=False,
         )
@@ -173,9 +173,9 @@ async def verify(args) -> None:
             return response
 
         health = await eventually(ingress_ready, timeout=30)
-        report["initial_upstream"] = health.headers.get("x-omnigent-upstream")
+        report["initial_upstream"] = health.headers.get("x-zof-neutral-upstream")
         initial_pods = json.loads(
-            await command(*kube, "get", "pods", "-l", "app=omnigent", "-o", "json")
+            await command(*kube, "get", "pods", "-l", "app=zof-neutral", "-o", "json")
         )
         old_names = {pod["metadata"]["name"] for pod in initial_pods["items"]}
         report["initial_pods"] = sorted(old_names)
@@ -185,7 +185,7 @@ async def verify(args) -> None:
         for _ in range(32):
             response = await client.get("/health", headers={KEY_HEADER: uuid.uuid4().hex})
             response.raise_for_status()
-            backends.add(response.headers["x-omnigent-upstream"])
+            backends.add(response.headers["x-zof-neutral-upstream"])
             if len(backends) == 2:
                 break
         if len(backends) != 2:
@@ -199,17 +199,17 @@ async def verify(args) -> None:
             "--network",
             "host",
             "-e",
-            f"OMNIGENT_HOST_ID={host_id}",
+            f"ZOF_NEUTRAL_HOST_ID={host_id}",
             "-e",
-            "OMNIGENT_HOST_NAME=nginx-prototype",
+            "ZOF_NEUTRAL_HOST_NAME=nginx-prototype",
             "-e",
-            "OMNIGENT_HOST_SLICE_KEY_ENABLED=1",
+            "ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED=1",
             "-e",
-            "OMNIGENT_AUTH_ENABLED=0",
-            "omnigent-prototype-client:local",
+            "ZOF_NEUTRAL_AUTH_ENABLED=0",
+            "zof-neutral-prototype-client:local",
             "python",
             "-m",
-            "omnigent",
+            "zof-neutral",
             "host",
             "--server",
             args.url,
@@ -356,7 +356,7 @@ async def verify(args) -> None:
                 try:
                     response = await client.get(path, timeout=2)
                     status = response.status_code
-                    upstream = response.headers.get("x-omnigent-upstream")
+                    upstream = response.headers.get("x-zof-neutral-upstream")
                 except httpx.HTTPError:
                     status, upstream = "connection_error", None
                 report["samples"].append(
@@ -372,15 +372,15 @@ async def verify(args) -> None:
         )
         report["rollout_started_at"] = round(time.monotonic() - started, 3)
         print("Replacing both server pods while the agent turn and shell are live...", flush=True)
-        await command(*kube, "rollout", "restart", "deployment/omnigent")
+        await command(*kube, "rollout", "restart", "deployment/zof-neutral")
         print(
-            await command(*kube, "rollout", "status", "deployment/omnigent", "--timeout=180s"),
+            await command(*kube, "rollout", "status", "deployment/zof-neutral", "--timeout=180s"),
             flush=True,
         )
 
         async def replaced():
             pods = json.loads(
-                await command(*kube, "get", "pods", "-l", "app=omnigent", "-o", "json")
+                await command(*kube, "get", "pods", "-l", "app=zof-neutral", "-o", "json")
             )
             names = {pod["metadata"]["name"] for pod in pods["items"]}
             if old_names.isdisjoint(names) and len(names) == 2:
@@ -413,7 +413,7 @@ async def verify(args) -> None:
             nonlocal ws
             await ws.close()
             ws = await connect(ws_url, origin=args.url)
-            report["final_upstream"] = ws.response.headers.get("x-omnigent-upstream")
+            report["final_upstream"] = ws.response.headers.get("x-zof-neutral-upstream")
             await ws.send(b'printf \'after:%s:%s\\n\' "$$" "$PROTOTYPE_MARKER"\n')
             return await terminal_reply(ws, rf"after:(\d+):{marker}")
 
@@ -523,7 +523,7 @@ async def verify(args) -> None:
                 await command(
                     "docker",
                     "cp",
-                    f"{container}:/root/.omnigent/logs",
+                    f"{container}:/root/.zof-neutral/logs",
                     str(args.output / "client-logs"),
                 )
             try:

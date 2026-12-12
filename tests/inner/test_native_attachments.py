@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.native_attachments import (
+from zof_neutral.inner.native_attachments import (
     ATTACHMENT_MARKER_STRIP_PATTERN,
     CAP_FILESYSTEM_ATTACHMENT_DELIVERY,
     CAP_FILESYSTEM_ATTACHMENTS,
@@ -53,7 +53,7 @@ def test_resize_alias_copy_failure_leaves_no_partial_cache(
         raise OSError("disk full")
 
     with monkeypatch.context() as patch:
-        patch.setattr("omnigent.inner.native_attachments.shutil.copyfile", fail_copy)
+        patch.setattr("zof_neutral.inner.native_attachments.shutil.copyfile", fail_copy)
         assert codex_resize_metadata_path(path, dimensions) == path
     assert list(tmp_path.iterdir()) == [path]
     alias = codex_resize_metadata_path(path, dimensions)
@@ -189,7 +189,7 @@ def test_materialize_attachment_unresolved_file_id_logs_error(
     """
     block = {"type": "input_image", "file_id": "file_unresolved"}
 
-    with caplog.at_level(logging.ERROR, logger="omnigent.inner.native_attachments"):
+    with caplog.at_level(logging.ERROR, logger="zof_neutral.inner.native_attachments"):
         path = materialize_attachment(block, tmp_path)
 
     assert path is None
@@ -442,8 +442,8 @@ def test_attachment_cache_isolates_sessions_and_leaves_git_workspace_clean(
     """Uploads from two sessions stay separate and never dirty the checkout."""
     import subprocess
 
-    storage = tmp_path / "omnigent"
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(storage))
+    storage = tmp_path / "zof-neutral"
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(storage))
     workspace = tmp_path / "repo"
     workspace.mkdir()
     subprocess.run(["git", "init", "--quiet", str(workspace)], check=True)
@@ -460,14 +460,15 @@ def test_attachment_cache_isolates_sessions_and_leaves_git_workspace_clean(
     assert status == ""
 
 
-def test_attachment_cache_defaults_to_omnigent_folder(
+def test_attachment_cache_defaults_to_zof_neutral_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The default storage location is independent of the working directory."""
-    monkeypatch.delenv("OMNIGENT_DATA_DIR")
+    monkeypatch.delenv("ZOF_NEUTRAL_DATA_DIR")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     assert (
-        attachment_cache_dir(tmp_path / "bridge").parent == tmp_path / ".omnigent" / "attachments"
+        attachment_cache_dir(tmp_path / "bridge").parent
+        == tmp_path / ".zof-neutral" / "attachments"
     )
 
 
@@ -529,12 +530,12 @@ async def test_re_resolution_takes_the_filename_from_stored_metadata() -> None:
 )
 async def test_native_file_delivery(key: str, tmp_path: Path) -> None:
     """File-path adapters expose uploaded MP4 bytes through the existing renderer."""
-    from omnigent.inner.native_attachments import (
+    from zof_neutral.inner.native_attachments import (
         FILESYSTEM_ATTACHMENT_UPLOAD_HARNESSES,
     )
 
     assert f"{key}-native" in FILESYSTEM_ATTACHMENT_UPLOAD_HARNESSES
-    render = importlib.import_module(f"omnigent.inner.{key}_native_executor")._content_to_text
+    render = importlib.import_module(f"zof_neutral.inner.{key}_native_executor")._content_to_text
     bridge = tmp_path / key
     body = b"synthetic video bytes"
     client = _FakeFileClient(
@@ -696,7 +697,7 @@ async def test_re_resolution_carries_the_recorded_delivery(
 
 def test_client_server_filesystem_extension_parity() -> None:
     """Client and server default to the same filesystem attachment extensions."""
-    from omnigent.inner.native_attachments import DEFAULT_FILESYSTEM_ATTACHMENT_EXTENSIONS
+    from zof_neutral.inner.native_attachments import DEFAULT_FILESYSTEM_ATTACHMENT_EXTENSIONS
 
     ts_path = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "attachments.ts"
     if not ts_path.exists():
@@ -810,7 +811,7 @@ async def test_resolve_file_id_block_no_notice_without_source_metadata() -> None
 
 def test_room_context_block_is_a_bounded_framework_notice() -> None:
     """The server's room context rides in a framework notice, capped in size."""
-    from omnigent.inner.native_attachments import (
+    from zof_neutral.inner.native_attachments import (
         FRAMEWORK_NOTICE_BLOCK_TYPE,
         ROOM_CONTEXT_KEY,
         ROOM_CONTEXT_MAX_CHARS,
@@ -824,7 +825,7 @@ def test_room_context_block_is_a_bounded_framework_notice() -> None:
 
 def test_framework_notices_returns_room_context_and_resize_notices() -> None:
     """Room context is rendered under its header; resize notices keep working."""
-    from omnigent.inner.native_attachments import (
+    from zof_neutral.inner.native_attachments import (
         ROOM_CONTEXT_FOOTER,
         ROOM_CONTEXT_HEADER,
         framework_notice_block,
@@ -851,14 +852,14 @@ def test_framework_notices_returns_room_context_and_resize_notices() -> None:
 )
 def test_room_context_ignores_non_text_or_empty_values(metadata: dict[str, object]) -> None:
     """Only non-empty strings become room context."""
-    from omnigent.inner.native_attachments import framework_notice_block, framework_notices
+    from zof_neutral.inner.native_attachments import framework_notice_block, framework_notices
 
     assert framework_notices([framework_notice_block(metadata)]) == []
 
 
 def test_room_context_notice_bounds_oversized_metadata() -> None:
     """Metadata built without the helper is still capped when rendered."""
-    from omnigent.inner.native_attachments import (
+    from zof_neutral.inner.native_attachments import (
         ROOM_CONTEXT_MAX_CHARS,
         framework_notice_block,
         framework_notices,
@@ -872,7 +873,7 @@ def test_room_context_notice_bounds_oversized_metadata() -> None:
 
 def test_expand_framework_notices_renders_room_context_as_system_context() -> None:
     """Non-native providers get room context as a system message, not user text."""
-    from omnigent.inner.native_attachments import (
+    from zof_neutral.inner.native_attachments import (
         expand_framework_notices,
         framework_notices,
         room_context_block,

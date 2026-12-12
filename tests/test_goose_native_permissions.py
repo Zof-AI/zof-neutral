@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 
-import omnigent.harnesses.goose_native.permissions as gp
-from omnigent.harnesses.goose_native.permissions import (
+import zof_neutral.harnesses.goose_native.permissions as gp
+from zof_neutral.harnesses.goose_native.permissions import (
     goose_permission_elicitation_id,
     parse_goose_approval_prompt,
 )

@@ -332,7 +332,7 @@ describe("rankSessionMentions", () => {
 
 describe("detectMentionAt", () => {
   it("continues across a space only while a listed session title still matches", () => {
-    const titles = ["Casual greeting", "Explain Omnigent Repo"];
+    const titles = ["Casual greeting", "Explain Zof Neutral Repo"];
     expect(detectMentionAt("hi @casual g", 12, titles)).toEqual({
       query: "casual g",
       start: 3,

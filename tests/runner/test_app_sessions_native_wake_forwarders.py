@@ -13,14 +13,14 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.runner import app as runner_app_mod
-from omnigent.runner import subagent_work
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.helpers import NullServerClient
+from zof_neutral.entities.session_resources import SessionResourceView
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
+from zof_neutral.runner import app as runner_app_mod
+from zof_neutral.runner import subagent_work
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 @dataclass
@@ -41,7 +41,7 @@ class _WakePost:
 
 class _QueuedResponseServerClient:
     """
-    Omnigent HTTP client stub that returns a fixed queue of real responses.
+    Zof Neutral HTTP client stub that returns a fixed queue of real responses.
 
     A real stub (NOT ``MagicMock``) so that an unexpected attribute access or
     an extra POST beyond the queue fails the test loudly instead of silently
@@ -116,7 +116,7 @@ async def test_wake_post_retries_transient_503_then_succeeds(
     """
     A transient 503 wake response is retried and the next 200 succeeds.
 
-    Guards the core bug: Omnigent returns a genuine 503 ``RUNNER_UNAVAILABLE``
+    Guards the core bug: Zof Neutral returns a genuine 503 ``RUNNER_UNAVAILABLE``
     *response* (not a transport exception) while the parent's runner tunnel
     reconnects. The wake POST must treat that as a failure and retry, not
     accept it as delivered.
@@ -291,7 +291,7 @@ def test_wake_post_transport_error_is_retryable() -> None:
     A transport-level error (no response) is always retryable.
 
     A ``ConnectError`` carries no HTTP response — the POST may never have
-    reached Omnigent — so the wake should be retried.
+    reached Zof Neutral — so the wake should be retried.
     """
     request = httpx.Request("POST", "http://test/v1/sessions/p/events")
     exc = httpx.ConnectError("connection refused", request=request)
@@ -409,7 +409,7 @@ async def test_teardown_codex_native_app_server_cancels_forwarder_and_closes_ser
     cancel the registered forwarder and close the registered app-server.
     """
     session_id = "c0d3f00d0000000000000000deadbeef"
-    from omnigent.runner.native import orchestration
+    from zof_neutral.runner.native import orchestration
 
     original_dir = tmp_path / "original"
     replacement_dir = Path(str(original_dir)) if same_path else tmp_path / "replacement"
@@ -818,7 +818,7 @@ async def test_auto_create_claude_terminal_recreate_cancels_prior_forwarder(
             raise
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.forwarder.supervise_forwarder",
+        "zof_neutral.harnesses.claude_native.forwarder.supervise_forwarder",
         _parking_forwarder,
     )
 
@@ -917,7 +917,7 @@ async def test_auto_create_codex_terminal_recovers_without_restarting_healthy_se
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A lost TUI preserves a healthy backend; stale backends get one replacement."""
-    import omnigent.harnesses.codex_native.app_server as codex_app_mod
+    import zof_neutral.harnesses.codex_native.app_server as codex_app_mod
 
     session_id = "a3f4361a350851cfb9eb3db2bf2b0380"
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60936b"
@@ -925,10 +925,10 @@ async def test_auto_create_codex_terminal_recovers_without_restarting_healthy_se
     rotated_session_id = "5c0e2f8b9d7a4e61b3f2a1c0d9e8f7a6"
     rotated_thread_id = "019e96aa-0be2-7343-8d3b-6f914d6093a1"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: None)
 
     class _SnapshotServerClient:
         """Server client returning a persisted resume thread + one item."""
@@ -1111,7 +1111,7 @@ async def test_auto_create_codex_terminal_recovers_without_restarting_healthy_se
         spec_version=1,
         name="codex",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "codex-native", "model": "gpt-5-default"},
         ),
     )
@@ -1233,7 +1233,7 @@ async def test_forwarder_task_exit_paths_are_logged(
         return None
 
     try:
-        with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.INFO, logger="zof_neutral.runner.app"):
             parked_task = asyncio.create_task(_parked(), name="claude-forwarder-cancelled")
             runner_app_mod._register_auto_forwarder_task(cancelled_id, parked_task)
             await asyncio.sleep(0)
@@ -1254,7 +1254,7 @@ async def test_forwarder_task_exit_paths_are_logged(
             return [
                 record
                 for record in caplog.records
-                if record.name == "omnigent.runner.app"
+                if record.name == "zof_neutral.runner.app"
                 and record.levelno == level
                 and needle in record.getMessage()
             ]
@@ -1287,15 +1287,15 @@ async def test_auto_create_codex_terminal_refused_resume_closes_app_server(
     :param tmp_path: Temporary directory for isolated bridge state.
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    import omnigent.harnesses.codex_native.app_server as codex_app_mod
+    import zof_neutral.harnesses.codex_native.app_server as codex_app_mod
 
     session_id = "b7d2c1e0aa114b52b7c2f1d3e4a5b6c7"
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60936c"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: None)
 
     class _SnapshotServerClient:
         """Server client whose snapshot carries a persisted resume thread."""
@@ -1412,7 +1412,7 @@ async def test_auto_create_codex_terminal_refused_resume_closes_app_server(
         spec_version=1,
         name="codex",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "codex-native", "model": "gpt-5-default"},
         ),
     )
@@ -1469,17 +1469,17 @@ async def test_auto_create_codex_terminal_retries_refused_resume_on_same_thread(
     :param monkeypatch: Pytest monkeypatch fixture.
     :param refusal: JSON-RPC error Codex returns for the first resume.
     """
-    import omnigent.harnesses.codex_native.app_server as codex_app_mod
-    import omnigent.runner.native.orchestration as orchestration_mod
+    import zof_neutral.harnesses.codex_native.app_server as codex_app_mod
+    import zof_neutral.runner.native.orchestration as orchestration_mod
 
     monkeypatch.setattr(orchestration_mod, "_CODEX_MISSING_ROLLOUT_RETRY_DELAYS_S", (0.0, 0.0))
     session_id = "d7a1c2e3f4b5a6c7d8e9f0a1b2c3d4e5"
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60936e"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: None)
 
     posted: list[str] = []
 
@@ -1652,7 +1652,7 @@ async def test_auto_create_codex_terminal_retries_refused_resume_on_same_thread(
         spec_version=1,
         name="codex",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "codex-native", "model": "gpt-5-default"},
         ),
     )
@@ -1747,17 +1747,17 @@ async def test_auto_create_codex_terminal_unreadable_thread_starts_fresh(
     :param expected_error_substring: Substring from the error that must appear in
         the reset notice surfaced into the session.
     """
-    import omnigent.harnesses.codex_native.app_server as codex_app_mod
-    import omnigent.runner.native.orchestration as orchestration_mod
+    import zof_neutral.harnesses.codex_native.app_server as codex_app_mod
+    import zof_neutral.runner.native.orchestration as orchestration_mod
 
     monkeypatch.setattr(orchestration_mod, "_CODEX_MISSING_ROLLOUT_RETRY_DELAYS_S", (0.0, 0.0))
     session_id = "c8e3d2f1bb225c63c8d3a2e4f5b6c7d8"
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60936d"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: None)
 
     posted: list[dict[str, Any]] = []
 
@@ -1932,13 +1932,13 @@ async def test_auto_create_codex_terminal_unreadable_thread_starts_fresh(
         spec_version=1,
         name="codex",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="zof-neutral",
             config={"harness": "codex-native", "model": "gpt-5-default"},
         ),
     )
 
     try:
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
             await runner_app_mod._auto_create_codex_terminal(
                 session_id,
                 _FakeResourceRegistry(),  # type: ignore[arg-type]
@@ -1960,7 +1960,7 @@ async def test_auto_create_codex_terminal_unreadable_thread_starts_fresh(
         # The body names codex as the source and quotes its own error text.
         assert "Codex could not load" in notice["data"]["item_data"]["message"]
         assert expected_error_substring in notice["data"]["item_data"]["message"]
-        assert connected == ["omnigent-codex-native-auto"], (
+        assert connected == ["zof-neutral-codex-native-auto"], (
             "the fresh-thread path must connect the discovery listener"
         )
         assert launched_args and thread_id not in launched_args[0], (

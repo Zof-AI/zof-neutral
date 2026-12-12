@@ -7,13 +7,13 @@
 // stop driving Databricks login inside its own BrowserWindow, which SSO providers
 // and Databricks itself are locking down.
 //
-// The OAuth client is a public, first-party Databricks app (client_id "omnigent",
+// The OAuth client is a public, first-party Databricks app (client_id "zof-neutral",
 // PKCE, no secret) registered as a published connector. Optional env:
-//   OMNIGENT_DATABRICKS_OAUTH_CLIENT_ID      (default "omnigent"; override for a custom test app)
-//   OMNIGENT_DATABRICKS_OAUTH_CLIENT_SECRET  (only for a CONFIDENTIAL test app; unset for the public
-//                                        "omnigent" client, which authenticates with PKCE alone)
-//   OMNIGENT_DATABRICKS_OAUTH_SCOPES    (default "all-apis offline_access")
-//   OMNIGENT_DATABRICKS_OAUTH_FORCE_REFRESH=1  (testing: treat the stored access token as always
+//   ZOF_NEUTRAL_DATABRICKS_OAUTH_CLIENT_ID      (default "zof-neutral"; override for a custom test app)
+//   ZOF_NEUTRAL_DATABRICKS_OAUTH_CLIENT_SECRET  (only for a CONFIDENTIAL test app; unset for the public
+//                                        "zof-neutral" client, which authenticates with PKCE alone)
+//   ZOF_NEUTRAL_DATABRICKS_OAUTH_SCOPES    (default "all-apis offline_access")
+//   ZOF_NEUTRAL_DATABRICKS_OAUTH_FORCE_REFRESH=1  (testing: treat the stored access token as always
 //                                        expired, so the refresh path runs on every connect/reload)
 //
 // The authorize request goes directly to the entered origin's /oidc/v1/authorize.
@@ -39,12 +39,12 @@ const REDIRECT_BASE = "http://localhost";
 const DEFAULT_SCOPES = "all-apis offline_access";
 // Public first-party OAuth client (PKCE, no secret), registered as a published
 // connector. Overridable via env so a custom app integration can be used for
-// testing before the published "omnigent" connector exists.
-const OAUTH_CLIENT_ID = (process.env.OMNIGENT_DATABRICKS_OAUTH_CLIENT_ID || "omnigent").trim();
-// The shipped "omnigent" client is public (PKCE, no secret). A confidential
+// testing before the published "zof-neutral" connector exists.
+const OAUTH_CLIENT_ID = (process.env.ZOF_NEUTRAL_DATABRICKS_OAUTH_CLIENT_ID || "zof-neutral").trim();
+// The shipped "zof-neutral" client is public (PKCE, no secret). A confidential
 // custom app used for testing needs its secret sent on token/refresh; unset for
 // a public client, so this is omitted and PKCE alone authenticates.
-const OAUTH_CLIENT_SECRET = (process.env.OMNIGENT_DATABRICKS_OAUTH_CLIENT_SECRET || "").trim();
+const OAUTH_CLIENT_SECRET = (process.env.ZOF_NEUTRAL_DATABRICKS_OAUTH_CLIENT_SECRET || "").trim();
 // Bound on how long we wait for the human to finish logging in in the browser.
 const AUTH_TIMEOUT_MS = 300_000;
 // Per-request network timeout for the token endpoint (and other back-channel
@@ -63,7 +63,7 @@ const TRUSTED_HOST_SUFFIXES = [".databricks.com", ".azuredatabricks.net"];
 /** Read the optional OAuth config from the environment. */
 function config() {
   return {
-    scopes: (process.env.OMNIGENT_DATABRICKS_OAUTH_SCOPES ?? DEFAULT_SCOPES).trim(),
+    scopes: (process.env.ZOF_NEUTRAL_DATABRICKS_OAUTH_SCOPES ?? DEFAULT_SCOPES).trim(),
   };
 }
 
@@ -82,7 +82,7 @@ function isTrustedDatabricksOrigin(url) {
   }
 }
 
-// ── Token store (~/.omnigent, encrypted at rest via safeStorage) ─────────────
+// ── Token store (~/.zof-neutral, encrypted at rest via safeStorage) ─────────────
 
 const tokenStore = createTokenStore({
   fileName: "databricks_oauth_tokens.json",
@@ -133,7 +133,7 @@ function saveWorkspaceToken(workspaceOrigin, tokens, account) {
 async function postToken(tokenUrl, body, { signal } = {}) {
   signal?.throwIfAborted();
   const endpoint = new URL(tokenUrl);
-  console.log("[omnigent] databricks oauth: token request", {
+  console.log("[zof-neutral] databricks oauth: token request", {
     origin: endpoint.origin,
     path: endpoint.pathname,
     grantType: body.get("grant_type"),
@@ -176,7 +176,7 @@ async function postToken(tokenUrl, body, { signal } = {}) {
     requestId,
     outcome: resp.ok ? "accepted" : "rejected",
   });
-  console.log("[omnigent] databricks oauth: token response", {
+  console.log("[zof-neutral] databricks oauth: token response", {
     origin: endpoint.origin,
     status: resp.status,
     errorCode,
@@ -245,7 +245,7 @@ async function doRefresh(workspaceOrigin, entry) {
   });
   if (OAUTH_CLIENT_SECRET) body.set("client_secret", OAUTH_CLIENT_SECRET);
   console.log(
-    `[omnigent] databricks oauth: refreshing token for ${workspaceOrigin} at ${endpoint}`,
+    `[zof-neutral] databricks oauth: refreshing token for ${workspaceOrigin} at ${endpoint}`,
   );
   let minted;
   try {
@@ -256,7 +256,7 @@ async function doRefresh(workspaceOrigin, entry) {
     if (e.status === 400 || e.status === 401) {
       deleteStoredToken(workspaceOrigin);
       console.warn(
-        `[omnigent] databricks oauth: grant dead (HTTP ${e.status}) for ${workspaceOrigin}; ` +
+        `[zof-neutral] databricks oauth: grant dead (HTTP ${e.status}) for ${workspaceOrigin}; ` +
           "cleared stored token, will require a fresh login",
       );
     }
@@ -273,7 +273,7 @@ async function doRefresh(workspaceOrigin, entry) {
   };
   saveTokens(workspaceOrigin, next);
   console.log(
-    `[omnigent] databricks oauth: refreshed ${workspaceOrigin} ` +
+    `[zof-neutral] databricks oauth: refreshed ${workspaceOrigin} ` +
       `(refresh_token rotated=${rotated}, valid ~${Math.max(0, next.expires_at - Math.floor(Date.now() / 1000))}s)`,
   );
   return next;
@@ -305,20 +305,20 @@ async function getValidStoredToken(workspaceOrigin) {
     });
   }
   const now = Math.floor(Date.now() / 1000);
-  // Testing lever: OMNIGENT_DATABRICKS_OAUTH_FORCE_REFRESH=1 treats the stored
+  // Testing lever: ZOF_NEUTRAL_DATABRICKS_OAUTH_FORCE_REFRESH=1 treats the stored
   // access token as always expired, so the refresh path runs on every connect
   // and every session-expiry reload — no waiting for real expiry to exercise it.
-  const forceRefresh = process.env.OMNIGENT_DATABRICKS_OAUTH_FORCE_REFRESH === "1";
+  const forceRefresh = process.env.ZOF_NEUTRAL_DATABRICKS_OAUTH_FORCE_REFRESH === "1";
   if (!forceRefresh && typeof entry.expires_at === "number" && entry.expires_at > now) {
     console.log(
-      `[omnigent] databricks oauth: using cached token for ${workspaceOrigin} ` +
+      `[zof-neutral] databricks oauth: using cached token for ${workspaceOrigin} ` +
         `(valid ~${entry.expires_at - now}s)`,
     );
     return entry.access_token;
   }
   if (typeof entry.refresh_token === "string" && entry.refresh_token) {
     console.log(
-      `[omnigent] databricks oauth: ${forceRefresh ? "FORCE_REFRESH" : "token expired"} for ` +
+      `[zof-neutral] databricks oauth: ${forceRefresh ? "FORCE_REFRESH" : "token expired"} for ` +
         `${workspaceOrigin} → refreshing`,
     );
     return (await refreshStoredToken(workspaceOrigin, entry)).access_token;
@@ -372,7 +372,7 @@ async function probeOAuthClientAvailable(origin, { signal } = {}) {
     // A redirect (Node reports 3xx here; some stacks surface a manual redirect
     // as an opaqueredirect with status 0) is the login challenge → client OK.
     const ok = (resp.status >= 300 && resp.status < 400) || resp.type === "opaqueredirect";
-    console.log("[omnigent] databricks oauth: authorize preflight", {
+    console.log("[zof-neutral] databricks oauth: authorize preflight", {
       origin,
       clientId: OAUTH_CLIENT_ID,
       status: resp.status,
@@ -380,14 +380,14 @@ async function probeOAuthClientAvailable(origin, { signal } = {}) {
     });
     if (!ok) {
       console.warn(
-        `[omnigent] databricks oauth: authorize preflight for client ${OAUTH_CLIENT_ID} ` +
+        `[zof-neutral] databricks oauth: authorize preflight for client ${OAUTH_CLIENT_ID} ` +
           `returned HTTP ${resp.status} (not a login challenge) — treating client as unavailable`,
       );
     }
     return ok;
   } catch (e) {
     signal?.throwIfAborted();
-    console.warn(`[omnigent] databricks oauth: authorize preflight failed: ${e.message}`);
+    console.warn(`[zof-neutral] databricks oauth: authorize preflight failed: ${e.message}`);
     return false;
   }
 }
@@ -395,7 +395,7 @@ async function probeOAuthClientAvailable(origin, { signal } = {}) {
 async function runInteractiveLogin(origin, { signal } = {}) {
   signal?.throwIfAborted();
   const { scopes } = config();
-  console.log("[omnigent] databricks oauth: interactive login", {
+  console.log("[zof-neutral] databricks oauth: interactive login", {
     origin,
     clientId: OAUTH_CLIENT_ID,
     scopes,
@@ -430,19 +430,19 @@ async function runInteractiveLogin(origin, { signal } = {}) {
       return `${origin}/oidc/v1/authorize?${authQuery}`;
     },
     openExternal: (url) => shell.openExternal(url),
-    onOpened: () => console.log("[omnigent] databricks oauth: opened system browser for sign-in"),
+    onOpened: () => console.log("[zof-neutral] databricks oauth: opened system browser for sign-in"),
     pages: {
       received: [
         "Databricks sign-in received",
-        "Return to Omnigent to finish connecting, then close this tab.",
+        "Return to Zof Neutral to finish connecting, then close this tab.",
       ],
       failed: [
         "Databricks sign-in was not completed",
-        "Close this tab and try connecting again in Omnigent.",
+        "Close this tab and try connecting again in Zof Neutral.",
       ],
       incomplete: [
         "Databricks sign-in could not be completed",
-        "Close this tab and try connecting again in Omnigent.",
+        "Close this tab and try connecting again in Zof Neutral.",
       ],
     },
     signal,
@@ -461,7 +461,7 @@ async function runInteractiveLogin(origin, { signal } = {}) {
     }
     issuerOrigin = new URL(callback.iss).origin;
   }
-  console.log("[omnigent] databricks oauth: validated callback", {
+  console.log("[zof-neutral] databricks oauth: validated callback", {
     enteredOrigin: origin,
     issuerOrigin,
     hasIssuer: Boolean(callback.iss),

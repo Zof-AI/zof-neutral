@@ -9,8 +9,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-import omnigent.server.app as app_module
-from omnigent.extensions import (
+import zof_neutral.server.app as app_module
+from zof_neutral.extensions import (
     EXTENSION_API_VERSION,
     ExtensionEntrypoints,
     ExtensionManifest,
@@ -19,14 +19,14 @@ from omnigent.extensions import (
     PageContribution,
     PrimaryNavigationContribution,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import AuthProvider, UnifiedAuthProvider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import AuthProvider, UnifiedAuthProvider
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _ADMIN = "admin@extensions.test"
 _USER = "user@extensions.test"
@@ -37,9 +37,9 @@ def _manifest(extension_id: str = "acme.review") -> ExtensionManifest:
     return ExtensionManifest(
         id=extension_id,
         display_name="Acme Review",
-        distribution="omnigent-acme-review",
+        distribution="zof-neutral-acme-review",
         version="1.2.0",
-        requires_omnigent=">=0.11,<1",
+        requires_zof_neutral=">=0.11,<1",
         extension_api=EXTENSION_API_VERSION,
         entrypoints=ExtensionEntrypoints(
             browser="dist/extension.js",
@@ -139,7 +139,7 @@ async def test_catalog_serializes_only_public_v1_contributions(catalog_app: Fast
                 "object": "extension",
                 "id": "acme.review",
                 "display_name": "Acme Review",
-                "distribution": "omnigent-acme-review",
+                "distribution": "zof-neutral-acme-review",
                 "version": "1.2.0",
                 "extension_api": 1,
                 "status": "unavailable",
@@ -350,7 +350,7 @@ def test_development_bundle_overrides_are_explicit_and_loud(
         return {}, {}
 
     monkeypatch.setenv(
-        "OMNIGENT_EXTENSION_DEV_BUNDLES",
+        "ZOF_NEUTRAL_EXTENSION_DEV_BUNDLES",
         f'{{"acme.review": "{tmp_path}"}}',
     )
     monkeypatch.setattr(app_module, "build_asset_index", build_index)

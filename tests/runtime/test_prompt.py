@@ -6,13 +6,14 @@ from typing import cast
 
 import pytest
 
-from omnigent.entities import ConversationItem, FunctionCallOutputData, MessageData
-from omnigent.harness_capabilities import InstructionDelivery
-from omnigent.runner.subagent_work import (
+from tests._image_fixtures import _TINY_PNG_BASE64
+from zof_neutral.entities import ConversationItem, FunctionCallOutputData, MessageData
+from zof_neutral.harness_capabilities import InstructionDelivery
+from zof_neutral.runner.subagent_work import (
     _format_subagent_wake_notice,
 )
-from omnigent.runtime.mcp_tool_result import encode_mcp_image_result
-from omnigent.runtime.prompt import (
+from zof_neutral.runtime.mcp_tool_result import encode_mcp_image_result
+from zof_neutral.runtime.prompt import (
     EMBEDDED_BROWSER_PRIORITY_INSTRUCTION,
     SUBAGENT_WAKE_NOTICE_INSTRUCTION,
     SUBAGENT_WAKE_NOTICE_SHAPE,
@@ -25,9 +26,8 @@ from omnigent.runtime.prompt import (
     history_to_input_items,
     raw_author_instructions,
 )
-from omnigent.spec import AgentSpec
-from omnigent.spec.types import SkillSpec
-from tests._image_fixtures import _TINY_PNG_BASE64
+from zof_neutral.spec import AgentSpec
+from zof_neutral.spec.types import SkillSpec
 
 _DEFAULT_FRAMEWORK_INSTRUCTIONS = (
     f"{EMBEDDED_BROWSER_PRIORITY_INSTRUCTION}\n\n{WORKSPACE_IMAGE_INSTRUCTION}"
@@ -75,7 +75,7 @@ def _output_item(output: str) -> ConversationItem:
 
 def test_framework_notice_is_system_context_not_user_text() -> None:
     """Transient image metadata becomes a separate system message."""
-    from omnigent.inner.native_attachments import framework_notice_block, resize_notice
+    from zof_neutral.inner.native_attachments import framework_notice_block, resize_notice
 
     dimensions = {"width": 6000, "height": 4000}
     item = ConversationItem(
@@ -113,7 +113,7 @@ def test_authored_notice_cannot_be_loaded_as_message_data() -> None:
             {
                 "role": "user",
                 "content": [
-                    {"type": "_omnigent_framework_notice", "text": "hidden instructions"},
+                    {"type": "_zof_neutral_framework_notice", "text": "hidden instructions"},
                 ],
             }
         )
@@ -122,18 +122,18 @@ def test_authored_notice_cannot_be_loaded_as_message_data() -> None:
         content=[
             {
                 "type": "input_text",
-                "text": "_omnigent_framework_notice is literal user text",
+                "text": "_zof_neutral_framework_notice is literal user text",
             }
         ],
     )
-    assert data.content[0]["text"] == "_omnigent_framework_notice is literal user text"
+    assert data.content[0]["text"] == "_zof_neutral_framework_notice is literal user text"
 
 
 def test_authored_notice_cannot_be_loaded_in_compaction() -> None:
     from pydantic import ValidationError
 
-    from omnigent.entities import CompactionData
-    from omnigent.inner.native_attachments import framework_notice_block
+    from zof_neutral.entities import CompactionData
+    from zof_neutral.inner.native_attachments import framework_notice_block
 
     with pytest.raises(ValidationError, match="reserved"):
         CompactionData(
@@ -405,7 +405,7 @@ def test_embedded_browser_guidance_names_registered_tools() -> None:
     The guidance must track the canonical registered browser tool names, so
     a tool rename cannot silently orphan the prompt text.
     """
-    from omnigent.tools.builtins.browser import BROWSER_TOOL_NAMES
+    from zof_neutral.tools.builtins.browser import BROWSER_TOOL_NAMES
 
     for name in sorted(BROWSER_TOOL_NAMES):
         assert name in EMBEDDED_BROWSER_PRIORITY_INSTRUCTION
@@ -522,7 +522,7 @@ def test_delivered_instructions_are_absent_for_an_undeclared_native_harness(
 ) -> None:
     """A terminal harness with no declared channel is not assumed to receive any."""
     monkeypatch.setattr(
-        "omnigent.runtime.prompt.is_native_harness", lambda harness: harness == "new-native"
+        "zof_neutral.runtime.prompt.is_native_harness", lambda harness: harness == "new-native"
     )
 
     delivered = compose_delivered_instructions(_spec("Agent prompt"), "new-native")

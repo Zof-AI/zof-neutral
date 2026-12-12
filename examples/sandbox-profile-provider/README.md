@@ -11,9 +11,9 @@ See the [public contract](../../docs/extending/provider_profiles.md).
 This example is distributed with the source checkout. The development-version
 dependency floor does not guarantee that an arbitrary published SDK contains
 the contract. Before publishing this plugin separately, pin its minimum SDK to
-the first immutable release containing `omnigent.onboarding.sandboxes.profiles`.
+the first immutable release containing `zof_neutral.onboarding.sandboxes.profiles`.
 
-From an Omnigent checkout containing the provider profile contract, on macOS or
+From a Zof Neutral checkout containing the provider profile contract, on macOS or
 Linux:
 
 ```bash
@@ -67,12 +67,12 @@ PROFILE_WEB_DIR=$(mktemp -d)
 cp examples/sandbox-profile-provider/catalog.json \
    examples/sandbox-profile-provider/server.yaml "$PROFILE_WEB_DIR/"
 cd "$PROFILE_WEB_DIR"
-OMNIGENT_CONFIG_HOME="$PROFILE_WEB_DIR/config" \
-OMNIGENT_DATA_DIR="$PROFILE_WEB_DIR/data" \
-OMNIGENT_FEATURES=sandbox_profiles \
-OMNIGENT_AUTH_PROVIDER=header OMNIGENT_LOCAL_SINGLE_USER=0 \
-OMNIGENT_AUTH_HEADER=X-Forwarded-Email OMNIGENT_AUTH_HEADER_STRIP_PREFIX= \
-"$PROFILE_REPO/.venv/bin/python" -m omnigent.cli server \
+ZOF_NEUTRAL_CONFIG_HOME="$PROFILE_WEB_DIR/config" \
+ZOF_NEUTRAL_DATA_DIR="$PROFILE_WEB_DIR/data" \
+ZOF_NEUTRAL_FEATURES=sandbox_profiles \
+ZOF_NEUTRAL_AUTH_PROVIDER=header ZOF_NEUTRAL_LOCAL_SINGLE_USER=0 \
+ZOF_NEUTRAL_AUTH_HEADER=X-Forwarded-Email ZOF_NEUTRAL_AUTH_HEADER_STRIP_PREFIX= \
+"$PROFILE_REPO/.venv/bin/python" -m zof_neutral.cli server \
   --host 127.0.0.1 --port 18767 --no-open \
   --config "$PROFILE_WEB_DIR/server.yaml" \
   --database-uri "sqlite:///$PROFILE_WEB_DIR/demo.db" \
@@ -84,8 +84,8 @@ header support. This identifies the local browser as Alice without an IdP:
 
 ```bash
 pnpm install --frozen-lockfile --filter web
-OMNIGENT_URL=http://127.0.0.1:18767 OMNIGENT_AUTH_TOKEN= \
-OMNIGENT_PROXY_HEADERS='{"http://127.0.0.1:18767":{"X-Forwarded-Email":"alice"}}' \
+ZOF_NEUTRAL_URL=http://127.0.0.1:18767 ZOF_NEUTRAL_AUTH_TOKEN= \
+ZOF_NEUTRAL_PROXY_HEADERS='{"http://127.0.0.1:18767":{"X-Forwarded-Email":"alice"}}' \
 pnpm --dir web dev --host 127.0.0.1 --port 15173 --strictPort
 ```
 
@@ -132,17 +132,17 @@ uv pip install --python .venv/bin/python --no-deps \
   --target "$PROFILE_PLUGIN_DIR" examples/sandbox-profile-provider
 PYTHONPATH="$PROFILE_PLUGIN_DIR${PYTHONPATH:+:$PYTHONPATH}" \
 uv run --no-sync python -c \
-  'from omnigent.onboarding.sandboxes.registry import available_providers; assert "profile_demo" in available_providers()'
+  'from zof_neutral.onboarding.sandboxes.registry import available_providers; assert "profile_demo" in available_providers()'
 ```
 
 Pass that target on the **server subprocess's** `PYTHONPATH` before it starts,
 alongside the checkout/SDK paths already supplied by its fixture. Both
-`omnigent.community` and `omnigent.community.sandbox` extend their package paths
-from `sys.path`, so no changes to core `omnigent.__path__` are needed. This uses
+`zof_neutral.community` and `zof_neutral.community.sandbox` extend their package paths
+from `sys.path`, so no changes to core `zof_neutral.__path__` are needed. This uses
 the package's actual built metadata and entry point; do not patch discovery or
 handwrite `.dist-info`. Use a fresh subprocess, since registry state is cached.
 For an own-environment browser test, supply `X-Forwarded-Email` in the browser
-context, set `OMNIGENT_LOCAL_SINGLE_USER=0`, and allow workspace 0 in the catalog.
+context, set `ZOF_NEUTRAL_LOCAL_SINGLE_USER=0`, and allow workspace 0 in the catalog.
 Keep profile methods real; replace only lifecycle calls if simulating a launch,
 and label the resulting proof as a fake launch rather than a Kubernetes test.
 
@@ -157,9 +157,9 @@ provider, which are not necessarily email addresses.
 The profile configuration requires `image` and optionally accepts `resources`.
 The example owns this small schema and configures its inherited Kubernetes
 launcher directly. Network policy stays in the deployment. Other providers
-can use their own configuration formats without changing Omnigent.
+can use their own configuration formats without changing Zof Neutral.
 
-Namespace belongs to provider-level `CatalogConfig`, defaults to `omnigent-demo`,
+Namespace belongs to provider-level `CatalogConfig`, defaults to `zof-neutral-demo`,
 and cannot be overridden by a profile. A fresh launcher must locate a sandbox
 from stable provider config plus its ID for stop/delete/status, even after
 profile access is revoked, the profile is deleted, or the catalog is unreadable.
@@ -182,15 +182,15 @@ an atomic file replacement. Do not put credentials in the catalog.
 ## Using the same plugin with real Kubernetes
 
 Install the example in the server's Python environment. Put an operator-owned
-catalog on local storage and configure Omnigent's server:
+catalog on local storage and configure Zof Neutral's server:
 
 ```yaml
 sandbox:
   provider: profile_demo
-  server_url: https://omnigent.example.com
+  server_url: https://zof-neutral.example.com
   profile_demo:
     catalog_file: /absolute/path/to/catalog.json
-    namespace: omnigent-demo
+    namespace: zof-neutral-demo
 ```
 
 In this checkout, install the Kubernetes Python client and reinstall the example:
@@ -212,12 +212,12 @@ Select a profile explicitly and create a managed session. This provisions real
 infrastructure; inspect the resulting Job's namespace, image, and resources.
 Revoke access in the file and verify a later launch or wake fails. A config edit
 invalidates the saved revision, so an old session cannot silently wake using
-new settings. Terminate test sandboxes through Omnigent when finished.
+new settings. Terminate test sandboxes through Zof Neutral when finished.
 
 The plugin inherits Kubernetes lifecycle operations unchanged. The fake demo
 does not validate any of these real infrastructure steps.
 
-The server feature is disabled by default. Set `OMNIGENT_FEATURES=sandbox_profiles`
+The server feature is disabled by default. Set `ZOF_NEUTRAL_FEATURES=sandbox_profiles`
 (append to existing overrides) before trying the web demo. Follow the
 [deployment and rollback guide](../../docs/extending/provider_profiles.md#rollout-rollback-and-verification)
 for production rollout. The file provider is an integration example, not an
@@ -226,11 +226,11 @@ Okta or Google Groups connector.
 ## Controller recovery demo
 
 The same package also registers `controller_demo`. Its
-[HTTP adapter](src/omnigent/community/sandbox/profile_demo/controller.py) shows how
+[HTTP adapter](src/zof_neutral/community/sandbox/profile_demo/controller.py) shows how
 to map existing controller catalog and sandbox resource APIs to the plugin
-contract. Its service token and private settings stay outside Omnigent. The
+contract. Its service token and private settings stay outside Zof Neutral. The
 controller persists each sandbox's immutable profile assignment with the
-resource; recovery needs no surviving session and no Omnigent database migration.
+resource; recovery needs no surviving session and no Zof Neutral database migration.
 
 Run this local simulator in terminal 1, from the repository root:
 
@@ -252,7 +252,7 @@ The second command allocates a simulated resource, discards the launcher's
 selection, rediscovers the assignment by sandbox ID, and resumes it. Copy its
 printed `--sandbox` command. Stop and restart terminal 1 using the same state
 file, then run that command: the exact ID/revision is recovered again. There is
-no session or Omnigent server involved in this durability check. The simulator
+no session or Zof Neutral server involved in this durability check. The simulator
 creates no containers and does not start a host or runner.
 
 A server configuration using the adapter looks like:
@@ -260,14 +260,14 @@ A server configuration using the adapter looks like:
 ```yaml
 sandbox:
   provider: controller_demo
-  server_url: https://omnigent.example.com
+  server_url: https://zof-neutral.example.com
   controller_demo:
     url: https://controller.example.com
     token_env: SANDBOX_CONTROLLER_TOKEN
     timeout_s: 10.0
 ```
 
-Enable `OMNIGENT_FEATURES=sandbox_profiles` and install the package in the server
+Enable `ZOF_NEUTRAL_FEATURES=sandbox_profiles` and install the package in the server
 process. Replace the adapter's illustrative resource paths and host-bootstrap
 payload with your controller's existing operations. This is not a requirement
 to implement new controller endpoints. Extend an existing sandbox response or

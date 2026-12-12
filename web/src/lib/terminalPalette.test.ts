@@ -13,7 +13,7 @@ import { setEmbedRoot, setEmbedScopeRoot } from "./host";
 import { applyThemePalette, PALETTES } from "./themePalette";
 
 const NORD = PALETTES.find((palette) => palette.id === "nord")!;
-const OMNI = PALETTES.find((palette) => palette.id === "omni")!;
+const ZOF_NEUTRAL = PALETTES.find((palette) => palette.id === "zof-neutral")!;
 const WARM = { ...DEFAULT_CUSTOM_THEME, tint: "#e9dcc3", darkTint: "#1c1914", accent: "#c2410c" };
 
 afterEach(() => {
@@ -54,11 +54,11 @@ describe("fixedTerminalSurfaceColors", () => {
 describe("terminalSurfaceColors", () => {
   it("takes the default palette's colors when no palette is on screen", () => {
     expect(terminalSurfaceColors(false)).toMatchObject({
-      background: OMNI.tokens.light.background,
-      foreground: OMNI.tokens.light.foreground,
-      selection: OMNI.tokens.light.selectionBackground,
+      background: ZOF_NEUTRAL.tokens.light.background,
+      foreground: ZOF_NEUTRAL.tokens.light.foreground,
+      selection: ZOF_NEUTRAL.tokens.light.selectionBackground,
     });
-    expect(terminalSurfaceColors(true).background).toBe(OMNI.tokens.dark.background);
+    expect(terminalSurfaceColors(true).background).toBe(ZOF_NEUTRAL.tokens.dark.background);
   });
 
   it("takes the palette on screen, in the appearance asked for", () => {
@@ -85,7 +85,7 @@ describe("terminalSurfaceColors", () => {
   });
 
   it("derives a custom theme from its saved settings before its colors are painted", () => {
-    localStorage.setItem("omnigent:custom-theme", JSON.stringify(WARM));
+    localStorage.setItem("zof-neutral:custom-theme", JSON.stringify(WARM));
     applyThemePalette("custom");
     expect(terminalSurfaceColors(false).background).toBe(deriveCustomTheme(WARM).light.background);
   });

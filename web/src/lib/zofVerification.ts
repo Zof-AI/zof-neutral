@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { authenticatedFetch, getIdentityStatus } from "./identity";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "./host";
+import { getZofNeutralHostGeneration, getZofNeutralServerIdentity } from "./host";
 import type { ReplyQuote } from "./replyDraft";
 import { apiErrorFromResponse } from "./sessionsApi";
 
@@ -73,7 +73,7 @@ export function zofCommandTarget(
 export function zofCheckViewer() {
   const identity = getIdentityStatus();
   return JSON.stringify([
-    getOmnigentServerIdentity() ?? getOmnigentHostGeneration(),
+    getZofNeutralServerIdentity() ?? getZofNeutralHostGeneration(),
     identity.kind,
     identity.kind === "signedIn" ? identity.userId : null,
   ]);

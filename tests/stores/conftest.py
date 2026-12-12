@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from zof_neutral.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
 
 @pytest.fixture()
@@ -42,11 +42,11 @@ def conversation_store(db_uri: str) -> SqlAlchemyConversationStore:
 def split_db_conversation_store(tmp_path: Path) -> SqlAlchemyConversationStore:
     """
     :returns: A SqlAlchemyConversationStore with two separate SQLite databases
-        (Omnigent DB + AP/conversations DB) to exercise split-DB routing.
+        (Zof Neutral DB + AP/conversations DB) to exercise split-DB routing.
     """
-    omnigent_uri = f"sqlite:///{tmp_path}/omnigent.db"
+    zof_neutral_uri = f"sqlite:///{tmp_path}/zof-neutral.db"
     conv_uri = f"sqlite:///{tmp_path}/conversations.db"
-    return SqlAlchemyConversationStore(omnigent_uri, conv_uri)
+    return SqlAlchemyConversationStore(zof_neutral_uri, conv_uri)
 
 
 @pytest.fixture()

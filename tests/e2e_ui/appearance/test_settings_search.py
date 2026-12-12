@@ -106,12 +106,12 @@ def test_settings_search_lists_its_best_matches_without_scrolling(
     expect(options.last).to_be_in_viewport()
 
 
-# A prompt long enough that the Omni Advisor row is taller than a 720px window.
+# A prompt long enough that the Zof Neutral Advisor row is taller than a 720px window.
 _LONG_ADVISOR_PROMPT = "\n".join(f"Instruction {n}: be useful." for n in range(80))
 
 
-def _offer_omni_advisor(page: Page) -> None:
-    """Report Omni Advisor as offered, with its settings and a long prompt loaded."""
+def _offer_zof_neutral_advisor(page: Page) -> None:
+    """Report Zof Neutral Advisor as offered, with its settings and a long prompt loaded."""
 
     def info(route: Route) -> None:
         response = fetch_with_retry(route)
@@ -148,7 +148,7 @@ def test_a_revealed_control_in_a_row_taller_than_the_window_is_on_screen(
 ) -> None:
     """Picking a part low in a tall row brings that control into view, not just the row."""
     page.set_viewport_size({"width": 1280, "height": 720})
-    _offer_omni_advisor(page)
+    _offer_zof_neutral_advisor(page)
     page.goto(f"{live_server}/settings/admin#proactive-agent-workspace:users")
     users = page.locator('[data-settings-item="proactive-agent-workspace"]').get_by_role(
         "textbox", name="Users to run now"

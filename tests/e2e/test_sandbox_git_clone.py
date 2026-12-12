@@ -17,13 +17,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.identity import HOST_TOKEN_ENV_VAR, MANAGED_HOST_TOKEN_HEADER
-from omnigent.onboarding.sandboxes.kubernetes import (
+from zof_neutral.host.identity import HOST_TOKEN_ENV_VAR, MANAGED_HOST_TOKEN_HEADER
+from zof_neutral.onboarding.sandboxes.kubernetes import (
     KubernetesSandboxLauncher,
     _render_workspace_prep_command,
 )
-from omnigent.onboarding.sandboxes.types import GitCloneOptions, RepoWorkspace
-from omnigent.server.managed_hosts import _apply_git_clone_options, parse_sandbox_config
+from zof_neutral.onboarding.sandboxes.types import GitCloneOptions, RepoWorkspace
+from zof_neutral.server.managed_hosts import _apply_git_clone_options, parse_sandbox_config
 
 
 @pytest.mark.parametrize(
@@ -173,7 +173,7 @@ def test_clone_policy_checkout_recovery_and_retained_workspace(
         run(
             sys.executable,
             "-c",
-            "from omnigent.git_credential_github import configure_host_git; "
+            "from zof_neutral.git_credential_github import configure_host_git; "
             "import sys; configure_host_git(sys.argv[1], 'host-test')",
             url,
         )

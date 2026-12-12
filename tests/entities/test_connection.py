@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnigent.entities import ProviderConnection
+from zof_neutral.entities import ProviderConnection
 
 
 def test_repr_redacts_secret() -> None:

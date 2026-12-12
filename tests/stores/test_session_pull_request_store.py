@@ -8,10 +8,10 @@ import secrets
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db import compression
-from omnigent.stores import session_pull_request_store
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.session_pull_request_store import (
+from zof_neutral.db import compression
+from zof_neutral.stores import session_pull_request_store
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.session_pull_request_store import (
     FetchedState,
     PullRequestReport,
     SessionPullRequestLimitError,
@@ -57,7 +57,7 @@ def _urls(store: SessionPullRequestStore, session: str = SESSION) -> list[str]:
 def _stored_document(db_uri: str, session: str = SESSION) -> bytes | None:
     with sa.create_engine(db_uri).connect() as conn:
         return conn.execute(
-            sa.text("SELECT pull_requests FROM omnigent_conversation_metadata WHERE id = :id"),
+            sa.text("SELECT pull_requests FROM zof_neutral_conversation_metadata WHERE id = :id"),
             {"id": bytes.fromhex(session)},
         ).scalar_one()
 
@@ -304,7 +304,7 @@ def test_an_unreadable_document_is_left_alone(store: SessionPullRequestStore, db
     with sa.create_engine(db_uri).begin() as conn:
         conn.execute(
             sa.text(
-                "UPDATE omnigent_conversation_metadata SET pull_requests = :doc WHERE id = :id"
+                "UPDATE zof_neutral_conversation_metadata SET pull_requests = :doc WHERE id = :id"
             ),
             {"doc": compression.encode('{"prs": "not a list"}'), "id": bytes.fromhex(SESSION)},
         )
@@ -334,7 +334,7 @@ def test_relationships_from_newer_servers_read_as_worked_on(
     with sa.create_engine(db_uri).begin() as conn:
         conn.execute(
             sa.text(
-                "UPDATE omnigent_conversation_metadata SET pull_requests = :doc WHERE id = :id"
+                "UPDATE zof_neutral_conversation_metadata SET pull_requests = :doc WHERE id = :id"
             ),
             {"doc": compression.encode(json.dumps(document)), "id": bytes.fromhex(SESSION)},
         )
@@ -376,7 +376,7 @@ def test_one_report_stores_every_fetched_state_each_ordered_on_its_own(
 def test_read_many_reads_each_session_in_one_query(
     store: SessionPullRequestStore, db_uri: str, strict: bool
 ) -> None:
-    from omnigent.db.utils import get_or_create_engine
+    from zof_neutral.db.utils import get_or_create_engine
 
     store.apply_report(SESSION, [_report(A)], fetched=_fetch(A), requested_at=1_000.0)
     store.apply_report(OTHER, [_report(B)], complete=True)
@@ -404,7 +404,7 @@ def test_a_pr_keeps_the_run_its_session_served_when_the_server_first_stored_it(
     store: SessionPullRequestStore, conversations: SqlAlchemyConversationStore
 ) -> None:
     """The run label at first sight sticks; later runs, chat and user links add none."""
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
+    from zof_neutral.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
 
     C = "https://github.com/example/three/pull/3"
     D = "https://github.com/example/four/pull/4"
@@ -437,7 +437,7 @@ def test_a_persons_message_ends_the_runs_pr_attribution_until_another_run(
     store: SessionPullRequestStore, conversations: SqlAlchemyConversationStore
 ) -> None:
     """For a session the automation created, whose run label stays for its journal."""
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
+    from zof_neutral.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
 
     C = "https://github.com/example/three/pull/3"
     run, next_run = "a" * 32, "b" * 32
@@ -458,7 +458,7 @@ def test_a_persons_message_ends_the_runs_pr_attribution_until_another_run(
 def test_initial_run_ids_read_only_the_sessions_a_run_created(
     store: SessionPullRequestStore, conversations: SqlAlchemyConversationStore
 ) -> None:
-    from omnigent.stores.conversation_store import (
+    from zof_neutral.stores.conversation_store import (
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_RUN_LABEL_KEY,
     )

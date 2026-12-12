@@ -360,7 +360,7 @@ test("keeps one panel per server identity", () => {
   assert.equal(controller.serverUrlFor({}), null);
 });
 
-test("focusing an Omnigent window hides visible panels and remembers where they were", () => {
+test("focusing a Zof Neutral window hides visible panels and remembers where they were", () => {
   const { controller, created, frames } = setup();
   controller.show("https://a.example");
   const [panel] = created;
@@ -859,7 +859,7 @@ for (const [how, end] of [
   });
 }
 
-test("focusing an Omnigent window drops an open still waiting on its page", (t) => {
+test("focusing a Zof Neutral window drops an open still waiting on its page", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { controller, created } = setup({ autoReady: false });
   controller.show("https://a.example");
@@ -967,7 +967,7 @@ test("a press while a panel is open goes back to it, until the open ends", (t) =
   assert.equal(controller.openServerUrl(), "https://a.example", "waiting for its page counts");
   controller.markReady(created[0]);
   assert.equal(controller.openServerUrl(), "https://a.example");
-  // Each exit ends the open: putting it away, launching, clicking an Omnigent window.
+  // Each exit ends the open: putting it away, launching, clicking a Zof Neutral window.
   for (const end of [
     () => controller.hide(created[0]),
     () => controller.hide(created[0], { resetFrame: true }),

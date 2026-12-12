@@ -8,16 +8,16 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import MEMORY_CONTENT_MAX_STORED_BYTES, SqlMemory
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.memory_store import MemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
 from tests.stores.memory_store_conformance import (
     ALICE,
     MemoryStoreConformance,
     largest_hard_to_compress_content,
 )
+from zof_neutral.db.db_models import MEMORY_CONTENT_MAX_STORED_BYTES, SqlMemory
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.stores.memory_store import MemoryStore
+from zof_neutral.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
 
 
 @pytest.fixture()
@@ -81,7 +81,7 @@ class TestSqlAlchemyMemoryStore(MemoryStoreConformance):
         store.write(ALICE, "/a", "hello")
 
         assert store.supports_search is False
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(ZofNeutralError) as excinfo:
             store.search(ALICE, "hello")
         assert excinfo.value.code == ErrorCode.NOT_FOUND
 

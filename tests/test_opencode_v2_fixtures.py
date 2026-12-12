@@ -13,7 +13,6 @@ import inspect
 import json
 import re
 
-from omnigent.harnesses.opencode_native import client as opencode_client
 from tests.opencode_v2_fixtures import (
     EVENTS_PATH,
     MESSAGES_PATH,
@@ -22,6 +21,7 @@ from tests.opencode_v2_fixtures import (
     load_events,
     load_messages,
 )
+from zof_neutral.harnesses.opencode_native import client as opencode_client
 
 _REQUIRED_EVENT_TYPES = [
     "session.text.delta",

@@ -7,12 +7,12 @@ from both — not just from ``ToolManager``.
 
 from __future__ import annotations
 
-from omnigent.runner.tool_dispatch import (
+from zof_neutral.runner.tool_dispatch import (
     _ungranted_tool_reason,
     build_native_relay_tool_schemas,
 )
-from omnigent.spec.types import MEMORY_TOOL_NAMES, AgentSpec, ToolGroupsConfig
-from omnigent.tools.manager import ToolManager
+from zof_neutral.spec.types import MEMORY_TOOL_NAMES, AgentSpec, ToolGroupsConfig
+from zof_neutral.tools.manager import ToolManager
 
 _ALL_OFF = ToolGroupsConfig(
     browser=False,

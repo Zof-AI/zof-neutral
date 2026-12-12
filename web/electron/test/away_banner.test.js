@@ -63,7 +63,7 @@ describe("registerServerAwayWatch", () => {
   it("notifies after the delay with the last on-server subpage URL", () => {
     const { webContents, timers, events } = makeWatch();
 
-    // On-server navigation (a Databricks /omnigent mount subpage with args)
+    // On-server navigation (a Databricks /zof-neutral mount subpage with args)
     // is remembered as the return target.
     webContents.emit("did-navigate", {}, `${ORIGIN}/omnigent/c/abc123?o=456`);
     // SSO redirect away starts the countdown.
@@ -227,8 +227,8 @@ describe("registerServerAwayWatch", () => {
     // Session expired: the workspace redirects to its login page ON THE SAME
     // ORIGIN. It must not count as "back", and must not replace the return
     // target (the regression: the banner offered to "return" to login.html).
-    webContents.url = `${ORIGIN}/login.html?next_url=%2Fomnigent&o=1`;
-    webContents.emit("did-navigate", {}, `${ORIGIN}/login.html?next_url=%2Fomnigent&o=1`);
+    webContents.url = `${ORIGIN}/login.html?next_url=%2Fzof-neutral&o=1`;
+    webContents.emit("did-navigate", {}, `${ORIGIN}/login.html?next_url=%2Fzof-neutral&o=1`);
     assert.equal(timers.pending(), 1);
     assert.equal(events.returns, 1); // only the initial on-server commit
 
@@ -253,12 +253,12 @@ describe("registerServerAwayWatch", () => {
 
 describe("isAuthGatePath", () => {
   it("matches the platform auth namespace, not app pages", () => {
-    assert.equal(isAuthGatePath("https://h/login.html?next_url=%2Fomnigent"), true);
+    assert.equal(isAuthGatePath("https://h/login.html?next_url=%2Fzof-neutral"), true);
     assert.equal(isAuthGatePath("https://h/login"), true);
     assert.equal(isAuthGatePath("https://h/oidc/oauth2/v2.0/authorize"), true);
     assert.equal(isAuthGatePath("https://h/.auth/callback?code=1"), true);
     // App pages and the app's own auth flow are not auth gates.
-    assert.equal(isAuthGatePath("https://h/omnigent"), false);
+    assert.equal(isAuthGatePath("https://h/zof-neutral"), false);
     assert.equal(isAuthGatePath("https://h/auth/login"), false);
     assert.equal(isAuthGatePath("https://h/auth/callback"), false);
     assert.equal(isAuthGatePath("https://h/loginfoo"), false);
