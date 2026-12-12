@@ -1449,7 +1449,7 @@ describe("HarnessFixDialog", () => {
     expect(screen.queryByRole("radio", { name: /Isaac/ })).not.toBeInTheDocument();
   });
 
-  it("falls back to Isaac when detection is unavailable", async () => {
+  it("does not offer Isaac when detection is unavailable", async () => {
     vi.mocked(authenticatedFetch).mockImplementation(async (input) => {
       const url = String(input);
       if (url === "/v1/harnesses") return json(catalog);
@@ -1462,13 +1462,14 @@ describe("HarnessFixDialog", () => {
       client.removeQueries({ queryKey: ["detected-credentials"] });
     });
 
-    expect(await screen.findByRole("radio", { name: /Isaac/ })).toHaveAttribute(
+    expect(await screen.findByRole("radio", { name: /Personal subscription/ })).toHaveAttribute(
       "aria-checked",
       "true",
     );
+    expect(screen.queryByRole("radio", { name: /Isaac/ })).not.toBeInTheDocument();
   });
 
-  it("keeps Isaac available when an older host cannot report accounts", async () => {
+  it("does not offer Isaac on an older host without a detected Databricks credential", async () => {
     const olderHost = { ...baseProps.host };
     delete olderHost.harness_accounts_supported;
 
@@ -1476,10 +1477,11 @@ describe("HarnessFixDialog", () => {
       client.setQueryData(["detected-credentials", olderHost.host_id], []);
     });
 
-    expect(await screen.findByRole("radio", { name: /Isaac/ })).toHaveAttribute(
+    expect(await screen.findByRole("radio", { name: /Personal subscription/ })).toHaveAttribute(
       "aria-checked",
       "true",
     );
+    expect(screen.queryByRole("radio", { name: /Isaac/ })).not.toBeInTheDocument();
   });
 
   it("does not offer credential forms before installing a harness", () => {

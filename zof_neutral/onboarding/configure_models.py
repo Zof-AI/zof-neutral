@@ -29,7 +29,6 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from zof_neutral.onboarding.ambient import DetectedProvider
-from zof_neutral.onboarding.databricks_config import databricks_sdk_installed
 from zof_neutral.onboarding.interactive import ACCENT, console, encodable
 from zof_neutral.onboarding.provider_config import (
     ANTHROPIC_FAMILY,
@@ -329,6 +328,9 @@ def default_marker() -> str:
     return check if encodable(check, console) else "*"
 
 
+DATABRICKS_UNSUPPORTED_NOTICE = "— unsupported, remove with zof-neutral setup"
+
+
 def credential_label(
     kind: str,
     provider_name: str,
@@ -367,7 +369,9 @@ def credential_label(
         # name adds no information — just "Subscription".
         return "Subscription"
     if kind == DATABRICKS_KIND:
-        return f"Databricks ({profile})" if profile else "Databricks"
+        # Databricks is no longer offered; a saved one still loads, flagged for removal.
+        name = f"Databricks ({profile})" if profile else "Databricks"
+        return f"{name} {DATABRICKS_UNSUPPORTED_NOTICE}"
     if kind == CLI_CONFIG_KIND:
         # Use the entry name (e.g. "isaac-databricks-codex" → "Isaac-Databricks-Codex")
         # so cli-config providers show consistently alongside other provider kinds.
@@ -433,16 +437,9 @@ def add_menu_options() -> list[AddOption]:
     entry, and any OpenAI/Anthropic-compatible proxy uses the gateway entry.
 
     :returns: The ordered :class:`AddOption` list backing the add menu.
-        Each label is prefixed with its kind glyph (🔑 / 🎟️ / 🌐 / 🧱).
-
-        Order is chosen so it reads well both in the full menu and in
-        each family-scoped subset (:func:`add_menu_options_for_family`,
-        which filters while preserving this order): the first-party API
-        key(s) and subscription(s) lead, the cross-vendor extras
-        (Gateway, OpenRouter) follow alphabetically, and Databricks sits
-        just above the catch-all "Other provider" at the bottom. Scoped
-        to one family this collapses to: API key → subscription →
-        Gateway [→ OpenRouter] → Databricks [→ Other].
+        Each label is prefixed with its kind glyph (🔑 / 🎟️ / 🌐).
+        Databricks is never offered: existing Databricks credentials still
+        load but new ones can't be added.
     """
 
     def _opt(text: str, description: str, kind: str, **kw: object) -> AddOption:
@@ -505,20 +502,6 @@ def add_menu_options() -> list[AddOption]:
             "One key, many models (openrouter.ai).",
             KEY_KIND,
             provider="openrouter",
-        ),
-        # Databricks sits just above the catch-all "Other provider". The
-        # option stays visible without the `databricks` extra (so it remains
-        # discoverable), but its description carries the install hint and
-        # selecting it aborts with the same hint (_configure_harness_add).
-        _opt(
-            "Databricks — workspace",
-            "Route harnesses through a Databricks workspace's Unity Gateway (via ucode)."
-            if databricks_sdk_installed()
-            # Markup-safe (rendered via Text.from_markup): no literal
-            # brackets, so the extra is named in prose here and the exact
-            # `zof-neutral[databricks]` command appears on selection.
-            else "Requires the Databricks extra — select for the install command.",
-            DATABRICKS_KIND,
         ),
         _opt(
             "Other provider — API key",
@@ -586,8 +569,8 @@ def add_menu_options_for_family(family: str) -> list[AddOption]:
 
     Scopes :func:`add_menu_options` to *family* so the ``configure
     harness`` per-harness "Add a provider" flow only offers credentials
-    that can drive that harness (plus gateways / Databricks, which serve
-    every surface). Order is preserved from :func:`add_menu_options`.
+    that can drive that harness (plus gateways, which serve every surface).
+    Order is preserved from :func:`add_menu_options`.
 
     :param family: ``"anthropic"`` (Claude), ``"openai"`` (Codex), or
         ``"pi"`` (Pi).
@@ -596,17 +579,7 @@ def add_menu_options_for_family(family: str) -> list[AddOption]:
     options = [opt for opt in add_menu_options() if family in _add_option_families(opt)]
     if family == GEMINI_FAMILY:
         for index, opt in enumerate(options):
-            if opt.kind == DATABRICKS_KIND:
-                options[index] = replace(
-                    opt,
-                    label=f"{kind_glyph(DATABRICKS_KIND)} Databricks — profile",
-                    description=(
-                        "Use a Databricks CLI profile with the workspace's native Gemini API."
-                        if databricks_sdk_installed()
-                        else opt.description
-                    ),
-                )
-            elif opt.kind == GATEWAY_KIND:
+            if opt.kind == GATEWAY_KIND:
                 options[index] = replace(
                     opt,
                     label=f"{kind_glyph(GATEWAY_KIND)} Gemini API gateway — URL + key",
