@@ -26,8 +26,11 @@ export interface ConnectionStatusSource {
 type BannerState = "online" | "offline" | "reconnected";
 
 /** Whether the server answers its liveness check within the deadline. */
-async function serverAnswers(): Promise<boolean> {
+async function serverAnswers(signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) return false;
   const probeController = new AbortController();
+  const stop = () => probeController.abort();
+  signal.addEventListener("abort", stop, { once: true });
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<false>((resolve) => {
     timeout = setTimeout(() => {
@@ -49,6 +52,7 @@ async function serverAnswers(): Promise<boolean> {
     return false;
   } finally {
     clearTimeout(timeout);
+    signal.removeEventListener("abort", stop);
   }
 }
 
@@ -68,11 +72,13 @@ export function ServerRestartBanner({
   const stateRef = useRef<BannerState>("online");
   stateRef.current = state;
   const failureGeneration = useRef(0);
+  const failuresInARow = useRef(0);
   const retryNow = useRef<() => void>(() => {});
 
   const recovered = useCallback(() => {
     if (stateRef.current !== "offline") return;
     stateRef.current = "reconnected";
+    failuresInARow.current = 0;
     setState("reconnected");
     // Reads that succeeded or recovered on their own need no extra request.
     void queryClient.invalidateQueries({
@@ -82,13 +88,13 @@ export function ServerRestartBanner({
 
   // Sustained failed reads.
   useEffect(() => {
-    let failuresInARow = 0;
     const onRestart = () => {
       failureGeneration.current += 1;
-      if (++failuresInARow >= 3) setState("offline");
+      failuresInARow.current += 1;
+      if (failuresInARow.current >= 3) setState("offline");
     };
     const onAnswer = () => {
-      failuresInARow = 0;
+      failuresInARow.current = 0;
     };
     window.addEventListener(SERVER_RESTART_EVENT, onRestart);
     window.addEventListener(SERVER_ANSWER_EVENT, onAnswer);
@@ -103,7 +109,7 @@ export function ServerRestartBanner({
   useEffect(() => {
     let wasConnected = connection.isConnected();
     let debounce: ReturnType<typeof setTimeout> | undefined;
-    let cancelled = false;
+    const stopped = new AbortController();
     const onStatus = () => {
       const connected = connection.isConnected();
       if (connected === wasConnected) return;
@@ -115,13 +121,13 @@ export function ServerRestartBanner({
       }
       debounce = setTimeout(async () => {
         if (connection.isConnected()) return;
-        const back = await serverAnswers();
-        if (!cancelled && !back && !connection.isConnected()) setState("offline");
+        const back = await serverAnswers(stopped.signal);
+        if (!stopped.signal.aborted && !back && !connection.isConnected()) setState("offline");
       }, OUTAGE_DEBOUNCE_MS);
     };
     const unsubscribe = connection.subscribeStatus(onStatus);
     return () => {
-      cancelled = true;
+      stopped.abort();
       clearTimeout(debounce);
       unsubscribe();
     };
@@ -130,7 +136,7 @@ export function ServerRestartBanner({
   // While offline, keep checking with backoff; "Retry now" checks at once.
   useEffect(() => {
     if (state !== "offline") return;
-    let cancelled = false;
+    const stopped = new AbortController();
     let checking = false;
     let attempts = 1;
     let timer: ReturnType<typeof setTimeout>;
@@ -142,9 +148,9 @@ export function ServerRestartBanner({
       if (checking) return;
       checking = true;
       const generation = failureGeneration.current;
-      const back = await serverAnswers();
+      const back = await serverAnswers(stopped.signal);
       checking = false;
-      if (cancelled) return;
+      if (stopped.signal.aborted) return;
       if (back && generation === failureGeneration.current) {
         recovered();
       } else {
@@ -159,7 +165,7 @@ export function ServerRestartBanner({
     };
     schedule();
     return () => {
-      cancelled = true;
+      stopped.abort();
       clearTimeout(timer);
       retryNow.current = () => {};
     };
@@ -172,25 +178,21 @@ export function ServerRestartBanner({
   }, [state]);
 
   if (state === "online") return null;
+  // The notice never blocks clicks on what it covers; only its button takes them.
   return (
-    <div
-      role="status"
-      className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm shadow-md"
-    >
-      {state === "offline" ? (
-        <>
-          <Spinner aria-hidden className="size-3.5" />
-          {SERVER_RESTART_MESSAGE}
-          <button
-            type="button"
-            className="ml-1 rounded-full px-2 py-0.5 font-medium underline-offset-2 hover:underline focus-visible:outline-2"
-            onClick={() => retryNow.current()}
-          >
-            Retry now
-          </button>
-        </>
-      ) : (
-        SERVER_RECONNECTED_MESSAGE
+    <div className="pointer-events-none fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm shadow-md">
+      <span role="status" className="flex items-center gap-2">
+        {state === "offline" && <Spinner aria-hidden className="size-3.5" />}
+        {state === "offline" ? SERVER_RESTART_MESSAGE : SERVER_RECONNECTED_MESSAGE}
+      </span>
+      {state === "offline" && (
+        <button
+          type="button"
+          className="pointer-events-auto ml-1 rounded-full px-2 py-0.5 font-medium underline-offset-2 hover:underline focus-visible:outline-2"
+          onClick={() => retryNow.current()}
+        >
+          Retry now
+        </button>
       )}
     </div>
   );

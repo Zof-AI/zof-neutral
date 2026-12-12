@@ -181,3 +181,37 @@ it("ignores a stream that was never connected", async () => {
   expect(server.probes).toBe(0);
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
+
+it("starts the failed-reads count over after a recovery", async () => {
+  vi.useFakeTimers();
+  stubServer();
+  const connection = fakeConnection();
+  renderBanner(connection);
+  const { notifyServerAnswer } = await import("@/lib/serverRestart");
+  act(() => {
+    for (let i = 0; i < 3; i += 1) notifyServerAnswer(true);
+  });
+  expect(screen.getByRole("status")).toHaveTextContent(OFFLINE);
+
+  act(() => connection.set(false));
+  act(() => connection.set(true));
+  await act(() => vi.advanceTimersByTimeAsync(RECONNECTED_NOTICE_MS + 10));
+  act(() => notifyServerAnswer(true));
+
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("leaves the page under the notice clickable, and keeps the button out of the announcement", async () => {
+  vi.useFakeTimers();
+  stubServer();
+  const connection = fakeConnection();
+  renderBanner(connection);
+  act(() => connection.set(false));
+  await act(() => vi.advanceTimersByTimeAsync(OUTAGE_DEBOUNCE_MS + 100));
+
+  const status = screen.getByRole("status");
+  const retry = screen.getByRole("button", { name: "Retry now" });
+  expect(status).not.toContainElement(retry);
+  expect(status.closest(".pointer-events-none")).not.toBeNull();
+  expect(retry).toHaveClass("pointer-events-auto");
+});
