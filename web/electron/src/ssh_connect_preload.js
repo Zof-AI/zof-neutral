@@ -23,7 +23,7 @@ contextBridge.exposeInMainWorld("sshConnect", {
   onStarted: (callback) => on("ssh-connect:started", callback),
   /** `{ step, code? }`. */
   onStatus: (callback) => on("ssh-connect:status", callback),
-  /** `{ id, kind, text }`; kind is confirm, secret, text or install. */
+  /** `{ id, kind, text }`; kind is confirm, secret or text. */
   onPrompt: (callback) => on("ssh-connect:prompt", callback),
   /** `{ id }`: ssh stopped waiting for that prompt's answer. */
   onPromptClosed: (callback) => on("ssh-connect:prompt-closed", callback),

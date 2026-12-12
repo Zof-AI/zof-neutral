@@ -24,8 +24,9 @@ the Keychain binding for both CPUs is present (`build/afterPack.js`).
 
 ## Build in CI
 
-Run **Actions → Desktop build (unsigned) → Run workflow**
-(`.github/workflows/desktop-build.yml`). It builds macOS (dmg, zip), Windows
+The workflow ships as a patch, `ci/desktop-build-workflow.patch`; apply it
+with `git am` to add `.github/workflows/desktop-build.yml`. Then run
+**Actions → Desktop build (unsigned) → Run workflow**. It builds macOS (dmg, zip), Windows
 (NSIS installer) and Linux (AppImage, deb), and uploads them as workflow
 artifacts for 14 days. It never signs or publishes.
 
@@ -61,8 +62,9 @@ None of this is set up. Each item costs money or needs an owner decision.
 3. **Hosting the update feed.** The app checks `https://updates.zof.ai/desktop/`
    (`package.json` `publish`). That host needs DNS and static HTTPS hosting
    serving `latest.yml`, `latest-mac.yml`, `latest-linux.yml` and the
-   installers. Until it exists, the background check fails quietly and
-   *Check for Updates…* reports the error in the About window.
+   installers. While nothing is published (404), checks stay quiet and
+   *Check for Updates…* reports the app as up to date; if the host does not
+   resolve at all, a manual check shows an error.
 4. **Publishing releases.** A workflow that, on a version tag, builds and signs
    all three platforms, uploads the installers and feed files to the update
    host (and optionally a GitHub release), and only then makes the feed live.
