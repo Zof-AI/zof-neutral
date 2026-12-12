@@ -37,6 +37,17 @@ const CHALLENGE_PAGE =
   "<noscript>Enable JavaScript to continue</noscript><script>solveChallenge()</script></body></html>";
 
 /** The error electron-updater raises when the feed answers with an HTML error page. */
+/** electron-updater's error when the feed has no latest*.yml (the generic provider's 404). */
+function channelFileNotFound() {
+  const cause = feedHttpError(404, "Not Found");
+  return Object.assign(
+    new Error(`Cannot find channel "latest.yml" update info: ${cause}`, { cause }),
+    {
+      code: "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND",
+    },
+  );
+}
+
 function feedHttpError(statusCode, body = CHALLENGE_PAGE) {
   return createHttpError(
     { statusCode, statusMessage: "", headers: { "content-type": "text/html; charset=utf-8" } },
@@ -345,7 +356,7 @@ describe("desktop_updater — check errors", () => {
 
   it("keeps a background check quiet when nothing is published to the feed yet", async () => {
     const h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "start" } });
-    const err = feedHttpError(404, "Not Found");
+    const err = channelFileNotFound();
     h.autoUpdater.checkForUpdates = () => {
       h.autoUpdater.emit("checking-for-update");
       h.autoUpdater.emit("error", err);
@@ -358,19 +369,24 @@ describe("desktop_updater — check errors", () => {
     assert.deepEqual(plain(h.updater.getStatus()), { state: "idle" });
   });
 
-  it("reports up to date when a manual check finds nothing published yet", async () => {
-    const h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "manual" } });
-    h.updater.init();
-    const err = feedHttpError(404, "Not Found");
-    h.autoUpdater.checkForUpdates = () => {
-      h.autoUpdater.emit("checking-for-update");
-      h.autoUpdater.emit("error", err);
-      return Promise.reject(err);
-    };
+  for (const [label, makeError] of [
+    ["the feed has no latest.yml", channelFileNotFound],
+    ["the feed answers 404", () => feedHttpError(404, "Not Found")],
+  ]) {
+    it(`reports up to date on a manual check when ${label}`, async () => {
+      const h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "manual" } });
+      h.updater.init();
+      const err = makeError();
+      h.autoUpdater.checkForUpdates = () => {
+        h.autoUpdater.emit("checking-for-update");
+        h.autoUpdater.emit("error", err);
+        return Promise.reject(err);
+      };
 
-    await h.updater.checkForUpdates({ manual: true });
-    assert.deepEqual(plain(h.updater.getStatus()), { state: "none" });
-  });
+      await h.updater.checkForUpdates({ manual: true });
+      assert.deepEqual(plain(h.updater.getStatus()), { state: "none" });
+    });
+  }
 
   it("keeps a background check quiet when the feed host does not resolve", async () => {
     const h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "start" } });

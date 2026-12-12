@@ -76,7 +76,11 @@ function failedHttpStatus(err) {
  * is published for this platform yet: there is nothing newer to install.
  */
 function isNothingPublished(err) {
-  return failedHttpStatus(err) === 404;
+  return (
+    err?.code === "ERR_UPDATER_CHANNEL_FILE_NOT_FOUND" ||
+    failedHttpStatus(err) === 404 ||
+    failedHttpStatus(err?.cause) === 404
+  );
 }
 
 /** HTTP failures are never signing failures, whatever their response page says. */
