@@ -128,11 +128,10 @@ export function HarnessFixDialog(props: HarnessFixDialogProps) {
     if (accountKey === "claude") return configuredCommand ?? "claude auth login --claudeai";
     return configuredCommand ?? null;
   }, [accountKey, canonicalHarness, setupSteps]);
+  // Databricks is no longer offered; only a host that already has one keeps the choice.
   const isaacSupported =
     credentialFamily !== null &&
-    (host.harness_accounts_supported !== true ||
-      detectedCredentials.isError ||
-      detectedCredentials.data?.some((credential) => credential.family === "databricks") === true);
+    detectedCredentials.data?.some((credential) => credential.family === "databricks") === true;
   const credentialDecisionPending = credentialFamily !== null && detectedCredentials.isPending;
   const personalSupported =
     loginCommand !== null && (accountKey === "codex" || accountKey === "claude");
@@ -1236,7 +1235,7 @@ function IsaacCommand({
       <DialogDescription>Run this in a terminal on {hostName}, then come back.</DialogDescription>
       <CommandRow command="zof-neutral setup" part="copyZofNeutralSetup" />
       <p className="text-sm text-muted-foreground">
-        Choose {harnessLabel}, then the Databricks Unity Gateway credential.
+        Choose {harnessLabel}, then add an API key, subscription or Gateway credential.
       </p>
       {stillNotReady && (
         <p role="status" className="text-sm text-destructive">

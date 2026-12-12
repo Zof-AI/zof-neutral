@@ -125,7 +125,7 @@ Gemini-native and has no OpenAI-compatible gateway / Databricks path.
 
 For the native `zof-neutral agy` CLI, use the separate
 [native agy gateway guide](native-agy-gateways.md), which covers native Gemini
-gateways and Databricks profiles configured through `zof-neutral setup`.
+gateways configured through `zof-neutral setup`.
 
 ```yaml
 executor:

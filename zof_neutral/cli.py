@@ -7326,7 +7326,7 @@ def polly(run_args: tuple[str, ...]) -> None:
     Examples:
       zof-neutral polly
       zof-neutral polly -p "review the last commit"
-      zof-neutral polly --server https://<app>.databricksapps.com
+      zof-neutral polly --server https://neutral.example.com
     """
     _run_bundled_agent("polly", run_args)
 
@@ -7408,8 +7408,8 @@ def resume(
     \b
     Examples:
       zof-neutral resume conv_abc123
-      zof-neutral resume conv_abc123 --server https://<app>.databricksapps.com
-      zof-neutral resume --server https://<app>.databricksapps.com
+      zof-neutral resume conv_abc123 --server https://neutral.example.com
+      zof-neutral resume --server https://neutral.example.com
     """
     from zof_neutral.resume_dispatch import run_resume
 
@@ -9562,7 +9562,7 @@ def attach(
     \b
     Examples:
       zof-neutral attach conv_abc123
-      zof-neutral attach conv_abc123 --server https://<app>.databricksapps.com
+      zof-neutral attach conv_abc123 --server https://neutral.example.com
     """
     cfg = _load_effective_config()
     base_url = _resolve_attach_server(server, cfg.get("server"))
@@ -9733,8 +9733,8 @@ def run(
       zof-neutral run --server http://localhost:6767
       zof-neutral run --server http://localhost:6767 --agent scribe -p "hi"
       zof-neutral run --server local  # local server, ignoring any configured default
-      zof-neutral run examples/databricks_coding_agent.yaml --server https://<app>.databricksapps.com
-      zof-neutral run --server https://<app>.databricksapps.com --profile my-sp -p "hi"
+      zof-neutral run examples/kimi_hello.yaml --server https://neutral.example.com
+      zof-neutral run --server https://neutral.example.com --agent scribe -p "hi"
     """
     # A remote --server authenticated via a named Databricks profile: point the
     # SDK credential chain (used by every remote-auth path in this process) at
@@ -10501,8 +10501,8 @@ def host(
 
     \b
     Examples:
-      zof-neutral host https://zof-neutral-app.databricksapps.com
-      zof-neutral host --server https://zof-neutral-app.databricksapps.com
+      zof-neutral host https://neutral.example.com
+      zof-neutral host --server https://neutral.example.com
       zof-neutral host ""   # spawn + connect to a local server
       zof-neutral host --background   # spawn detached, return immediately
       zof-neutral host --no-open   # connect without opening the web UI
@@ -12956,7 +12956,7 @@ def config_set(is_global: bool, settings: tuple[str, ...]) -> None:
     \b
     Examples:
       zof-neutral config set default_agent=examples/hello_world.yaml
-      zof-neutral config set --global server=https://<app>.databricksapps.com
+      zof-neutral config set --global server=https://neutral.example.com
     """
     parsed = _parse_config_settings(settings, resolve_paths=is_global)
     _validate_config_set_scope(parsed, is_global=is_global)
@@ -13000,19 +13000,16 @@ def config_unset(is_global: bool, keys: tuple[str, ...]) -> None:
 @click.option(
     "--internal-beta/--no-internal-beta",
     default=False,
-    help="Run the standard model/credential setup (default): choose a "
-    "provider for each harness and set your defaults. Pass --internal-beta "
-    "to configure Databricks internal-beta defaults and authentication.",
+    # Hidden: Databricks is no longer offered; the flag stays for existing scripts.
+    hidden=True,
 )
 def setup(internal_beta: bool) -> None:
     """
     Launch the Zof Neutral first-time setup flow.
 
-    By default this runs the standard model/credential picker — choose a
-    provider for each harness and set your defaults, then start a session
-    with ``zof-neutral run``. (List configured credentials with
-    ``zof-neutral config list``.) Pass ``--internal-beta`` to configure
-    Databricks internal-beta defaults and authentication instead.
+    Choose a provider for each harness and set your defaults, then start a
+    session with ``zof-neutral run``. (List configured credentials with
+    ``zof-neutral config list``.)
     """
     from zof_neutral.inner import ui
 

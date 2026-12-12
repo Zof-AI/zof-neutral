@@ -193,7 +193,7 @@ export function StepGlyph({ state, number }: { state: StepState; number?: number
           aria-label={label}
           className={cn(
             shape,
-            "border text-[10px] font-medium tabular-nums",
+            "border text-micro font-medium tabular-nums",
             state === "ready"
               ? "border-session-active/60 bg-session-active/[0.08] text-session-active"
               : "border-border-strong text-muted-foreground",

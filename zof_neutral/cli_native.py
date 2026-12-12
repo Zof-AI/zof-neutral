@@ -218,7 +218,7 @@ def register_native_commands(cli: click.Group) -> None:
           zof-neutral claude
           zof-neutral claude --resume conv_abc123
           zof-neutral claude --resume                  # interactive picker
-          zof-neutral claude --server https://<app>.databricksapps.com
+          zof-neutral claude --server https://neutral.example.com
           zof-neutral claude --smart-routing           # first message picks the model
         """
         _reject_native_on_windows("claude")
@@ -396,7 +396,7 @@ def register_native_commands(cli: click.Group) -> None:
           zof-neutral codex
           zof-neutral codex --resume conv_abc123
           zof-neutral codex --resume                  # interactive picker
-          zof-neutral codex --server https://<app>.databricksapps.com
+          zof-neutral codex --server https://neutral.example.com
           zof-neutral codex --smart-routing           # first message picks the model
         """
         _reject_native_on_windows("codex")
@@ -524,7 +524,7 @@ def register_native_commands(cli: click.Group) -> None:
           zof-neutral opencode
           zof-neutral opencode --resume conv_abc123
           zof-neutral opencode --resume                  # interactive picker
-          zof-neutral opencode --server https://<app>.databricksapps.com
+          zof-neutral opencode --server https://neutral.example.com
         """
         from zof_neutral.harnesses.opencode_native.main import run_opencode_native
 
@@ -1266,7 +1266,7 @@ def register_native_commands(cli: click.Group) -> None:
           zof-neutral agy
           zof-neutral agy --resume conv_abc123
           zof-neutral agy --resume                  # interactive picker
-          zof-neutral agy --server https://<app>.databricksapps.com
+          zof-neutral agy --server https://neutral.example.com
         """
         # Validate option combinations BEFORE any side effects (daemon spawn,
         # server discovery) -- see the same comment in the claude command.

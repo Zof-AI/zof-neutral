@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseSettingsHash } from "./settingsControl";
 import { settingsEntry, type SettingsEntry } from "./catalog/types";
 import {
+  SETTINGS_HIGHLIGHT_CLASS,
   noteSettingsNavigation,
   registerSettingsAnchor,
   revealSettingsRow,
@@ -288,5 +289,13 @@ describe("revealing a Settings row from its hash", () => {
     act(() => vi.advanceTimersByTime(SETTINGS_REVEALER_GRACE_MS));
     expect(scrolled).toEqual([document.querySelector(`[data-settings-item="${CHILD.id}"]`)]);
     expect(highlighted()).toBe(false);
+  });
+});
+
+describe("SETTINGS_HIGHLIGHT_CLASS", () => {
+  it("rounds a row only while it is highlighted, so group dividers stay straight", () => {
+    const classes = SETTINGS_HIGHLIGHT_CLASS.split(" ");
+    expect(classes).not.toContain("rounded-lg");
+    expect(classes).toContain("data-[settings-highlight]:rounded-lg");
   });
 });

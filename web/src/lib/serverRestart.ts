@@ -1,6 +1,7 @@
 // Gateway failures and dropped connections can mark a server restart. Structured
 // application errors, including a runner's 503, keep their original meaning.
-export const SERVER_RESTART_MESSAGE = "Zof Neutral is restarting. Your session will resume shortly.";
+export const SERVER_RESTART_MESSAGE = "Can't reach the server. Reconnecting…";
+export const SERVER_RECONNECTED_MESSAGE = "Reconnected";
 export const SERVER_RESTART_EVENT = "zof-neutral:server-restart";
 export const SERVER_ANSWER_EVENT = "zof-neutral:server-answer";
 

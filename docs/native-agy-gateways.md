@@ -16,9 +16,8 @@ Run `zof-neutral setup` → **Antigravity** → **Configure native agy API key /
 | What you have | Setup option | Requirements |
 |---|---|---|
 | Google Gemini API key | **Gemini — API key** | A key issued by Google AI Studio; setup supplies the Google API root. |
-| External native Gemini gateway | **Gemini API gateway — URL + key** | Gemini `generateContent` and `streamGenerateContent`, `x-goog-api-key` authentication, and the models agy requests. No Databricks dependency. |
-| Databricks workspace | **Databricks — profile** | An authenticated Databricks profile, the `databricks` extra, and access to the workspace's native Gemini API and corresponding model services. |
-| OpenAI Responses or Chat Completions endpoint, including one serving Gemini | No direct agy support | Requires a protocol adapter that is not currently provided. This applies to Databricks and external gateways alike. |
+| External native Gemini gateway | **Gemini API gateway — URL + key** | Gemini `generateContent` and `streamGenerateContent`, `x-goog-api-key` authentication, and the models agy requests. |
+| OpenAI Responses or Chat Completions endpoint, including one serving Gemini | No direct agy support | Requires a protocol adapter that is not currently provided. This applies to every gateway. |
 | External native Gemini gateway requiring Bearer auth or a token-refresh command | No direct support in the gateway option | Requires an authentication adapter; pasting a Bearer token into the key field does not change the header agy sends. |
 
 ## External Gemini API gateway
@@ -93,64 +92,6 @@ journey does not establish a third-party gateway's compatibility. A local gatewa
 backed by Zof Neutral's Databricks adapter is useful for testing setup, but does not
 replace this independent canary. Run the same smoke against a second gateway
 before claiming interoperability across implementations.
-
-## Databricks
-
-Use **Databricks — profile** and enter your existing profile name, for example
-`work`. Do not paste a workspace URL or a token into the generic gateway option.
-This path requires a local profile on the host; managed `connection: databricks`
-providers are not supported for native Gemini. The profile uses Databricks SDK
-authentication. For a CLI OAuth login:
-
-```sh
-databricks auth login --profile work
-zof-neutral setup
-```
-
-Install the `databricks` extra in the environment running Zof Neutral if setup asks
-for it, for example `pip install 'zof-neutral[databricks]'`. PAT and service-principal
-credentials belong in the Databricks profile configuration; they do not require
-an interactive OAuth login.
-
-The selected profile owns both the workspace and identity. Ambient
-`DATABRICKS_HOST`, `DATABRICKS_TOKEN`, and OAuth client settings cannot override
-it, including during token refresh. `DATABRICKS_CONFIG_FILE` can select a custom
-profile file. An invalid profile fails instead of using ambient credentials.
-The workspace host must be an HTTPS root. HTTP hosts, including loopback, are
-rejected before authentication or discovery; configure the HTTPS workspace URL
-in your Databricks profile.
-
-Zof Neutral starts a local adapter with each agy process. It supplies the profile's
-Bearer token, refreshes access tokens through the profile's authentication
-provider, and maps agy's model names to the corresponding Databricks model
-services. It forwards native Gemini bodies and streaming responses unchanged to:
-
-```text
-https://<workspace>/ai-gateway/gemini/v1beta/models/<model-service>:streamGenerateContent
-```
-
-The adapter requires the same main and auxiliary model versions requested by
-agy. An unavailable or ambiguous match fails; it does not silently select a
-different model version. The adapter stops with agy and is recreated on resume.
-Users do not need to manage its local URL or session key.
-
-A workspace model page may instead show `/ai-gateway/mlflow/v1/responses`.
-That is an OpenAI Responses endpoint, even when its `model` is a Gemini service.
-The Databricks option uses the separate native Gemini route. Availability through
-Responses alone is insufficient: the native route and models must be accessible
-to the selected profile. Support must be verified in your workspace.
-
-Setup verifies profile authentication. Gemini model availability is checked
-when agy starts; a profile with no accessible Gemini services cannot launch a
-session. The model catalog is discovered once at startup. Start a new session
-to pick up models added later.
-
-If OAuth refresh fails, run `databricks auth login --profile work` again in the
-same environment. `DATABRICKS_AUTH_STORAGE=plaintext` is not required by
-Zof Neutral; some CLI versions use it to access an older file credential cache.
-Use a consistent storage setting for login and Zof Neutral. To move to the CLI's
-default secure store, unset that variable before logging in again. Restart an
-existing local host daemon after changing its authentication environment.
 
 ## Select and verify the connection
 

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CARD_SURFACE } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { isFeatureEnabled } from "@/lib/capabilities";
@@ -252,7 +253,7 @@ export const SettingsHarnessesSection = () => {
         <>
           <SettingsItem entry={HARNESSES_GRID_ENTRY}>
             <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
-              <h1 className="text-2xl font-medium">Harnesses</h1>
+              <h1 className="text-xl font-semibold tracking-tight">Harnesses</h1>
               <HostSelect
                 hosts={sortedHosts}
                 selected={selectedHost}
@@ -726,8 +727,10 @@ function HarnessCard({
       </p>
     </>
   );
-  const className =
-    "flex flex-col gap-2 rounded-xl border border-border bg-card p-4 transition-colors";
+  const className = cn(
+    CARD_SURFACE,
+    "flex flex-col gap-2 px-(--density-card-x) py-(--density-card-y) transition-colors",
+  );
   // The grid cell wraps the card so search can reveal it; the card still fills the cell's height.
   return (
     <SettingsItem entry={card} className="grid">
@@ -739,7 +742,7 @@ function HarnessCard({
           // Only cards that open a details page get the hover, so it reads as clickable.
           className={cn(
             className,
-            "hover:border-foreground/20 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            "hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
           )}
           data-testid={`harness-card-${entry.harness}`}
           componentId="settings.harnesses.open"
@@ -841,7 +844,7 @@ function HarnessDetail({
         <div className="flex min-w-0 items-center gap-3">
           <HarnessIcon entry={entry} />
           <div className="flex min-w-0 flex-col">
-            <h1 className="truncate text-2xl font-medium">{entry.name}</h1>
+            <h1 className="truncate text-xl font-semibold tracking-tight">{entry.name}</h1>
             <HarnessStatusText
               status={status}
               enhanced={canSetup}

@@ -137,7 +137,7 @@ describe("SharingPage", () => {
     ).toBeDisabled();
   });
 
-  it("uses titled outlined groups and mobile description tooltips", async () => {
+  it("uses titled divided groups and mobile description tooltips", async () => {
     setSharingState(state());
 
     renderPage();
@@ -146,10 +146,9 @@ describe("SharingPage", () => {
     expect(screen.getByText(/Control sharing server-wide/)).toHaveClass("max-md:hidden");
     for (const testId of ["settings-group-sharing-mode", "settings-group-public-sharing"]) {
       expect(screen.getByTestId(testId).lastElementChild).toHaveClass(
-        "rounded-xl",
-        "border",
-        "border-border",
-        "bg-card",
+        "rounded-[var(--radius-card)]",
+        "bg-(--card)",
+        "[&>:not(:empty)~:not(:empty)]:border-t",
       );
     }
 

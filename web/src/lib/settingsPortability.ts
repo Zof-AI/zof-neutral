@@ -37,6 +37,7 @@ import {
   resetSessionWorkspaceTabSelections,
   unpinSessionWorkspaceTabs,
 } from "./sessionWorkspaceState";
+import { DENSITY_STORAGE_KEY } from "./densityPreferences";
 import { notifyTerminalThemeChanged } from "./terminalThemePreferences";
 import {
   notifyWorkspaceTabPreferencesChanged,
@@ -49,6 +50,7 @@ import {
 const EXPORTABLE_KEYS = [
   "zof-neutral:ui-font-size",
   "zof-neutral:ui-font-family",
+  DENSITY_STORAGE_KEY,
   "zof-neutral:code-font-size",
   "zof-neutral:code-font-family",
   "zof-neutral:code-font-weight",

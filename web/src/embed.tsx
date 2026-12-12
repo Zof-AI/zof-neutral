@@ -53,6 +53,7 @@ import {
   applyUiFontFamily,
   readUiFontFamily,
 } from "./lib/uiFontPreferences";
+import { applyStoredDensity } from "./lib/densityPreferences";
 import { applyThemePalette, readThemePalette } from "./lib/themePalette";
 import { applyCustomTheme, readCustomTheme } from "./lib/customTheme";
 import {
@@ -201,6 +202,7 @@ function ZofNeutralProviders({
       applyMobileAppTargetAttribute();
       applyStoredUiFontSize();
       applyUiFontFamily(readUiFontFamily());
+      applyStoredDensity();
       applyThemePalette(readThemePalette());
       applyCustomTheme(readCustomTheme());
     }

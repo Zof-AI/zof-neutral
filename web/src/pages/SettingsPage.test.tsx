@@ -606,10 +606,12 @@ describe("SettingsPage", () => {
     localStorage.removeItem(HOLD_NOTIFICATIONS_FOR_BACKGROUND_WORK_STORAGE_KEY);
   });
 
-  it("groups General settings into titled outlined cards and hides its description on mobile", () => {
+  it("groups General settings into titled divided cards and hides its description on mobile", () => {
     renderPage("/settings/general");
 
-    expect(screen.getByText("Configure general Zof Neutral behavior.")).toHaveClass("max-md:hidden");
+    expect(screen.getByText("Configure general Zof Neutral behavior.")).toHaveClass(
+      "max-md:hidden",
+    );
     expect(screen.queryByRole("switch", { name: "Admin view" })).toBeNull();
 
     for (const testId of [
@@ -620,10 +622,9 @@ describe("SettingsPage", () => {
     ]) {
       const group = screen.getByTestId(testId);
       expect(group.lastElementChild).toHaveClass(
-        "rounded-xl",
-        "border",
-        "border-border",
-        "bg-card",
+        "rounded-[var(--radius-card)]",
+        "bg-(--card)",
+        "[&>:not(:empty)~:not(:empty)]:border-t",
       );
     }
   });
@@ -1012,8 +1013,7 @@ describe("SettingsPage", () => {
   it("renders the Appearance section and applies a theme on card click", () => {
     renderPage("/settings/appearance");
     const heading = screen.getByRole("heading", { name: "Appearance" });
-    expect(heading).toHaveClass("font-medium");
-    expect(heading).not.toHaveClass("font-semibold");
+    expect(heading).toHaveClass("text-xl", "font-semibold", "tracking-tight");
     expect(heading.closest("section")?.parentElement).toHaveClass("max-w-4xl", "px-4", "md:px-8");
     expect(screen.getByRole("button", { name: "About Interface font size" })).toHaveClass(
       "md:hidden",
@@ -1033,11 +1033,11 @@ describe("SettingsPage", () => {
       "settings-group-data",
     ]) {
       expect(screen.getByTestId(testId).lastElementChild).toHaveClass(
-        "rounded-xl",
-        "border",
-        "border-border",
-        "bg-card",
+        "rounded-[var(--radius-card)]",
+        "bg-(--card)",
+        "[&>:not(:empty)~:not(:empty)]:border-t",
       );
+      expect(screen.getByTestId(testId).lastElementChild).not.toHaveClass("border", "p-4");
     }
     expect(screen.getByTestId("color-theme-editor")).toHaveClass("bg-transparent");
     expect(screen.getByTestId("color-theme-editor")).not.toHaveClass("bg-card");
@@ -1465,6 +1465,26 @@ describe("SettingsPage", () => {
     expect(mocks.setTheme).toHaveBeenCalledWith("light");
   });
 
+  it("offers Compact, Comfortable and Spacious density and applies the choice", () => {
+    localStorage.clear();
+    onTestFinished(() => {
+      localStorage.removeItem("zof-neutral:density");
+      document.documentElement.removeAttribute("data-density");
+    });
+    renderPage("/settings/appearance");
+    const select = screen.getByTestId("density-select") as HTMLSelectElement;
+    expect(select.value).toBe("comfortable");
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      "Compact",
+      "Comfortable",
+      "Spacious",
+    ]);
+    fireEvent.change(select, { target: { value: "compact" } });
+    expect(localStorage.getItem("zof-neutral:density")).toBe("compact");
+    expect(document.documentElement.dataset.density).toBe("compact");
+    expect(select.value).toBe("compact");
+  });
+
   it("shows the default UI font size and steps it up, persisting the choice", () => {
     localStorage.clear();
     renderPage("/settings/appearance");
@@ -1694,7 +1714,9 @@ describe("SettingsPage", () => {
     expect(codeWrap.result.current).toBe(true);
 
     // Color theme is back to Zof Neutral.
-    expect((screen.getByTestId("color-theme-select") as HTMLSelectElement).value).toBe("zof-neutral");
+    expect((screen.getByTestId("color-theme-select") as HTMLSelectElement).value).toBe(
+      "zof-neutral",
+    );
     expect(document.documentElement.getAttribute("data-theme")).toBeNull();
 
     // Terminal theme, transcript view, workspace defaults, and harness visibility are restored.
@@ -2488,7 +2510,11 @@ describe("SettingsPage", () => {
   it("scopes the archived list to the project picked in the filter", () => {
     mocks.projectNames = ["Alpha", "Beta"];
     mocks.conversations = [
-      conv("conv_a", { archived: true, title: "Alpha chat", labels: { zof_neutral_project: "Alpha" } }),
+      conv("conv_a", {
+        archived: true,
+        title: "Alpha chat",
+        labels: { zof_neutral_project: "Alpha" },
+      }),
       conv("conv_b", {
         archived: true,
         title: "Beta chat",
@@ -2553,7 +2579,11 @@ describe("SettingsPage", () => {
   it("shows a project-scoped empty state when the picked project has no rows", () => {
     mocks.projectNames = ["Alpha"];
     mocks.conversations = [
-      conv("conv_a", { archived: true, title: "Alpha chat", labels: { zof_neutral_project: "Alpha" } }),
+      conv("conv_a", {
+        archived: true,
+        title: "Alpha chat",
+        labels: { zof_neutral_project: "Alpha" },
+      }),
     ];
     renderPage("/settings/archived");
 
@@ -2581,7 +2611,11 @@ describe("SettingsPage", () => {
   it("treats a project literally named __all__ as a real project, not the clear-filter sentinel", () => {
     mocks.projectNames = ["Other", "__all__"];
     mocks.conversations = [
-      conv("x1", { archived: true, title: "Edge chat", labels: { zof_neutral_project: "__all__" } }),
+      conv("x1", {
+        archived: true,
+        title: "Edge chat",
+        labels: { zof_neutral_project: "__all__" },
+      }),
       conv("o1", { archived: true, title: "Other chat", labels: { zof_neutral_project: "Other" } }),
     ];
     renderPage("/settings/archived");
@@ -2660,7 +2694,11 @@ describe("SettingsPage", () => {
   it("names the query when nothing matches and restores the list on clear", async () => {
     mocks.projectNames = ["Alpha"];
     mocks.conversations = [
-      conv("conv_a", { archived: true, title: "Alpha chat", labels: { zof_neutral_project: "Alpha" } }),
+      conv("conv_a", {
+        archived: true,
+        title: "Alpha chat",
+        labels: { zof_neutral_project: "Alpha" },
+      }),
       conv("conv_b", { archived: true, title: "Beta chat" }),
     ];
     renderPage("/settings/archived");

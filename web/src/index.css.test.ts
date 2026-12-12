@@ -1292,6 +1292,34 @@ describe("index.css body text tokens", () => {
     },
   );
 
+  it.each([UI_FONT_SIZE_MIN, UI_FONT_SIZE_DEFAULT, UI_FONT_SIZE_MOBILE_DEFAULT, UI_FONT_SIZE_MAX])(
+    "keeps the meta and micro steps 2px and 3px below body, never under 11px, at %ipx",
+    (px) => {
+      for (const [mapping, preference] of [
+        [desktopMap, "--desktop-ui-font-size"],
+        [mobileMap, "--mobile-ui-font-size"],
+      ]) {
+        for (const [token, offset] of [
+          ["--text-meta", 2],
+          ["--text-micro", 3],
+        ] as const) {
+          const size = mapping?.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1];
+          expect(size, `${token} is missing from a layout mapping`).toBeDefined();
+          const resolved = size!.replace(`var(${preference})`, `${px}px`);
+          const minified = new TextDecoder().decode(
+            transform({
+              filename: "meta.css",
+              code: new TextEncoder().encode(`.meta { font-size: ${resolved}; }`),
+              minify: true,
+              targets: TARGETS,
+            }).code,
+          );
+          expect(minified).toContain(`font-size:${Math.max(11, px - offset)}px`);
+        }
+      }
+    },
+  );
+
   it("aliases the retired text-xs onto the caption step", () => {
     // Left on Tailwind's 0.75rem it would be a hard 12px against the fixed
     // 16px root, silently ignoring the Appearance setting — including in
@@ -1977,6 +2005,19 @@ function topLevelRuleBody(selector: string): string {
   const end = indexCssSource.indexOf("\n}\n", start);
   return indexCssSource.slice(start, end);
 }
+
+describe("index.css density tokens", () => {
+  it("defines Comfortable on the root and retunes it per density", () => {
+    expect(cssSource).toMatch(/:root \{\s*--density-row-x: 16px;\s*--density-row-y: 10px;/);
+    expect(cssSource).toMatch(/\[data-density="spacious"\] \{\s*--density-row-x: 20px;/);
+  });
+
+  it("applies Compact only from the md breakpoint, so phone rows keep 44px targets", () => {
+    expect(cssSource).toMatch(
+      /\[data-density="compact"\] \{\s*@variant md \{\s*--density-row-x: 12px;\s*--density-row-y: 6px;/,
+    );
+  });
+});
 
 describe("named status hues", () => {
   // Every `status-<hue>` the app's sources name, such as merged pull requests' purple.

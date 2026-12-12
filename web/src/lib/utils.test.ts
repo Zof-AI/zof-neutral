@@ -26,4 +26,11 @@ describe("cn", () => {
     expect(cn("text-sm text-ui")).toBe("text-ui");
     expect(cn("text-ui text-sm")).toBe("text-sm");
   });
+
+  it("treats text-meta and text-micro as font sizes, not colors", () => {
+    expect(cn("text-micro text-muted-foreground")).toBe("text-micro text-muted-foreground");
+    expect(cn("text-meta text-muted-foreground")).toBe("text-meta text-muted-foreground");
+    expect(cn("text-sm text-meta")).toBe("text-meta");
+    expect(cn("text-micro text-ui")).toBe("text-ui");
+  });
 });

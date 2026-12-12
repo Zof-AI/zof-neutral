@@ -60,6 +60,14 @@ describe("release config", () => {
     assert.match(devFeed, new RegExp(`^url: ${FEED.replace(/[./]/g, "\\$&")}$`, "m"));
   });
 
+  it("builds both Mac CPUs, as RELEASING.md says", () => {
+    for (const target of build.mac.target) {
+      assert.deepEqual([...target.arch].sort(), ["arm64", "x64"], target.target);
+    }
+    const releasing = fs.readFileSync(path.join(ROOT, "RELEASING.md"), "utf8");
+    assert.match(releasing, /always makes both CPUs/);
+  });
+
   it("is unsigned until Zof has its own signing identity", () => {
     assert.equal(build.mac.identity, null);
   });

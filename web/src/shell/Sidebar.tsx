@@ -8056,7 +8056,7 @@ function NewSessionShortcutHint() {
     <CompactShortcutKeys
       keys={newSessionShortcutKeys()}
       className={cn(
-        "pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 opacity-0 transition-opacity group-focus-visible/new-session:opacity-100 [&_kbd]:w-auto [&_kbd]:min-w-4 [&_kbd]:px-0.5 [&_kbd]:font-sans [&_kbd]:text-[10px] md:group-hover/new-session:opacity-100",
+        "pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 opacity-0 transition-opacity group-focus-visible/new-session:opacity-100 [&_kbd]:w-auto [&_kbd]:min-w-4 [&_kbd]:px-0.5 [&_kbd]:font-sans [&_kbd]:text-micro md:group-hover/new-session:opacity-100",
         held && "opacity-100",
       )}
     />
@@ -8078,7 +8078,7 @@ function SessionShortcutHint({ slot, overlayTop }: { slot: number; overlayTop: s
     >
       <CompactShortcutKeys
         keys={sessionNumberShortcutKeys(SESSION_HOTKEY_DIGITS[slot])}
-        className="[&_kbd]:w-auto [&_kbd]:min-w-4 [&_kbd]:px-0.5 [&_kbd]:font-sans [&_kbd]:text-[10px]"
+        className="[&_kbd]:w-auto [&_kbd]:min-w-4 [&_kbd]:px-0.5 [&_kbd]:font-sans [&_kbd]:text-micro"
       />
     </span>
   );
