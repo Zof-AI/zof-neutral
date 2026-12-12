@@ -33,6 +33,7 @@ to avoid a circular import.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 
@@ -50,6 +51,14 @@ _KEYRING_ERRORS: tuple[type[Exception], ...] = (keyring.errors.KeyringError,)
 # service groups all zof-neutral secrets; the per-secret ``name`` is the
 # keychain "username".
 _KEYRING_SERVICE = "zof-neutral"
+
+
+def _legacy_keyring_service() -> str:
+    """Keychain service a pre-rename install saved secrets under; read as a fallback."""
+    from zof_neutral.spec.legacy_names import LEGACY_KEYRING_SERVICE
+
+    return LEGACY_KEYRING_SERVICE
+
 
 # Env var that forces the file backend even when ``keyring`` is importable.
 # Useful on CI / headless hosts where an OS keyring exists but is locked.
@@ -206,6 +215,8 @@ def load_secret(name: str) -> str | None:
     if _use_keyring():
         try:
             stored: str | None = keyring.get_password(_KEYRING_SERVICE, name)
+            if stored is None:
+                stored = keyring.get_password(_legacy_keyring_service(), name)
             return stored
         except _KEYRING_ERRORS as exc:
             keyring_error_name = type(exc).__name__
@@ -233,6 +244,8 @@ def delete_secret(name: str) -> None:
     :param name: The stable secret name to delete, e.g. ``"anthropic"``.
     """
     if _use_keyring():
+        with contextlib.suppress(*_KEYRING_ERRORS):
+            keyring.delete_password(_legacy_keyring_service(), name)
         try:
             keyring.delete_password(_KEYRING_SERVICE, name)
             return

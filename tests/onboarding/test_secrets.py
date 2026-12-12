@@ -151,3 +151,40 @@ def test_working_keyring_does_not_read_corrupt_fallback(
     (tmp_path / "secrets.json").write_text("invalid JSON")
 
     assert resolve_secret("keychain:openrouter") == "test-keyring-key"
+
+
+def test_a_key_saved_before_the_rename_is_read_from_the_old_keychain_service(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from zof_neutral.spec.legacy_names import LEGACY_KEYRING_SERVICE
+
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
+    store = {(LEGACY_KEYRING_SERVICE, "anthropic"): "sk-ant-test-legacy"}
+    monkeypatch.setattr(keyring, "get_password", lambda service, name: store.get((service, name)))
+
+    assert secrets.load_secret("anthropic") == "sk-ant-test-legacy"
+    assert secrets.load_secret("openai") is None
+
+
+def test_deleting_a_secret_also_removes_the_pre_rename_keychain_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from zof_neutral.spec.legacy_names import LEGACY_KEYRING_SERVICE
+
+    monkeypatch.delenv("ZOF_NEUTRAL_DISABLE_KEYRING")
+    store = {
+        (LEGACY_KEYRING_SERVICE, "anthropic"): "sk-ant-test-legacy",
+        ("zof-neutral", "anthropic"): "sk-ant-test-current",
+    }
+
+    def delete_password(service: str, name: str) -> None:
+        if store.pop((service, name), None) is None:
+            raise keyring.errors.PasswordDeleteError(name)
+
+    monkeypatch.setattr(keyring, "delete_password", delete_password)
+    monkeypatch.setattr(keyring, "get_password", lambda service, name: store.get((service, name)))
+
+    secrets.delete_secret("anthropic")
+
+    assert store == {}
+    assert secrets.load_secret("anthropic") is None

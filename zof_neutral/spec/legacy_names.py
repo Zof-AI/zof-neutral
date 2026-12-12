@@ -1,7 +1,8 @@
-"""Load-time aliases for agent bundles stored before the rename to Zof Neutral.
+"""Load-time aliases for state stored before the rename to Zof Neutral.
 
 Stored bundles are content-addressed and never rewritten, so their old executor type
-and policy handler paths are mapped in memory as they load.
+and policy handler paths are mapped in memory as they load. OS keychain entries
+saved under the old service name are read as a fallback.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pathlib import Path
 
 LEGACY_EXECUTOR_TYPE = "omnigent"
 LEGACY_MODULE_PREFIX = "omnigent."
+LEGACY_KEYRING_SERVICE = LEGACY_EXECUTOR_TYPE
 
 _EXECUTOR_TYPE = "zof-neutral"
 _MODULE_PREFIX = "zof_neutral."
