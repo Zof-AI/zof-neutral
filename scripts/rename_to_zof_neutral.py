@@ -234,6 +234,8 @@ def _lower_form(s: str, start: int, end: int, suffix: str, path_mode: bool, lang
         ext = m.group(1) if m else ""
         if ext in ("py", "pyi", "pyc", "pth"):
             return snake
+        if lang == "py" and s[end + 1 : end + 2] in ("'", '"'):
+            return snake  # a module prefix such as "zof_neutral."
         if not ext and (s[end + 1 : end + 2] == "{" or (lang and s[end + 1 : end + 2] == "<")):
             return snake  # a dotted key or module path built from a placeholder
         # Subpackages whose names look like file extensions (zof_neutral.db, zof_neutral.spec).

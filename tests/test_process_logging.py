@@ -628,7 +628,7 @@ def test_terminal_log_formatter_colors_level_name() -> None:
     """Terminal logs color the level, source, and function columns."""
     formatter = TerminalLogFormatter(use_colors=True)
     record = logging.LogRecord(
-        "zof-neutral.example",
+        "zof_neutral.example",
         logging.INFO,
         __file__,
         1,
@@ -765,7 +765,7 @@ def test_default_app_logs_skip_whitespace_credential_matching(message: str) -> N
     raw = f"{message}; password=synthetic-assigned-value"
     expected = f"{message}; password=[REDACTED]"
     record = logging.LogRecord(
-        "zof-neutral.example", logging.ERROR, __file__, 1, "%s", (raw,), None
+        "zof_neutral.example", logging.ERROR, __file__, 1, "%s", (raw,), None
     )
     record.exc_text = f"ValueError: {raw}"
     record.attributes = {"detail": raw}
@@ -1042,7 +1042,7 @@ def test_redacting_log_formatter_scrubs_interpolated_args_and_tracebacks() -> No
         import sys
 
         record = logging.LogRecord(
-            "zof-neutral.example",
+            "zof_neutral.example",
             logging.ERROR,
             __file__,
             1,
@@ -1325,7 +1325,7 @@ def test_debug_sink_targets_follow_non_propagating_package_logger() -> None:
     # handlers, so records logged under them never reach root. The debug-log
     # sink (attached to root) must therefore also attach to such loggers, or it
     # sees nothing — the bug that left server/host rows undelivered.
-    name = "zof-neutral.test.sink_target_propagation"
+    name = "zof_neutral.test.sink_target_propagation"
     logger = logging.getLogger(name)
     original = logger.propagate
     try:

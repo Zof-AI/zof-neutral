@@ -692,7 +692,7 @@ guardrails:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "write_key", ["zof_neutral.zof_human_turns", "ZofNeutral.zóf_human_turns "]
+    "write_key", ["zof_neutral.zof_human_turns", "Zof_Neutral.zóf_human_turns "]
 )
 async def test_policy_cannot_seed_or_change_a_human_turn_grant(
     tmp_path: Path, conversation_store: SqlAlchemyConversationStore, write_key: str

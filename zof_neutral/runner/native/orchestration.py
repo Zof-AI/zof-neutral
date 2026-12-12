@@ -9106,7 +9106,7 @@ def _native_terminal_start_error_payload(
         if os_error is not None and os_error.errno is not None
         else None,
         native_launch_winerror=getattr(os_error, "winerror", None),
-        native_launch_code_origin=exception_code_origin(exc, prefer_module_prefix="zof-neutral."),
+        native_launch_code_origin=exception_code_origin(exc, prefer_module_prefix="zof_neutral."),
         exception_context_type=type(exc.__context__).__name__
         if exc.__context__ is not None
         else None,
@@ -9249,7 +9249,7 @@ def _native_terminal_start_failure_context(exc: BaseException, error_id: str) ->
             else None,
             "native_launch_winerror": getattr(os_error, "winerror", None),
             "native_launch_code_origin": exception_code_origin(
-                exc, prefer_module_prefix="zof-neutral."
+                exc, prefer_module_prefix="zof_neutral."
             ),
         }
     )

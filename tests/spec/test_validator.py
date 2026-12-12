@@ -226,7 +226,7 @@ def test_duplicate_mcp_names() -> None:
     ("transport", "name", "reserved"),
     [
         ("http", "_zof_neutral_factory", True),
-        ("registry", "_ZofNeutral_Factory", True),
+        ("registry", "_Zof_Neutral_Factory", True),
         ("http", "zof_neutral_factory", False),
         ("registry", "zof_neutral_factory", False),
     ],

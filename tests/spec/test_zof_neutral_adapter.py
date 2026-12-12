@@ -580,7 +580,7 @@ def test_load_zof_neutral_yaml_missing_package_raises_with_install_hint(
     import sys
 
     for mod_name in list(sys.modules):
-        if mod_name == "zof-neutral" or mod_name.startswith("zof-neutral."):
+        if mod_name == "zof_neutral" or mod_name.startswith("zof_neutral."):
             monkeypatch.delitem(sys.modules, mod_name, raising=False)
 
     from collections.abc import Sequence
@@ -597,7 +597,7 @@ def test_load_zof_neutral_yaml_missing_package_raises_with_install_hint(
             target: ModuleType | None = None,
         ) -> ModuleSpec | None:
             del path, target
-            if fullname == "zof-neutral" or fullname.startswith("zof-neutral."):
+            if fullname == "zof_neutral" or fullname.startswith("zof_neutral."):
                 # Pretend the package doesn't exist at all.
                 raise ModuleNotFoundError(
                     f"No module named {fullname!r}",

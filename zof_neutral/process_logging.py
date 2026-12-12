@@ -283,7 +283,7 @@ def _color_field(value: str, color: str, *, use_colors: bool) -> str:
 
 def short_logger_name(name: str) -> str:
     """Return a compact, fixed-column logger source name."""
-    for prefix in ("zof_neutral.harnesses.", "zof-neutral.", "zof_neutral_ui_sdk."):
+    for prefix in ("zof_neutral.harnesses.", "zof_neutral.", "zof_neutral_ui_sdk."):
         if name.startswith(prefix):
             name = name[len(prefix) :]
             break

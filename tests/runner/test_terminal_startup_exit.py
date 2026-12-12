@@ -145,7 +145,7 @@ async def test_dead_before_observation_records_exit_without_publishing_a_resourc
     assert context["failure_id"] == error["error_id"]
     assert context["failure_source"] == "native_terminal_start"
     assert context["exception_type"] == "TerminalExitedDuringLaunch"
-    assert context["native_launch_code_origin"].startswith("zof-neutral.")
+    assert context["native_launch_code_origin"].startswith("zof_neutral.")
     assert "private-startup-token" not in str(context)
     assert event == {
         "type": "session.status",

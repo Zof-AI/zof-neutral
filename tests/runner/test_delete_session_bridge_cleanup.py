@@ -543,7 +543,7 @@ async def test_session_cleanup_ownership_grid(
             return holder
 
         monkeypatch.setattr(FileLock, "acquire", handoff)
-    label = "zof-neutral." + harness + "_native.bridge_id"
+    label = "zof_neutral." + harness + "_native.bridge_id"
     transport = httpx.MockTransport(
         lambda request: httpx.Response(200, json={"labels": {label: "rotated"}})
     )
