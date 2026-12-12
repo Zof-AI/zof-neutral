@@ -1614,7 +1614,8 @@ class RoomService:
                 + (
                     "its computer didn't answer."
                     if reason == "offline"
-                    else f"someone else moved its branch {branch} on the remote."
+                    else f"the branch {branch} on the remote holds someone else's commit, "
+                    "so Zof didn't overwrite it. Delete that branch to let Zof share again."
                     if reason == "stale"
                     else "the remote refused it."
                 ),
@@ -1812,9 +1813,9 @@ class RoomService:
             elif combined.get("reason") == "stale":
                 await self.post_zof(
                     room,
-                    f"Combined the changes from {names} as {commit[:12]}, but someone else "
-                    f"moved the branch {branch} on the remote, so Zof didn't overwrite it. "
-                    "Delete that branch to let Zof publish again.",
+                    f"Combined the changes from {names} as {commit[:12]}, but the branch "
+                    f"{branch} on the remote holds someone else's commit, so Zof didn't "
+                    "overwrite it. Delete that branch to let Zof publish again.",
                 )
                 return
             repo, why = await self._room_repository(room)

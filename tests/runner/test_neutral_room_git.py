@@ -115,6 +115,15 @@ def test_combine_never_overwrites_a_combined_branch_someone_else_moved(repo):
     assert again["pushed"] is False and again["reason"] == "stale"
     assert _git(_origin(repo), "rev-parse", "refs/heads/neutral/room/combined") == theirs
 
+    _git(_origin(repo), "update-ref", "-d", "refs/heads/neutral/room/combined")
+    recovered = asyncio.run(
+        combine(repo, [first, second], branch="neutral/room/combined", lease=pushed["commit"])
+    )
+    assert recovered["pushed"] is True and recovered["reason"] is None
+    assert (
+        _git(_origin(repo), "rev-parse", "refs/heads/neutral/room/combined") == recovered["commit"]
+    )
+
 
 def test_combine_names_conflicts_and_leaves_nothing_behind(repo):
     claude, codex = _worktree(repo, "claude"), _worktree(repo, "codex")
@@ -205,6 +214,25 @@ def test_publish_never_overwrites_a_branch_someone_else_moved(repo):
 
     assert result == {"pushed": False, "sha": None, "reason": "stale"}
     assert _git(_origin(repo), "rev-parse", "refs/heads/neutral-wip/room/claude") == theirs
+
+
+def test_publish_recovers_once_the_moved_branch_is_deleted(repo):
+    claude = _worktree(repo, "claude")
+    (claude / "checkout.py").write_text("one\n")
+    first = asyncio.run(snapshot(claude, "refs/neutral/room/claude"))["commit"]
+    assert asyncio.run(publish(claude, first, "neutral-wip/room/claude"))["pushed"] is True
+    _move_remote_branch(repo, "neutral-wip/room/claude", "theirs\n")
+    (claude / "checkout.py").write_text("two\n")
+    second = asyncio.run(snapshot(claude, "refs/neutral/room/claude"))["commit"]
+    stale = asyncio.run(publish(claude, second, "neutral-wip/room/claude", lease=first))
+    assert stale["reason"] == "stale"
+    _git(_origin(repo), "update-ref", "-d", "refs/heads/neutral-wip/room/claude")
+
+    # The server still holds the old lease; the branch is gone, so it is created again.
+    result = asyncio.run(publish(claude, second, "neutral-wip/room/claude", lease=first))
+
+    assert result == {"pushed": True, "sha": second, "reason": None}
+    assert _git(_origin(repo), "rev-parse", "refs/heads/neutral-wip/room/claude") == second
 
 
 def test_a_first_publish_never_overwrites_an_existing_branch(repo):

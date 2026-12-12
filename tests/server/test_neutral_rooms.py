@@ -356,9 +356,9 @@ def test_combined_check_leases_the_last_combined_push_and_says_when_it_moved(sto
     member = RoomAgent("claude", "claude-native", "theo", "member-session")
     asyncio.run(service.combined_check(None, room, [default, member]))
     assert _room_texts(store, room) == [
-        f"Combined the changes from Codex and Claude Code as {'c' * 12}, but someone else "
-        f"moved the branch neutral/{room}/combined on the remote, so Zof didn't overwrite it. "
-        "Delete that branch to let Zof publish again."
+        f"Combined the changes from Codex and Claude Code as {'c' * 12}, but the branch "
+        f"neutral/{room}/combined on the remote holds someone else's commit, so Zof didn't "
+        "overwrite it. Delete that branch to let Zof publish again."
     ]
     assert store.get_labels(room, (COMBINED_LABEL,)) == {COMBINED_LABEL: "e" * 40}
 
@@ -1003,8 +1003,9 @@ def test_a_branch_someone_else_moved_is_said_and_not_overwritten(store):
     service = _ShareRoom(store, _merge_runner(pushed=False, reason="stale"))
     asyncio.run(service._share(room, member, {**SNAP, "commit": "d" * 40}))
     assert _room_texts(store, room) == [
-        "Couldn't share Claude Code's work: someone else moved its branch "
-        f"neutral-wip/{room}/claude on the remote."
+        "Couldn't share Claude Code's work: the branch "
+        f"neutral-wip/{room}/claude on the remote holds someone else's commit, so Zof "
+        "didn't overwrite it. Delete that branch to let Zof share again."
     ]
     assert store.get_labels(member.session_id, (PUSHED_LABEL,)) == {PUSHED_LABEL: "c" * 40}
 

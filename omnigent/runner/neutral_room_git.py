@@ -186,12 +186,7 @@ async def diff(workspace: Path, before: str, after: str) -> list[dict[str, Any]]
     return _split_patch(patch)[:MAX_FILES]
 
 
-def _lease_push(top: Path, commit: str, branch: str, lease: str | None) -> _Result:
-    """Push *commit* to *branch* only if the remote still has *lease* there.
-
-    ``None`` means this host never pushed the branch, so it must not exist yet.
-    """
-    expected = lease or ""
+def _push_with_lease(top: Path, commit: str, branch: str, expected: str) -> _Result:
     return _git_sync(
         [
             "push",
@@ -201,6 +196,22 @@ def _lease_push(top: Path, commit: str, branch: str, lease: str | None) -> _Resu
         ],
         top,
     )
+
+
+def _lease_push(top: Path, commit: str, branch: str, lease: str | None) -> _Result:
+    """Push *commit* to *branch* only if the remote still has *lease* there.
+
+    ``None`` means this host never pushed the branch, so it must not exist yet. A
+    stale lease on a branch someone deleted is retried once as a create, so deleting
+    a moved branch is what lets the room publish again.
+    """
+    result = _push_with_lease(top, commit, branch, lease or "")
+    if not lease or _push_reason(result) != "stale":
+        return result
+    listed = _git_sync(["ls-remote", "origin", f"refs/heads/{branch}"], top)
+    if listed.code != 0 or listed.stdout.strip():
+        return result
+    return _push_with_lease(top, commit, branch, "")
 
 
 def _push_reason(result: _Result) -> str | None:
