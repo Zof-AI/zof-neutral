@@ -933,8 +933,10 @@ async def _recover_retry_session(
                 raise_host_refusal=True,
             )
         if runner_client is None:
+            # Covers both a host that is offline and a session no host ever launched.
             raise ZofNeutralError(
-                "No runner is available to recover this session.",
+                "No connected computer can run this session. "
+                "Connect its host, or start a new session.",
                 code=ErrorCode.RUNNER_UNAVAILABLE,
             )
         runner_relaunched = conv.runner_id != original_runner_id
