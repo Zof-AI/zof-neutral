@@ -102,4 +102,5 @@ def register_room_routes(
     async def room_agents_work(request: Request, session_id: str) -> dict[str, Any]:
         """What each agent is changing, and the last conflicts found between them."""
         conv, _ = await room_for(request, session_id, LEVEL_READ)
-        return {"paths": rooms.changed_paths(conv.id), "conflicts": rooms.conflicts(conv.id)}
+        conflicts = await asyncio.to_thread(rooms.conflicts, conv.id)
+        return {"paths": rooms.changed_paths(conv.id), "conflicts": conflicts}

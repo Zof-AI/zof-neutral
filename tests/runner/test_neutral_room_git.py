@@ -99,6 +99,23 @@ def test_combine_merges_both_agents_and_pushes_the_result(repo):
     assert "neutral-combine-" not in _git(repo, "worktree", "list")
 
 
+def test_combine_never_overwrites_a_combined_branch_someone_else_moved(repo):
+    claude = _worktree(repo, "claude")
+    (claude / "payments" / "retry.py").write_text("def charge(order):\n    return 1\n")
+    first = _git(repo, "rev-parse", "HEAD")
+    second = asyncio.run(snapshot(claude, "refs/neutral/room/claude"))["commit"]
+    pushed = asyncio.run(combine(repo, [first, second], branch="neutral/room/combined"))
+    assert pushed["pushed"] is True
+    theirs = _move_remote_branch(repo, "neutral/room/combined", "theirs\n")
+
+    again = asyncio.run(
+        combine(repo, [first, second], branch="neutral/room/combined", lease=pushed["commit"])
+    )
+
+    assert again["pushed"] is False and again["reason"] == "stale"
+    assert _git(_origin(repo), "rev-parse", "refs/heads/neutral/room/combined") == theirs
+
+
 def test_combine_names_conflicts_and_leaves_nothing_behind(repo):
     claude, codex = _worktree(repo, "claude"), _worktree(repo, "codex")
     (claude / "checkout.py").write_text("claude\n")
@@ -156,8 +173,54 @@ def test_publish_replaces_the_agents_previous_turn(repo):
     (claude / "checkout.py").write_text("two\n")
     second = asyncio.run(snapshot(claude, "refs/neutral/room/claude"))["commit"]
 
-    assert asyncio.run(publish(claude, second, "neutral-wip/room/claude"))["pushed"] is True
+    assert (
+        asyncio.run(publish(claude, second, "neutral-wip/room/claude", lease=first))["pushed"]
+        is True
+    )
     assert _git(_origin(repo), "rev-parse", "refs/heads/neutral-wip/room/claude") == second
+
+
+def _move_remote_branch(repo: Path, branch: str, text: str) -> str:
+    """Someone else pushes their own commit to *branch* on the shared remote."""
+    other = repo.parent / "someone-else"
+    _git(repo.parent, "clone", "-q", str(_origin(repo)), str(other))
+    _git(other, "config", "user.email", "other@example.com")
+    _git(other, "config", "user.name", "Other")
+    (other / "checkout.py").write_text(text)
+    _git(other, "commit", "-qam", "theirs")
+    _git(other, "push", "-q", "--force", "origin", f"HEAD:refs/heads/{branch}")
+    return _git(other, "rev-parse", "HEAD")
+
+
+def test_publish_never_overwrites_a_branch_someone_else_moved(repo):
+    claude = _worktree(repo, "claude")
+    (claude / "checkout.py").write_text("one\n")
+    first = asyncio.run(snapshot(claude, "refs/neutral/room/claude"))["commit"]
+    assert asyncio.run(publish(claude, first, "neutral-wip/room/claude"))["pushed"] is True
+    theirs = _move_remote_branch(repo, "neutral-wip/room/claude", "theirs\n")
+    (claude / "checkout.py").write_text("two\n")
+    second = asyncio.run(snapshot(claude, "refs/neutral/room/claude"))["commit"]
+
+    result = asyncio.run(publish(claude, second, "neutral-wip/room/claude", lease=first))
+
+    assert result == {"pushed": False, "sha": None, "reason": "stale"}
+    assert _git(_origin(repo), "rev-parse", "refs/heads/neutral-wip/room/claude") == theirs
+
+
+def test_a_first_publish_never_overwrites_an_existing_branch(repo):
+    theirs = _move_remote_branch(repo, "neutral-wip/room/claude", "theirs\n")
+    head = _git(repo, "rev-parse", "HEAD")
+
+    result = asyncio.run(publish(repo, head, "neutral-wip/room/claude"))
+
+    assert result == {"pushed": False, "sha": None, "reason": "stale"}
+    assert _git(_origin(repo), "rev-parse", "refs/heads/neutral-wip/room/claude") == theirs
+
+
+def test_publish_refuses_a_lease_that_is_not_a_commit(repo):
+    head = _git(repo, "rev-parse", "HEAD")
+    with pytest.raises(RoomGitError):
+        asyncio.run(publish(repo, head, "neutral-wip/room/claude", lease="main"))
 
 
 def test_publish_without_a_remote_says_so(tmp_path):

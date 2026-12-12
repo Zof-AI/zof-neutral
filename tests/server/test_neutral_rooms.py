@@ -318,6 +318,7 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
         assert step == "combine"
         assert payload["commits"] == ["a" * 40, "b" * 40]
         assert payload["branch"] == f"neutral/{room}/combined"
+        assert payload["lease"] is None
         return {"commit": combined, "conflicts": [], "pushed": True}
 
     service = _CheckRoom(store, runner, ["running", "passed"])
@@ -325,12 +326,41 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
     member = RoomAgent("claude", "claude-native", "theo", "member-session")
     asyncio.run(service.combined_check(None, room, [default, member]))
 
+    from omnigent.server.neutral_rooms import COMBINED_LABEL
+
+    assert store.get_labels(room, (COMBINED_LABEL,)) == {COMBINED_LABEL: combined}
+
     texts = _room_texts(store, room)
     assert texts[0] == (
         "Testing the combined change from Codex and Claude Code.\n\n"
         f"https://github.com/example/payments-demo/commit/{combined}"
     )
     assert texts[1] == "Retest passed. One debit for one payment after the retry."
+
+
+def test_combined_check_leases_the_last_combined_push_and_says_when_it_moved(store, monkeypatch):
+    from omnigent.server.neutral_rooms import COMBINED_LABEL
+
+    _bind(monkeypatch)
+    room = store.create_conversation(title="Payment retries").id
+    store.set_labels(room, {COMBINED_LABEL: "e" * 40})
+
+    def runner(session, step, payload):
+        if step == "snapshot":
+            return {"commit": ("a" if session == room else "b") * 40, "head": "0" * 40}
+        assert payload["lease"] == "e" * 40
+        return {"commit": "c" * 40, "conflicts": [], "pushed": False, "reason": "stale"}
+
+    service = _CheckRoom(store, runner, [])
+    default = RoomAgent("codex", "codex-native", "leila", room, default=True)
+    member = RoomAgent("claude", "claude-native", "theo", "member-session")
+    asyncio.run(service.combined_check(None, room, [default, member]))
+    assert _room_texts(store, room) == [
+        f"Combined the changes from Codex and Claude Code as {'c' * 12}, but someone else "
+        f"moved the branch neutral/{room}/combined on the remote, so Zof didn't overwrite it. "
+        "Delete that branch to let Zof publish again."
+    ]
+    assert store.get_labels(room, (COMBINED_LABEL,)) == {COMBINED_LABEL: "e" * 40}
 
 
 def test_combined_check_reports_a_conflict_without_verifying(store, monkeypatch):
@@ -939,7 +969,9 @@ def test_nothing_is_pushed_while_sharing_is_off(store):
 
 
 def test_a_turn_is_shared_then_every_agent_is_trial_merged(store):
-    from omnigent.server.neutral_rooms import SHARED_LABEL
+    from omnigent.server.neutral_rooms import PUSHED_LABEL
+
+    assert PUSHED_LABEL == "neutral.pushed"
 
     room, member = _room_with_members(store, push=True)
     service = _ShareRoom(store, _merge_runner())
@@ -948,22 +980,40 @@ def test_a_turn_is_shared_then_every_agent_is_trial_merged(store):
     assert steps[1] == (
         member.session_id,
         "publish",
-        {"commit": "c" * 40, "branch": f"neutral-wip/{room}/claude"},
+        {"commit": "c" * 40, "branch": f"neutral-wip/{room}/claude", "lease": None},
     )
     assert steps[2] == (
         room,
         "trial_merge",
         {"prefix": f"neutral-wip/{room}/", "keys": ["codex", "claude"]},
     )
-    assert store.get_labels(member.session_id, (SHARED_LABEL,)) == {SHARED_LABEL: "c" * 40}
+    assert store.get_labels(member.session_id, (PUSHED_LABEL,)) == {PUSHED_LABEL: "c" * 40}
     assert _room_texts(store, room) == []
+    # The next turn may replace only the commit this agent last pushed.
+    asyncio.run(service._share(room, member, {**SNAP, "commit": "d" * 40}))
+    publishes = [payload for _, step, payload in service.calls if step == "publish"]
+    assert publishes[-1]["lease"] == "c" * 40
+
+
+def test_a_branch_someone_else_moved_is_said_and_not_overwritten(store):
+    from omnigent.server.neutral_rooms import PUSHED_LABEL
+
+    room, member = _room_with_members(store, push=True)
+    store.set_labels(member.session_id, {PUSHED_LABEL: "c" * 40})
+    service = _ShareRoom(store, _merge_runner(pushed=False, reason="stale"))
+    asyncio.run(service._share(room, member, {**SNAP, "commit": "d" * 40}))
+    assert _room_texts(store, room) == [
+        "Couldn't share Claude Code's work: someone else moved its branch "
+        f"neutral-wip/{room}/claude on the remote."
+    ]
+    assert store.get_labels(member.session_id, (PUSHED_LABEL,)) == {PUSHED_LABEL: "c" * 40}
 
 
 def test_an_already_shared_turn_is_not_pushed_again(store):
-    from omnigent.server.neutral_rooms import SHARED_LABEL
+    from omnigent.server.neutral_rooms import PUSHED_LABEL
 
     room, member = _room_with_members(store, push=True)
-    store.set_labels(member.session_id, {SHARED_LABEL: "c" * 40})
+    store.set_labels(member.session_id, {PUSHED_LABEL: "c" * 40})
     service = _ShareRoom(store, _merge_runner())
     asyncio.run(service._share(room, member, SNAP))
     assert "publish" not in [step for _, step, _ in service.calls]
@@ -1097,3 +1147,73 @@ def test_a_conflict_pair_without_files_adds_no_empty_sentence():
         "Codex and Claude Code both changed a.py. "
         "Nothing is locked, but their work won't merge cleanly yet."
     )
+
+
+def _conflict_events(store, room):
+    from omnigent.entities.conversation import ResourceEventData
+
+    return [
+        item.data
+        for item in store.list_items(room, order="asc", type="resource_event").data
+        if isinstance(item.data, ResourceEventData)
+        and item.data.event_type == "neutral.room.conflicts"
+    ]
+
+
+def test_conflicts_are_recorded_as_an_event_and_streamed(store, monkeypatch):
+    from omnigent.runtime import session_stream
+    from omnigent.server.neutral_rooms import (
+        CONFLICTS_EVENT,
+        CONFLICTS_LABEL,
+        CONFLICTS_STREAM,
+        SETTINGS_LABEL,
+        RoomSettings,
+        encode_settings,
+    )
+
+    assert (CONFLICTS_LABEL, CONFLICTS_EVENT, CONFLICTS_STREAM) == (
+        "neutral.room.conflicts_hash",
+        "neutral.room.conflicts",
+        "room.conflicts",
+    )
+    sent = []
+    monkeypatch.setattr(session_stream, "publish", lambda room, event: sent.append(event) or 1)
+    room, member = _room_with_members(store, push=True)
+    store.set_labels(room, {SETTINGS_LABEL: encode_settings(RoomSettings(push=True, base="main"))})
+    service = _ShareRoom(store, _merge_runner(OVERLAP))
+    asyncio.run(service._share(room, member, SNAP))
+    asyncio.run(service._share(room, member, {**SNAP, "commit": "d" * 40}))
+
+    (event,) = _conflict_events(store, room)
+    assert event.resource["base"] == "main"
+    assert event.resource["pairs"] == OVERLAP
+    assert isinstance(event.resource["checked_at"], str) and event.resource["checked_at"]
+    streamed = [e for e in sent if e.get("type") == "room.conflicts"]
+    assert streamed == [{"type": "room.conflicts", "conversation_id": room, "pairs": OVERLAP}]
+    digest = store.get_labels(room, (CONFLICTS_LABEL,))[CONFLICTS_LABEL]
+    assert len(digest) == 64 and int(digest, 16) >= 0
+
+
+def test_conflicts_survive_a_restart(store):
+    room, member = _room_with_members(store, push=True)
+    asyncio.run(_ShareRoom(store, _merge_runner(OVERLAP))._share(room, member, SNAP))
+
+    # A new service reads the same store, as after a server restart.
+    restarted = _ShareRoom(store, _merge_runner(OVERLAP))
+    assert restarted.conflicts(room) == OVERLAP
+    asyncio.run(restarted._share(room, member, {**SNAP, "commit": "d" * 40}))
+    assert len(_room_texts(store, room)) == 1
+    assert len(_conflict_events(store, room)) == 1
+
+    cleared = _ShareRoom(store, _merge_runner([]))
+    asyncio.run(cleared._share(room, member, {**SNAP, "commit": "e" * 40}))
+    assert _room_texts(store, room)[-1] == "The agents' changes no longer conflict."
+    assert _ShareRoom(store, _merge_runner()).conflicts(room) == []
+
+
+def test_an_unchecked_room_is_not_read_back_as_clear_after_a_restart(store):
+    room, member = _room_with_members(store, push=True)
+    asyncio.run(_ShareRoom(store, _merge_runner([]))._share(room, member, SNAP))
+    offline = _ShareRoom(store, _merge_runner(merged=False))
+    asyncio.run(offline._share(room, member, {**SNAP, "commit": "d" * 40}))
+    assert _ShareRoom(store, _merge_runner()).conflicts(room) is None

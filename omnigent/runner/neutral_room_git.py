@@ -186,18 +186,52 @@ async def diff(workspace: Path, before: str, after: str) -> list[dict[str, Any]]
     return _split_patch(patch)[:MAX_FILES]
 
 
+def _lease_push(top: Path, commit: str, branch: str, lease: str | None) -> _Result:
+    """Push *commit* to *branch* only if the remote still has *lease* there.
+
+    ``None`` means this host never pushed the branch, so it must not exist yet.
+    """
+    expected = lease or ""
+    return _git_sync(
+        [
+            "push",
+            f"--force-with-lease=refs/heads/{branch}:{expected}",
+            "origin",
+            f"{commit}:refs/heads/{branch}",
+        ],
+        top,
+    )
+
+
+def _push_reason(result: _Result) -> str | None:
+    if result.code == 0:
+        return None
+    # Someone else moved the branch since this host last pushed it.
+    return "stale" if "(stale info)" in result.stderr else "rejected"
+
+
+def _check_lease(lease: str | None) -> None:
+    if lease is not None and not _SHA.fullmatch(lease):
+        raise RoomGitError("Invalid revision.")
+
+
 async def combine(
-    workspace: Path, commits: list[str], *, branch: str | None = None
+    workspace: Path,
+    commits: list[str],
+    *,
+    branch: str | None = None,
+    lease: str | None = None,
 ) -> dict[str, Any]:
     """Merge *commits* in a temporary worktree; push the result to *branch* if asked.
 
     The first commit is the base of the merge. A conflict leaves nothing behind and
-    names the conflicting paths.
+    names the conflicting paths. *lease* is the commit last pushed to *branch*.
     """
     if not commits or not all(_SHA.fullmatch(commit) for commit in commits):
         raise RoomGitError("Invalid revision.")
     if branch is not None and (not _BRANCH.fullmatch(branch) or ".." in branch):
         raise RoomGitError("Invalid branch name.")
+    _check_lease(lease)
     top = await _top_level(workspace)
     for commit in commits:
         result = await asyncio.to_thread(
@@ -233,20 +267,18 @@ async def combine(
         await asyncio.to_thread(_remove_tree, scratch)
     if conflicts:
         return {"commit": None, "conflicts": conflicts, "pushed": False}
-    pushed = False
-    if branch is not None:
-        remotes = (await _git(["remote"], top)).split()
-        if "origin" in remotes:
-            result = await asyncio.to_thread(
-                _git_sync, ["push", "--force", "origin", f"{combined}:refs/heads/{branch}"], top
-            )
-            pushed = result.code == 0
-    return {"commit": combined, "conflicts": [], "pushed": pushed}
+    if branch is None:
+        return {"commit": combined, "conflicts": [], "pushed": False, "reason": None}
+    if not await _has_origin(top):
+        return {"commit": combined, "conflicts": [], "pushed": False, "reason": "no_remote"}
+    result = await asyncio.to_thread(_lease_push, top, combined, branch, lease)
+    reason = _push_reason(result)
+    return {"commit": combined, "conflicts": [], "pushed": reason is None, "reason": reason}
 
 
 # A room's own branches on the remote: ``<space>/<room>/<agent key>``. The server picks
 # the space (see ``share_target`` in ``omnigent.server.neutral_rooms``). Only this space
-# is ever force-pushed: an agent's own ``neutral/<room>/<key>`` branch never is.
+# is published to: an agent's own ``neutral/<room>/<key>`` branch never is.
 _KEY = r"[A-Za-z0-9._-]{1,80}"
 _PUBLISH_BRANCH = re.compile(rf"neutral-wip/{_KEY}/{_KEY}")
 _PUBLISH_PREFIX = re.compile(rf"neutral-wip/{_KEY}/")
@@ -266,25 +298,27 @@ async def _has_origin(top: Path) -> bool:
     return "origin" in (await _git(["remote"], top)).split()
 
 
-async def publish(workspace: Path, commit: str, branch: str) -> dict[str, Any]:
+async def publish(
+    workspace: Path, commit: str, branch: str, lease: str | None = None
+) -> dict[str, Any]:
     """Push *commit* to the room's *branch* on ``origin``, replacing the agent's last turn.
 
-    The agent's worktree, index and branch are untouched. A remote that refuses the
-    push is reported, never raised, so the agent's turn still counts.
+    *lease* is the commit this agent last pushed there; if anyone else has moved the
+    branch since, nothing is overwritten and the reason is ``"stale"``. The agent's
+    worktree, index and branch are untouched, and a refused push is reported, never
+    raised, so the agent's turn still counts.
     """
     if not _SHA.fullmatch(commit):
         raise RoomGitError("Invalid revision.")
     if not _room_name(branch, _PUBLISH_BRANCH):
         raise RoomGitError("Invalid branch name.")
+    _check_lease(lease)
     top = await _top_level(workspace)
     if not await _has_origin(top):
         return {"pushed": False, "sha": None, "reason": "no_remote"}
-    # The branch belongs to this agent alone, so its new turn replaces the last one.
-    result = await asyncio.to_thread(
-        _git_sync, ["push", "--force", "origin", f"{commit}:refs/heads/{branch}"], top
-    )
-    if result.code != 0:
-        return {"pushed": False, "sha": None, "reason": "rejected"}
+    reason = _push_reason(await asyncio.to_thread(_lease_push, top, commit, branch, lease))
+    if reason is not None:
+        return {"pushed": False, "sha": None, "reason": reason}
     return {"pushed": True, "sha": commit, "reason": None}
 
 
@@ -440,10 +474,12 @@ def register_neutral_room_routes(app: FastAPI, workspace_for: Any) -> None:
         try:
             if not isinstance(commits, list) or not all(isinstance(c, str) for c in commits):
                 raise RoomGitError("Invalid revision.")
+            lease = data.get("lease")
             result = await combine(
                 await workspace(session_id),
                 commits,
                 branch=branch if isinstance(branch, str) else None,
+                lease=lease if isinstance(lease, str) else None,
             )
         except RoomGitError as exc:
             return failed(exc)
@@ -452,11 +488,13 @@ def register_neutral_room_routes(app: FastAPI, workspace_for: Any) -> None:
     @app.post("/v1/sessions/{session_id}/neutral/publish")
     async def neutral_publish(session_id: str, request: Request) -> JSONResponse:
         data = await body(request)
+        lease = data.get("lease")
         try:
             result = await publish(
                 await workspace(session_id),
                 str(data.get("commit", "")),
                 str(data.get("branch", "")),
+                lease if isinstance(lease, str) else None,
             )
         except RoomGitError as exc:
             return failed(exc)

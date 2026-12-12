@@ -22,6 +22,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -61,12 +62,20 @@ STATUS_EVENT = "room.agent_status"
 MEMBERS_EVENT = "room.members_changed"
 # Room settings the room's owner or managers set, e.g. sharing through the remote.
 SETTINGS_LABEL = "neutral.room.settings"
-# On an agent's session: the last commit it shared through the remote.
-SHARED_LABEL = "neutral.shared"
+# On an agent's session: the last commit it pushed, the lease for its next push.
+PUSHED_LABEL = "neutral.pushed"
+# On the room: the last combined commit it pushed, the lease for the next combine.
+COMBINED_LABEL = "neutral.room.combined"
 # On the room: what the room was last told, so each change is said once.
 SHARE_STATE_PREFIX = "neutral.share."
 NO_REMOTE_LABEL = "neutral.room.no_remote"
-CONFLICTS_LABEL = "neutral.room.conflicts"
+# The digest of the room's conflict state; each checked state is also a resource event.
+CONFLICTS_LABEL = "neutral.room.conflicts_hash"
+CONFLICTS_EVENT = "neutral.room.conflicts"
+CONFLICTS_RESOURCE = "room_conflicts"
+CONFLICTS_STREAM = "room.conflicts"
+MAX_CONFLICT_PAIRS = 20
+MAX_CONFLICT_PATHS = 10
 # Where each agent's turns are shared on the remote. Changing how a turn is shared
 # (this branch space, or the agent's own branch) is a change to `share_target` alone.
 SHARE_SPACE = "neutral-wip"
@@ -570,6 +579,32 @@ def take_room_context(session_id: str, stable_id: object) -> dict[str, object] |
     return None if context is None else room_context_block(context)
 
 
+def _digest(value: object) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def _conflict_digest(pairs: list[dict[str, Any]]) -> str:
+    """The same files in conflict are one state, wherever their lines have moved."""
+    shape = [
+        [
+            pair.get("a"),
+            pair.get("b"),
+            sorted(str(f.get("path")) for f in pair.get("paths", []) if isinstance(f, dict)),
+        ]
+        for pair in pairs
+        if isinstance(pair, dict)
+    ]
+    return _digest({"pairs": shape})
+
+
+def _bounded_pairs(pairs: list[Any]) -> list[dict[str, Any]]:
+    return [
+        {**pair, "paths": list(pair.get("paths") or [])[:MAX_CONFLICT_PATHS]}
+        for pair in pairs[:MAX_CONFLICT_PAIRS]
+        if isinstance(pair, dict)
+    ]
+
+
 class RoomService:
     """Routes a room's messages to its agents and Zof, in order."""
 
@@ -594,8 +629,8 @@ class RoomService:
         self._turn_locks: dict[str, asyncio.Lock] = {}
         # Sharing and trial merges after turns, one at a time per room.
         self._share_locks: dict[str, asyncio.Lock] = {}
-        # What each agent has changed and the last conflicts found, per room. Held in
-        # memory: both are rebuilt by the next turn.
+        # What each agent has changed, rebuilt by the next turn. Conflicts are cached
+        # here and kept in the store (``CONFLICTS_LABEL`` and ``CONFLICTS_EVENT``).
         self._paths: dict[str, dict[str, list[str]]] = {}
         self._conflicts: dict[str, list[dict[str, Any]] | None] = {}
 
@@ -729,7 +764,38 @@ class RoomService:
 
     def conflicts(self, room: str) -> list[dict[str, Any]] | None:
         """The last conflicts found between agents; ``None`` when they couldn't be checked."""
-        return self._conflicts.get(room)
+        if room not in self._conflicts:
+            self._conflicts[room] = self._stored_conflicts(room)
+        return self._conflicts[room]
+
+    def _last_conflict_event(self, room: str) -> dict[str, Any] | None:
+        after: str | None = None
+        # Newest first; other resource events (change chips) sit between conflict checks.
+        for _ in range(20):
+            page = self.store.list_items(
+                room, order="desc", type="resource_event", limit=100, after=after
+            ).data
+            for item in page:
+                data = item.data
+                if (
+                    isinstance(data, ResourceEventData)
+                    and data.event_type == CONFLICTS_EVENT
+                    and isinstance(data.resource, dict)
+                    and isinstance(data.resource.get("pairs"), list)
+                ):
+                    return data.resource
+            if len(page) < 100:
+                return None
+            after = page[-1].id
+        return None
+
+    def _stored_conflicts(self, room: str) -> list[dict[str, Any]] | None:
+        """The last checked pairs, if the room's recorded state is still that check."""
+        labels = self.store.get_labels(room, (CONFLICTS_LABEL,))
+        event = self._last_conflict_event(room)
+        if event is None or labels.get(CONFLICTS_LABEL) != _conflict_digest(event["pairs"]):
+            return None
+        return list(event["pairs"])
 
     def member_git(self, conv: Conversation, key: str) -> Any:
         """The branch a new member works on, started from the room's base branch if set."""
@@ -1516,10 +1582,11 @@ class RoomService:
         if conv is None or not isinstance(commit, str) or not room_settings(conv.labels).push:
             return
         commit, branch = share_target(room, agent, snap)
-        shared = await asyncio.to_thread(self.store.get_labels, agent.session_id, (SHARED_LABEL,))
-        if shared.get(SHARED_LABEL) != commit:
+        pushed = await asyncio.to_thread(self.store.get_labels, agent.session_id, (PUSHED_LABEL,))
+        lease = pushed.get(PUSHED_LABEL) or None
+        if lease != commit:
             result = await self._runner_call(
-                agent.session_id, "publish", {"commit": commit, "branch": branch}
+                agent.session_id, "publish", {"commit": commit, "branch": branch, "lease": lease}
             )
             reason = (
                 "offline"
@@ -1547,12 +1614,14 @@ class RoomService:
                 + (
                     "its computer didn't answer."
                     if reason == "offline"
+                    else f"someone else moved its branch {branch} on the remote."
+                    if reason == "stale"
                     else "the remote refused it."
                 ),
             )
             if reason is None:
                 await asyncio.to_thread(
-                    self.store.set_labels, agent.session_id, {SHARED_LABEL: commit}
+                    self.store.set_labels, agent.session_id, {PUSHED_LABEL: commit}
                 )
         await self._trial_merge(conv)
 
@@ -1571,36 +1640,56 @@ class RoomService:
             "trial_merge",
             {"prefix": share_space(room), "keys": [agent.key for agent in agents]},
         )
-        labels = await asyncio.to_thread(self.store.get_labels, room, (CONFLICTS_LABEL,))
-        before = labels.get(CONFLICTS_LABEL, "")
-        had_conflicts = before.startswith("pairs") or before.endswith(":pairs")
         pairs = result.get("pairs") if result and result.get("checked") is True else None
+        checked: list[dict[str, Any]] | None = None
         if not isinstance(pairs, list):
-            self._conflicts[room] = None
             reason = (result or {}).get("reason")
-            state = f"unchecked:{reason or 'offline'}" + (":pairs" if had_conflicts else "")
+            state = _digest({"unchecked": str(reason or "offline")})
             text = "Couldn't check the agents' work for conflicts: " + _UNCHECKED_REASONS.get(
                 str(reason), "the room's computer isn't connected."
             )
         elif pairs:
-            self._conflicts[room] = pairs
-            # The same files in conflict are one state, wherever their lines have moved.
-            shape = [
-                [pair.get("a"), pair.get("b"), sorted(str(f.get("path")) for f in pair["paths"])]
-                for pair in pairs
-            ]
-            digest = hashlib.sha256(json.dumps(shape, sort_keys=True).encode()).hexdigest()
-            state = f"pairs:{digest[:16]}"
-            text = conflict_notice(pairs, {agent.key: agent.name for agent in agents})
+            checked = _bounded_pairs(pairs)
+            state = _conflict_digest(checked)
+            text = conflict_notice(checked, {agent.key: agent.name for agent in agents})
         elif (result or {}).get("missing"):
             # Some agents haven't shared yet, so "no conflicts" would be only half true.
-            self._conflicts[room] = None
-            return
+            state, text = _digest({"partial": True}), None
         else:
-            self._conflicts[room] = []
-            state = "clear"
-            text = "The agents' changes no longer conflict." if had_conflicts else None
+            checked = []
+            state = _conflict_digest(checked)
+            last = await asyncio.to_thread(self._last_conflict_event, room)
+            text = "The agents' changes no longer conflict." if last and last["pairs"] else None
+        self._conflicts[room] = checked
+        labels = await asyncio.to_thread(self.store.get_labels, room, (CONFLICTS_LABEL,))
+        if labels.get(CONFLICTS_LABEL) == state:
+            return
+        if checked is not None:
+            await self._record_conflicts(conv, checked)
         await self._say_once(room, CONFLICTS_LABEL, state, text)
+
+    async def _record_conflicts(self, conv: Conversation, pairs: list[dict[str, Any]]) -> None:
+        """Keep a checked conflict state as a resource event and tell open rooms."""
+        room = conv.id
+        checked_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+        item = NewConversationItem(
+            response_id=DIRECT_RESPONSE_PREFIX + uuid4().hex,
+            type="resource_event",
+            data=ResourceEventData(
+                event_type=CONFLICTS_EVENT,
+                resource_type=CONFLICTS_RESOURCE,
+                resource_id=room,
+                resource={
+                    "base": room_settings(conv.labels).base,
+                    "pairs": pairs,
+                    "checked_at": checked_at,
+                },
+            ),
+        )
+        await asyncio.to_thread(self.store.append, room, [item])
+        session_stream.publish(
+            room, {"type": CONFLICTS_STREAM, "conversation_id": room, "pairs": pairs}
+        )
 
     async def _say_once(self, room: str, label: str, state: str, text: str | None) -> None:
         """Record *state* under *label*; post *text* only when the state changed."""
@@ -1693,12 +1782,15 @@ class RoomService:
                     await self.post_zof(room, f"Couldn't read {agent.name}'s change: {reason}")
                     return
                 snaps.append((agent, snap["commit"]))
+            branch = f"neutral/{room}/combined"
+            leased = await asyncio.to_thread(self.store.get_labels, room, (COMBINED_LABEL,))
             combined = await self._runner_call(
                 default.session_id or room,
                 "combine",
                 {
                     "commits": [commit for _, commit in snaps],
-                    "branch": f"neutral/{room}/combined",
+                    "branch": branch,
+                    "lease": leased.get(COMBINED_LABEL) or None,
                 },
             )
             names = " and ".join(agent.name for agent, _ in snaps)
@@ -1715,6 +1807,16 @@ class RoomService:
                 )
                 return
             commit = combined["commit"]
+            if combined.get("pushed"):
+                await asyncio.to_thread(self.store.set_labels, room, {COMBINED_LABEL: commit})
+            elif combined.get("reason") == "stale":
+                await self.post_zof(
+                    room,
+                    f"Combined the changes from {names} as {commit[:12]}, but someone else "
+                    f"moved the branch {branch} on the remote, so Zof didn't overwrite it. "
+                    "Delete that branch to let Zof publish again.",
+                )
+                return
             repo, why = await self._room_repository(room)
             if repo is None:
                 await self.post_zof(
