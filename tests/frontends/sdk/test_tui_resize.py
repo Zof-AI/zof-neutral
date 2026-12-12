@@ -10,12 +10,12 @@ from __future__ import annotations
 import sys
 
 import pytest
+from rich.text import Text
 from zof_neutral_ui_sdk.terminal._formatter import StreamingText, StreamLive
 from zof_neutral_ui_sdk.terminal._host import (
     _BOTTOM_RESERVED_ROWS,
     TerminalHost,
 )
-from rich.text import Text
 
 # ── Helpers ─────────────────────────────────────────────────────
 

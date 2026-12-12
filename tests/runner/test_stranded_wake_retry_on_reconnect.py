@@ -18,9 +18,9 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runner import create_runner_app, subagent_work
 from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app, subagent_work
 
 
 class _OutageServerClient(NullServerClient):

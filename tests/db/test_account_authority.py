@@ -117,7 +117,9 @@ def test_revoked_account_cannot_read_or_change_factory_identities(db_uri, operat
             actor.id, "replacement-password-hash", revoke_sessions=True
         )
         assert generation is not None and generation != actor.account_generation
-        with pytest.raises(ZofNeutralError, match=r"^account authority has been revoked$") as error:
+        with pytest.raises(
+            ZofNeutralError, match=r"^account authority has been revoked$"
+        ) as error:
             call("Revoked")
         assert error.value.code == ErrorCode.UNAUTHORIZED
         assert identities.list_identities(project_id).items == before

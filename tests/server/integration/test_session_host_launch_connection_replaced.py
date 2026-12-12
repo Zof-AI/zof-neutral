@@ -49,6 +49,17 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.server.helpers import create_test_agent
+
+# Reuse the host-launch harness verbatim: the ``app`` fixture wired WITH a
+# host_store (so the inline launch branch is active), the WebSocket host
+# connect helper, and the shared host id / workspace constants.
+from tests.server.integration.test_session_host_launch import (  # noqa: F401
+    _HOST_ID,
+    _WORKSPACE,
+    _connect_host,
+    app,
+)
 from zof_neutral.host.frames import (
     HostHelloFrame,
     HostLaunchRunnerFrame,
@@ -60,17 +71,6 @@ from zof_neutral.host.frames import (
 from zof_neutral.server.host_registry import HostConnection
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
-)
-from tests.server.helpers import create_test_agent
-
-# Reuse the host-launch harness verbatim: the ``app`` fixture wired WITH a
-# host_store (so the inline launch branch is active), the WebSocket host
-# connect helper, and the shared host id / workspace constants.
-from tests.server.integration.test_session_host_launch import (  # noqa: F401
-    _HOST_ID,
-    _WORKSPACE,
-    _connect_host,
-    app,
 )
 
 pytestmark = pytest.mark.asyncio

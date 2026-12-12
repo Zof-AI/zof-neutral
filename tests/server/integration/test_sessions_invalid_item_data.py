@@ -15,10 +15,10 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.routes.sessions import _build_new_item
 from zof_neutral.server.schemas import SessionEventInput
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 

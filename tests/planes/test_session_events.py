@@ -7,15 +7,15 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.db.db_models import current_workspace_id, workspace_scope
-from zof_neutral.planes.api import CostEvent, SessionEventsRequest, TurnEndedEvent
-from zof_neutral.planes.session_events import SessionEventSender
-from zof_neutral.server.feature_flags import Feature, FeatureFlags
 from tests._helpers.statements import recorded_statements
 from tests.factory.test_notifications import _Board
 from tests.planes._fixtures import assert_fixture_hashes, fixture_pairs
 from tests.server.conftest import mock_llm as mock_llm
 from tests.server.conftest import runtime_init as runtime_init
+from zof_neutral.db.db_models import current_workspace_id, workspace_scope
+from zof_neutral.planes.api import CostEvent, SessionEventsRequest, TurnEndedEvent
+from zof_neutral.planes.session_events import SessionEventSender
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
 
 
 class _Transport:
@@ -485,8 +485,8 @@ async def test_private_event_auth_gate_and_validation_grid(
     runtime_init: None, db_uri: str, tmp_path
 ) -> None:
     # Real owner/project flags catch ambient-user rejection without weakening query-free shutdown.
-    from zof_neutral.planes.handlers import SharedTokenAuth, create_project_plane_app
     from tests.server.test_factory_lifecycle import _app
+    from zof_neutral.planes.handlers import SharedTokenAuth, create_project_plane_app
 
     board = _Board(db_uri)
     with workspace_scope(41):

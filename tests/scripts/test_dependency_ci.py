@@ -826,7 +826,9 @@ def test_unknown_or_non_pr_input_keeps_full_coverage(tmp_path, merged_repo, faul
         "b" * 40 if fault == "wrong_merge" else merge,
         event_name=fault if fault in {"push", "schedule", "workflow_dispatch"} else "pull_request",
     )
-    assert scope["backend"] == scope["e2e"] == scope["zof-neutral-dev"] == scope["sidecar"] == "true"
+    assert (
+        scope["backend"] == scope["e2e"] == scope["zof-neutral-dev"] == scope["sidecar"] == "true"
+    )
     assert scope["ui"] == "full"
     assert (
         scope["database"]

@@ -10,7 +10,12 @@ import pytest
 
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.inner.bwrap_sandbox import BwrapSandboxBackend
-from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, WritePathSpec, parse_write_paths
+from zof_neutral.inner.datamodel import (
+    OSEnvSandboxSpec,
+    OSEnvSpec,
+    WritePathSpec,
+    parse_write_paths,
+)
 from zof_neutral.inner.loader import _parse_os_env_sandbox_spec
 from zof_neutral.inner.sandbox import (
     SandboxPolicy,
@@ -393,7 +398,14 @@ def test_keeper_entrypoint_reports_ready_and_exits_on_owner_eof(tmp_path):
     if not hasattr(os, "setxattr"):
         pytest.skip("Extended attributes required")
     result = subprocess.run(
-        [sys.executable, "-u", "-m", "zof_neutral.sandbox.copy_on_write", "--keeper", str(tmp_path)],
+        [
+            sys.executable,
+            "-u",
+            "-m",
+            "zof_neutral.sandbox.copy_on_write",
+            "--keeper",
+            str(tmp_path),
+        ],
         input="",
         capture_output=True,
         text=True,
@@ -434,7 +446,9 @@ def test_working_kernel_backport_is_accepted(tmp_path, monkeypatch, mount_proces
 def test_stale_namespace_closes_pinned_descriptors(monkeypatch) -> None:
     from zof_neutral.sandbox.copy_on_write import _enter
 
-    monkeypatch.setattr("zof_neutral.sandbox.copy_on_write.os.open", Mock(side_effect=[10, 11, 12]))
+    monkeypatch.setattr(
+        "zof_neutral.sandbox.copy_on_write.os.open", Mock(side_effect=[10, 11, 12])
+    )
     monkeypatch.setattr(
         "zof_neutral.sandbox.copy_on_write.os.fstat", Mock(return_value=Mock(st_ino=999))
     )

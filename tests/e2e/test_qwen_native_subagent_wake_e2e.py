@@ -43,11 +43,11 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 from tests._helpers.compat import apply_runner_env, apply_server_env
 from tests._helpers.live_server import find_free_port
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
 from tests.e2e.conftest import configure_mock_llm, reset_mock_llm
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 

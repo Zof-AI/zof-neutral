@@ -21,7 +21,10 @@ from typing import TYPE_CHECKING, Any
 import httpx
 from fastapi.responses import JSONResponse
 
-from zof_neutral._wrapper_labels import ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+from zof_neutral._wrapper_labels import (
+    ANTIGRAVITY_NATIVE_SUBAGENT_WRAPPER_VALUE,
+    WRAPPER_LABEL_KEY,
+)
 from zof_neutral.debug_logging import runner_primary_session_id
 from zof_neutral.inner.executor import NativeTurnAcceptance
 from zof_neutral.native.native_coding_agents import native_coding_agent_for_harness

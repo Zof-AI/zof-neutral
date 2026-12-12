@@ -546,7 +546,11 @@ def test_launch_audit_context_is_bounded_and_contains_no_arguments() -> None:
     assert "private" not in str(attrs) and "secret" not in str(attrs)
     assert (
         request_client_audit_attributes(
-            {"User-Agent": "a" * 257, "X-Zof-Neutral-Launch-Command": "claude\nforged", "Cookie": "x"}
+            {
+                "User-Agent": "a" * 257,
+                "X-Zof-Neutral-Launch-Command": "claude\nforged",
+                "Cookie": "x",
+            }
         )
         == {}
     )

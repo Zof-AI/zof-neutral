@@ -179,7 +179,10 @@ async def _rebuild_side_chat_rollout(
 
     from zof_neutral.harnesses.claude_native.bridge import url_component
     from zof_neutral.harnesses.codex_native.app_server import _codex_effective_model_provider
-    from zof_neutral.harnesses.codex_native.bridge import codex_home_for_bridge_dir, read_bridge_state
+    from zof_neutral.harnesses.codex_native.bridge import (
+        codex_home_for_bridge_dir,
+        read_bridge_state,
+    )
     from zof_neutral.harnesses.codex_native.main import (
         _codex_items_with_attachment_references,
         _codex_rollout_records_from_session_items,

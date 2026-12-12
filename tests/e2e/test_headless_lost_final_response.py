@@ -126,7 +126,7 @@ def test_headless_prompt_reconciles_saved_final_response_after_missed_completion
     Fails on the buggy build: ``_query_sessions_once`` returns ``None`` even
     though the completed synthesis is persisted server-side.
     """
-    from zof_neutral_client import ZofNeutralClient, QueryResult
+    from zof_neutral_client import QueryResult, ZofNeutralClient
     from zof_neutral_client._sessions_chat import SessionsChat
 
     from zof_neutral.chat import _persisted_turn_text, _query_sessions_once

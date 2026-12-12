@@ -16,6 +16,9 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
+from tests._helpers.statements import recorded_statements
+from tests.server.test_factory_beta import ALICE, BOB
+from tests.server.test_factory_beta import make as _beta_make
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.factory.beta import slack_link
 from zof_neutral.factory.beta.slack_link import SlackLinkBody
@@ -24,17 +27,16 @@ from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
 from zof_neutral.factory.share_provider import SqlProjectShareProvider
 from zof_neutral.server.auth import LEVEL_MANAGE
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.server.test_factory_beta import ALICE, BOB
-from tests.server.test_factory_beta import make as _beta_make
 
 
 @pytest_asyncio.fixture
 async def make(
     runtime_init: None, db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Any:
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.helpers import create_test_session
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     async for base in _beta_make.__wrapped__(runtime_init, db_uri, tmp_path):
 
@@ -82,10 +84,10 @@ def _connect_manager_host(
     app: FastAPI, db_uri: str, monkeypatch: pytest.MonkeyPatch, *, owner: str = ALICE
 ) -> str:
     """Use the existing host fixture and stub only its filesystem RPC."""
-    from zof_neutral.server.routes import _workspace_validation
-    from zof_neutral.stores.host_store import HostStore
     from tests.server.integration.test_scheduled_tasks_routes import _register_host
     from tests.server.scheduled.test_fire import FakeHostRegistry
+    from zof_neutral.server.routes import _workspace_validation
+    from zof_neutral.stores.host_store import HostStore
 
     host_id = uuid.uuid4().hex
     app.state.host_store = HostStore(db_uri)
@@ -154,8 +156,8 @@ def _sql_failure(engine: Any, fragment: str, *, error: Exception | None = None) 
 async def _fire(
     app: FastAPI, task: Any, *, runtime: Any = None
 ) -> tuple[list[tuple[str, str]], Any]:
-    from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
     from tests.server.scheduled.test_fire import _drain
+    from zof_neutral.server.scheduled.fire import FireDeps, build_on_fire
 
     state = app.state
     runtime = runtime or app.state.factory
@@ -668,8 +670,8 @@ async def test_unknown_binding_never_authorizes_task_retirement(
     make: Any, db_uri: str, payload: str
 ) -> None:
     # Corrupt or future payloads cannot authorize deleting a task named by untrusted fields.
-    from zof_neutral.factory.beta.slack_manager import stop_deleted_project_managers
     from tests.factory._beta_helpers import _damage
+    from zof_neutral.factory.beta.slack_manager import stop_deleted_project_managers
 
     app, client, project, _ = await make("factory", opted_in=True, people=True)
     binding = (await _link(client, project)).json()
@@ -879,10 +881,10 @@ async def test_link_resends_to_the_lead_replica_without_repair(
 ) -> None:
     """A Lead on another replica gets one watcher from the client's resend; a client that
     doesn't resend, and an offline Lead, still get the saved link."""
+    from tests.server.scheduled.test_fire import FakeHostRegistry
     from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
     from zof_neutral.server.routes import _host_launch
     from zof_neutral.session_host import SessionRoutingTransport
-    from tests.server.scheduled.test_fire import FakeHostRegistry
 
     app, _, project, _ = await make("factory", opted_in=True, people=True)
     monkeypatch.setattr(_host_launch, "_host_sharded", True)
@@ -894,7 +896,9 @@ async def test_link_resends_to_the_lead_replica_without_repair(
 
     async def ingress(scope: dict[str, Any], receive: Any, send: Any) -> None:
         # Host-sharded ingress: only the host's key reaches replica B, which holds its tunnel.
-        keyed = (ZOF_NEUTRAL_SLICE_KEY_HEADER.lower().encode(), host_id.encode()) in scope["headers"]
+        keyed = (ZOF_NEUTRAL_SLICE_KEY_HEADER.lower().encode(), host_id.encode()) in scope[
+            "headers"
+        ]
         if keyed and replicas == ["A"]:
             assert _claim(app) is None
         registry = holder if keyed else elsewhere

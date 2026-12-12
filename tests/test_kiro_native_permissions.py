@@ -12,13 +12,13 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.harnesses.kiro_native import permissions as knp
 from zof_neutral.harnesses.kiro_native.bridge import acp_record_path
 from zof_neutral.harnesses.kiro_native.permissions import (
     kiro_permission_elicitation_id,
     parse_permission_request,
 )
-from tests.budgets import budget
 
 
 def _permission_msg(
@@ -269,8 +269,8 @@ async def test_post_external_elicitation_resolved_shape() -> None:
 async def test_write_permission_matches_recorded_path_before_delivering(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, action, path, trusted_write, keys
 ) -> None:
-    from zof_neutral.harnesses.kiro_native import bridge
     from tests.test_kiro_native_bridge import _WRITE_PERMISSION_PANE, _install_fake_tmux
+    from zof_neutral.harnesses.kiro_native import bridge
 
     elapsed = 0.0
 

@@ -16,6 +16,18 @@ import httpx
 import pytest
 from websockets.asyncio.server import Server, ServerConnection, serve
 
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
+from tests.runner.conftest import (
+    _build_app_for_spec,
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+    _sse,
+)
+from tests.runner.helpers import make_test_terminal_instance
+from tests.runner.native_helpers import _harness_spec
+from tests.server.helpers import create_test_agent
 from zof_neutral.entities.session_resources import SessionResourceView, terminal_resource_id
 from zof_neutral.harnesses.codex_native import app_server, bridge
 from zof_neutral.native import native_cost_popup
@@ -29,18 +41,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyCon
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.terminals.pane_reaper import NativePaneReaper
 from zof_neutral.terminals.registry import TerminalRegistry
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
-from tests.runner.conftest import (
-    _build_app_for_spec,
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-    _sse,
-)
-from tests.runner.helpers import make_test_terminal_instance
-from tests.runner.native_helpers import _harness_spec
-from tests.server.helpers import create_test_agent
 
 _PREVIOUS_MODEL = "gpt-5.4"
 _REQUESTED_MODEL = "gpt-6-sol"

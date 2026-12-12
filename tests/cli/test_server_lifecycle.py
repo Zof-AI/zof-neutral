@@ -90,8 +90,12 @@ def test_foreground_plane_is_explicit_and_not_advertised(monkeypatch, tmp_path, 
 
     monkeypatch.setenv("ZOF_NEUTRAL_PLANE", "project")  # Obsolete configuration has no effect.
     monkeypatch.setenv("ZOF_NEUTRAL_PLANE_TOKEN", "inherited-private-token")
-    monkeypatch.setenv("ZOF_NEUTRAL_PLANE_INTERNAL_SOCKET", str(tmp_path / "unexpected-session.sock"))
-    monkeypatch.setenv("ZOF_NEUTRAL_PLANE_PROJECT_SOCKET", str(tmp_path / "unexpected-project.sock"))
+    monkeypatch.setenv(
+        "ZOF_NEUTRAL_PLANE_INTERNAL_SOCKET", str(tmp_path / "unexpected-session.sock")
+    )
+    monkeypatch.setenv(
+        "ZOF_NEUTRAL_PLANE_PROJECT_SOCKET", str(tmp_path / "unexpected-project.sock")
+    )
     monkeypatch.setattr("zof_neutral.cli._default_db_uri", lambda: db_uri)
     monkeypatch.setattr(
         "zof_neutral.cli._default_artifact_location", lambda: str(tmp_path / "artifacts")
@@ -361,7 +365,9 @@ def test_pair_configuration_resolution(tmp_path, monkeypatch, db_uri, case):
         monkeypatch.delenv("ZOF_NEUTRAL_CONFIG", raising=False)
         data_config = tmp_path / "config.yaml"
         data_config.write_text("admins: [server-admin]\n")
-        monkeypatch.setenv("ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+        monkeypatch.setenv(
+            "ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials")
+        )
         import uvicorn.server
 
         from zof_neutral.planes import supervisor

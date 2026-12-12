@@ -30,13 +30,13 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.entities import MessageData, NewConversationItem
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner
 from tests.e2e.conftest import set_fallback_mock_llm
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _MODEL = "claude-sonnet-4-20250514[1m]"
 # 360 x 15 KB of history is ~1.35M estimated tokens, past the 1M-window

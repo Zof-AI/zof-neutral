@@ -629,7 +629,9 @@ async def test_a_failing_codex_probe_yields_no_offer(
     def _probe_fails(_codex_home: Path) -> int:
         raise PermissionError("unreadable")
 
-    monkeypatch.setattr("zof_neutral.runner.memory_guidance.count_codex_memory_notes", _probe_fails)
+    monkeypatch.setattr(
+        "zof_neutral.runner.memory_guidance.count_codex_memory_notes", _probe_fails
+    )
     _codex_note(codex_home, "memories/MEMORY.md")
 
     assert await codex_memory_import_note(codex_home) is None

@@ -207,7 +207,9 @@ def test_detect_sign_in_prompt_lifts_url_and_code(
     assert prompt.code == expected_code
 
 
-@pytest.mark.parametrize("screen", [None, "", "Starting MCP servers: zof-neutral", "code: HQ7M-2KPD"])
+@pytest.mark.parametrize(
+    "screen", [None, "", "Starting MCP servers: zof-neutral", "code: HQ7M-2KPD"]
+)
 def test_detect_sign_in_prompt_requires_an_address(screen: str | None) -> None:
     """A code without a link gives the user nothing to open, so it is not a prompt."""
     assert detect_sign_in_prompt(screen) is None

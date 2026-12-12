@@ -36,7 +36,10 @@ from zof_neutral.inner.egress.ca import ensure_ca, ensure_ca_bundle
 from zof_neutral.inner.egress.certs import HostCertCache
 from zof_neutral.inner.egress.proxy import EgressProxy
 from zof_neutral.inner.egress.rules import parse_rules
-from zof_neutral.inner.model_signer_service import _VALIDATION_BEARER, _parse_strict_request_headers
+from zof_neutral.inner.model_signer_service import (
+    _VALIDATION_BEARER,
+    _parse_strict_request_headers,
+)
 from zof_neutral.inner.model_signing import SigningRejected
 from zof_neutral.inner.sandbox import (
     HarnessSandboxPreparationError,
@@ -1064,7 +1067,9 @@ def test_changed_relay_deadline_restarts_warm_helper(
 async def test_relay_waits_for_headers_beyond_signer_idle_limit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("zof_neutral.inner.model_signer_service._RESPONSE_IDLE_TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr(
+        "zof_neutral.inner.model_signer_service._RESPONSE_IDLE_TIMEOUT_SECONDS", 0.01
+    )
     relay = _response_relay(tmp_path)
     upstream = asyncio.StreamReader()
     output = bytearray()
@@ -1089,7 +1094,9 @@ async def test_relay_waits_for_headers_beyond_signer_idle_limit(
 async def test_relay_stream_survives_signer_total_and_idle_limits(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("zof_neutral.inner.model_signer_service._RESPONSE_IDLE_TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr(
+        "zof_neutral.inner.model_signer_service._RESPONSE_IDLE_TIMEOUT_SECONDS", 0.01
+    )
     monkeypatch.setattr(
         "zof_neutral.inner.model_signer_service._RESPONSE_TOTAL_TIMEOUT_SECONDS", 0.04
     )
@@ -1178,7 +1185,9 @@ async def test_relay_honors_explicit_short_header_deadline(tmp_path: Path) -> No
 async def test_relay_bounds_downstream_backpressure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("zof_neutral.inner.claude_model_access._RESPONSE_WRITE_TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr(
+        "zof_neutral.inner.claude_model_access._RESPONSE_WRITE_TIMEOUT_SECONDS", 0.01
+    )
     relay = _response_relay(tmp_path)
     upstream = asyncio.StreamReader()
     upstream.feed_data(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")

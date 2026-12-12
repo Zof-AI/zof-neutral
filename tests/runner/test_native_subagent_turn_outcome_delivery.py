@@ -29,8 +29,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from zof_neutral.runner import create_runner_app, subagent_work
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests.runner.conftest import (
     _FakeProcessManager,
@@ -38,6 +36,8 @@ from tests.runner.conftest import (
     _ScriptedHarnessClient,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app, subagent_work
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 def _native_app(harness: str) -> Any:
@@ -187,13 +187,13 @@ async def test_codex_resume_idle_wakes_only_recovered_dispatch(
     resume_error: dict[str, str] | None,
     expected_status: str,
 ) -> None:
-    from zof_neutral.harnesses.codex_native import forwarder
-    from zof_neutral.harnesses.codex_native.bridge import read_bridge_state
-    from zof_neutral.runner.native import orchestration
     from tests.harnesses.codex_native.session._support import (
         _forwarder_context,
         _write_forwarder_bridge,
     )
+    from zof_neutral.harnesses.codex_native import forwarder
+    from zof_neutral.harnesses.codex_native.bridge import read_bridge_state
+    from zof_neutral.runner.native import orchestration
 
     rig = _Rig("codex-native")
     launch_terminal = AsyncMock(return_value=None)

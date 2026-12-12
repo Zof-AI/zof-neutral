@@ -15,9 +15,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.harnesses.pi_native.main import _SESSION_LABELS, _materialize_pi_agent_spec
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
+from zof_neutral.harnesses.pi_native.main import _SESSION_LABELS, _materialize_pi_agent_spec
 
 # Every HTTP call targets 127.0.0.1; bypass any CI egress proxy autodetection.
 _http = httpx.Client(trust_env=False)

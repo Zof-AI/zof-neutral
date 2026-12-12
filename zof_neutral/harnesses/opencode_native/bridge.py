@@ -9,7 +9,7 @@ it can inject web turns over REST.
 
 Layout (per bridge id):
 
-    $ZOF_NEUTRAL_DATA_DIR/opencode-native/<sha256(bridge_id)[:32]>/   (default ~/.zof_neutral)
+    $ZOF_NEUTRAL_DATA_DIR/opencode-native/<sha256(bridge_id)[:32]>/   (default ~/.zof-neutral)
         opencode.db         # OPENCODE_DB: this conversation's OpenCode database
         state.json          # runtime state (mutates each turn)
         auth.secret         # OPENCODE_PASSWORD for this server
@@ -184,7 +184,9 @@ export default {
       const verdict = await evaluate("PHASE_TOOL_RESULT", event.tool, data)
       if (verdict.result === DENY) {
         const reason = verdict.reason || "denied"
-        event.result = { content: "[Zof Neutral policy withheld this tool result: " + reason + "]" }
+        event.result = {
+          content: "[Zof Neutral policy withheld this tool result: " + reason + "]",
+        }
       }
     })
   },

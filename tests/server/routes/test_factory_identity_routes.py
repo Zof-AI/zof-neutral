@@ -16,6 +16,22 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
+from tests._helpers.polling import poll_until_async
+from tests._helpers.session import bundle_files
+from tests.server.helpers import create_test_agent
+from tests.server.routes.test_factory_identity_sessions import _agent_in
+from tests.server.routes.test_factory_routes import (
+    ALICE,
+    AS_ALICE,
+    AS_BOB,
+    BOB,
+    _from_agent,
+    _project,
+    _share,
+    _token_only,
+)
+from tests.server.test_factory_access import _app
+from tests.server.test_factory_tools import _as, _call, _with_tools
 from zof_neutral.db.db_models import SqlProjectIdentity, current_workspace_id
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.factory import notifications, project_settings
@@ -55,22 +71,6 @@ from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.polling import poll_until_async
-from tests._helpers.session import bundle_files
-from tests.server.helpers import create_test_agent
-from tests.server.routes.test_factory_identity_sessions import _agent_in
-from tests.server.routes.test_factory_routes import (
-    ALICE,
-    AS_ALICE,
-    AS_BOB,
-    BOB,
-    _from_agent,
-    _project,
-    _share,
-    _token_only,
-)
-from tests.server.test_factory_access import _app
-from tests.server.test_factory_tools import _as, _call, _with_tools
 
 pytestmark = pytest.mark.asyncio
 LEAD = "orchestrator"
@@ -1315,13 +1315,13 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
         builder = await _create(client, project_id, "Builder", session_overrides=overrides)
         if starts <= 0:
             # Owner input and post-launch failures cross lifecycle boundaries a diff can miss.
+            from tests.server.helpers import install_recording_runner
             from zof_neutral.db.query_context import current_query_name
             from zof_neutral.server.routes import sessions as sessions_facade
             from zof_neutral.stores.conversation_store import (
                 PROJECT_IDENTITY_LABEL_KEY,
                 PROJECT_IDENTITY_PENDING_LABEL_KEY,
             )
-            from tests.server.helpers import install_recording_runner
 
             monkeypatch.setattr(sessions_facade, "_ARCHIVE_STOP_UNDO_GRACE_S", 0.0)
             created: set[str] = set()

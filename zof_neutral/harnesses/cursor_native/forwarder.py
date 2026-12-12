@@ -50,7 +50,10 @@ from typing import cast
 import httpx
 
 from zof_neutral.harnesses.cursor_native import status as cursor_native_status
-from zof_neutral.harnesses.cursor_native.bridge import FORK_HISTORY_CLOSE_TAG, FORK_HISTORY_OPEN_TAG
+from zof_neutral.harnesses.cursor_native.bridge import (
+    FORK_HISTORY_CLOSE_TAG,
+    FORK_HISTORY_OPEN_TAG,
+)
 from zof_neutral.inner.native_attachments import ATTACHMENT_MARKER_STRIP_PATTERN
 from zof_neutral.native._native_post_delivery import post_may_have_been_delivered
 

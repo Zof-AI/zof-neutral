@@ -31,7 +31,6 @@ from typing import Any
 import httpx
 import yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 from tests._helpers.compat import (
     apply_runner_env,
     apply_server_env,
@@ -43,6 +42,7 @@ from tests._helpers.compat import (
 from tests._helpers.live_server import find_free_port
 from tests.harness_bench.profile import BenchProfile
 from tests.harness_bench.runtime_env import BenchRuntimeEnv
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 
 _REPO_ROOT = str(Path(__file__).resolve().parents[2])
 # Server+runner boot is local; 45s is a "clearly failed to start" ceiling with

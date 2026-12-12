@@ -14,16 +14,6 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
-from zof_neutral.entities.session_resources import SessionResourceView
-from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
-from zof_neutral.harnesses.codex_native.shell_input import CODEX_SHELL_AUTHORIZED_HEADER
-from zof_neutral.runner import create_runner_app
-from zof_neutral.runner.resource_registry import (
-    SessionResourceRegistry,
-)
-from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.debug_log_helpers import capture_debug_rows
@@ -39,6 +29,16 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
+from zof_neutral.entities.session_resources import SessionResourceView
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.harnesses.codex_native.shell_input import CODEX_SHELL_AUTHORIZED_HEADER
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner.resource_registry import (
+    SessionResourceRegistry,
+)
+from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 @pytest.mark.asyncio
@@ -876,6 +876,7 @@ async def test_repeated_forward_of_a_queued_or_running_message_is_dropped(
         session_id = "11b4a5755857531509b492c3f9a7a1a6"
         server_client = None
         if identity != "pending":
+            from tests.server.helpers import create_test_agent
             from zof_neutral.runtime import pending_inputs
             from zof_neutral.runtime.agent_cache import AgentCache
             from zof_neutral.server.app import create_app
@@ -885,7 +886,6 @@ async def test_repeated_forward_of_a_queued_or_running_message_is_dropped(
                 SqlAlchemyConversationStore,
             )
             from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-            from tests.server.helpers import create_test_agent
 
             artifacts = LocalArtifactStore(str(tmp_path / "mirror-artifacts"))
             server = create_app(

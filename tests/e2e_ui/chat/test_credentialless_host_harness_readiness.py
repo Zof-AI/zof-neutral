@@ -64,8 +64,6 @@ from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from playwright.async_api import async_playwright, expect
 
-from zof_neutral.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, CLAUDE_AUTH_FAILED_TITLE
-from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
 from tests._helpers.browser import async_user_page
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
@@ -76,6 +74,8 @@ from tests.e2e_ui.chat._claude_oauth_refresh_proxy import (
     ClaudeOAuthRefreshRejectingProxy,
 )
 from tests.e2e_ui.conftest import _register_agent_yaml
+from zof_neutral.inner.claude_sdk_executor import CLAUDE_AUTH_FAILED_CODE, CLAUDE_AUTH_FAILED_TITLE
+from zof_neutral.process_logging import PROCESS_LOG_FILE_ENV_VAR
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 

@@ -61,7 +61,9 @@ def _require_level(
         caller.source_session_id is not None
         or (caller.user_id is None and caller.project.user_id is not None)
     ):
-        raise ZofNeutralError(f"{action} needs a Manager acting in person", code=ErrorCode.FORBIDDEN)
+        raise ZofNeutralError(
+            f"{action} needs a Manager acting in person", code=ErrorCode.FORBIDDEN
+        )
 
 
 def _owner_in_person(caller: FactoryCaller) -> bool:

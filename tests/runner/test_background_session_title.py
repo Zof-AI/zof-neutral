@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.runner.helpers import NullServerClient
 from zof_neutral.harness_plugins import BackgroundTitleGeneratorSpec
 from zof_neutral.harnesses.codex_native.app_server import NativeCodexLaunch
 from zof_neutral.inner.codex_executor import _provider_codex_config_overrides
@@ -33,7 +34,6 @@ from zof_neutral.runner.background_titles.service import (
     build_background_title_instructions,
 )
 from zof_neutral.runtime.harnesses.process_manager import _build_harness_spawn_env
-from tests.runner.helpers import NullServerClient
 
 
 class _FakeHarnessStream:

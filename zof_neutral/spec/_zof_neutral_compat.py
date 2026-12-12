@@ -390,8 +390,8 @@ def load_zof_neutral_yaml(
     import yaml as _yaml
 
     from zof_neutral.inner.loader import _ZofNeutralYamlLoader
-    from zof_neutral.spec.zof_neutral import agent_def_to_agent_spec
     from zof_neutral.spec.validator import validate
+    from zof_neutral.spec.zof_neutral import agent_def_to_agent_spec
 
     agent_def = load_agent_def(
         path,

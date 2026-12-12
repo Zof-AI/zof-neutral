@@ -11,10 +11,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tests._helpers.live_server import terminate_process
 from zof_neutral.host.identity import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR, HOST_TOKEN_ENV_VAR
 from zof_neutral.onboarding.sandboxes.base import SandboxHostLauncher
 from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from tests._helpers.live_server import terminate_process
 
 MODEL = "system.ai.gpt-6-astra"
 

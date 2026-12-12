@@ -545,7 +545,11 @@ class FactoryRuntime:
         try:
             if not self.may_be_enabled() or not self.beta_ready():
                 return
-            from zof_neutral.factory.beta.usage import EVENT_PROPERTIES, UsageDelivery, count_dropped
+            from zof_neutral.factory.beta.usage import (
+                EVENT_PROPERTIES,
+                UsageDelivery,
+                count_dropped,
+            )
 
             if name not in EVENT_PROPERTIES:
                 return

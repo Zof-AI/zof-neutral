@@ -93,8 +93,8 @@ def _register_parent_with_researcher(
     :param mock_base: Mock LLM ``/v1`` base URL.
     :returns: The new session id.
     """
-    from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
     from tests.e2e.conftest import lookup_agent_id, register_inline_agent
+    from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
     parent_name = register_inline_agent(
         stack.client,
@@ -181,7 +181,9 @@ def _configure_queues(mock_url: str, parent_model: str, child_model: str) -> Non
         f"{mock_url}/mock/configure",
         json={
             "key": child_model,
-            "responses": [{"text": "Research complete. MARKER-ZOF_NEUTRAL-WAKE-LOSS", "block": True}],
+            "responses": [
+                {"text": "Research complete. MARKER-ZOF_NEUTRAL-WAKE-LOSS", "block": True}
+            ],
         },
         timeout=5.0,
     ).raise_for_status()

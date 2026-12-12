@@ -916,7 +916,9 @@ def test_provision_keeps_configured_runner_passthrough(
     monkeypatch.setenv(OUTBOUND_PROXY_URL_ENV_VAR, outbound_proxy_url)
     monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH", "MY_API_KEY, HTTP_PROXY")
 
-    DaytonaSandboxLauncher(env=["ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH"], secrets=secrets).provision("a")
+    DaytonaSandboxLauncher(env=["ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH"], secrets=secrets).provision(
+        "a"
+    )
 
     [create] = fake_daytona.create_calls
     assert create.params.env_vars == {
@@ -1116,7 +1118,9 @@ def test_terminate_retries_state_change_conflicts(
     (launch-failure cleanup vs session delete), so terminate must ride
     out the conflict window rather than surface it.
     """
-    monkeypatch.setattr("zof_neutral.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0
+    )
     launcher = DaytonaSandboxLauncher()
     sandbox_id = launcher.provision("a")
     # First two attempts conflict; the third (final allowed attempt)
@@ -1136,7 +1140,9 @@ def test_terminate_conflict_exhaustion_raises(
     teardown callers are best-effort and log it; swallowing forever
     could hide a wedged sandbox that never gets reaped.
     """
-    monkeypatch.setattr("zof_neutral.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0
+    )
     launcher = DaytonaSandboxLauncher()
     sandbox_id = launcher.provision("a")
     fake_daytona.delete_raises = [_FakeConflictError("stuck")] * 3

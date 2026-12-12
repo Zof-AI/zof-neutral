@@ -14,8 +14,8 @@ from typing import Any
 import httpx
 
 import zof_neutral.harnesses.opencode_native.forwarder as fwd_mod
-from zof_neutral.harnesses.opencode_native.client import OpenCodeEvent
 from tests.opencode_v2_fixtures import load_messages
+from zof_neutral.harnesses.opencode_native.client import OpenCodeEvent
 
 _SESSION = "ses_reconnect"
 

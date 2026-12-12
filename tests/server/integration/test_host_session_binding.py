@@ -20,6 +20,16 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
+from tests.server.helpers import (
+    FakeSandboxLauncher,
+    HostStartInvocation,
+    build_agent_bundle,
+    create_test_agent,
+    install_fake_modal_launcher,
+)
+from tests.server.helpers import websocket_scope as _websocket_scope
 from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
 from zof_neutral.entities import Conversation
 from zof_neutral.entities.conversation import ErrorData
@@ -57,16 +67,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 )
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HostStore
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
-from tests.server.helpers import (
-    FakeSandboxLauncher,
-    HostStartInvocation,
-    build_agent_bundle,
-    create_test_agent,
-    install_fake_modal_launcher,
-)
-from tests.server.helpers import websocket_scope as _websocket_scope
 
 pytestmark = pytest.mark.asyncio
 
@@ -1980,8 +1980,8 @@ async def test_runner_release_racing_a_move_keeps_its_claim(
     A runner release or rebind that read the session just before a move claimed
     it is refused as a conflict rather than overwriting the move's claim.
     """
-    from zof_neutral.server.managed_hosts import new_move_claim
     from tests.server.helpers import register_test_runner
+    from zof_neutral.server.managed_hosts import new_move_claim
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-claim-race-agent")
@@ -3601,7 +3601,9 @@ async def test_message_relaunches_dead_managed_sandbox(
     monkeypatch.setattr(
         "zof_neutral.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.1)
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.1
+    )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
 

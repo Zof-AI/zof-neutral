@@ -10,13 +10,13 @@ import httpx
 import pytest
 from mcp.types import CallToolResult, TextContent, Tool
 
+from tests.server.helpers import build_agent_bundle, create_test_session
 from zof_neutral.server.mcp_registry import (
     McpRegistry,
     McpRegistryConfig,
     McpService,
     McpUpstreamError,
 )
-from tests.server.helpers import build_agent_bundle, create_test_session
 
 pytestmark = pytest.mark.asyncio
 
@@ -106,13 +106,13 @@ async def test_registry_tools_are_attached_discovered_and_executed_on_server(
     assert "example.test" not in agent.text
 
     # A normal call must still stop at the existing policy gate.
-    from zof_neutral.policies.types import PolicyResult
-    from zof_neutral.server.routes import sessions as sessions_mod
-    from zof_neutral.spec.types import PolicyAction
     from tests.server.routes.test_sessions_mcp_proxy_policy_retry import (
         _engine_factory_expecting_preload,
         _FixedPolicyEngine,
     )
+    from zof_neutral.policies.types import PolicyResult
+    from zof_neutral.server.routes import sessions as sessions_mod
+    from zof_neutral.spec.types import PolicyAction
 
     engine = _FixedPolicyEngine(PolicyResult(action=PolicyAction.DENY, reason="Operator blocked"))
     monkeypatch.setattr(

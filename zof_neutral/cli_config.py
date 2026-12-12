@@ -2533,7 +2533,9 @@ def _import_openclaw_agents() -> None:
                 f"    • [bold]{escape(entry.name)}[/bold] → "
                 f"[dim]{escape(entry.command)}[/dim]{suffix}"
             )
-        console.print("  [dim]Zof Neutral stores only these launch commands, not credentials.[/dim]")
+        console.print(
+            "  [dim]Zof Neutral stores only these launch commands, not credentials.[/dim]"
+        )
 
         if not click.confirm("Import coding agents from OpenClaw?", default=True):
             console.print("  [yellow]Skipped OpenClaw import.[/yellow]")
@@ -4227,7 +4229,9 @@ def _run_configure_harnesses_interactive() -> None:
         rows.append(_family_row(PI_SURFACE))
 
         # Native providers resolve independently of the SDK's legacy API key.
-        from zof_neutral.harnesses.antigravity_native.credentials import antigravity_credentials_ready
+        from zof_neutral.harnesses.antigravity_native.credentials import (
+            antigravity_credentials_ready,
+        )
         from zof_neutral.onboarding.provider_config import surface_default_provider
 
         agy_provider = surface_default_provider(config, GEMINI_FAMILY)

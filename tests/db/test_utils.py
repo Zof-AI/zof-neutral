@@ -15,6 +15,7 @@ import pytest
 from alembic import command
 from sqlalchemy import Engine, create_engine, event, insert, text
 
+from tests.budgets import budget
 from zof_neutral.db.db_models import SqlUser
 from zof_neutral.db.utils import (
     _LAKEBASE_POOL_RECYCLE_SECONDS,
@@ -52,7 +53,6 @@ from zof_neutral.entities.conversation import (
     ResourceEventData,
     SlashCommandData,
 )
-from tests.budgets import budget
 
 
 @pytest.fixture(autouse=True)

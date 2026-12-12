@@ -54,10 +54,10 @@ from tests.e2e.conftest import (
 )
 
 try:
-    from zof_neutral_slack.zof_neutral import ZofNeutralClient, ServerUnreachableError
+    from zof_neutral_slack.zof_neutral import ServerUnreachableError, ZofNeutralClient
 except ModuleNotFoundError:  # Checkout without the zof-neutral-slack editable install.
     sys.path.insert(0, str(_REPO_ROOT / "integrations" / "slack" / "src"))
-    from zof_neutral_slack.zof_neutral import ZofNeutralClient, ServerUnreachableError
+    from zof_neutral_slack.zof_neutral import ServerUnreachableError, ZofNeutralClient
 
 # The scripted answer the mock LLM releases once the gate opens. The turn is
 # healthy the whole time — only the client's view of it is under test.

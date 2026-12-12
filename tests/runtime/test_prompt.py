@@ -6,6 +6,7 @@ from typing import cast
 
 import pytest
 
+from tests._image_fixtures import _TINY_PNG_BASE64
 from zof_neutral.entities import ConversationItem, FunctionCallOutputData, MessageData
 from zof_neutral.harness_capabilities import InstructionDelivery
 from zof_neutral.runner.subagent_work import (
@@ -27,7 +28,6 @@ from zof_neutral.runtime.prompt import (
 )
 from zof_neutral.spec import AgentSpec
 from zof_neutral.spec.types import SkillSpec
-from tests._image_fixtures import _TINY_PNG_BASE64
 
 _DEFAULT_FRAMEWORK_INSTRUCTIONS = (
     f"{EMBEDDED_BROWSER_PRIORITY_INSTRUCTION}\n\n{WORKSPACE_IMAGE_INSTRUCTION}"

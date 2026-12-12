@@ -2,19 +2,19 @@ import asyncio
 from collections.abc import AsyncIterator
 
 import httpx
-import zof_neutral_slack.zof_neutral as zof_neutral_module
 import pytest
 import respx
+import zof_neutral_slack.zof_neutral as zof_neutral_module
 from zof_neutral_slack.zof_neutral import (
     AuthRequiredError,
     HarnessNotConfiguredError,
     HostUnavailableError,
-    ZofNeutralClient,
-    ZofNeutralClientPool,
-    ZofNeutralError,
     RunnerUnavailableError,
     ServerUnreachableError,
     StreamInterruptedError,
+    ZofNeutralClient,
+    ZofNeutralClientPool,
+    ZofNeutralError,
     extract_assistant_text,
     extract_elicitation_request,
     extract_output_file,
@@ -130,7 +130,9 @@ def test_extract_assistant_text_from_stream_item() -> None:
 
 @respx.mock
 async def test_client_identifies_as_slack_bot() -> None:
-    route = respx.get("http://zof-neutral.test/v1/me").mock(return_value=httpx.Response(200, json={}))
+    route = respx.get("http://zof-neutral.test/v1/me").mock(
+        return_value=httpx.Response(200, json={})
+    )
     client = ZofNeutralClient("http://zof-neutral.test")
     try:
         await client._client.get("/v1/me")
@@ -1493,7 +1495,9 @@ async def test_run_turn_raises_stream_interrupted_when_reconnect_exhausted(
 
         return httpx.Response(200, stream=_drop())
 
-    respx.get("http://zof-neutral.test/v1/sessions/conv_1/stream").mock(side_effect=_always_dropping)
+    respx.get("http://zof-neutral.test/v1/sessions/conv_1/stream").mock(
+        side_effect=_always_dropping
+    )
     respx.get("http://zof-neutral.test/v1/sessions/conv_1").mock(
         return_value=httpx.Response(200, json={"status": "running"})
     )

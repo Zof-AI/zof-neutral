@@ -15,11 +15,11 @@ import httpx
 import pytest
 from sqlalchemy import Engine, event
 
+from tests._helpers.session import post_session_bundle
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.db.utils import get_or_create_engine
 from zof_neutral.server.session_pull_requests import PullRequestRefresher
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests._helpers.session import post_session_bundle
-from tests.server.helpers import build_agent_bundle
 
 OWNER = {"X-Forwarded-Email": "owner@example.test"}
 ADMIN = {"X-Forwarded-Email": "admin@example.test"}

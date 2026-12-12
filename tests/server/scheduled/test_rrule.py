@@ -286,7 +286,9 @@ def test_search_stops_at_cpu_time_limit(monkeypatch: pytest.MonkeyPatch) -> None
     ):
         # Advance only the recurrence clock; no real delay or costly input is needed.
         ticks = count()
-        monkeypatch.setattr("zof_neutral.server.scheduled._bounded_rrule.thread_time", ticks.__next__)
+        monkeypatch.setattr(
+            "zof_neutral.server.scheduled._bounded_rrule.thread_time", ticks.__next__
+        )
         with pytest.raises(RRuleValidationError, match="time limit"):
             evaluate("FREQ=DAILY")
 

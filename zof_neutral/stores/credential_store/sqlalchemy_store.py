@@ -3,7 +3,8 @@
 Backs every "Connect …" integration (GitHub App today, MCP connectors later):
 one encrypted secret blob + non-secret metadata per
 ``(workspace_id, user_id, provider, account_id)``. The secret material is the
-only thing encrypted (via a :class:`~zof_neutral.stores.credential_store.secret_cipher.SecretCipher`);
+only thing encrypted (via a
+:class:`~zof_neutral.stores.credential_store.secret_cipher.SecretCipher`);
 it is the sole place ciphertext ⇄ plaintext crosses, so callers work with plain
 :class:`~zof_neutral.entities.ProviderConnection` entities. Provider-specific
 typed façades (e.g. :class:`~zof_neutral.connections.github.GithubConnectionStore`)

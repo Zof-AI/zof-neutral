@@ -68,7 +68,8 @@ def test_format_native_resume_command_shell_quotes_prefixed_tokens(
     )
 
     assert command == (
-        "acme-agent --profile 'example team' zof-neutral claude --resume 'conversation with spaces'"
+        "acme-agent --profile 'example team' zof-neutral claude --resume 'conversation with "
+        "spaces'"
     )
 
 

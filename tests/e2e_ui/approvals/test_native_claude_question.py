@@ -17,7 +17,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.harnesses.claude_native import bridge
 from tests._helpers.polling import poll_until
 from tests.e2e._native_resume_helpers import wait_for_terminal_ready
 from tests.e2e.conftest import get_mock_requests
@@ -28,6 +27,7 @@ from tests.e2e_ui.messages.test_native_claude_render_parity import (
     _type_into_tui,
     _wait_terminal_connected,
 )
+from zof_neutral.harnesses.claude_native import bridge
 
 
 @contextlib.contextmanager

@@ -32,9 +32,9 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.runtime import session_stream
 from zof_neutral.server.routes import sessions as sessions_routes
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 
@@ -509,9 +509,9 @@ async def test_browser_screenshot_reaches_adapters_and_replay_as_image(
     """A claimed renderer screenshot retains its pixels and metadata past dispatch."""
     import json
 
+    from tests._image_fixtures import _TINY_PNG_BASE64
     from zof_neutral.runner.tool_dispatch import _execute_browser_tool
     from zof_neutral.runtime.tool_result_replay import tool_result_content_blocks
-    from tests._image_fixtures import _TINY_PNG_BASE64
 
     agent = await create_test_agent(client, "test-browser-image")
     session_id = await _create_session(client, agent["id"])

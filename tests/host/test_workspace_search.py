@@ -19,6 +19,7 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
+from tests.host.test_workspace_git_runner import _alive, _fake_git, _git, _repository
 from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     ENTRY_TYPE_DIRECTORY,
     ENTRY_TYPE_FILE,
@@ -39,7 +40,6 @@ from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
 from zof_neutral.host import workspace_fuzzy, workspace_search, workspace_text_priority
 from zof_neutral.host.workspace_git import files as files_module
 from zof_neutral.host.workspace_search import DirectoryScope, search_files, search_text
-from tests.host.test_workspace_git_runner import _alive, _fake_git, _git, _repository
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the runner signals POSIX process groups"

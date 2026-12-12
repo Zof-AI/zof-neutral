@@ -207,8 +207,8 @@ def test_spec_for_finds_policy_by_name(
 ) -> None:
     """When a policy with the given name exists, spec_for
     returns its spec. Proves the YAML-order list lookup works."""
-    from zof_neutral.spec.types import PhaseSelector
     from tests.runtime.policies.conftest import make_fixed_policy
+    from zof_neutral.spec.types import PhaseSelector
 
     conv = conversation_store.create_conversation()
     policies = [

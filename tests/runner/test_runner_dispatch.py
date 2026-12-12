@@ -58,6 +58,21 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.responses import StreamingResponse as _StreamingResponse
 
 import zof_neutral.runtime.harnesses._executor_adapter as _adapter_mod_recovery
+from tests._helpers.polling import poll_until_async
+from tests._helpers.providers import isolate_provider_resolution
+from tests.runner.conftest import (
+    _BlockingHarnessClient as _RecoveryBlockingHarnessClient,
+)
+from tests.runner.conftest import (
+    _FakeProcessManager as _RecoveryFakeProcessManager,
+)
+from tests.runner.conftest import (
+    _runner_client as _recovery_runner_client,
+)
+from tests.runner.conftest import (
+    _ScriptedHarnessClient as _RecoveryScriptedHarnessClient,
+)
+from tests.runner.helpers import NullServerClient, accept_subagent_turn
 from zof_neutral.errors import SESSION_AGENT_MISSING_MESSAGE
 from zof_neutral.inner._proc import process_alive
 from zof_neutral.inner.executor import (
@@ -107,21 +122,6 @@ from zof_neutral.runtime.prompt import (
 from zof_neutral.server.schemas import CreateResponseRequest as _CreateResponseRequest
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec, SharePolicy, ToolsConfig
 from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
-from tests._helpers.polling import poll_until_async
-from tests._helpers.providers import isolate_provider_resolution
-from tests.runner.conftest import (
-    _BlockingHarnessClient as _RecoveryBlockingHarnessClient,
-)
-from tests.runner.conftest import (
-    _FakeProcessManager as _RecoveryFakeProcessManager,
-)
-from tests.runner.conftest import (
-    _runner_client as _recovery_runner_client,
-)
-from tests.runner.conftest import (
-    _ScriptedHarnessClient as _RecoveryScriptedHarnessClient,
-)
-from tests.runner.helpers import NullServerClient, accept_subagent_turn
 
 _TEST_HARNESS_NAME = "runner-test-default"
 _TEST_HARNESS_MODULE = "tests._fixtures.runner_test_harness"
@@ -2501,7 +2501,9 @@ def test_build_spawn_env_applies_model_override(
     assert base["HARNESS_CLAUDE_SDK_MODEL"] != "claude-sonnet-4-6"
     # … and the override wins, landing in the model env var the SDK reads.
     assert overridden["HARNESS_CLAUDE_SDK_MODEL"] == "claude-sonnet-4-6"
-    assert base["ZOF_NEUTRAL_CLIENT_SURFACE"] == overridden["ZOF_NEUTRAL_CLIENT_SURFACE"] == "desktop"
+    assert (
+        base["ZOF_NEUTRAL_CLIENT_SURFACE"] == overridden["ZOF_NEUTRAL_CLIENT_SURFACE"] == "desktop"
+    )
     unknown = _build_spawn_env_from_spec(
         spec, "claude-sdk", session_id="legacy-session", resource_registry=registry
     )
@@ -10003,12 +10005,12 @@ def test_local_agent_bundle_preserves_supported_sources(tmp_path: Path, source_k
     import io
     import tarfile
 
+    from tests._helpers.session import bundle_files
     from zof_neutral.runner.tool_dispatch import (
         _BUNDLE_WALK_BENEATH_SUPPORTED,
         _bundle_local_agent_source,
     )
     from zof_neutral.server.bundles import validate_agent_bundle
-    from tests._helpers.session import bundle_files
 
     if not _BUNDLE_WALK_BENEATH_SUPPORTED:
         pytest.skip("descriptor-relative traversal is unavailable")
@@ -15838,10 +15840,10 @@ async def test_sign_in_pending_failure_posts_a_notice_once_the_agent_is_ready(
     person knows the sign-in worked and can resend. A rotated Codex session's
     launch publishes its state in its bridge-id label's directory.
     """
+    from tests.runner.helpers import NullServerClient, make_test_terminal_instance
     from zof_neutral.harnesses.codex_native import bridge as codex_bridge
     from zof_neutral.runner.native import orchestration as native_orchestration
     from zof_neutral.terminals import TerminalRegistry
-    from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
     conv = f"conv_signin_{harness.replace('-', '_')}"
     monkeypatch.setattr(sign_in_watch, "_SIGN_IN_WATCH_INTERVAL_S", 0.01)
@@ -16160,8 +16162,8 @@ async def test_ask_zof_claude_sdk_discovery_and_dispatch_follow_the_turn(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from zof_neutral.runtime.harnesses._executor_adapter import _normalize_tool_schemas
     from tests.runner.conftest import _McpToolsListServerClient, _spec_resolver_returning, _sse
+    from zof_neutral.runtime.harnesses._executor_adapter import _normalize_tool_schemas
 
     isolate_provider_resolution(monkeypatch, tmp_path / "config")
     session_id = "conv_zof_sdk"

@@ -46,10 +46,10 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.runner import create_runner_app
-from zof_neutral.spec.types import AgentSpec
 from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient, _sse
 from tests.runner.helpers import NullServerClient
+from zof_neutral.runner import create_runner_app
+from zof_neutral.spec.types import AgentSpec
 
 # The runner logger that emits the delivery wrap-up record (``__name__`` in app.py).
 _RUNNER_LOGGER = "zof_neutral.runner.app"

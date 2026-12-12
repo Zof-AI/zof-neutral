@@ -11,18 +11,18 @@
     "url": "https://github.com/Zof-AI/zof-neutral.git"
   },
   "author": {
-    "name": "Databricks, Inc.",
+    "name": "Zof AI",
     "email": "support@zofai.com"
   },
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
     "test": "node --test",
-    "build": "electron-builder -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
-    "build:mac": "electron-builder --mac -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build": "electron-builder -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.mac.artifactName='Zof-Neutral-Dev-${version}-${arch}-mac.${ext}' -c.dmg.artifactName='Zof-Neutral-Dev-${version}-${arch}.${ext}' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build:mac": "electron-builder --mac -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.mac.artifactName='Zof-Neutral-Dev-${version}-${arch}-mac.${ext}' -c.dmg.artifactName='Zof-Neutral-Dev-${version}-${arch}.${ext}' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
     "build:mac:release": "ZOF_NEUTRAL_NOTARIZE_DMG=true electron-builder --mac -c.mac.notarize=true -c.dmg.sign=true",
-    "build:linux": "electron-builder --linux -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
-    "build:win": "electron-builder --win -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build:linux": "electron-builder --linux -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.mac.artifactName='Zof-Neutral-Dev-${version}-${arch}-mac.${ext}' -c.dmg.artifactName='Zof-Neutral-Dev-${version}-${arch}.${ext}' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
+    "build:win": "electron-builder --win -c.appId=ai.zof.neutral-dev -c.productName='Zof Neutral Dev' -c.mac.artifactName='Zof-Neutral-Dev-${version}-${arch}-mac.${ext}' -c.dmg.artifactName='Zof-Neutral-Dev-${version}-${arch}.${ext}' -c.directories.output=dist-dev -c.extraMetadata.zofNeutralBuild=dev -c.electronFuses.enableNodeCliInspectArguments=true",
     "build:overlay": "pnpm --filter web run build:overlay && pnpm --filter web run build:server-selector-v2",
     "predev": "pnpm run build:overlay",
     "prestart": "pnpm run build:overlay",
@@ -101,7 +101,7 @@
     "mac": {
       "category": "public.app-category.developer-tools",
       "icon": "icons/icon.icns",
-      "artifactName": "${productName}-${version}-${arch}-mac.${ext}",
+      "artifactName": "Zof-Neutral-${version}-${arch}-mac.${ext}",
       "identity": "Databricks, Inc. (8RMX4WU6F8)",
       "hardenedRuntime": true,
       "entitlements": "signing/entitlements.mac.plist",
@@ -137,7 +137,7 @@
       ]
     },
     "dmg": {
-      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "artifactName": "Zof-Neutral-${version}-${arch}.${ext}",
       "background": "dmg/background.tiff",
       "window": {
         "width": 640,
@@ -160,7 +160,7 @@
     "linux": {
       "icon": "icons/icon.svg",
       "category": "Development",
-      "maintainer": "Databricks, Inc. <support@zofai.com>",
+      "maintainer": "Zof AI <support@zofai.com>",
       "target": [
         "AppImage",
         "deb"

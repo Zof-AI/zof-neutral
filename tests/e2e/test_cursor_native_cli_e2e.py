@@ -69,19 +69,19 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.harnesses.cursor_native.bridge import bridge_dir_for_session_id, kill_session
 from tests.e2e._native_resume_helpers import (
     PtyHandle,
     cli_env,
     inject_user_message,
-    zof_neutral_console_script,
     poll_for_assistant_marker,
     poll_for_pending_elicitation,
     resolve_elicitation,
     spawn_cli_background,
     wait_for_conversation_id,
     wait_for_terminal_ready,
+    zof_neutral_console_script,
 )
+from zof_neutral.harnesses.cursor_native.bridge import bridge_dir_for_session_id, kill_session
 
 # ``resume_test_server`` is provided by tests/e2e/conftest.py (the allow-list-
 # free server the CLI wrapper's self-spawned host daemon can register against).

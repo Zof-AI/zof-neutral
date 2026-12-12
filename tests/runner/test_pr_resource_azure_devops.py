@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 
+from tests.runner.azure_devops_fixtures import RecordingTransport, request_path, request_query
 from zof_neutral.git_providers import reset_for_tests
 from zof_neutral.runner import azure_devops_client, github_resource, pr_resource
 from zof_neutral.runner.azure_devops_client import AzureToken
@@ -26,7 +27,6 @@ from zof_neutral.runner.git_providers import azure_devops as azure_devops_facet
 from zof_neutral.runner.git_providers.azure_devops import AzureDevOpsPullRequests
 from zof_neutral.runner.pr_observer import observe_tool_completion
 from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
-from tests.runner.azure_devops_fixtures import RecordingTransport, request_path, request_query
 
 pytest_plugins = ["tests.runner.azure_devops_fixtures"]
 

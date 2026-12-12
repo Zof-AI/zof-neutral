@@ -68,5 +68,6 @@ def test_extension_wheel_is_locked_as_an_app_dependency(
 
     assert '"zof-neutral-hello-extension==0.1.0"' in pyproject
     assert (
-        'zof-neutral-hello-extension = { path = "./zof_neutral_hello_extension-0.1.0-py3-none-any.whl" }'
+        "zof-neutral-hello-extension = { path = "
+        '"./zof_neutral_hello_extension-0.1.0-py3-none-any.whl" }'
     ) in pyproject

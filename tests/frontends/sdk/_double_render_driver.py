@@ -18,11 +18,11 @@ import asyncio
 import contextlib
 import sys
 
-from zof_neutral_ui_sdk.terminal._formatter import StreamingText, StreamReplace
-from zof_neutral_ui_sdk.terminal._host import TerminalHost
 from prompt_toolkit.application import get_app
 from rich.markdown import Markdown
 from rich.padding import Padding
+from zof_neutral_ui_sdk.terminal._formatter import StreamingText, StreamReplace
+from zof_neutral_ui_sdk.terminal._host import TerminalHost
 
 WELCOME_HINTS = ["/help help", "Ctrl+O debug", "Esc cancel", "Ctrl+C exit"]
 

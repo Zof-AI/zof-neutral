@@ -113,8 +113,8 @@ def open_daemon_client(
     from zof_neutral_client._http import is_loopback_url
 
     from zof_neutral.cli_auth import (
-        ZOF_NEUTRAL_SLICE_KEY_HEADER,
         UNKEYED_REQUEST_EXTENSION,
+        ZOF_NEUTRAL_SLICE_KEY_HEADER,
         databricks_request_headers,
     )
 

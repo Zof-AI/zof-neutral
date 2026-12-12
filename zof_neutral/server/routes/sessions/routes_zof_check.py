@@ -12,7 +12,12 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from zof_neutral.db.db_models import current_workspace_id
-from zof_neutral.entities import ConversationItem, MessageData, NewConversationItem, ResourceEventData
+from zof_neutral.entities import (
+    ConversationItem,
+    MessageData,
+    NewConversationItem,
+    ResourceEventData,
+)
 from zof_neutral.entities.conversation import ZOF_VERIFICATION_EVENT
 from zof_neutral.entities.conversation import zof_check_item_key as _item_key
 from zof_neutral.errors import ErrorCode, ZofNeutralError

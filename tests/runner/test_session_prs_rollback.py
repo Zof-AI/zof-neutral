@@ -11,8 +11,8 @@ from unittest.mock import patch
 import pytest
 from filelock import FileLock
 
-from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry, SessionPullRequest
 from tests.budgets import budget
+from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry, SessionPullRequest
 
 GITHUB = "https://github.com/example/repo/pull/1"
 FOREIGN = "https://forge.example.com/team/repo/requests/2"

@@ -59,6 +59,7 @@ import pytest
 from websockets.asyncio.server import serve
 
 import zof_neutral.runner._entry as runner_entry
+from tests._helpers.live_server import find_free_port
 from zof_neutral.runner._entry import (
     _InitialAuthTokenFactory,
     _RunnerDatabricksAuth,
@@ -68,7 +69,6 @@ from zof_neutral.runner.identity import (
     RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
 )
 from zof_neutral.runner.transports.ws_tunnel.serve import serve_tunnel
-from tests._helpers.live_server import find_free_port
 
 _BOOTSTRAP_BEARER = "expired-host-bootstrap-bearer"
 _FRESH_OIDC_TOKEN = "fresh-oidc-token-after-relogin"

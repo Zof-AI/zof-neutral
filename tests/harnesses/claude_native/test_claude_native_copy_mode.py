@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.harnesses.claude_native import bridge
 from tests._helpers.polling import poll_until
+from zof_neutral.harnesses.claude_native import bridge
 
 pytestmark = [
     pytest.mark.skipif(shutil.which("tmux") is None, reason="tmux is required"),

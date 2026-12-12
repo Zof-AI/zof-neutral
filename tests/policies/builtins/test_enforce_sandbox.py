@@ -21,9 +21,9 @@ from typing import Any
 
 import pytest
 
+from tests.policies.builtins.helpers import tool_call_event as tc
 from zof_neutral.policies.builtins.safety import enforce_sandbox
 from zof_neutral.policies.schema import PolicyEvent
-from tests.policies.builtins.helpers import tool_call_event as tc
 
 
 def _agent_start_event(

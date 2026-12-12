@@ -3,8 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from zof_neutral_slack.config import ConfigError, Settings, load_settings
 from pydantic import ValidationError
+from zof_neutral_slack.config import ConfigError, Settings, load_settings
 
 
 def _load() -> Settings:
@@ -193,7 +193,9 @@ def test_databricks_mode_requires_oauth_config(
         _load()
 
 
-@pytest.mark.parametrize("omit", sorted(set(_DATABRICKS_KNOBS) - {"ZOF_NEUTRAL_SLACK_SERVER_AUTH"}))
+@pytest.mark.parametrize(
+    "omit", sorted(set(_DATABRICKS_KNOBS) - {"ZOF_NEUTRAL_SLACK_SERVER_AUTH"})
+)
 def test_databricks_mode_requires_each_oauth_knob(
     monkeypatch: pytest.MonkeyPatch, omit: str
 ) -> None:

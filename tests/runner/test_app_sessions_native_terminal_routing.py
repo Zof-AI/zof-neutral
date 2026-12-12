@@ -11,6 +11,13 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.runner.conftest import (
+    _build_app_for_spec,
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+)
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.entities.session_resources import SessionResourceView, terminal_resource_id
 from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
 from zof_neutral.inner.terminal import TerminalInstance
@@ -26,13 +33,6 @@ from zof_neutral.runner.resource_registry import (
 )
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.terminals import TerminalRegistry
-from tests.runner.conftest import (
-    _build_app_for_spec,
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-)
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 
 @dataclass
@@ -239,7 +239,8 @@ async def test_create_session_terminal_ensure_failure_returns_json_without_live_
         raise AssertionError("ensure endpoint must not publish response.error")
 
     monkeypatch.setattr(
-        "zof_neutral.runner.native.orchestration._auto_create_claude_terminal", _failing_auto_create
+        "zof_neutral.runner.native.orchestration._auto_create_claude_terminal",
+        _failing_auto_create,
     )
     monkeypatch.setattr(
         "zof_neutral.runner.app._publish_native_terminal_start_error",
@@ -925,7 +926,9 @@ async def test_create_session_repl_terminal_dispatch(
             name="tui",
         )
 
-    monkeypatch.setattr("zof_neutral.runner.app._auto_create_repl_terminal", _fake_auto_create_repl)
+    monkeypatch.setattr(
+        "zof_neutral.runner.app._auto_create_repl_terminal", _fake_auto_create_repl
+    )
 
     async def _fake_codex_needs(server_client: Any, session_id: str) -> bool:
         """Neutralize the codex-native terminal branch (out of scope here)."""

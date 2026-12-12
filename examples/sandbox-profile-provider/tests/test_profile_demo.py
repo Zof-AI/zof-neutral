@@ -12,7 +12,10 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from zof_neutral.community.sandbox.profile_demo import MAX_CATALOG_BYTES, FileCatalogSandboxLauncher
+from zof_neutral.community.sandbox.profile_demo import (
+    MAX_CATALOG_BYTES,
+    FileCatalogSandboxLauncher,
+)
 from zof_neutral.onboarding.sandboxes.kubernetes import KubernetesSandboxLauncher
 from zof_neutral.onboarding.sandboxes.profiles import (
     SandboxProfileAccessDenied,

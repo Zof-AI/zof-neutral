@@ -22,8 +22,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
-from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -35,6 +33,8 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
     set_fallback_mock_llm,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
 pytestmark = [pytest.mark.timeout(600, method="signal")]
 

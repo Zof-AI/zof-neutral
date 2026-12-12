@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as fwd
 from tests.harnesses.codex_native.forwarder._support import (
     _RecordingClient,
     _write_session_config,
 )
+from zof_neutral.harnesses.codex_native import forwarder as fwd
 
 # ── MCP startup status mirroring (issue #2058) ─────────────────────────
 
@@ -216,7 +216,10 @@ async def test_seed_mcp_startup_round_skips_when_state_exists(tmp_path: Path) ->
     booting long ago. Only ``clear_bridge_state`` (each app-server
     launch) resets the map.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     _write_session_config(tmp_path, '[mcp_servers.safe]\ncommand = "x"\n')
@@ -247,7 +250,10 @@ async def test_seed_rearms_settle_timer_when_round_still_pending(
     timer must actually resolve the round: once it fires, the pending
     entries are dropped and the settled map is posted.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     update_mcp_server_startup(tmp_path, "safe", "starting")
@@ -296,7 +302,10 @@ async def test_thread_idle_settles_synthesized_round(tmp_path: Path) -> None:
     delivered to the thread owner) while locally-recorded ``cancelled``
     states survive, and the settled map is posted so the band clears.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     update_mcp_server_startup(tmp_path, "safe", "starting")
@@ -338,7 +347,10 @@ async def test_thread_active_status_does_not_settle_round(tmp_path: Path) -> Non
     happens mid-startup, before the round ends — so settling there would
     clear the band exactly when it matters most.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     update_mcp_server_startup(tmp_path, "safe", "starting")
@@ -372,7 +384,10 @@ async def test_model_output_item_settles_synthesized_round(tmp_path: Path) -> No
     servers" band under a visibly working agent until the turn ends or
     the config-derived window elapses.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     update_mcp_server_startup(tmp_path, "safe", "starting")
@@ -414,7 +429,10 @@ async def test_model_output_settles_the_round_only_once(tmp_path: Path) -> None:
     pins by re-populating the map behind the flag: a second item must
     leave it untouched.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     state = fwd._CodexForwarderState()
@@ -464,7 +482,10 @@ async def test_user_message_item_does_not_settle_round(tmp_path: Path) -> None:
     turn is merely ACCEPTED — which happens mid-startup — so settling on
     it would clear the band during the genuine pre-turn wait.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     update_mcp_server_startup(tmp_path, "safe", "starting")
@@ -497,7 +518,10 @@ async def test_other_thread_item_does_not_settle_round(tmp_path: Path) -> None:
     MCP startup is bridge-level state surfaced on the parent session;
     another thread's activity proves nothing about this round.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     client = _RecordingClient()
     update_mcp_server_startup(tmp_path, "safe", "starting")

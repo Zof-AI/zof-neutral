@@ -15,7 +15,10 @@ from zof_neutral.entities import Conversation
 from zof_neutral.harness_plugins import native_agents
 from zof_neutral.harnesses.codex_native.side_chat import is_side_chat_child
 from zof_neutral.runner.launch_failure import RUNNER_PROCESS_CRASH
-from zof_neutral.server.runner_session_init import RunnerSessionInitializer, is_session_agent_removed
+from zof_neutral.server.runner_session_init import (
+    RunnerSessionInitializer,
+    is_session_agent_removed,
+)
 from zof_neutral.stores.conversation_store import ConversationNotFoundError, ConversationStore
 from zof_neutral.util.session_lifecycle import is_session_closed
 

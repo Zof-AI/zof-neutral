@@ -11,6 +11,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests._helpers.polling import poll_until_async
+from tests.server import test_zof_verification as evidence
 from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 from zof_neutral.db.utils import generate_agent_id
 from zof_neutral.entities import ConversationItem, MessageData, NewConversationItem
@@ -36,8 +38,6 @@ from zof_neutral.server.zof_verification import (
 from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests._helpers.polling import poll_until_async
-from tests.server import test_zof_verification as evidence
 
 _REPO = "example/checkout"
 _COMMIT = "ab" * 20

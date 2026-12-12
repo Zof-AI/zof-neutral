@@ -19,8 +19,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.inner.executor import NativeTurnAcceptance
-from zof_neutral.runner import create_runner_app, subagent_work
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,
@@ -28,6 +26,8 @@ from tests.runner.conftest import (
     _ScriptedHarnessClient,
 )
 from tests.runner.helpers import NullServerClient, accept_subagent_turn
+from zof_neutral.inner.executor import NativeTurnAcceptance
+from zof_neutral.runner import create_runner_app, subagent_work
 
 
 @pytest.mark.asyncio

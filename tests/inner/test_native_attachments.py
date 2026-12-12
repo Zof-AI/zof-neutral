@@ -467,7 +467,8 @@ def test_attachment_cache_defaults_to_zof_neutral_folder(
     monkeypatch.delenv("ZOF_NEUTRAL_DATA_DIR")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     assert (
-        attachment_cache_dir(tmp_path / "bridge").parent == tmp_path / ".zof-neutral" / "attachments"
+        attachment_cache_dir(tmp_path / "bridge").parent
+        == tmp_path / ".zof-neutral" / "attachments"
     )
 
 

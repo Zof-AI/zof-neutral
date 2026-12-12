@@ -6,8 +6,8 @@ from collections.abc import Iterator
 
 import pytest
 
-from zof_neutral.runtime import disconnect_outcome
 from tests.debug_log_helpers import capture_debug_rows
+from zof_neutral.runtime import disconnect_outcome
 
 
 @pytest.fixture(autouse=True)

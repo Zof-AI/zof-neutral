@@ -718,7 +718,9 @@ def ensure_local_zof_neutral_server(*, two_process: bool = False) -> LocalServer
                     spawned.base_url, spawned.proc, spawned.log_path, pair_signature=desired_sig
                 )
             else:
-                _wait_for_local_zof_neutral_server(spawned.base_url, spawned.proc, spawned.log_path)
+                _wait_for_local_zof_neutral_server(
+                    spawned.base_url, spawned.proc, spawned.log_path
+                )
         except click.ClickException as exc:
             startup_error = exc
         foreign_owner = _foreign_port_owner(port, spawned.proc.pid, two_process=two_process)
@@ -903,7 +905,9 @@ def _spawn_local_server(
                 load_or_generate_cookie_secret,
             )
 
-            child_env["ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET"] = load_or_generate_cookie_secret(data_dir)
+            child_env["ZOF_NEUTRAL_ACCOUNTS_COOKIE_SECRET"] = load_or_generate_cookie_secret(
+                data_dir
+            )
         # Always override BASE_URL — the parent's value (if any)
         # almost certainly points at a different port than the
         # freshly picked one.

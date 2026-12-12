@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 
-from zof_neutral.util.fresh_call_coalescer import FreshCallCoalescer
 from tests.budgets import budget
+from zof_neutral.util.fresh_call_coalescer import FreshCallCoalescer
 
 
 class _GatedCalls:

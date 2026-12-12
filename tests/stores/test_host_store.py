@@ -32,8 +32,8 @@ from zof_neutral.stores.host_store import (
 @pytest.mark.parametrize("scenario", ["ordinary", "subtree", "legacy-store", "cancel-notify"])
 async def test_delete_hooks_preserve_ordinary_sessions_and_committed_results(db_uri, scenario):
     # Real deletion pins SQL parity and cancellation after commits across database dialects.
-    from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from tests._helpers.statements import recorded_statements
+    from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     class LegacyStore(SqlAlchemyConversationStore):
         def __init__(self):
@@ -366,7 +366,10 @@ def test_mysql_teardown_observes_binding_committed_after_snapshot(db_uri: str) -
     admitted = []
 
     def admit_after_snapshot(connection, cursor, statement, parameters, context, executemany):
-        if "SELECT DISTINCT zof_neutral_conversation_metadata.host_id" in statement and not admitted:
+        if (
+            "SELECT DISTINCT zof_neutral_conversation_metadata.host_id" in statement
+            and not admitted
+        ):
             assert connection.get_isolation_level() == "REPEATABLE READ"
             admitted.append(conversations.create_conversation(host_id=host_id, workspace="/work"))
 
@@ -2630,7 +2633,9 @@ async def test_deleted_automation_session_retains_reusable_sandbox(
     from zof_neutral.db.db_models import SqlConversationMetadata
     from zof_neutral.server.scheduled.schedule import continued_sandbox_host_id
     from zof_neutral.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     monkeypatch.setattr(
         "zof_neutral.stores.conversation_store.sqlalchemy_store._DELETE_METADATA_BATCH_SIZE", 2

@@ -219,7 +219,9 @@ async def test_sdk_client_without_auth_keeps_the_default_key_and_selectors(
 
     monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
     monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", "host_fallback")
-    monkeypatch.setenv("ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS", '{"x-route-selector": "instance-7"}')
+    monkeypatch.setenv(
+        "ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS", '{"x-route-selector": "instance-7"}'
+    )
     mount = "http://127.0.0.1/api/2.0/omnigent"
     seen: list[tuple[str, str, str | None, str | None]] = []
     session = {"id": NEW_SESSION, "agent_id": "ag", "status": "idle", "created_at": 0}

@@ -111,7 +111,8 @@ def test_native_and_sdk_claude_keep_distinct_bindings() -> None:
 
 def test_pi_legacy_config_error_keeps_native_login_fallback(monkeypatch) -> None:
     monkeypatch.setattr(
-        "zof_neutral.onboarding.provider_config._load_config", Mock(side_effect=OSError("unreadable"))
+        "zof_neutral.onboarding.provider_config._load_config",
+        Mock(side_effect=OSError("unreadable")),
     )
     assert resolve_pi_native_provider() is None
 
@@ -210,7 +211,9 @@ async def test_bound_pi_sdk_preserves_literal_suffix_through_executor_factory(
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr("zof_neutral.inner.pi_harness.resolve_harness_path", lambda _: "/fake/pi")
-    monkeypatch.setattr("zof_neutral.inner.pi_executor._fetch_shell_command_token", lambda _: "token")
+    monkeypatch.setattr(
+        "zof_neutral.inner.pi_executor._fetch_shell_command_token", lambda _: "token"
+    )
     executor = _build_pi_executor()
     assert await executor._resolve_model(None) == "private/model[large]"
     assert env["HARNESS_PI_GATEWAY_OPENAI_WIRE_API"] == "responses"
@@ -496,7 +499,9 @@ def test_host_ucode_configures_only_connected_harness_bindings(
         "zof_neutral.host.databricks_credential.broker_token_command", lambda host: "broker-token"
     )
     configure = Mock()
-    monkeypatch.setattr("zof_neutral.onboarding.ucode_setup.configure_ucode_for_sandbox", configure)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.ucode_setup.configure_ucode_for_sandbox", configure
+    )
     with inference_config_scope(profile):
         _generate_ucode_configs()
     assert configure.call_args.kwargs["agents"] == ("claude",)
@@ -531,7 +536,10 @@ def test_worker_catalog_intersects_live_inventory_without_rejecting_private_alia
 
 
 def test_child_dispatch_keeps_bound_provider_model_ids_literal() -> None:
-    from zof_neutral.runner.tool_dispatch import _dispatch_model_mismatch, _normalize_subagent_model
+    from zof_neutral.runner.tool_dispatch import (
+        _dispatch_model_mismatch,
+        _normalize_subagent_model,
+    )
 
     with inference_config_scope(_profile()):
         assert _dispatch_model_mismatch("codex-native", "model-a") is None

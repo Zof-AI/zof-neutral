@@ -277,7 +277,7 @@ def setup_cli_logging(argv: list[str]) -> CliLogContext:
 
     # Wire our two package hierarchies at the effective level so their records reach
     # the file handler.
-    for name in ("zof-neutral", "zof_neutral_ui_sdk"):
+    for name in ("zof_neutral", "zof_neutral_ui_sdk"):
         logger = logging.getLogger(name)
         logger.setLevel(log_level)
         logger.addHandler(handler)

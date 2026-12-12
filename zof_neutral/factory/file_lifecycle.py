@@ -12,7 +12,12 @@ from typing import Any, TypeVar
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from zof_neutral.db.db_models import MAX_STORED_VALUE_BYTES, SqlFile, SqlProject, current_workspace_id
+from zof_neutral.db.db_models import (
+    MAX_STORED_VALUE_BYTES,
+    SqlFile,
+    SqlProject,
+    current_workspace_id,
+)
 from zof_neutral.db.utils import (
     generate_file_id,
     get_or_create_engine,
@@ -185,7 +190,9 @@ class FactoryFileLifecycle:
             fields.update(changes)
             value["factory"] = {key: item for key, item in fields.items() if item is not None}
             if len(json.dumps(value).encode()) > MAX_STORED_VALUE_BYTES:
-                raise ZofNeutralError("The file metadata is too large", code=ErrorCode.INVALID_INPUT)
+                raise ZofNeutralError(
+                    "The file metadata is too large", code=ErrorCode.INVALID_INPUT
+                )
             return value
 
         if content is None:

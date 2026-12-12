@@ -18,16 +18,6 @@ import httpx
 import pytest
 from fastapi import FastAPI, HTTPException
 
-from zof_neutral.runner.app import create_runner_app
-from zof_neutral.runtime import set_runner_router
-from zof_neutral.server import terminal_file_upload
-from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, UnifiedAuthProvider
-from zof_neutral.server.feature_flags import Feature, FeatureFlags
-from zof_neutral.server.terminal_file_upload import UploadSlots
-from zof_neutral.terminals import TerminalRegistry, file_staging
-from zof_neutral.terminals.file_names import TERMINAL_FILE_MAX_BYTES
-from zof_neutral.terminals.file_staging import STAGING_DIRNAME
-from zof_neutral.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
@@ -38,6 +28,16 @@ from tests.server.routes.test_session_resources import (
     runner_globals_reset,  # noqa: F401 - a fixture
 )
 from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
+from zof_neutral.runner.app import create_runner_app
+from zof_neutral.runtime import set_runner_router
+from zof_neutral.server import terminal_file_upload
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, UnifiedAuthProvider
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.terminal_file_upload import UploadSlots
+from zof_neutral.terminals import TerminalRegistry, file_staging
+from zof_neutral.terminals.file_names import TERMINAL_FILE_MAX_BYTES
+from zof_neutral.terminals.file_staging import STAGING_DIRNAME
+from zof_neutral.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
 
 SESSION = "79b22ebd2309e48fdeb450c65611d51b"
 OTHER_SESSION = "5d29bee4350489d66feafecfebd94a97"

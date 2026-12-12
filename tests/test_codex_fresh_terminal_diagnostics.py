@@ -17,11 +17,11 @@ import pytest
 from _pytest.junitxml import LogXML
 from _pytest.reports import TestReport as _TestReport
 
+from tests.e2e import test_codex_native_supported_efforts_e2e as subject
 from zof_neutral.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     CodexNativeBridgeStateRead,
 )
-from tests.e2e import test_codex_native_supported_efforts_e2e as subject
 
 _PRIVATE = "synthetic-private-fresh-turn"
 

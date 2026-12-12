@@ -10,6 +10,9 @@ from typing import Any
 
 import pytest
 
+from tests._helpers.polling import poll_until_async
+from tests.host.test_workspace_git_runner import _discover, _git, _repository
+from tests.host.test_workspace_snapshot_capture import stores
 from zof_neutral.host.workspace_git import snapshot_capture, snapshot_store, snapshot_subscriptions
 from zof_neutral.host.workspace_git.runner import GitError, GitProblem, GitRepository
 from zof_neutral.host.workspace_git.snapshot_capture import HeadMoved, WorkingCopySnapshots
@@ -21,9 +24,6 @@ from zof_neutral.host.workspace_git.snapshot_subscriptions import (
     CaptureUpdate,
     Subscription,
 )
-from tests._helpers.polling import poll_until_async
-from tests.host.test_workspace_git_runner import _discover, _git, _repository
-from tests.host.test_workspace_snapshot_capture import stores
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="stores use POSIX locks")
 

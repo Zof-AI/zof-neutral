@@ -85,7 +85,7 @@ def test_build_suffix_marks_untracked_and_modified_trees_dirty(
         )
 
     git("init", "-q")
-    (tmp_path / "zof-neutral").mkdir()
+    (tmp_path / "zof_neutral").mkdir()
     (tmp_path / "zof_neutral" / "version.py").write_text('VERSION = "0.16.0.dev0"\n')
     git("add", ".")
     git("commit", "-q", "-m", "baseline")

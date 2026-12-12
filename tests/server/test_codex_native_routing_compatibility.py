@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import pytest
 
-from zof_neutral.server.smart_routing import RoutingResult, route_session_harness, route_turn
 from tests.server.helpers import FakeCaps, FakeRoutingClient
+from zof_neutral.server.smart_routing import RoutingResult, route_session_harness, route_turn
 
 _COMPATIBLE = "databricks-gpt-5-6-luna"
 _UNSUPPORTED = "databricks-gpt-5-4-nano"

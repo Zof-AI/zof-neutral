@@ -149,8 +149,8 @@ And:
 
 - Every data call goes to the server and can take a second or more. From the
   click until the call returns, disable the control with `aria-busy="true"` and show a pending state (an
-  added item appears as "Adding…" at once, in an `zof-neutral-working` row), then update the page from the
-  returned record. Show failures next to the item with a retry, in an `zof-neutral-error` line.
+  added item appears as "Adding…" at once, in a `zof-neutral-working` row), then update the page from the
+  returned record. Show failures next to the item with a retry, in a `zof-neutral-error` line.
 - Pick up other people's changes with `collection.watch`, not tight polling.
 - A snapshot with `cached: true` is the page read on an earlier load, shown at once while
   a fresh read runs. Never create records because something is missing from it.

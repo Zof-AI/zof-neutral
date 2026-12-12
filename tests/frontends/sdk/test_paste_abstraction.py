@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from prompt_toolkit.keys import Keys
 from zof_neutral_ui_sdk.terminal._host import (
     _PASTE_CHAR_THRESHOLD,
     _PASTE_LINE_THRESHOLD,
@@ -23,7 +24,6 @@ from zof_neutral_ui_sdk.terminal._host import (
     _normalize_paste,
     _should_abstract_paste,
 )
-from prompt_toolkit.keys import Keys
 
 
 class _RecordingBuffer:

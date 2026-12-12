@@ -27,7 +27,13 @@ from zof_neutral.runner.mcp_manager import McpSchemasResult
 from zof_neutral.runner.native.orchestration import ResolvedSpec
 from zof_neutral.runner.resource_registry import SessionResourceRegistry
 from zof_neutral.runtime.harnesses.process_manager import NoLiveHarnessError
-from zof_neutral.spec.types import AgentSpec, ApiKeyAuth, DatabricksAuth, ExecutorSpec, ProviderAuth
+from zof_neutral.spec.types import (
+    AgentSpec,
+    ApiKeyAuth,
+    DatabricksAuth,
+    ExecutorSpec,
+    ProviderAuth,
+)
 from zof_neutral.tools.mcp import McpElicitationRequired
 
 pytestmark = pytest.mark.asyncio
@@ -729,7 +735,9 @@ def _providers(monkeypatch: pytest.MonkeyPatch, entries: dict[str, Any] | Except
         return entries
 
     monkeypatch.setattr("zof_neutral.onboarding.provider_config.load_config", dict)
-    monkeypatch.setattr("zof_neutral.onboarding.detected.effective_config_with_detected", lambda c: c)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.detected.effective_config_with_detected", lambda c: c
+    )
     monkeypatch.setattr("zof_neutral.onboarding.provider_config.load_providers", _load_providers)
 
 

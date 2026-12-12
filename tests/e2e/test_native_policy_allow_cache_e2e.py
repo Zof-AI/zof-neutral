@@ -22,13 +22,13 @@ import httpx
 import pytest
 import yaml
 
+from tests._helpers.live_server import isolated_local_server
+from tests._helpers.session import bundle_files, post_session_bundle
 from zof_neutral.harnesses.claude_native.bridge import (
     build_hook_settings,
     prepare_bridge_dir,
     write_active_session_id,
 )
-from tests._helpers.live_server import isolated_local_server
-from tests._helpers.session import bundle_files, post_session_bundle
 
 _AGENT = {
     "spec_version": 1,
@@ -62,7 +62,9 @@ def test_policy_added_mid_session_applies_once_allow_window_ends(
 ) -> None:
     """The window delays a new policy by at most 60 s; after that the server enforces it."""
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     config = tmp_path / "server.yaml"
     config.write_text(yaml.safe_dump({"native_hook_allow_cache_seconds": 60}), encoding="utf-8")
     with (

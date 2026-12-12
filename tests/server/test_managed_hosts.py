@@ -23,6 +23,20 @@ from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, TypeAdapter
 
+from tests.server.helpers import (
+    FakeSandboxLauncher,
+    HostStartInvocation,
+    install_fake_blaxel_launcher,
+    install_fake_boxlite_launcher,
+    install_fake_daytona_launcher,
+    install_fake_e2b_launcher,
+    install_fake_islo_launcher,
+    install_fake_kubernetes_launcher,
+    install_fake_lambda_microvm_launcher,
+    install_fake_microsandbox_launcher,
+    install_fake_modal_launcher,
+    install_fake_openshell_launcher,
+)
 from zof_neutral.db.utils import builtin_agent_id, generate_agent_id, now_epoch
 from zof_neutral.entities.agent import Agent
 from zof_neutral.onboarding.sandboxes.base import (
@@ -30,7 +44,9 @@ from zof_neutral.onboarding.sandboxes.base import (
     SandboxHostLauncher,
     render_host_config_write_command,
 )
-from zof_neutral.onboarding.sandboxes.blaxel import managed_token_ttl_s as blaxel_managed_token_ttl_s
+from zof_neutral.onboarding.sandboxes.blaxel import (
+    managed_token_ttl_s as blaxel_managed_token_ttl_s,
+)
 from zof_neutral.onboarding.sandboxes.e2b import managed_token_ttl_s as e2b_managed_token_ttl_s
 from zof_neutral.onboarding.sandboxes.lambda_microvm import (
     managed_token_ttl_s as lambda_microvm_managed_token_ttl_s,
@@ -79,20 +95,6 @@ from zof_neutral.stores.conversation_store import DeliveryClaim
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import Host, HostStore
-from tests.server.helpers import (
-    FakeSandboxLauncher,
-    HostStartInvocation,
-    install_fake_blaxel_launcher,
-    install_fake_boxlite_launcher,
-    install_fake_daytona_launcher,
-    install_fake_e2b_launcher,
-    install_fake_islo_launcher,
-    install_fake_kubernetes_launcher,
-    install_fake_lambda_microvm_launcher,
-    install_fake_microsandbox_launcher,
-    install_fake_modal_launcher,
-    install_fake_openshell_launcher,
-)
 
 pytestmark = pytest.mark.asyncio
 
@@ -3003,7 +3005,9 @@ async def test_launch_materializes_host_config_before_host_start(db_uri: str) ->
     )
 
     write_index = fake.commands.index(render_host_config_write_command(host_config))
-    host_index = next(i for i, cmd in enumerate(fake.commands) if "zof-neutral host --server" in cmd)
+    host_index = next(
+        i for i, cmd in enumerate(fake.commands) if "zof-neutral host --server" in cmd
+    )
     assert write_index < host_index
 
 
@@ -4559,10 +4563,10 @@ async def test_wake_rendezvous_reports_sandbox_host_that_cannot_register(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, resume_preserves_host: bool, hint: str | None
 ) -> None:
     """A message waiting on a wake whose host cannot register is not told it is provisioning."""
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.errors import ZofNeutralError
     from zof_neutral.server.routes._sessions import orchestration
     from zof_neutral.server.routes._sessions.helpers import _await_settled_managed_launch
-    from tests._helpers.polling import poll_until_async
 
     host_store = HostStore(db_uri)
     host_signs_in = threading.Event()
@@ -4584,7 +4588,9 @@ async def test_wake_rendezvous_reports_sandbox_host_that_cannot_register(
     host_signs_in.clear()
     host_store.set_offline(first.host_id)
     monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 60)
-    monkeypatch.setattr("zof_neutral.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.5)
+    monkeypatch.setattr(
+        "zof_neutral.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.5
+    )
     tracker = ManagedLaunchTracker()
     tracker.begin("conv-wake")
     state = tracker.get("conv-wake")

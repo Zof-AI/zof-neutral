@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
+from tests.inner.conftest import advertise_relay_tools, advertise_router
 from zof_neutral.inner.hook_scripts import codex_router_hook as hook
 from zof_neutral.inner.hook_scripts import subagent_router
-from tests.inner.conftest import advertise_relay_tools, advertise_router
 
 # Delivered plaintext in hook payloads (measured live); the name survives
 # from when it was assumed encrypted and now documents that either way the

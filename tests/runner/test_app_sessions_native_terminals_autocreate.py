@@ -18,6 +18,16 @@ from typing import Any, cast
 import httpx
 import pytest
 
+from tests._helpers.managed_mcp import expand_entry_value
+from tests._helpers.pi_native import seed_pi_own_login_catalog
+from tests._helpers.providers import isolate_provider_resolution
+from tests.budgets import budget
+from tests.runner.conftest import (
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+)
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.harnesses.antigravity_native.bridge import (
@@ -81,20 +91,13 @@ from zof_neutral.runner.resource_registry import (
     SessionResourceRegistry,
 )
 from zof_neutral.runner.session_init_protocol import RunnerSessionInitEnvelope
-from zof_neutral.runtime.prompt import SIDE_REFERENCE_ONLY_INSTRUCTIONS, WORKSPACE_IMAGE_INSTRUCTION
+from zof_neutral.runtime.prompt import (
+    SIDE_REFERENCE_ONLY_INSTRUCTIONS,
+    WORKSPACE_IMAGE_INSTRUCTION,
+)
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
 from zof_neutral.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY, SIDE_CHAT_LABEL_KEY
 from zof_neutral.terminals import TerminalRegistry
-from tests._helpers.managed_mcp import expand_entry_value
-from tests._helpers.pi_native import seed_pi_own_login_catalog
-from tests._helpers.providers import isolate_provider_resolution
-from tests.budgets import budget
-from tests.runner.conftest import (
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-)
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 _PI_SESSION_ID = "47f049b9d13df4db397c7f46859b825f"
 
@@ -297,7 +300,9 @@ async def test_auto_create_pi_terminal_launches_required_terminal(
     async def _supervise(bridge_dir: Path, url: str) -> None:
         supervised.append((bridge_dir, url))
 
-    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda: lambda: "tok")
+    monkeypatch.setattr(
+        "zof_neutral.runner._entry._make_auth_token_factory", lambda: lambda: "tok"
+    )
     monkeypatch.setattr(
         "zof_neutral.harnesses.pi_native.auth_refresh.supervise_pi_auth_refresh", _supervise
     )
@@ -1541,7 +1546,9 @@ async def test_devin_image_guidance_leaves_the_rule_for_authored_sessions(
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://127.0.0.1:8000")
-    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda **_kwargs: None)
+    monkeypatch.setattr(
+        "zof_neutral.runner._entry._make_auth_token_factory", lambda **_kwargs: None
+    )
     _stub_devin_launch(tmp_path, monkeypatch)
 
     async def launch_config(**_kwargs: Any) -> _PiNativeLaunchConfig:
@@ -1870,7 +1877,9 @@ async def test_auto_create_native_terminal_inherits_agent_sandbox(
     workspace.mkdir()
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://127.0.0.1:8000")
-    monkeypatch.setattr("zof_neutral.runner._entry._make_auth_token_factory", lambda **_kwargs: None)
+    monkeypatch.setattr(
+        "zof_neutral.runner._entry._make_auth_token_factory", lambda **_kwargs: None
+    )
 
     async def _fake_launch_config(**_kwargs: Any) -> _PiNativeLaunchConfig:
         return _PiNativeLaunchConfig(
@@ -3246,9 +3255,9 @@ async def test_auto_create_claude_terminal_points_a_managed_relay_entry_at_its_b
     assert (bridge_dir / "bridge.json").is_file()
     assert spec.env[claude_native_bridge.MANAGED_MCP_RELAY_TMPDIR_ENV] == str(tmp_path)
     # serve-mcp keeps the operator's harness socket root once Claude expands the entry.
-    assert expand_entry_value(relay_entry["env"]["ZOF_NEUTRAL_HARNESS_TMP_PARENT"], spec.env) == str(
-        socket_root
-    )
+    assert expand_entry_value(
+        relay_entry["env"]["ZOF_NEUTRAL_HARNESS_TMP_PARENT"], spec.env
+    ) == str(socket_root)
 
 
 @pytest.mark.asyncio
@@ -3558,7 +3567,8 @@ async def _run_auto_create_cursor_terminal(
     monkeypatch.setattr(cursor_native_bridge, "_BRIDGE_ROOT", tmp_path / "cursor-bridge")
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://127.0.0.1:8000")
     monkeypatch.setattr(
-        "zof_neutral.harnesses.cursor_native.main.resolve_cursor_executable", lambda: "cursor-agent"
+        "zof_neutral.harnesses.cursor_native.main.resolve_cursor_executable",
+        lambda: "cursor-agent",
     )
 
     monkeypatch.setattr(
@@ -5920,7 +5930,8 @@ async def test_create_session_auto_create_guard_skips_rotation_targets(
         created.append(session_id)
 
     monkeypatch.setattr(
-        "zof_neutral.runner.native.orchestration._auto_create_claude_terminal", _recording_auto_create
+        "zof_neutral.runner.native.orchestration._auto_create_claude_terminal",
+        _recording_auto_create,
     )
 
     native_spec = AgentSpec(
@@ -7970,12 +7981,12 @@ async def test_auto_create_claude_terminal_refreshes_a_stale_catalog_before_rese
     import os
     import time
 
-    from zof_neutral.harnesses.claude_native.main import claude_catalog_fingerprint
-    from zof_neutral.models import model_catalog_store
     from tests.runner.conftest import (
         REAL_CLAUDE_LAUNCH_CATALOG,
         REAL_CLAUDE_REPROBED_LAUNCH_CATALOG,
     )
+    from zof_neutral.harnesses.claude_native.main import claude_catalog_fingerprint
+    from zof_neutral.models import model_catalog_store
 
     monkeypatch.setattr(claude_native_bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(claude_native_bridge, "_BRIDGE_ROOT", tmp_path / "root")
@@ -7986,7 +7997,8 @@ async def test_auto_create_claude_terminal_refreshes_a_stale_catalog_before_rese
         _no_op_forwarder,
     )
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog",
+        REAL_CLAUDE_LAUNCH_CATALOG,
     )
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.main.claude_reprobed_launch_catalog",
@@ -8250,9 +8262,9 @@ async def test_auto_create_claude_terminal_default_pin_requires_a_fresh_catalog(
     import os
     import time
 
+    from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
     from zof_neutral.harnesses.claude_native.main import claude_catalog_fingerprint
     from zof_neutral.models import model_catalog_store
-    from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     monkeypatch.setattr(claude_native_bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(claude_native_bridge, "_BRIDGE_ROOT", tmp_path / "root")
@@ -8265,7 +8277,8 @@ async def test_auto_create_claude_terminal_default_pin_requires_a_fresh_catalog(
     # The real store-backed resolver, against the conftest-isolated store
     # dir; the background re-probe is stubbed so no real CLI ever runs.
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "zof_neutral.harnesses.claude_native.main.claude_launch_catalog",
+        REAL_CLAUDE_LAUNCH_CATALOG,
     )
     refreshed = [{"id": "sonnet", "model": "claude-sonnet-5", "isDefault": True}]
 

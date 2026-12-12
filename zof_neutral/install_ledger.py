@@ -21,7 +21,7 @@ LEDGER_NAME = "install_ledger.json"
 BACKFILL_LEDGER_NAME = "install_ledger.backfill.json"
 PROFILE_MARKER_BEGIN = "# >>> Zof Neutral installer >>>"
 PROFILE_MARKER_END = "# <<< Zof Neutral installer <<<"
-CONSOLE_SCRIPTS = ["zof-neutral", "zof-neutral", "zof-neutral"]
+CONSOLE_SCRIPTS = ["zof-neutral"]
 
 
 def utc_now() -> str:
@@ -430,7 +430,11 @@ def desktop_data_paths() -> list[str]:
         xdg_config = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
         xdg_cache = Path(os.environ.get("XDG_CACHE_HOME", home / ".cache"))
         xdg_state = Path(os.environ.get("XDG_STATE_HOME", home / ".local" / "state"))
-        candidates = [xdg_config / "Zof Neutral", xdg_cache / "Zof Neutral", xdg_state / "Zof Neutral"]
+        candidates = [
+            xdg_config / "Zof Neutral",
+            xdg_cache / "Zof Neutral",
+            xdg_state / "Zof Neutral",
+        ]
     return [str(path) for path in candidates if path.exists()]
 
 

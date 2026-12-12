@@ -38,11 +38,11 @@ import pytest
 from tests.e2e._native_resume_helpers import (
     cli_env,
     inject_user_message,
-    zof_neutral_console_script,
     poll_for_assistant_marker,
     spawn_cli_background,
     wait_for_conversation_id,
     wait_for_terminal_ready,
+    zof_neutral_console_script,
 )
 
 # ``resume_test_server`` is provided by tests/e2e/conftest.py (the allow-list-

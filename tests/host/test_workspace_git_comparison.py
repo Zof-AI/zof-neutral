@@ -11,6 +11,16 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
+from tests.host.test_workspace_git_runner import _git, _repository
+from tests.host.test_workspace_git_working_copy import (
+    _add_remote,
+    _commit,
+    _file,
+    _head,
+    _paths,
+    _snapshot,
+    _write,
+)
 from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     COMPARISON_FIELD_BASE,
@@ -37,16 +47,6 @@ from zof_neutral.host.workspace_git.comparison import (
     list_repository_refs,
 )
 from zof_neutral.host.workspace_git.working_copy import list_working_copy_changes, read_base_file
-from tests.host.test_workspace_git_runner import _git, _repository
-from tests.host.test_workspace_git_working_copy import (
-    _add_remote,
-    _commit,
-    _file,
-    _head,
-    _paths,
-    _snapshot,
-    _write,
-)
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the runner signals POSIX process groups"

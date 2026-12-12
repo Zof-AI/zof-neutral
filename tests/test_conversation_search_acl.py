@@ -127,7 +127,9 @@ def test_search_prefetches_permissions_from_separate_database(tmp_path: Path) ->
         session.commit()
 
     expected = [_message("sapphire authorized").data]
-    with patch("zof_neutral.stores.conversation_store.sqlalchemy_store._SEARCH_CANDIDATE_WINDOW", 2):
+    with patch(
+        "zof_neutral.stores.conversation_store.sqlalchemy_store._SEARCH_CANDIDATE_WINDOW", 2
+    ):
         one = store.search("sapphire", limit=1, accessible_by="caller@example.com")
         two = store.search("sapphire", limit=2, accessible_by="caller@example.com")
         every = store.search("sapphire", limit=10, accessible_by="caller@example.com")

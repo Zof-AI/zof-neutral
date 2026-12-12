@@ -15,7 +15,10 @@ import pytest
 
 from zof_neutral.debug_logging import PRIMARY_SESSION_ID_ENV_VAR, record_to_row
 from zof_neutral.harnesses.codex_native import forwarder
-from zof_neutral.harnesses.codex_native.app_server import CodexAppServerClient, CodexNativeAppServer
+from zof_neutral.harnesses.codex_native.app_server import (
+    CodexAppServerClient,
+    CodexNativeAppServer,
+)
 from zof_neutral.harnesses.codex_native.bridge import (
     read_bridge_startup_error,
     read_bridge_state,

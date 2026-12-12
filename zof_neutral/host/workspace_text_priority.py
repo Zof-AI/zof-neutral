@@ -28,7 +28,11 @@ from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     SearchTextRequest,
 )
 from zof_neutral.entities.environment_filesystem import InvalidPath
-from zof_neutral.host.workspace_git.runner import GitError, start_owned_process, trusted_search_path
+from zof_neutral.host.workspace_git.runner import (
+    GitError,
+    start_owned_process,
+    trusted_search_path,
+)
 from zof_neutral.host.workspace_git.working_copy import list_working_copy_changes
 from zof_neutral.inner.async_utils import run_sync_on_thread
 from zof_neutral.runner.environment_filesystem import (

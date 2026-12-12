@@ -8,6 +8,7 @@ from dataclasses import replace
 import pytest
 from fastapi import HTTPException
 
+from tests.server.helpers import FakeSandboxLauncher
 from zof_neutral.db.utils import now_epoch
 from zof_neutral.onboarding.sandboxes.base import OwnerCredentialMissingError
 from zof_neutral.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
@@ -22,7 +23,6 @@ from zof_neutral.server.managed_hosts import (
     resume_managed_host,
 )
 from zof_neutral.stores.host_store import Host, HostStore
-from tests.server.helpers import FakeSandboxLauncher
 
 _WS = "https://ws.cloud.databricks.com"
 

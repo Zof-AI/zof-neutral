@@ -11,12 +11,12 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
+from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
 from zof_neutral.inner.datamodel import OSEnvSpec, TerminalEnvSpec
 from zof_neutral.runner import create_runner_app, tool_dispatch
 from zof_neutral.runner.app import ResolvedSpec
 from zof_neutral.spec.types import AgentSpec, LocalToolInfo, ToolRuntime
 from zof_neutral.tools import ToolManager
-from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
 
 
 @pytest.mark.posix_only

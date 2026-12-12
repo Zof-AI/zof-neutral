@@ -8,12 +8,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
-from zof_neutral.harnesses.codex_native.bridge import (
-    read_bridge_state,
-)
-from zof_neutral.inner.codex_native_executor import CodexNativeExecutor
-from zof_neutral.inner.executor import TurnComplete
 from tests.harnesses.codex_native.session._support import (
     _agent_message_delta_event,
     _agent_message_event,
@@ -25,6 +19,12 @@ from tests.harnesses.codex_native.session._support import (
     _started_event,
     _write_forwarder_bridge,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
+from zof_neutral.harnesses.codex_native.bridge import (
+    read_bridge_state,
+)
+from zof_neutral.inner.codex_native_executor import CodexNativeExecutor
+from zof_neutral.inner.executor import TurnComplete
 
 
 def _failed_event(turn_id: str | None, *, thread_id: str | None = None) -> dict[str, Any]:

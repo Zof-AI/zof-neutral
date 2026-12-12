@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from tests._helpers.https_server import enable_https
 from zof_neutral.harnesses.antigravity_native.credentials import databricks_token_source
 from zof_neutral.harnesses.antigravity_native.gateway import (
     GeminiDatabricksGateway,
@@ -29,7 +30,6 @@ from zof_neutral.onboarding.provider_config import (
     provider_families,
     set_default_provider,
 )
-from tests._helpers.https_server import enable_https
 
 
 def test_databricks_gemini_requires_opt_in_and_preserves_existing_defaults() -> None:

@@ -44,6 +44,15 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
+from tests.e2e import _opencode_native_helpers as oc
+from tests.e2e._native_resume_helpers import (
+    cli_env,
+    poll_for_pending_elicitation,
+    resolve_elicitation,
+    zof_neutral_console_script,
+)
+from tests.e2e.helpers import POLL_INTERVAL_S
 from zof_neutral.entities.session_resources import terminal_resource_id
 from zof_neutral.harnesses.opencode_native.bridge import (
     opencode_db_path_for_bridge_dir,
@@ -51,15 +60,6 @@ from zof_neutral.harnesses.opencode_native.bridge import (
 )
 from zof_neutral.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
 from zof_neutral.onboarding.opencode_auth import opencode_db_path
-from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
-from tests.e2e import _opencode_native_helpers as oc
-from tests.e2e._native_resume_helpers import (
-    cli_env,
-    zof_neutral_console_script,
-    poll_for_pending_elicitation,
-    resolve_elicitation,
-)
-from tests.e2e.helpers import POLL_INTERVAL_S
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("ZOF_NEUTRAL_E2E_OPENCODE_NATIVE") != "1" or shutil.which("opencode") is None,

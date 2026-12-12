@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from zof_neutral.spaces import service as service_module
 from tests.spaces.conftest import READ, Fixture, GrantedAccess, person
 from tests.spaces.test_space_service import publish_board
+from zof_neutral.spaces import service as service_module
 
 
 class UnlistedAccess(GrantedAccess):

@@ -215,7 +215,9 @@ def validate_limit(limit: int, maximum: int) -> int:
     :raises ZofNeutralError: ``INVALID_INPUT`` when out of range.
     """
     if type(limit) is not int or not 1 <= limit <= maximum:
-        raise ZofNeutralError(f"limit must be between 1 and {maximum}", code=ErrorCode.INVALID_INPUT)
+        raise ZofNeutralError(
+            f"limit must be between 1 and {maximum}", code=ErrorCode.INVALID_INPUT
+        )
     return limit
 
 

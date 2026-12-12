@@ -6,7 +6,6 @@ import pytest
 import respx
 from fakes import resolve_test_auth
 from zof_neutral_slack.models import ThreadKey, UserConfig
-from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 from zof_neutral_slack.setup import (
     ACTION_SETUP_START,
     AGENT_ACTION,
@@ -26,6 +25,7 @@ from zof_neutral_slack.setup import (
     setup_failed_modal,
 )
 from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
 _SERVER = "http://zof-neutral.test"
 

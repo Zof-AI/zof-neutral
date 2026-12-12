@@ -33,7 +33,8 @@ def db_engine(tmp_path: Path) -> Iterator[Engine]:
 
 
 def test_migration_adds_runner_id_column_nullable(db_engine: Engine) -> None:
-    """The migration creates ``zof_neutral_conversation_metadata.runner_id`` as nullable VARCHAR(64).
+    """The migration creates ``zof_neutral_conversation_metadata.runner_id`` as nullable
+    VARCHAR(64).
 
     Three properties matter:
     1. The column exists at all (proves the migration includes it).
@@ -54,7 +55,9 @@ def test_migration_adds_runner_id_column_nullable(db_engine: Engine) -> None:
         f"If 0, the migration didn't include the column."
     )
     runner_id_col = runner_id_cols[0]
-    assert runner_id_col["nullable"], "zof_neutral_conversation_metadata.runner_id must be NULLABLE"
+    assert runner_id_col["nullable"], (
+        "zof_neutral_conversation_metadata.runner_id must be NULLABLE"
+    )
     # SQLite reports VARCHAR(64) as VARCHAR(64); SQLAlchemy normalizes the
     # type. Compare on the type's class string rather than the raw repr.
     assert "VARCHAR" in str(runner_id_col["type"]).upper(), (

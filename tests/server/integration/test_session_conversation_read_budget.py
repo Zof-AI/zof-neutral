@@ -45,8 +45,8 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.db.utils import _engine_cache
 from tests.server.helpers import create_test_agent
+from zof_neutral.db.utils import _engine_cache
 
 pytestmark = pytest.mark.asyncio
 

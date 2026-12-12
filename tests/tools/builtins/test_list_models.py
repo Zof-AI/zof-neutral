@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 import pytest
 
+from tests._helpers.providers import isolate_provider_resolution
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
 from zof_neutral.tools.base import ToolContext
 from zof_neutral.tools.builtins.list_models import SysListModelsTool
-from tests._helpers.providers import isolate_provider_resolution
 
 
 def _make_spec() -> AgentSpec:

@@ -12,6 +12,8 @@ from sqlalchemy import event
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from tests._helpers.factory_files import FILE_OWNER, file_lifecycle_project, register_file
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.db_models import SqlFile, SqlProject, current_workspace_id
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.factory import file_lifecycle
@@ -26,8 +28,6 @@ from zof_neutral.stores.project_store.sqlalchemy_store import (
     SqlAlchemyProjectStore,
     encode_config,
 )
-from tests._helpers.factory_files import FILE_OWNER, file_lifecycle_project, register_file
-from tests._helpers.statements import recorded_statements
 
 
 @pytest.fixture

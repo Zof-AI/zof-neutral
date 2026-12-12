@@ -22,6 +22,7 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
+from tests.server.helpers import build_agent_bundle, create_test_agent
 from zof_neutral.host.frames import (
     HOST_CAPABILITIES,
     HostCreateWorktreeFrame,
@@ -35,7 +36,6 @@ from zof_neutral.server.auth import RESERVED_USER_LOCAL
 from zof_neutral.server.host_registry import HostConnection
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
-from tests.server.helpers import build_agent_bundle, create_test_agent
 
 pytestmark = pytest.mark.asyncio
 

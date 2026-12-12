@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from zof_neutral_client import ZofNeutralError, RegisteredAgentCatalog
+from zof_neutral_client import RegisteredAgentCatalog, ZofNeutralError
 
 
 @pytest.mark.parametrize(

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from tests.host.test_workspace_git_runner import _fake_git, _git, _repository
 from zof_neutral.host.workspace_git.ignored import DirectoryIgnores
 from zof_neutral.host.workspace_git.runner import Deadline, GitError, GitRepository
-from tests.host.test_workspace_git_runner import _fake_git, _git, _repository
 
 pytestmark = pytest.mark.skipif(
     sys.platform == "win32", reason="the runner signals POSIX process groups"

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.providers import isolate_provider_resolution
 from zof_neutral.runtime.workflow import (
     _build_acp_spawn_env,
     _build_claude_sdk_spawn_env,
@@ -30,7 +31,6 @@ from zof_neutral.runtime.workflow import (
     _build_qwen_spawn_env,
 )
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-from tests._helpers.providers import isolate_provider_resolution
 
 # (harness name, builder callable, HARNESS_<H>_CWD env var)
 _BUILDERS = [

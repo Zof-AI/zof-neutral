@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, Route, expect
 
+from tests._helpers.polling import poll_until
 from zof_neutral.harnesses.kiro_native.bridge import acp_record_path
 from zof_neutral.harnesses.kiro_native.permissions import kiro_permission_elicitation_id
-from tests._helpers.polling import poll_until
 
 from .test_kiro_concurrent_permissions import (
     _FAKE_KIRO_SOURCE,

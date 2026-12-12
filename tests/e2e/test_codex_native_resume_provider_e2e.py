@@ -20,6 +20,11 @@ import httpx
 import pytest
 import yaml
 
+from tests._helpers.live_server import terminate_process
+from tests._helpers.server_runner import server_runner
+from tests._helpers.session import bundle_files, post_session_bundle, send_user_text
+from tests.e2e.conftest import configure_mock_llm, get_mock_requests
+from tests.e2e.test_host_codex_native_e2e import _poll_for_assistant_marker
 from zof_neutral._wrapper_labels import (
     CODEX_NATIVE_WRAPPER_VALUE,
     UI_MODE_LABEL_KEY,
@@ -29,11 +34,6 @@ from zof_neutral._wrapper_labels import (
 from zof_neutral.harnesses.codex_native.app_server import client_for_transport
 from zof_neutral.harnesses.codex_native.bridge import read_bridge_state
 from zof_neutral.harnesses.codex_native.main import _materialize_codex_agent_spec
-from tests._helpers.live_server import terminate_process
-from tests._helpers.server_runner import server_runner
-from tests._helpers.session import bundle_files, post_session_bundle, send_user_text
-from tests.e2e.conftest import configure_mock_llm, get_mock_requests
-from tests.e2e.test_host_codex_native_e2e import _poll_for_assistant_marker
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _MODEL = "gpt-5.4-mini"

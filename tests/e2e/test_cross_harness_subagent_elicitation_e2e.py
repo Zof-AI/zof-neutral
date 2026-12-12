@@ -31,7 +31,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
@@ -39,6 +38,7 @@ from tests.e2e.conftest import (
     get_mock_requests,
     upload_agent,
 )
+from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 
 pytestmark = pytest.mark.timeout(360, method="signal")
 _REPO = Path(__file__).resolve().parents[2]

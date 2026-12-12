@@ -1217,7 +1217,12 @@ async def test_read_only_grantee_cannot_edit_other_labels(db_uri: str, tmp_path:
         # Pin bundled with another label → not pin-only → edit required → 403.
         resp = await c.patch(
             f"/v1/sessions/{conv.id}",
-            json={"labels": {"zof_neutral.pinned": "1721760000000", "zof_neutral_project": "Moonshot"}},
+            json={
+                "labels": {
+                    "zof_neutral.pinned": "1721760000000",
+                    "zof_neutral_project": "Moonshot",
+                }
+            },
         )
         assert resp.status_code == 403, resp.text
         # Same for a mute bundled with another label.

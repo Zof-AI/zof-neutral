@@ -6,9 +6,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from rich.table import Table
 from zof_neutral_client import ZofNeutralClient
 from zof_neutral_ui_sdk.terminal._host import TerminalHost
-from rich.table import Table
 
 from zof_neutral.repl import _repl as repl_mod
 

@@ -11,12 +11,12 @@ import click
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
-from zof_neutral.harnesses.codex_native import main as codex_native
-from zof_neutral.inner.native_attachments import attachment_cache_dir
 from tests.harnesses.codex_native.session._support import (
     _write_source_rollout,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
+from zof_neutral.harnesses.codex_native import main as codex_native
+from zof_neutral.inner.native_attachments import attachment_cache_dir
 
 
 def test_clone_codex_rollout_rewrites_id_and_structural_cwd_into_clone_home(

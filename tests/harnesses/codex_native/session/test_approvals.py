@@ -10,13 +10,13 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _elicitation_tracker,
     _FakeCodexAppServerClient,
     _forwarder_context,
     _usage_coalescer,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 
 
 def test_forwarder_sends_codex_command_approval_response_to_app_server(

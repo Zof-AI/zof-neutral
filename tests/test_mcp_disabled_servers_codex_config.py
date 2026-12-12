@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
+from tests._helpers.mcp_disabled_servers import isolate_codex_system_layers, write_mcp_inheritance
 from zof_neutral import mcp_disabled_servers
 from zof_neutral.config import global_config_path
 from zof_neutral.mcp_disabled_servers import (
@@ -21,7 +22,6 @@ from zof_neutral.mcp_disabled_servers import (
     plan_codex_launch,
     set_disabled,
 )
-from tests._helpers.mcp_disabled_servers import isolate_codex_system_layers, write_mcp_inheritance
 
 
 @pytest.fixture
@@ -584,7 +584,8 @@ def test_real_codex_enables_only_allowlisted_servers_in_strict_mode(launch):
     _write(
         home / "config.toml",
         _TOML_1_1_CONFIG
-        + '[mcp_servers.zof-neutral]\ncommand="true"\n[mcp_servers."quoted.name"]\ncommand="true"\n',
+        + '[mcp_servers.zof-neutral]\ncommand="true"\n'
+        + '[mcp_servers."quoted.name"]\ncommand="true"\n',
     )
     overrides = [*_TOML_1_1_CLI_OVERRIDES, 'mcp_servers.cli.command="true"']
     rows = _codex_mcp_list(home, repo, _plan(home, repo, overrides, active=None).config_overrides)

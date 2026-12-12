@@ -16,6 +16,8 @@ import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
 
+from tests.budgets import budget
+from tests.server.test_credential_store import _FakeCipher
 from zof_neutral.server.auth import AuthProvider
 from zof_neutral.server.mcp_registry import (
     McpRegistry,
@@ -26,8 +28,6 @@ from zof_neutral.server.mcp_registry import (
 from zof_neutral.server.routes.connections_base import ConnectionError
 from zof_neutral.server.routes.mcp_registry import create_mcp_registry_router
 from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
-from tests.budgets import budget
-from tests.server.test_credential_store import _FakeCipher
 
 
 def service(**kwargs) -> McpService:
@@ -561,7 +561,10 @@ async def test_backend_value_errors_do_not_expose_details(oauth_app, monkeypatch
 def test_kms_size_boundary_counts_utf8_bytes():
     from unittest.mock import Mock
 
-    from zof_neutral.stores.credential_store.secret_cipher import KmsSecretCipher, SecretTooLargeError
+    from zof_neutral.stores.credential_store.secret_cipher import (
+        KmsSecretCipher,
+        SecretTooLargeError,
+    )
 
     kms = Mock()
     kms.encrypt.return_value = {"CiphertextBlob": b"cipher"}

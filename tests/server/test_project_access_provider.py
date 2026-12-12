@@ -15,6 +15,7 @@ import pytest
 import sqlalchemy as sa
 from fastapi import FastAPI
 
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.db_models import SqlProject
 from zof_neutral.entities import Project
 from zof_neutral.errors import ZofNeutralError
@@ -43,7 +44,6 @@ from zof_neutral.stores.project_store.access import (
     session_level_via_project,
 )
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"

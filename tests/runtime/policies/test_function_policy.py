@@ -33,6 +33,7 @@ from typing import Any
 
 import pytest
 
+from tests.runtime.policies.conftest import make_fixed_policy
 from zof_neutral.policies.function import (
     FunctionPolicy,
     _build_event,
@@ -50,7 +51,6 @@ from zof_neutral.spec.types import (
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.runtime.policies.conftest import make_fixed_policy
 
 
 def _install_module(tmp_path: Path, module_name: str, source: str) -> None:

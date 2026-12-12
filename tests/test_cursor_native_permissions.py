@@ -34,6 +34,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.harnesses.cursor_native import bridge as cnb
 from zof_neutral.harnesses.cursor_native import permissions as cnp
 from zof_neutral.harnesses.cursor_native.permissions import (
@@ -42,7 +43,6 @@ from zof_neutral.harnesses.cursor_native.permissions import (
     cursor_tool_call_elicitation_id,
     read_cursor_pending_tool_calls,
 )
-from tests.budgets import budget
 
 
 class _QueueClient:
@@ -240,7 +240,9 @@ def test_iter_embedded_json_recovers_from_enclosing_garbage() -> None:
     jump past the whole failed span (which dropped genuinely-pending tool calls,
     e.g. MCP, in big frames).
     """
-    inner = _json.dumps(_pending_tool_call_obj("call_mcp\nfc", "zof-neutral-list_comments", {"x": 1}))
+    inner = _json.dumps(
+        _pending_tool_call_obj("call_mcp\nfc", "zof-neutral-list_comments", {"x": 1})
+    )
     # Leading "{"k": … <inner> … bad}" balances at the trailing brace but fails
     # to parse; the genuine object is nested inside it.
     raw = b'{"k": ' + inner.encode("utf-8") + b" trailing-bad}"

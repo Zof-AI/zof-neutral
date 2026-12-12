@@ -11,9 +11,9 @@ from __future__ import annotations
 import httpx
 import pytest
 
+from tests.server.github_app_fixtures import make_config
 from zof_neutral.server.github_app import GitHubAppError
 from zof_neutral.server.github_app_client import GitHubAppClient
-from tests.server.github_app_fixtures import make_config
 
 
 def _client(handler) -> GitHubAppClient:

@@ -17,9 +17,9 @@ from pathlib import Path
 
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.host import crash_reporting as cr
 from zof_neutral.process_logging import LOG_TTY_FD_ENV_VAR
-from tests.budgets import budget
 
 
 def _events(caplog: pytest.LogCaptureFixture, name: str) -> list[logging.LogRecord]:

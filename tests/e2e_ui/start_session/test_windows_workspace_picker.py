@@ -55,6 +55,11 @@ from typing import Any
 import httpx
 from playwright.async_api import async_playwright, expect
 
+from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
+from tests.e2e_ui.start_session.helpers import (
+    commit_landing_workspace_picker,
+    open_landing_workspace_picker,
+)
 from zof_neutral.host.frames import (
     HostCreateDirFrame,
     HostCreateDirResultFrame,
@@ -78,11 +83,6 @@ from zof_neutral.runner.transports.ws_tunnel.frames import (
     PongFrame,
     decode_frame,
     encode_frame,
-)
-from tests._helpers.async_thread import run_in_fresh_loop as _run_in_fresh_loop
-from tests.e2e_ui.start_session.helpers import (
-    commit_landing_workspace_picker,
-    open_landing_workspace_picker,
 )
 
 _HOST_NAME = "win11-e2e"
@@ -399,9 +399,9 @@ async def _drive_home_child_click(base_url: str) -> None:
             # Navigation succeeded ⇔ the child folder's contents are listed.
             # (Buggy build: a "doesn't exist on this host" error renders
             # instead and this entry never appears.)
-            await expect(page.get_by_test_id("workspace-picker-entry-zof-neutral-app")).to_be_visible(
-                timeout=10_000
-            )
+            await expect(
+                page.get_by_test_id("workspace-picker-entry-zof-neutral-app")
+            ).to_be_visible(timeout=10_000)
             await expect(page.get_by_test_id("workspace-picker-error")).to_have_count(0)
         finally:
             await context.close()

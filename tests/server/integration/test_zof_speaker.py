@@ -7,18 +7,18 @@ from uuid import uuid4
 
 import httpx
 
-from zof_neutral.entities.conversation import ConversationItem
-from zof_neutral.harnesses.codex_native.forwarder import _post_agent_message, _post_status
-from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from zof_neutral.server.auth import LEVEL_READ
-from zof_neutral.server.zof_speaker import absent_agent_notice, typed_check_notice
-from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
 from tests.server.helpers import install_recording_runner
 from tests.server.integration.test_mcp_proxy import (
     _mirror_native_zof_turn,
     _shared_advisory_room,
 )
 from tests.server.integration.test_mcp_proxy import accounts_app as accounts_app
+from zof_neutral.entities.conversation import ConversationItem
+from zof_neutral.harnesses.codex_native.forwarder import _post_agent_message, _post_status
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.server.auth import LEVEL_READ
+from zof_neutral.server.zof_speaker import absent_agent_notice, typed_check_notice
+from zof_neutral.zof.copilot_client import ADVISORY_NOTICE
 
 
 def message(text, stable_id=None):
@@ -52,7 +52,9 @@ async def test_codex_room_persists_zof_as_independent_speaker(accounts_app, db_u
 
     copilot = AsyncMock(return_value=answer)
     monkeypatch.setattr("zof_neutral.server.zof_speaker.chat_sync", copilot)
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         sid, cookies, runner_headers = await _shared_advisory_room(
             client, db_uri, "codex-native", [editor, reader]
@@ -198,11 +200,11 @@ async def test_retracted_editor_access_withholds_copilot_reply(accounts_app, db_
 async def test_managed_codex_room_answers_first_address_before_host_connects(
     accounts_app, monkeypatch
 ):
-    from zof_neutral.server.managed_hosts import ManagedLaunchTracker
-    from zof_neutral.server.startup_inputs import initial_input_id
     from tests.server.helpers import FakeSandboxLauncher, build_agent_bundle
     from tests.server.integration.test_accounts_auth_e2e import _cookie_header, _login
     from tests.server.test_managed_hosts import _injected_config
+    from zof_neutral.server.managed_hosts import ManagedLaunchTracker
+    from zof_neutral.server.startup_inputs import initial_input_id
 
     app = accounts_app.app
     monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")

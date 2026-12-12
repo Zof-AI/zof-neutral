@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 import zof_neutral.onboarding.harness_install as hi
+from tests.budgets import budget
 from zof_neutral.acp_cli_harnesses import ACP_CLI_HARNESSES
 from zof_neutral.harness_availability import (
     HARNESS_BINARY_MISSING,
@@ -32,7 +33,6 @@ from zof_neutral.onboarding.harness_readiness import (
     configured_harness_map,
     harness_is_configured,
 )
-from tests.budgets import budget
 
 
 @pytest.fixture(autouse=True)
@@ -350,7 +350,9 @@ def test_unanswered_pi_version_probe_is_not_reported_as_outdated(
     monkeypatch.delenv("ZOF_NEUTRAL_PI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_PI_PATH", raising=False)
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setattr("zof_neutral.onboarding.harness_readiness.READINESS_CLI_PROBE_TIMEOUT_S", 2.0)
+    monkeypatch.setattr(
+        "zof_neutral.onboarding.harness_readiness.READINESS_CLI_PROBE_TIMEOUT_S", 2.0
+    )
 
     assert hi.harness_cli_binary(hi.PI_KEY) == str(launcher)
     result = configured_harness_map()

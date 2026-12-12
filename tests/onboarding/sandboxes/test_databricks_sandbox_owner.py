@@ -144,7 +144,9 @@ def test_proxy_bearer_written_into_the_sandbox_is_the_owner_token() -> None:
         and "ZOF_NEUTRAL_PROXY_BEARER_VALUE" in (c["body"].get("envs") or {})
     ]
     assert bearer_writes
-    assert {c["body"]["envs"]["ZOF_NEUTRAL_PROXY_BEARER_VALUE"] for c in bearer_writes} == {"OWNER-1"}
+    assert {c["body"]["envs"]["ZOF_NEUTRAL_PROXY_BEARER_VALUE"] for c in bearer_writes} == {
+        "OWNER-1"
+    }
 
 
 def test_owner_token_is_re_resolved_after_the_cache_window(

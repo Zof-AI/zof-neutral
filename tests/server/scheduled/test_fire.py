@@ -34,6 +34,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from starlette.datastructures import Headers
 
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.db.account_authority import account_checks_scope
 from zof_neutral.db.db_models import current_workspace_id
 from zof_neutral.db.utils import generate_agent_id
@@ -44,7 +45,12 @@ from zof_neutral.entities import (
     SessionPermission,
     StoredFile,
 )
-from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ, RESERVED_USER_LOCAL, RESERVED_USER_PUBLIC
+from zof_neutral.server.auth import (
+    LEVEL_OWNER,
+    LEVEL_READ,
+    RESERVED_USER_LOCAL,
+    RESERVED_USER_PUBLIC,
+)
 from zof_neutral.server.bundles import bundle_location
 from zof_neutral.server.feature_flags import resolve_feature_flags
 from zof_neutral.server.routes._host_worktree import (
@@ -87,7 +93,6 @@ from zof_neutral.stores.conversation_store import (
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store import PermissionStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.server.helpers import build_agent_bundle
 
 # The trigger form's saved state; see encodeTriggerPrompt in web/.../triggerTemplates.ts.
 TRIGGER_HEADER = '<!-- zof-neutral-trigger v1 {"source":"jira","instructions":"--\\u003e"} -->\n'
@@ -4963,7 +4968,8 @@ def test_unattended_run_note_opens_with_the_run_time_in_utc(scheduled: bool, lab
 
     assert note == fire_mod.UNATTENDED_RUN_NOTE.replace(
         "<zof-neutral-automation-context>\n",
-        f"<zof-neutral-automation-context>\n{label}: 2026-11-17T06:03:34Z (Unix time 1794895414).\n",
+        f"<zof-neutral-automation-context>\n{label}: 2026-11-17T06:03:34Z (Unix time "
+        f"1794895414).\n",
     )
 
 
@@ -5675,6 +5681,9 @@ async def test_a_workflow_automation_stops_once_its_shared_workflow_is_unshared(
     assert journal is not None
     if revocation != "between-fires":
         # A reconnect must not preserve a workflow grant revoked while the run waited.
+        from tests._helpers.polling import poll_until_async
+        from tests.server.scheduled.test_scheduler import FakeClock
+        from tests.server.test_host_registry import FakeWebSocket, _make_hello
         from zof_neutral.db.utils import builtin_agent_id
         from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
         from zof_neutral.runtime.agent_cache import AgentCache
@@ -5687,9 +5696,6 @@ async def test_a_workflow_automation_stops_once_its_shared_workflow_is_unshared(
         from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
             SqlAlchemyScheduledTaskStore,
         )
-        from tests._helpers.polling import poll_until_async
-        from tests.server.scheduled.test_scheduler import FakeClock
-        from tests.server.test_host_registry import FakeWebSocket, _make_hello
 
         agents = SqlAlchemyAgentStore(db_uri)
         artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))

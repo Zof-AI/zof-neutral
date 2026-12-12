@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.spaces.grant_store import SpaceGrantStore
 from zof_neutral.db.db_models import workspace_scope
 from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
 from zof_neutral.server.session_sharing import LEVEL_SPACE_TEMPLATE
@@ -22,7 +23,6 @@ from zof_neutral.spaces.accounts import DeletedAccountSpaces
 from zof_neutral.spaces.service import SpaceService, SpaceViewer
 from zof_neutral.stores.space_store import NotFound
 from zof_neutral.stores.space_store.local import LocalSpaceStore
-from tests.spaces.grant_store import SpaceGrantStore
 
 ALICE, BOB, CAROL = "alice@example.com", "bob@example.com", "carol@example.com"
 

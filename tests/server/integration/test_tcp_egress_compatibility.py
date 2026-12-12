@@ -9,14 +9,6 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from zof_neutral.errors import ErrorCode, ZofNeutralError
-from zof_neutral.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
-from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TcpEgressRoute, TerminalEnvSpec
-from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame
-from zof_neutral.runtime import get_agent_store, get_conversation_store
-from zof_neutral.server.auth import RESERVED_USER_LOCAL
-from zof_neutral.server.runtime_compatibility import uses_tcp_egress
-from zof_neutral.spec.types import AgentSpec
 from tests.server.helpers import build_agent_bundle, create_test_session, echo_runner_client
 from tests.server.integration.test_mcp_registry import launch_registry as launch_registry
 from tests.server.integration.test_session_host_launch import app as app
@@ -24,6 +16,19 @@ from tests.server.integration.test_session_worktree_create import _HOST_ID, _SOU
 from tests.server.integration.test_session_worktree_create import (
     register_worktree_host as register_worktree_host,
 )
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
+from zof_neutral.inner.datamodel import (
+    OSEnvSandboxSpec,
+    OSEnvSpec,
+    TcpEgressRoute,
+    TerminalEnvSpec,
+)
+from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame
+from zof_neutral.runtime import get_agent_store, get_conversation_store
+from zof_neutral.server.auth import RESERVED_USER_LOCAL
+from zof_neutral.server.runtime_compatibility import uses_tcp_egress
+from zof_neutral.spec.types import AgentSpec
 
 pytestmark = pytest.mark.asyncio
 

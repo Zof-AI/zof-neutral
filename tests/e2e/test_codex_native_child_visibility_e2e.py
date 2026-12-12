@@ -25,8 +25,8 @@ import httpx
 import pytest
 import tomlkit
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.live_server import find_free_port, isolated_local_server
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 pytestmark = pytest.mark.posix_only
 

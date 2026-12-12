@@ -10,6 +10,7 @@ import httpx
 import pytest
 from fastapi import FastAPI, Request
 
+from tests.server.test_factory_access import ALICE, AS_ALICE, AS_BOB, _app
 from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
 from zof_neutral.planes.guards import CONVERSATION_READS, PlaneWriteError
 from zof_neutral.planes.routes import (
@@ -22,7 +23,6 @@ from zof_neutral.server import app as app_module
 from zof_neutral.stores.conversation_store import ConversationStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.server.test_factory_access import ALICE, AS_ALICE, AS_BOB, _app
 
 FACTORY_PATH = "/v1/projects/{project_id}/factory"
 

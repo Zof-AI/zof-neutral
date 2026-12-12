@@ -159,7 +159,7 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
         comparisonRoot: "/repo/.worktrees/feature",
       },
     });
-    expect(parsed("ZOF_NEUTRAL://Files")).toEqual({ place: { kind: "files" } });
+    expect(parsed("ZOF-NEUTRAL://Files")).toEqual({ place: { kind: "files" } });
     expect(parsed("zof-neutral://files#ignored")).toEqual({ place: { kind: "files" } });
   });
 

@@ -11,8 +11,8 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.claude_native import bridge
 from tests.e2e_ui import conftest as ui_fixtures
+from zof_neutral.harnesses.claude_native import bridge
 
 from .test_native_claude_shell_input import (  # noqa: F401 — autouse CLI availability guard
     _requires_mockable_claude,

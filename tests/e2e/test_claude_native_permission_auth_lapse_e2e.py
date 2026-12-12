@@ -24,13 +24,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.claude_native.bridge import (
-    BRIDGE_ID_LABEL_KEY,
-    bridge_dir_for_bridge_id,
-)
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from zof_neutral.stores.host_store import HostStore
 from tests._helpers.compat import apply_server_env, compat_server_cwd, server_executable
 from tests._helpers.live_server import find_free_port
 from tests._helpers.session import bundle_files, post_session_bundle
@@ -38,6 +31,13 @@ from tests.server.integration.mock_llm_server import (
     anthropic_sse_text_response,
     anthropic_sse_tool_call_response,
 )
+from zof_neutral.harnesses.claude_native.bridge import (
+    BRIDGE_ID_LABEL_KEY,
+    bridge_dir_for_bridge_id,
+)
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
 
 pytestmark = [
     pytest.mark.skipif(

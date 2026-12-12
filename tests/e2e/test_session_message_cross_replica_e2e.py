@@ -40,9 +40,6 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from dev.repro_env.runtime import write_model_config
-from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
-from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.host import isolated_host
 from tests._helpers.live_server import find_free_port
 from tests._helpers.mock_llm import captured_tool_result
@@ -50,6 +47,9 @@ from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle, send_user_text
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
+from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 pytestmark = [pytest.mark.timeout(240), pytest.mark.min_runner_version("0.25.0")]
 
@@ -153,7 +153,9 @@ class SliceKeyIngress:
             yield
 
     def _route(self, headers: Headers, params: QueryParams) -> tuple[str | None, str]:
-        key = headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER) or params.get(_SLICE_KEY_QUERY_PARAM) or None
+        key = (
+            headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER) or params.get(_SLICE_KEY_QUERY_PARAM) or None
+        )
         return key, self.owners.get(key, self.default) if key else self.default
 
     def _target(self, replica: str, scope: dict[str, Any], *, websocket: bool = False) -> str:

@@ -220,7 +220,10 @@ def test_login_unexpected_probe_answer_fails_on_probe_not_cli_login(
     result = CliRunner().invoke(cli_group, ["login", "http://zof-neutral.internal:8000"])
 
     assert result.exit_code != 0
-    assert "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 403" in result.output
+    assert (
+        "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 403"
+        in result.output
+    )
     assert "NO_PROXY" in result.output
     assert "ZOF_NEUTRAL_AUTH_PROVIDER" not in result.output
     assert posted == []
@@ -237,7 +240,10 @@ def test_login_unexpected_probe_answer_omits_proxy_hint_without_proxy_env(
     result = CliRunner().invoke(cli_group, ["login", "http://zof-neutral.internal:8000"])
 
     assert result.exit_code != 0
-    assert "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500" in result.output
+    assert (
+        "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500"
+        in result.output
+    )
     assert "NO_PROXY" not in result.output
 
 
@@ -254,7 +260,10 @@ def test_login_unexpected_probe_answer_omits_proxy_hint_when_no_proxy_covers_hos
     result = CliRunner().invoke(cli_group, ["login", "http://zof-neutral.internal:8000"])
 
     assert result.exit_code != 0
-    assert "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500" in result.output
+    assert (
+        "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500"
+        in result.output
+    )
     assert "NO_PROXY" not in result.output
 
 
@@ -274,7 +283,10 @@ def test_login_probe_hint_ignores_other_scheme_proxy_vars(
     result = CliRunner().invoke(cli_group, ["login", "http://zof-neutral.internal:8000"])
 
     assert result.exit_code != 0
-    assert "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500" in result.output
+    assert (
+        "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500"
+        in result.output
+    )
     assert "NO_PROXY" not in result.output
 
 
@@ -295,7 +307,10 @@ def test_login_probe_hint_honors_port_qualified_no_proxy(
     result = CliRunner().invoke(cli_group, ["login", "http://zof-neutral.internal:8000"])
 
     assert result.exit_code != 0
-    assert "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500" in result.output
+    assert (
+        "Unexpected response from http://zof-neutral.internal:8000/v1/me: HTTP 500"
+        in result.output
+    )
     assert "NO_PROXY" not in result.output
 
 

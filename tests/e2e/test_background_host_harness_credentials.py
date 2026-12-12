@@ -17,9 +17,6 @@ import psutil
 import pytest
 import yaml
 
-from zof_neutral._platform import IS_WINDOWS, resolve_cli_binary
-from zof_neutral.host.daemon_lifecycle import daemon_record_path
-from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from tests._helpers.host import isolated_host
 from tests._helpers.live_server import (
     isolated_local_server,
@@ -27,6 +24,9 @@ from tests._helpers.live_server import (
     terminate_process,
 )
 from tests._helpers.polling import poll_until
+from zof_neutral._platform import IS_WINDOWS, resolve_cli_binary
+from zof_neutral.host.daemon_lifecycle import daemon_record_path
+from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 
 
 @pytest.mark.skipif(IS_WINDOWS, reason="Requires POSIX host lifecycle support")
@@ -188,7 +188,10 @@ def test_background_host_preserves_explicit_harness_credentials(
                     host.home,
                     isolated_process_env(
                         host.home,
-                        {**foreground_env, "ZOF_NEUTRAL_CONFIG_HOME": str(host.home / ".zof-neutral")},
+                        {
+                            **foreground_env,
+                            "ZOF_NEUTRAL_CONFIG_HOME": str(host.home / ".zof-neutral"),
+                        },
                         base_env,
                     ),
                     tmp_path / "foreground-stop.txt",

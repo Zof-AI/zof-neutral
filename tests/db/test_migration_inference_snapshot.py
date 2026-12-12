@@ -13,9 +13,9 @@ from sqlalchemy.dialects import mysql
 from zof_neutral.db.compression import CompressedText
 from zof_neutral.db.db_models import (
     ConversationBase,
-    ZofNeutralBase,
     SqlConversation,
     SqlConversationMetadata,
+    ZofNeutralBase,
 )
 from zof_neutral.db.utils import _build_alembic_config
 

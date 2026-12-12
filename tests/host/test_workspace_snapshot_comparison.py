@@ -15,6 +15,9 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
+from tests._helpers.polling import poll_until_async
+from tests.host.test_workspace_git_runner import _git, _repository
+from tests.host.test_workspace_git_working_copy import _add_remote
 from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     CHANGE_STATUS_MODIFIED,
@@ -30,13 +33,15 @@ from zof_neutral.api.workspace.v1alpha1.workspace_pb2 import (
     NestedRepositoryHandling,
     ReadBaseFileRequest,
 )
-from zof_neutral.host.workspace_git import snapshot_capture, snapshot_store, snapshots, working_copy
+from zof_neutral.host.workspace_git import (
+    snapshot_capture,
+    snapshot_store,
+    snapshots,
+    working_copy,
+)
 from zof_neutral.host.workspace_git.comparison import list_branch_commits
 from zof_neutral.host.workspace_git.runner import Deadline, GitRepository
 from zof_neutral.host.workspace_git.working_copy import list_working_copy_changes, read_base_file
-from tests._helpers.polling import poll_until_async
-from tests.host.test_workspace_git_runner import _git, _repository
-from tests.host.test_workspace_git_working_copy import _add_remote
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="stores use POSIX locks")
 

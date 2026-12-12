@@ -29,11 +29,11 @@ from typing import TypeVar
 import httpx
 import pytest
 
-from zof_neutral.databricks_ai_gateway import CI_CONTEXT_ENV, ci_request_tags
-from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 from tests._helpers.live_server import local_server_env, terminate_process
 from tests._helpers.server_runner import server_runner
 from tests.e2e.helpers import model_base_url
+from zof_neutral.databricks_ai_gateway import CI_CONTEXT_ENV, ci_request_tags
+from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _T = TypeVar("_T")
@@ -202,7 +202,13 @@ def test_native_message_survives_host_restart(
         def spawn_host(generation: int) -> subprocess.Popen[bytes]:
             log = resources.enter_context((tmp_path / f"host-{generation}.log").open("wb"))
             process = subprocess.Popen(
-                [sys.executable, "-m", "zof_neutral.host._daemon_entry", "--server", stack.base_url],
+                [
+                    sys.executable,
+                    "-m",
+                    "zof_neutral.host._daemon_entry",
+                    "--server",
+                    stack.base_url,
+                ],
                 cwd=_REPO_ROOT,
                 env=local_server_env(
                     {

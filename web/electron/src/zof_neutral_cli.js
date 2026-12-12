@@ -266,15 +266,13 @@ async function localServerHealthy(timeoutMs = 1500) {
 }
 
 /**
- * The CLI's console-script names, all resolving to `zof_neutral.cli:main` (see
- * pyproject.toml). `zof-neutral` is probed first; the `zof-neutral`/`zof-neutral` aliases still resolve.
+ * The CLI's console-script name, resolving to `zof_neutral.cli:main` (see pyproject.toml).
  */
-const CLI_NAMES = ["zof-neutral", "zof-neutral", "zof-neutral"];
+const CLI_NAMES = ["zof-neutral"];
 
 /**
- * Well-known CLI locations, in priority order: `zof-neutral` in every folder
- * (including the README's `~/zof-neutral` checkout venv) before the `zof-neutral`
- * and `zof-neutral` aliases. A GUI-launched app's PATH usually omits these folders.
+ * Well-known CLI locations, in priority order, including the README's
+ * `~/zof-neutral` checkout venv. A GUI-launched app's PATH usually omits these folders.
  *
  * @returns {string[]}
  */
@@ -287,12 +285,7 @@ function candidatePaths() {
     "/usr/local/bin",
   ];
   const checkoutBin = path.join(home, "zof-neutral", ".venv", "bin");
-  return [
-    ...[checkoutBin, ...dirs].map((dir) => path.join(dir, "zof-neutral")),
-    ...CLI_NAMES.filter((name) => name !== "zof-neutral").flatMap((name) =>
-      dirs.map((dir) => path.join(dir, name)),
-    ),
-  ];
+  return [checkoutBin, ...dirs].map((dir) => path.join(dir, "zof-neutral"));
 }
 
 /**
@@ -316,7 +309,7 @@ function isExecutableFile(p) {
  * null when not found. On POSIX we go through `command -v` so shell-managed
  * PATHs (uv shims) resolve; on Windows we use `where`.
  *
- * @param {string} name e.g. "zof-neutral" or "zof-neutral"
+ * @param {string} name e.g. "zof-neutral"
  * @returns {string | null}
  */
 function whichName(name) {
@@ -335,8 +328,7 @@ function whichName(name) {
 }
 
 /**
- * Resolve the CLI on PATH, trying `zof-neutral`, then the `zof-neutral` and `zof-neutral` aliases. Returns the
- * first hit, or null when none is on PATH.
+ * Resolve the CLI on PATH. Returns the first hit, or null when none is on PATH.
  *
  * @returns {string | null}
  */

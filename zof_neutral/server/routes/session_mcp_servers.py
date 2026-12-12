@@ -265,7 +265,9 @@ def create_session_mcp_servers_router(
                 timeout=_LIVE_MCP_RECONNECT_TIMEOUT_S,
             )
         except httpx.TimeoutException as exc:
-            raise ZofNeutralError(_HARNESS_BUSY_MESSAGE, code=ErrorCode.RUNNER_UNAVAILABLE) from exc
+            raise ZofNeutralError(
+                _HARNESS_BUSY_MESSAGE, code=ErrorCode.RUNNER_UNAVAILABLE
+            ) from exc
         except (httpx.HTTPError, ConnectionError) as exc:
             raise ZofNeutralError(
                 "Could not reach the session's host.", code=ErrorCode.RUNNER_UNAVAILABLE

@@ -1,4 +1,5 @@
-"""A git provider defined outside zof-neutral drives the pull request panel and observer end to end.
+"""A git provider defined outside zof-neutral drives the pull request panel and observer end to
+end.
 
 The fake ``gitlab`` descriptor is registered at run time and its facet module is
 injected into ``sys.modules``, so nothing in zof_neutral names it.
@@ -22,6 +23,8 @@ from urllib.parse import urlsplit
 import pytest
 
 import zof_neutral.git_providers as provider_registry
+from tests.budgets import budget
+from tests.runner.git_provider_fixtures import register_provider
 from zof_neutral.git_providers import (
     FacetModules,
     Instances,
@@ -44,8 +47,6 @@ from zof_neutral.runner.git_providers import (
 from zof_neutral.runner.git_providers.tool_output import pr_reference, result_objects
 from zof_neutral.runner.pr_observer import extract_prs
 from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
-from tests.budgets import budget
-from tests.runner.git_provider_fixtures import register_provider
 
 HOST = "git.example.test"
 ORIGIN = f"https://{HOST}/g/s/p.git"
@@ -212,7 +213,9 @@ class FakeGitLabFacet:
 @pytest.fixture
 def facet(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[FakeGitLabFacet]:
     """Register the fake provider and its facet module; forget both afterwards."""
-    monkeypatch.setattr(provider_registry, "PROVIDER_MODULES", ("zof_neutral.git_providers.github",))
+    monkeypatch.setattr(
+        provider_registry, "PROVIDER_MODULES", ("zof_neutral.git_providers.github",)
+    )
     monkeypatch.setattr(provider_registry.importlib.metadata, "entry_points", lambda **_: ())
     monkeypatch.delenv("GH_HOST", raising=False)
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))

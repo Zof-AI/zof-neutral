@@ -222,7 +222,9 @@ class AgentSessionScope:
                 for _, own_project in source.sessions
             )
         ):
-            raise ZofNeutralError("This agent cannot change that session", code=ErrorCode.FORBIDDEN)
+            raise ZofNeutralError(
+                "This agent cannot change that session", code=ErrorCode.FORBIDDEN
+            )
 
     def require_subtree(self, connection: HTTPConnection, session_id: str) -> None:
         """Check every affected node before a scoped agent starts recursive deletion."""
@@ -370,7 +372,9 @@ class AgentSessionScope:
             and self._own_target(connection, target, cache)
         )
         if not confirms_capped_runner:
-            raise ZofNeutralError("Agents cannot move or rebind sessions", code=ErrorCode.FORBIDDEN)
+            raise ZofNeutralError(
+                "Agents cannot move or rebind sessions", code=ErrorCode.FORBIDDEN
+            )
         connection.scope["agent_runner_confirmation"] = (session_id, target.runner_id)
 
     def dependency(self) -> Callable[[HTTPConnection], Awaitable[None]]:

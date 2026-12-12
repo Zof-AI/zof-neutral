@@ -32,9 +32,9 @@ from urllib.parse import urlparse
 import httpx
 import pytest
 
-from zof_neutral.host import HOST_FATAL_EXIT_CODE
 from tests._helpers.host import isolated_host
 from tests.e2e.conftest import POLL_INTERVAL_S
+from zof_neutral.host import HOST_FATAL_EXIT_CODE
 
 # How long the proxy serves 404 while the "server container restarts".
 # Comfortably longer than the daemon's reconnect backoff base (0.5s) so a

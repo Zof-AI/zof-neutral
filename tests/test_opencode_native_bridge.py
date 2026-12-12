@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.native_bridge import write_dead_owner_marker
 from zof_neutral.harnesses.opencode_native import bridge
 from zof_neutral.harnesses.opencode_native.bridge import (
     OpenCodeNativeBridgeState,
@@ -36,7 +37,6 @@ from zof_neutral.harnesses.opencode_native.bridge import (
     xdg_config_home_for_bridge_dir,
     xdg_data_home_for_bridge_dir,
 )
-from tests._helpers.native_bridge import write_dead_owner_marker
 
 
 @pytest.fixture

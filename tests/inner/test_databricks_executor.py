@@ -1647,8 +1647,8 @@ async def test_bearer_auth_keeps_async_requests_responsive(credentials_available
     """A credential lookup can wait while the HTTP client's loop keeps running."""
     import httpx
 
-    from zof_neutral.inner.databricks_executor import DatabricksAuthError, _DatabricksBearerAuth
     from tests.budgets import budget
+    from zof_neutral.inner.databricks_executor import DatabricksAuthError, _DatabricksBearerAuth
 
     loop = asyncio.get_running_loop()
     started = asyncio.Event()
@@ -3560,7 +3560,9 @@ def test_reused_token_source_adopt_keeps_resolution_time_workspace(
         token = "old-token" if host == old_host else "new-token"
         return _DatabricksBearerAuth(_Cfg(token)), host
 
-    monkeypatch.setattr("zof_neutral.inner.databricks_executor._discover_databricks_auth", _discover)
+    monkeypatch.setattr(
+        "zof_neutral.inner.databricks_executor._discover_databricks_auth", _discover
+    )
     cli_auth.store_databricks_auth(server, old_host)
     verified, _ = _resolve_databricks_auth(host=old_host)
     cli_auth.store_databricks_auth(server, new_host)

@@ -18,10 +18,10 @@ from typing import cast
 
 import pytest
 
+from tests.inner.cursor_sdk_fake import install_fake_cursor_sdk
 from zof_neutral.inner import cursor_policy_gate_hook
 from zof_neutral.inner.cursor_executor import CursorExecutor, _CursorSessionState
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from tests.inner.cursor_sdk_fake import install_fake_cursor_sdk
 
 _SHELL_REQUEST = json.dumps({"tool_name": "Shell", "tool_input": {"command": "printf hello"}})
 _SHELL_CALL = ("PHASE_TOOL_CALL", {"name": "Shell", "arguments": {"command": "printf hello"}})

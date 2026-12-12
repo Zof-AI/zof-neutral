@@ -31,6 +31,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.runtime.policies.conftest import make_fixed_function_policy_spec
 from zof_neutral._wrapper_labels import CLAUDE_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
 from zof_neutral.entities import Conversation
 from zof_neutral.entities.pagination import PagedList, paginate_in_memory
@@ -55,7 +56,6 @@ from zof_neutral.stores.conversation_store import (
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.runtime.policies.conftest import make_fixed_function_policy_spec
 
 
 def _rebind(store: SqlAlchemyConversationStore, conversation_id: str, agent_id: str) -> None:
@@ -691,18 +691,20 @@ guardrails:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("write_key", ["zof_neutral.zof_human_turns", "ZofNeutral.zóf_human_turns "])
+@pytest.mark.parametrize(
+    "write_key", ["zof_neutral.zof_human_turns", "ZofNeutral.zóf_human_turns "]
+)
 async def test_policy_cannot_seed_or_change_a_human_turn_grant(
     tmp_path: Path, conversation_store: SqlAlchemyConversationStore, write_key: str
 ) -> None:
     from unittest.mock import Mock
 
+    from tests.runtime.policies.conftest import make_fixed_policy
     from zof_neutral.entities.conversation import MessageData, NewConversationItem
     from zof_neutral.errors import ZofNeutralError
     from zof_neutral.policies.types import EvaluationContext
     from zof_neutral.runtime.policies.engine import PolicyEngine
     from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL, register_zof_turn
-    from tests.runtime.policies.conftest import make_fixed_policy
 
     key = ZOF_TURNS_LABEL
     agent_dir = _write_spec(

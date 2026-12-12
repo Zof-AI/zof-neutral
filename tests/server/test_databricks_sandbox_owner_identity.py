@@ -154,7 +154,11 @@ async def test_create_app_binds_owner_launchers_to_databricks_connect(
         ),
         databricks_store=store,
         feature_flags=resolve_feature_flags(
-            {"ZOF_NEUTRAL_FEATURES": "sandbox_profiles" if profiles_enabled else "-sandbox_profiles"}
+            {
+                "ZOF_NEUTRAL_FEATURES": "sandbox_profiles"
+                if profiles_enabled
+                else "-sandbox_profiles"
+            }
         ),
     )
     deployment = app.state.sandbox_config

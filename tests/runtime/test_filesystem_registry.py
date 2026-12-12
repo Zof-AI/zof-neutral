@@ -718,7 +718,9 @@ def test_cursor_plumbing_allowlist_matches_the_launchers(tmp_path: Path, monkeyp
     workspace.mkdir()
     bridge.write_mcp_config(workspace, tmp_path / "bridge")
     bridge.write_hooks_config(workspace, tmp_path / "bridge")
-    _write_cursor_hooks(str(workspace), "/opt/zof_neutral/hook.py", "http://127.0.0.1:6767", "conv_1")
+    _write_cursor_hooks(
+        str(workspace), "/opt/zof_neutral/hook.py", "http://127.0.0.1:6767", "conv_1"
+    )
 
     written = {p.relative_to(workspace).as_posix() for p in workspace.rglob("*") if p.is_file()}
     assert written == _CURSOR_PLUMBING_PATHS, (
@@ -2148,7 +2150,9 @@ def test_multi_repo_untracked_lines_share_one_budget_newest_first(
 
 def test_git_untracked_lines_stop_at_the_caps(tmp_path: Path, monkeypatch) -> None:
     """Newest files are read first; per-file, total and file-count caps yield ``None``."""
-    monkeypatch.setattr("zof_neutral.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILE_BYTES", 10)
+    monkeypatch.setattr(
+        "zof_neutral.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILE_BYTES", 10
+    )
     monkeypatch.setattr(
         "zof_neutral.runtime.filesystem_registry._UNTRACKED_LINES_MAX_TOTAL_BYTES", 15
     )

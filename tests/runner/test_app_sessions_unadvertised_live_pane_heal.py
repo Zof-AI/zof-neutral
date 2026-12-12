@@ -7,6 +7,11 @@ from typing import Any
 
 import pytest
 
+from tests.runner.conftest import _runner_client
+from tests.runner.test_app_sessions_native_session_change_heal import (
+    _open_claude_native_session,
+    _plant_live_claude_pane,
+)
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 from zof_neutral.harnesses.claude_native.bridge import (
     _TMUX_FILE,
@@ -17,11 +22,6 @@ from zof_neutral.harnesses.claude_native.bridge import (
 from zof_neutral.inner.terminal import TerminalInstance
 from zof_neutral.runner.native.orchestration import _readvertise_live_claude_tmux_target
 from zof_neutral.terminals import TerminalRegistry
-from tests.runner.conftest import _runner_client
-from tests.runner.test_app_sessions_native_session_change_heal import (
-    _open_claude_native_session,
-    _plant_live_claude_pane,
-)
 
 
 def _advertisement_of(instance: TerminalInstance) -> dict[str, str]:

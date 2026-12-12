@@ -42,7 +42,7 @@ from zof_neutral.entities import (
 from zof_neutral.entities.conversation import (
     parse_item_data,
 )
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.harness_aliases import is_native_harness
 from zof_neutral.harness_plugins import NativeCodingAgent
 from zof_neutral.harnesses.codex_native.shell_input import shell_command_from_input
@@ -2140,7 +2140,9 @@ def register_events_routes(
                     session_id,
                     input_available=False,
                 )
-                raise ZofNeutralError("Slack forwarding is not available", code=ErrorCode.FORBIDDEN)
+                raise ZofNeutralError(
+                    "Slack forwarding is not available", code=ErrorCode.FORBIDDEN
+                )
 
         async def wait_for_startup(current: Conversation) -> dict[str, Any] | None:
             """Save this input behind *current*'s startup for its launch to deliver, if it has one."""

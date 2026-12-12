@@ -26,13 +26,13 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import zof_neutral.server.routes.sessions as sessions_routes
+from tests._helpers.websocket import receive_json_before
 from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
 from zof_neutral.server.routes.sessions import SessionLiveness, create_sessions_router
 from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests._helpers.websocket import receive_json_before
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"

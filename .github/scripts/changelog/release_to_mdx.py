@@ -41,7 +41,7 @@ WHATS_NEXT = """## What's Next
 Install or upgrade Zof Neutral:
 
 ```bash
-curl -fsSL https://github.com/Zof-AI/zof-neutral#readme | sh
+curl -fsSL https://raw.githubusercontent.com/Zof-AI/zof-neutral/main/scripts/install_oss.sh | sh
 ```
 
 - Star the project and file issues on [GitHub](https://github.com/Zof-AI/zof-neutral).

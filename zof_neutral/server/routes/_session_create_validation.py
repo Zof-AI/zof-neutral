@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.factory.session_overlay import SANDBOX_HOST_CHOICE
 from zof_neutral.models.model_override import validate_model_override
 from zof_neutral.runtime.agent_cache import AgentCache
@@ -295,7 +295,10 @@ async def authorize_role_continuation(
                     code=ErrorCode.INVALID_INPUT,
                 )
             del body.labels[key]
-    from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL
+    from zof_neutral.session_level_cap import (
+        FORWARDED_INPUT_CAP_LABEL,
+        FORWARDED_INPUTS_CLOSED_LABEL,
+    )
 
     # The copies are never trusted: the create reads only the source's stored entries
     # (see ``close_for_continuation``), and the continuation starts with none. They are

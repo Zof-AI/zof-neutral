@@ -1233,8 +1233,8 @@ def _mint_managed_owner_token(
 
     from zof_neutral.cli_auth import databricks_request_headers
     from zof_neutral.runner.identity import (
-        ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
         RUNNER_TUNNEL_TOKEN_HEADER,
+        ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     )
 
     headers = {
@@ -1799,11 +1799,11 @@ def create_app(
     from zof_neutral.runner.app import create_runner_app
     from zof_neutral.runner.identity import (
         EXECUTION_SOURCE_ENV_VAR,
+        RUNNER_ID_ENV_VAR,
+        RUNNER_TUNNEL_TOKEN_HEADER,
         ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
         ZOF_NEUTRAL_SESSION_ENV_VALUE,
         ZOF_NEUTRAL_SESSION_ENV_VAR,
-        RUNNER_ID_ENV_VAR,
-        RUNNER_TUNNEL_TOKEN_HEADER,
         get_stable_runner_id,
     )
     from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager

@@ -43,10 +43,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.entities.session_resources import terminal_resource_id
-from zof_neutral.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests.e2e.helpers import POLL_INTERVAL_S
+from zof_neutral.entities.session_resources import terminal_resource_id
+from zof_neutral.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
 
 
 def _functional_opencode_dir() -> str | None:

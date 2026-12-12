@@ -107,7 +107,10 @@ def _mcp_failure_metadata(requests: list[dict], home: Path, session_id: str, har
         )
     ]
     bridge = (
-        home / ".zof-neutral" / "codex-native" / hashlib.sha256(session_id.encode()).hexdigest()[:32]
+        home
+        / ".zof-neutral"
+        / "codex-native"
+        / hashlib.sha256(session_id.encode()).hexdigest()[:32]
     )
 
     def record(filename: str) -> tuple[str, object]:
@@ -360,7 +363,8 @@ def test_disabled_server_absent_from_real_native_session(
                 requests = get_mock_requests(mock_llm_server_url, key=model)
                 tools = advertised_tool_names(requests)
                 return all(
-                    any(marker in name for name in tools) for marker in ("on_fixture", "zof-neutral")
+                    any(marker in name for name in tools)
+                    for marker in ("on_fixture", "zof-neutral")
                 )
 
             try:

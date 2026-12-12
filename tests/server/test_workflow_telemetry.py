@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 
+from tests.debug_log_helpers import capture_debug_rows
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.server.session_journal import _require_attended_session
 from zof_neutral.server.session_provenance import MAX_PROVENANCE_LOOKUPS
@@ -16,7 +17,6 @@ from zof_neutral.stores.conversation_store import (
 )
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.session_journal_store import SessionJournalStore
-from tests.debug_log_helpers import capture_debug_rows
 
 
 @pytest.mark.parametrize(

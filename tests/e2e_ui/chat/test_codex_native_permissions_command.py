@@ -15,12 +15,12 @@ import time
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.codex_approval_modes import codex_permission_switch_confirmed
 from tests.e2e_ui.chat.test_claude_native_permission_switch_from_dont_ask import (
     _render_terminal,
     _terminal_id,
     _wait_for_footer,
 )
+from zof_neutral.codex_approval_modes import codex_permission_switch_confirmed
 
 _TARGET_MODE = "approve-for-me"
 _TARGET_LABEL = "Approve for me"

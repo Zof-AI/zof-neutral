@@ -37,10 +37,10 @@ pnpm --dir web/electron run build:mac:release
 
 ```bash
 for arch in mac mac-arm64; do
-  spctl -a -vv "web/electron/dist/$arch/ZofNeutral.app" # Notarized Developer ID
+  spctl -a -vv "web/electron/dist/$arch/Zof Neutral.app" # Notarized Developer ID
   # RunAsNode, EnableNodeOptionsEnvironmentVariable and EnableNodeCliInspectArguments
   # must read "Disabled"; the two asar fuses "Enabled".
-  pnpm dlx @electron/fuses read --app "web/electron/dist/$arch/ZofNeutral.app"
+  pnpm dlx @electron/fuses read --app "web/electron/dist/$arch/Zof Neutral.app"
 done
 for dmg in web/electron/dist/Zof-Neutral-"$VERSION"-*.dmg; do
   codesign --verify --verbose=2 "$dmg"
@@ -86,7 +86,7 @@ const manifest = yaml.load(fs.readFileSync(manifestPath, 'utf8'));
 JS
 ```
 
-Check that `latest-mac.yml` says the intended `VERSION` and names the production `Zof-Neutral-...` artifacts, **not** `Zof Neutral Dev-...`. Re-check all four manifest hashes and sizes against the final files if anything changes after this step.
+Check that `latest-mac.yml` says the intended `VERSION` and names the production `Zof-Neutral-...` artifacts, **not** `Zof-Neutral-Dev-...`. Re-check all four manifest hashes and sizes against the final files if anything changes after this step.
 
 ## 4. Upload macOS to Vercel Blob
 

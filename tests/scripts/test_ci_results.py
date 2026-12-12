@@ -95,27 +95,52 @@ def test_selected_consumer_must_succeed(suite, job, profile, result):
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "zof-neutral-dev": "true", "sidecar": "false"},
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "true",
+                "sidecar": "false",
+            },
             ("zof-neutral-dev",),
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "zof-neutral-dev": "false", "sidecar": "true"},
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "false",
+                "sidecar": "true",
+            },
             ("codex-parity",),
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "zof-neutral-dev": "true", "sidecar": "true"},
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "true",
+                "sidecar": "true",
+            },
             ("zof-neutral-dev", "codex-parity"),
         ),
         (
             "ci",
-            {"database": "false", "backend": "false", "zof-neutral-dev": "false", "sidecar": "false"},
+            {
+                "database": "false",
+                "backend": "false",
+                "zof-neutral-dev": "false",
+                "sidecar": "false",
+            },
             (),
         ),
         (
             "ci",
-            {"database": "false", "backend": "true", "zof-neutral-dev": "false", "sidecar": "false"},
+            {
+                "database": "false",
+                "backend": "true",
+                "zof-neutral-dev": "false",
+                "sidecar": "false",
+            },
             ("pytest", "claude-containment", "seatbelt-containment"),
         ),
         (

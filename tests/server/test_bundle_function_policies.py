@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 import yaml
 
+from tests.server.test_bundles import _make_bundle_bytes
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.bundles import validate_agent_bundle
-from tests.server.test_bundles import _make_bundle_bytes
 
 _SHIM_PATH = "zof_neutral.spec._zof_neutral_legacy_shim.build"
 _REGISTERED = "zof_neutral.policies.builtins.safety.max_tool_calls_per_session"

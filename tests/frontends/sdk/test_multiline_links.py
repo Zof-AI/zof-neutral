@@ -5,6 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pytest
+from rich.console import Console, Group
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.style import Style
+from rich.table import Table
+from rich.text import Text
 from zof_neutral_ui_sdk.terminal._formatter import (
     FormattedItem,
     StreamingText,
@@ -13,12 +19,6 @@ from zof_neutral_ui_sdk.terminal._formatter import (
 )
 from zof_neutral_ui_sdk.terminal._host import TerminalHost
 from zof_neutral_ui_sdk.terminal._linkify import linkify_ansi
-from rich.console import Console, Group
-from rich.markdown import Markdown
-from rich.panel import Panel
-from rich.style import Style
-from rich.table import Table
-from rich.text import Text
 
 _URL = "https://example.com/" + "long-path/" * 8 + "?query=complete&other=value#end"
 

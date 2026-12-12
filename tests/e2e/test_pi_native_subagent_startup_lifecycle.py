@@ -36,7 +36,6 @@ import psutil
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -47,6 +46,7 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
     set_fallback_mock_llm,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 
 _ROOT = Path(__file__).resolve().parents[2]
 _CHILD_MODEL = "pi-startup-child"

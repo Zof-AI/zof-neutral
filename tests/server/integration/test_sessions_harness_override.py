@@ -15,8 +15,8 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY
 from tests.server.helpers import create_test_agent
+from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY
 
 pytestmark = pytest.mark.asyncio
 

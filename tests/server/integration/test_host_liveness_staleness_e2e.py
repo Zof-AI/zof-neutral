@@ -40,6 +40,7 @@ import pytest_asyncio
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.db.db_models import SqlHost
 from zof_neutral.db.utils import get_or_create_engine, now_epoch
 from zof_neutral.runtime.agent_cache import AgentCache
@@ -53,7 +54,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 )
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HOST_LIVENESS_TTL_S, HostStore
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 

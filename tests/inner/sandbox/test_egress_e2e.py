@@ -42,6 +42,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.inner.sandbox.conftest import run_async
 from zof_neutral.inner.credential_proxy import SYNTHETIC_CREDENTIAL_PREFIX
 from zof_neutral.inner.datamodel import (
     CredentialProxyEntry,
@@ -51,7 +52,6 @@ from zof_neutral.inner.datamodel import (
     OSEnvSpec,
 )
 from zof_neutral.inner.os_env import create_os_environment
-from tests.inner.sandbox.conftest import run_async
 
 _PUBLIC_HOST_FOR_EGRESS = "example.com"
 
@@ -775,7 +775,9 @@ def test_s4_same_uid_external_process_cannot_use_helper_relay(
 
         attacker_sock = _socket.create_connection(("127.0.0.1", relay_port), timeout=5)
         try:
-            wrong_header = b"Basic " + base64.b64encode(b"zof-neutral:totally-wrong-token-aa11bb22")
+            wrong_header = b"Basic " + base64.b64encode(
+                b"zof-neutral:totally-wrong-token-aa11bb22"
+            )
             attacker_sock.sendall(
                 b"GET http://example.com/ HTTP/1.1\r\n"
                 b"Host: example.com\r\n"

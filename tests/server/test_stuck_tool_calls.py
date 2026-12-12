@@ -16,6 +16,8 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import event
 
+from tests._helpers.polling import poll_until_async
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 from zof_neutral.db.utils import get_or_create_engine
 from zof_neutral.entities import FunctionCallData, MessageData, NewConversationItem
@@ -37,8 +39,6 @@ from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from zof_neutral.tools import ToolManager
-from tests._helpers.polling import poll_until_async
-from tests._helpers.statements import recorded_statements
 
 
 class _IdleSocket:
@@ -381,7 +381,9 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 try:
                     assert await asyncio.to_thread(entered.wait, 10)
                     with workspace_scope(0):
-                        pin = stores.get_conversation(worker_id).labels["zof_neutral.stuck.notified"]
+                        pin = stores.get_conversation(worker_id).labels[
+                            "zof_neutral.stuck.notified"
+                        ]
                         receipt = pin.split(":", 1)[0]
                         replacement = stores.create_conversation(
                             project_id=project_id,
@@ -423,7 +425,8 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                     await second.check_once()
                 assert len(stores.list_pending_inputs(replacement.id)) == 1
                 assert (
-                    stores.get_conversation(worker_id).labels["zof_neutral.stuck.notified"] == receipt
+                    stores.get_conversation(worker_id).labels["zof_neutral.stuck.notified"]
+                    == receipt
                 )
             return
         failure = (
@@ -785,7 +788,11 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                             stores.set_session_live_status(worker_id, "running")
                             stores.set_labels(
                                 worker_id,
-                                {"zof_neutral.stuck.notified": row.labels["zof_neutral.stuck.notified"]},
+                                {
+                                    "zof_neutral.stuck.notified": row.labels[
+                                        "zof_neutral.stuck.notified"
+                                    ]
+                                },
                             )
                             await check.check_once()
                             assert len(stores.list_pending_inputs(router_id)) == 2
@@ -905,9 +912,9 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
 @pytest.mark.parametrize("operation", ["create", "patch"])
 async def test_monitor_labels_are_server_owned(db_uri: str, key: str, operation: str) -> None:
     # Editors must not seed or overwrite server notification state through real routes.
+    from tests.server.routes.test_sessions_cost_labels import _multi_user_app, _seed_session
     from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from tests.server.routes.test_sessions_cost_labels import _multi_user_app, _seed_session
 
     stores = (
         SqlAlchemyConversationStore(db_uri),

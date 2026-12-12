@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 import zof_neutral.git_providers.github as github_provider
+from tests.runner.helpers import gh_argument_hosts
 from zof_neutral.runner import (
     github_lifecycle,
     github_merge_queue,
@@ -29,7 +30,6 @@ from zof_neutral.runner import github_resource as github
 from zof_neutral.runner.git_providers import ReviewerRef
 from zof_neutral.runner.git_providers.github import PULL_REQUESTS
 from zof_neutral.runner.session_prs import PullRequestRef
-from tests.runner.helpers import gh_argument_hosts
 
 UNKNOWN_HOST = "pr-host.example"
 KNOWN_HOST = "ghe.example"

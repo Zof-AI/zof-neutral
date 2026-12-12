@@ -2395,7 +2395,7 @@ function resolveConnectTarget(url, options) {
 
 /**
  * Persist the runner connected during onboarding for `serverUrl`'s origin, for
- * the server page to take once (zofNeutral:take-onboarding-runner).
+ * the server page to take once (zof-neutral:take-onboarding-runner).
  *
  * @param {string} serverUrl
  * @param {"local" | "remote"} runner

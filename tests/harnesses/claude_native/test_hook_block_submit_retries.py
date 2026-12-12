@@ -9,13 +9,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from zof_neutral.harnesses.claude_native import bridge, delivery_diagnostics
-from zof_neutral.native.input_diagnostics import input_delivery_scope
-from zof_neutral.util.json_types import JsonObject
 from tests.harnesses.claude_native.test_claude_native_bridge import _composer_pane
 from tests.harnesses.claude_native.test_claude_native_bridge import (
     _trust_tmp_bridge_parent as _trust_tmp_bridge_parent,
 )
+from zof_neutral.harnesses.claude_native import bridge, delivery_diagnostics
+from zof_neutral.native.input_diagnostics import input_delivery_scope
+from zof_neutral.util.json_types import JsonObject
 
 
 def _blocked_prompt_entry(reason: str, prompt: str, *, native_session_id: str) -> JsonObject:

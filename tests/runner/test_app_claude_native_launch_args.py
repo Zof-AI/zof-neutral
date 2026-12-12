@@ -1856,11 +1856,11 @@ async def test_auto_create_claude_terminal_seeds_env_chdir_with_relative_config_
     import json
     from unittest.mock import Mock
 
-    from zof_neutral.runner.resource_registry import SessionResourceRegistry
     from tests._helpers.mcp_disabled_servers import (
         isolate_claude_settings,
         write_mcp_inheritance,
     )
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     workspace = isolate_claude_settings(monkeypatch, tmp_path / "workspace")
     (workspace / "sub").mkdir(parents=True)
@@ -1939,9 +1939,9 @@ async def test_auto_create_claude_terminal_refuses_unresolved_strict_mcp_wrapper
     """Strict discovery refuses an unresolved wrapper before seeding or launching."""
     from unittest.mock import Mock
 
+    from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
     from zof_neutral.mcp_disabled_servers import McpStrictModeError
     from zof_neutral.runner.resource_registry import SessionResourceRegistry
-    from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
 
     monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     write_mcp_inheritance({"inherit": False})
@@ -1985,8 +1985,8 @@ async def test_auto_create_claude_terminal_preaccepts_bypass_only_for_resolved_w
     """
     from unittest.mock import Mock
 
-    from zof_neutral.runner.resource_registry import SessionResourceRegistry
     from tests._helpers.mcp_disabled_servers import isolate_claude_settings
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     resolved = form in {"default", "env"}
     workspace = isolate_claude_settings(monkeypatch, tmp_path / "workspace")

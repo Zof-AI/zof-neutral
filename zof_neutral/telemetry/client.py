@@ -42,7 +42,7 @@ On startup a daemon thread fetches a JSON config from a versioned URL::
     https://telemetry.zof.ai/{version}.json          (prod)
     https://telemetry.zof.ai/staging/{version}.json  (dev/pre-release)
 
-Zof Neutral sends usage data only to Zof, never to upstream Zof Neutral. No
+Zof Neutral sends usage data only to Zof, never to the upstream project. No
 Zof collection service runs yet, so the fetch fails and telemetry stays
 off. Without the ``ZOF_NEUTRAL_TELEMETRY_CONFIG_URL`` override, an
 ``ingestion_url`` that is not ``https`` on ``zof.ai`` disables telemetry.
@@ -95,7 +95,7 @@ _MAX_QUEUE_SIZE = 512
 _SCHEMA_VERSION = 1
 _CONFIG_FETCH_TIMEOUT_S = 2.0
 
-# Remote config base URLs: Zof only, never upstream Zof Neutral. Dev/pre-release use staging.
+# Remote config base URLs: Zof only, never the upstream project. Dev/pre-release use staging.
 _CONFIG_URL_PROD = "https://telemetry.zof.ai"
 _CONFIG_URL_STAGING = "https://telemetry.zof.ai/staging"
 _ZOF_DOMAIN = "zof.ai"

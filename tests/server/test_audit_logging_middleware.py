@@ -365,6 +365,7 @@ async def test_attachment_requests_correlate_with_binding_change(
     """Correlate status with clear/rebind requests and isolate subsequent requests."""
     from unittest.mock import AsyncMock
 
+    from tests.server.helpers import create_test_agent, register_test_runner
     from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
     from zof_neutral.host.launch_audit import launch_audit_headers
     from zof_neutral.server import app as app_module
@@ -372,7 +373,6 @@ async def test_attachment_requests_correlate_with_binding_change(
     from zof_neutral.server.routes import sessions as sessions_module
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.host_store import HostStore
-    from tests.server.helpers import create_test_agent, register_test_runner
 
     agent = await create_test_agent(client, "attachment-audit")
     created = await client.post("/v1/sessions", json={"agent_id": agent["id"]})
@@ -448,8 +448,8 @@ async def test_rejected_runner_id_audit_is_bounded(
     included: bool,
 ) -> None:
     """Rejected bindings retain action context without copying unbounded IDs."""
-    from zof_neutral.server import app as app_module
     from tests.server.helpers import create_test_agent
+    from zof_neutral.server import app as app_module
 
     agent = await create_test_agent(client, "rejected-binding-audit")
     created = await client.post("/v1/sessions", json={"agent_id": agent["id"]})

@@ -16,6 +16,9 @@ import io
 import json
 
 import pytest
+from pydantic import ValidationError
+from rich.console import Console
+from rich.text import Text
 from zof_neutral_client import NativeToolBlock, ToolExecution
 from zof_neutral_ui_sdk.terminal._tool_renderers import (
     DEFAULT_TOOL_RENDERERS,
@@ -33,9 +36,6 @@ from zof_neutral_ui_sdk.terminal._tool_renderers import (
     parse_tool_output,
     prettify_tool_output,
 )
-from pydantic import ValidationError
-from rich.console import Console
-from rich.text import Text
 
 # ── Helpers ────────────────────────────────────────────────────────────
 

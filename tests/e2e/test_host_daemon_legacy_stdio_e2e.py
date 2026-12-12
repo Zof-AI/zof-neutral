@@ -119,7 +119,16 @@ def test_start_registers_host_daemon_with_cp1252_stdio(live_server: str, tmp_pat
     finally:
         # Stop only this daemon; `zof-neutral stop` also sweeps the shared local-server port.
         subprocess.run(
-            [sys.executable, "-m", "zof_neutral", "host", "stop", "--server", live_server, "--force"],
+            [
+                sys.executable,
+                "-m",
+                "zof_neutral",
+                "host",
+                "stop",
+                "--server",
+                live_server,
+                "--force",
+            ],
             env=env,
             cwd=cwd,
             stdout=subprocess.DEVNULL,

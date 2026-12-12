@@ -21,9 +21,9 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
+from tests.policies.builtins.helpers import tool_call_event as tc
 from zof_neutral.policies.builtins.safety import ask_on_os_tools, block_skills
 from zof_neutral.policies.schema import PolicyEvent
-from tests.policies.builtins.helpers import tool_call_event as tc
 
 # ── ask_on_os_tools: Zof Neutral sys_os_* tools ─────────────────────────────
 

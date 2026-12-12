@@ -27,6 +27,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
+from tests.server.helpers import websocket_scope as _websocket_scope
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.host.frames import (
     CAP_CODEX_SIDE_CHAT,
@@ -47,7 +48,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 )
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.version import VERSION
-from tests.server.helpers import websocket_scope as _websocket_scope
 
 pytestmark = [
     pytest.mark.asyncio,

@@ -23,6 +23,8 @@ import psutil
 import pytest
 from click.testing import CliRunner
 
+from tests._helpers.polling import poll_until_async
+from tests.runner.test_chrome_browser import _FakeViewer
 from zof_neutral.cli import cli as cli_group
 from zof_neutral.cli_diagnostics import suppresses_recovery_hint
 from zof_neutral.host.chrome_browser_host import (
@@ -51,8 +53,6 @@ from zof_neutral.runner.chrome_browser_state import (
     state_file_path,
     update_state,
 )
-from tests._helpers.polling import poll_until_async
-from tests.runner.test_chrome_browser import _FakeViewer
 
 _FAKE_CHROME = Path(__file__).with_name("fake_chrome.py")
 

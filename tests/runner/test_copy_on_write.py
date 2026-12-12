@@ -242,10 +242,10 @@ async def test_tool_grant_probe_keeps_session_relative_cow_configuration(tmp_pat
 async def test_stream_setup_errors_are_sanitized_before_spawn(
     spec, tmp_path, monkeypatch, harness
 ):
-    from zof_neutral.runner import create_runner_app
-    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
     from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner import create_runner_app
+    from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
     agent = AgentSpec(
         spec_version=1,
@@ -305,11 +305,11 @@ async def test_background_turn_registers_tools_from_shared_environment(
 ):
     import asyncio
 
+    from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient
+    from tests.runner.helpers import NullServerClient
     from zof_neutral.inner.sandbox import SandboxPolicy
     from zof_neutral.runner import create_runner_app
     from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-    from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient
-    from tests.runner.helpers import NullServerClient
 
     agent = AgentSpec(
         spec_version=1,

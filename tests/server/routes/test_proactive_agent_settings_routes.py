@@ -177,9 +177,9 @@ async def test_a_deployment_gate_that_is_off_wins_over_both_settings(
 async def test_the_bundle_download_offers_the_inbox_tools_whatever_the_advisor_setting(
     db_uri: str, tmp_path: Path
 ) -> None:
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.automations_availability import USER_INBOX_HEADER
     from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ
-    from tests.server.helpers import build_agent_bundle
 
     agent = SqlAlchemyAgentStore(db_uri).create("a" * 32, "inbox-agent", "agents/inbox.tar.gz")
     LocalArtifactStore(str(tmp_path / "artifacts")).put(

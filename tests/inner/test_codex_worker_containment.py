@@ -150,7 +150,9 @@ def test_successful_active_sandbox_returns_owned_launcher(
 
     policy = _active_policy(tmp_path)
     policy.allow_network = allow_network
-    monkeypatch.setattr("zof_neutral.inner.codex_worker.resolve_sandbox", Mock(return_value=policy))
+    monkeypatch.setattr(
+        "zof_neutral.inner.codex_worker.resolve_sandbox", Mock(return_value=policy)
+    )
     monkeypatch.setattr("zof_neutral.inner.codex_worker.get_backend", Mock(return_value=backend))
     monkeypatch.setattr("zof_neutral.inner.codex_worker.create_exec_launcher", _create_launcher)
 
@@ -846,7 +848,9 @@ async def test_session_containment_failure_prevents_worker_spawn(
         )
     monkeypatch.setattr("zof_neutral.inner.codex_executor._create_subprocess_exec", spawn)
     populate_home = Mock()
-    monkeypatch.setattr("zof_neutral.inner.codex_executor._populate_codex_home_config", populate_home)
+    monkeypatch.setattr(
+        "zof_neutral.inner.codex_executor._populate_codex_home_config", populate_home
+    )
     provider_prepare = AsyncMock()
     monkeypatch.setattr(
         "zof_neutral.harnesses.codex_native.app_server.prepare_codex_provider_config",
@@ -885,7 +889,9 @@ async def test_session_containment_failure_prevents_worker_spawn(
     if failure.startswith("cwd"):
         monkeypatch.setattr(Path, "resolve", resolve_cwd)
         prepare_worker = Mock()
-        monkeypatch.setattr("zof_neutral.inner.codex_executor.prepare_codex_worker", prepare_worker)
+        monkeypatch.setattr(
+            "zof_neutral.inner.codex_executor.prepare_codex_worker", prepare_worker
+        )
 
     with pytest.raises(error_type, match=message) as raised:
         await session.start()
@@ -929,7 +935,9 @@ async def test_session_spawns_owned_launcher_and_releases_it(
     populate_skills = Mock()
     monkeypatch.setattr("zof_neutral.inner.codex_executor.prepare_codex_worker", prepare_worker)
     monkeypatch.setattr("zof_neutral.inner.codex_executor._create_subprocess_exec", spawn)
-    monkeypatch.setattr("zof_neutral.inner.codex_executor._populate_codex_home_config", populate_home)
+    monkeypatch.setattr(
+        "zof_neutral.inner.codex_executor._populate_codex_home_config", populate_home
+    )
     monkeypatch.setattr(
         "zof_neutral.inner.codex_executor.populate_codex_skills_from_bundle", populate_skills
     )

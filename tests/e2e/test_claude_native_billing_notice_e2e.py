@@ -24,6 +24,11 @@ from typing import Any
 
 import pytest
 
+from tests._helpers.polling import poll_until_async, wait_for_terminal_screen
+from tests.server.integration.mock_llm_server import (
+    anthropic_sse_text_response,
+    anthropic_sse_tool_call_response,
+)
 from zof_neutral.harnesses.claude_native import bridge
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
 from zof_neutral.runner.resource_registry import (
@@ -31,13 +36,10 @@ from zof_neutral.runner.resource_registry import (
     SessionResourceRegistry,
 )
 from zof_neutral.terminals import TerminalRegistry
-from tests._helpers.polling import poll_until_async, wait_for_terminal_screen
-from tests.server.integration.mock_llm_server import (
-    anthropic_sse_text_response,
-    anthropic_sse_tool_call_response,
-)
 
-_CLAUDE_BINARY = os.environ.get("ZOF_NEUTRAL_E2E_CLAUDE_BILLING_NOTICE_BIN") or shutil.which("claude")
+_CLAUDE_BINARY = os.environ.get("ZOF_NEUTRAL_E2E_CLAUDE_BILLING_NOTICE_BIN") or shutil.which(
+    "claude"
+)
 
 pytestmark = [
     pytest.mark.skipif(

@@ -11,13 +11,6 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral._wrapper_labels import (
-    PI_NATIVE_WRAPPER_VALUE,
-    UI_MODE_LABEL_KEY,
-    UI_MODE_TERMINAL_VALUE,
-    WRAPPER_LABEL_KEY,
-)
-from zof_neutral.harnesses.pi_native.main import _materialize_pi_agent_spec
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import (
@@ -28,6 +21,13 @@ from tests._helpers.session import (
 )
 from tests.e2e._harness_probes import skip_if_harness_cli_missing
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests
+from zof_neutral._wrapper_labels import (
+    PI_NATIVE_WRAPPER_VALUE,
+    UI_MODE_LABEL_KEY,
+    UI_MODE_TERMINAL_VALUE,
+    WRAPPER_LABEL_KEY,
+)
+from zof_neutral.harnesses.pi_native.main import _materialize_pi_agent_spec
 
 _REPO = Path(__file__).resolve().parents[2]
 _MODEL = "claude-sonnet-4-5"
@@ -63,7 +63,11 @@ def test_real_pi_dialog_answers_and_continues(
             }
         )
     )
-    env = {"ZOF_NEUTRAL_CONFIG_HOME": str(config_root), "PI_OFFLINE": "1", "TERM": "xterm-256color"}
+    env = {
+        "ZOF_NEUTRAL_CONFIG_HOME": str(config_root),
+        "PI_OFFLINE": "1",
+        "TERM": "xterm-256color",
+    }
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "LC_ALL", "TMPDIR"}}
     with (
         server_runner(

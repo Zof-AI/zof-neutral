@@ -15,6 +15,9 @@ from typing import Any, cast
 import httpx
 import pytest
 
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.helpers import SessionStreamCollector, start_session_stream_collector
+from tests.server.test_factory_beta import make as beta_make
 from zof_neutral.entities import Conversation
 from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
 from zof_neutral.scheduled_context import (
@@ -27,9 +30,6 @@ from zof_neutral.server.scheduled.telemetry import fire_stage
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.helpers import SessionStreamCollector, start_session_stream_collector
-from tests.server.test_factory_beta import make as beta_make
 
 factory_app = beta_make
 
@@ -763,7 +763,9 @@ def test_context_labels_from_turn_usage_shapes() -> None:
 
     both = _context_labels_from_turn_usage({"context_tokens": 1234, "model": "claude-sonnet-5"})
     assert both["zof_neutral.last_context_tokens"] == "1234"
-    assert both["zof_neutral.last_context_window"] == str(get_model_context_window("claude-sonnet-5"))
+    assert both["zof_neutral.last_context_window"] == str(
+        get_model_context_window("claude-sonnet-5")
+    )
 
     # No window-fill signal → no labels (native external_session_usage owns it).
     assert _context_labels_from_turn_usage({"input_tokens": 10, "output_tokens": 5}) == {}

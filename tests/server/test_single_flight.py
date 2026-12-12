@@ -18,6 +18,8 @@ from fastapi import Request
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Scope
 
+from tests.server.routes.test_factory_routes import _project
+from tests.server.test_project_access_provider import ALICE, BOB, _build_app, _seed_session
 from zof_neutral.db.db_models import workspace_scope
 from zof_neutral.db.query_context import current_query_name
 from zof_neutral.db.utils import get_or_create_engine
@@ -25,8 +27,6 @@ from zof_neutral.runtime import set_runner_client
 from zof_neutral.server.app import request_route_template_for_metrics
 from zof_neutral.server.feature_flags import resolve_feature_flags
 from zof_neutral.server.single_flight import PollSingleFlightMiddleware
-from tests.server.routes.test_factory_routes import _project
-from tests.server.test_project_access_provider import ALICE, BOB, _build_app, _seed_session
 
 POLL_FEATURES = "serving_capacity"
 

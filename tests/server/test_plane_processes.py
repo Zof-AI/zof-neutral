@@ -12,8 +12,6 @@ import psutil
 import pytest
 from click import ClickException
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
 from tests._helpers.statements import is_write_statement
@@ -23,6 +21,8 @@ from tests.e2e.conftest import (
     poll_session_until_terminal,
     send_user_message_to_session,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _REPO = Path(__file__).resolve().parents[2]
 _RECORD_SQL = """
@@ -520,7 +520,10 @@ if "--plane" in sys.argv:
         def remote_runner(url):
             from websockets.sync.client import connect
 
-            from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+            from zof_neutral.runner.identity import (
+                RUNNER_TUNNEL_TOKEN_HEADER,
+                token_bound_runner_id,
+            )
             from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame, encode_frame
 
             token = "remote-token-bound-runner"
@@ -721,7 +724,8 @@ if "--plane" in sys.argv:
                 for item in record["children"]:
                     assert "--two-process" not in psutil.Process(item["pid"]).cmdline()
                 assert (
-                    child_envs[0]["ZOF_NEUTRAL_PLANE_TOKEN"] == child_envs[1]["ZOF_NEUTRAL_PLANE_TOKEN"]
+                    child_envs[0]["ZOF_NEUTRAL_PLANE_TOKEN"]
+                    == child_envs[1]["ZOF_NEUTRAL_PLANE_TOKEN"]
                 )
                 assert len(bytes.fromhex(child_envs[0]["ZOF_NEUTRAL_PLANE_TOKEN"])) == 32
                 assert child_envs[0].get("ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN") == child_envs[1].get(

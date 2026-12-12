@@ -23,7 +23,12 @@ from zof_neutral.runner.identity import (
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from zof_neutral.server.auth import LEVEL_OWNER, LEVEL_READ, RESERVED_USER_LOCAL, UnifiedAuthProvider
+from zof_neutral.server.auth import (
+    LEVEL_OWNER,
+    LEVEL_READ,
+    RESERVED_USER_LOCAL,
+    UnifiedAuthProvider,
+)
 from zof_neutral.server.routes import _agent_origin
 from zof_neutral.server.routes._agent_origin import (
     AgentOrigin,
@@ -396,7 +401,9 @@ async def test_forwarding_preserves_agent_origin(
             response = await client.get(path, headers=forged)
             assert response.status_code == 401 and response.content == b""
         # A valid token without an original peer must not invent loopback privileges.
-        unknown = {key: value for key, value in headers.items() if key != "X-Zof-Neutral-Plane-Peer"}
+        unknown = {
+            key: value for key, value in headers.items() if key != "X-Zof-Neutral-Plane-Peer"
+        }
         unknown["X-Zof-Neutral-Plane-Token"] = "plane-test-token"
         expected_unknown = 401 if caller in {"missing", "invalid"} else 403
         assert (await client.get(path, headers=unknown)).status_code == expected_unknown

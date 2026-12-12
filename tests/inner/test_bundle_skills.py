@@ -417,7 +417,10 @@ def test_claude_agents_skill_args_copy_fallback_isolates_failures(
 def test_claude_agents_skill_args_case_collisions_match_menu(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, skills_filter: str | list[str]
 ) -> None:
-    from zof_neutral.spec.skill_sources import resolve_harness_skills, skill_source_context_from_env
+    from zof_neutral.spec.skill_sources import (
+        resolve_harness_skills,
+        skill_source_context_from_env,
+    )
 
     home, workspace = tmp_path / "home", tmp_path / "workspace"
     monkeypatch.setattr(Path, "home", lambda: home)
@@ -477,7 +480,10 @@ def test_claude_agents_skill_args_ignores_unloaded_bundle_claude_skills(
 def test_claude_agents_skill_args_keeps_bundle_discovery_local(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workspace_is_bundle: bool
 ) -> None:
-    from zof_neutral.spec.skill_sources import resolve_harness_skills, skill_source_context_from_env
+    from zof_neutral.spec.skill_sources import (
+        resolve_harness_skills,
+        skill_source_context_from_env,
+    )
 
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)

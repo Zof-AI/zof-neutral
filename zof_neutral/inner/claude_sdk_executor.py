@@ -1081,7 +1081,8 @@ _CLAUDE_API_KEY_HELPER_ENV_KEY = "ZOF_NEUTRAL_CLAUDE_API_KEY_HELPER"
 
 
 class _ManagedMcpRelay:
-    """Zof Neutral's tools served to one CLI through the ``zof-neutral`` entry in ``managed-mcp.json``.
+    """Zof Neutral's tools served to one CLI through the ``zof-neutral`` entry in ``managed-
+    mcp.json``.
 
     Claude Code refuses the in-process SDK server while that file exists, so the CLI
     launches the shared ``serve-mcp`` relay itself and finds its bridge through ``env``.
@@ -1690,7 +1691,9 @@ def _resolve_databricks_claude_model(profile: str | None) -> str:
     :returns: The model id to launch on.
     """
     try:
-        from zof_neutral.models.databricks_model_discovery import discover_databricks_claude_catalog
+        from zof_neutral.models.databricks_model_discovery import (
+            discover_databricks_claude_catalog,
+        )
         from zof_neutral.runtime.credentials.databricks import resolve_databricks_workspace
 
         creds = resolve_databricks_workspace(profile)
@@ -3188,7 +3191,10 @@ class ClaudeSDKExecutor(Executor):
                     f"{_ZOF_NEUTRAL_MCP_PREFIX}{name}", arguments, None
                 )
                 if not isinstance(verdict, PermissionResultAllow):
-                    return {"error": f"Zof Neutral tool {name!r} was not approved", "blocked": True}
+                    return {
+                        "error": f"Zof Neutral tool {name!r} was not approved",
+                        "blocked": True,
+                    }
             return await tool_executor(name, arguments)
 
         return dispatch

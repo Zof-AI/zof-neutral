@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import pytest
 
-from zof_neutral.server.smart_routing import ExternalRoutingClient
 from tests.e2e.routing._mock_router import (
     CLAUDE_ARMS,
     CODEX_ARMS,
@@ -28,6 +27,7 @@ from tests.e2e.routing._mock_router import (
     select_route,
 )
 from tests.e2e.routing.conftest import MODEL_PREFIXES, prompts
+from zof_neutral.server.smart_routing import ExternalRoutingClient
 
 pytestmark = pytest.mark.smart_routing
 

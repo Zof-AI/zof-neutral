@@ -20,13 +20,13 @@ from typing import Any
 import httpx
 from playwright.sync_api import Page, expect
 
+from tests._helpers.polling import poll_until
+from tests.e2e_ui.conftest import open_right_rail, set_fallback_mock_llm
 from zof_neutral.harnesses.claude_native.forwarder import (
     _forward_available_subagents,
     _PostRetryTracker,
     _read_subagent_forward_state,
 )
-from tests._helpers.polling import poll_until
-from tests.e2e_ui.conftest import open_right_rail, set_fallback_mock_llm
 
 # Claude-side sub-agent identity, shaped like the real meta files
 # (``agent-<hex>.meta.json`` + ``toolu_…`` spawn tool-use id).

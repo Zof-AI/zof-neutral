@@ -101,7 +101,7 @@ from zof_neutral.entities import (
     parse_item_data,
 )
 from zof_neutral.entities.conversation import legacy_zof_receipt_link
-from zof_neutral.errors import ErrorCode, ZofNeutralError, StaleCursorError
+from zof_neutral.errors import ErrorCode, StaleCursorError, ZofNeutralError
 from zof_neutral.native.native_coding_agents import native_coding_agent_for_wrapper_label
 from zof_neutral.native.session_todos import validate_session_todos
 from zof_neutral.session_import.models import IMPORT_SOURCE_LABEL_KEY
@@ -609,7 +609,9 @@ def _prepare_label_updates(updates: dict[str, str]) -> dict[str, str]:
     """Return the exact label values accepted by the persistence schema."""
     reject_profile_labels(updates)
     if any(key.startswith(FAMILY_PIN_LABEL_PREFIX) for key in updates):
-        raise ZofNeutralError("Session family labels are server-owned", code=ErrorCode.INVALID_INPUT)
+        raise ZofNeutralError(
+            "Session family labels are server-owned", code=ErrorCode.INVALID_INPUT
+        )
     reject_recovery_labels(updates)
     # Clamp by characters, matching PostgreSQL ``VARCHAR(n)`` semantics.
     return {key: value[:LABEL_VALUE_MAX_LEN] for key, value in updates.items()}
@@ -8001,7 +8003,8 @@ class SqlAlchemyConversationStore(ConversationStore):
             # would re-clone the source's repos even into a fork asked for empty.
             source_labels = _fetch_labels(session, source_conversation_id)
             source_workspace_missing = (
-                source_labels.get("zof_neutral.last_task_error_code") == ErrorCode.WORKSPACE_MISSING
+                source_labels.get("zof_neutral.last_task_error_code")
+                == ErrorCode.WORKSPACE_MISSING
             )
             fork_labels = {
                 key: value
@@ -8021,7 +8024,9 @@ class SqlAlchemyConversationStore(ConversationStore):
                 and not key.startswith(LOOP_TIMER_LABEL_PREFIX)
                 and not key.startswith(SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX)
                 and not key.startswith(f"{_SANDBOX_REPO_LABEL_KEY}.")
-                and not (source_workspace_missing and key.startswith("zof_neutral.last_task_error_"))
+                and not (
+                    source_workspace_missing and key.startswith("zof_neutral.last_task_error_")
+                )
             }
             source_workspace = source_meta_ref.workspace if source_meta_ref else None
             source_ext_session = source_meta_ref.external_session_id if source_meta_ref else None

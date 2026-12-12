@@ -22,6 +22,8 @@ import pytest_asyncio
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from tests._helpers.session import bundle_files
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.db.utils import builtin_agent_id, generate_agent_id, installed_agent_id
 from zof_neutral.entities import Agent
 from zof_neutral.errors import ZofNeutralError
@@ -32,8 +34,6 @@ from zof_neutral.server.routes.builtin_agents import create_builtin_agents_route
 from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests._helpers.session import bundle_files
-from tests.server.helpers import build_agent_bundle
 
 ALICE = {"X-Forwarded-Email": "alice@example.com"}
 BOB = {"X-Forwarded-Email": "bob@example.com"}
@@ -930,8 +930,8 @@ async def test_a_run_restores_its_agent_bundle_when_the_blob_is_gone(
     """A row can outlive its blob (pruned artifacts, a DB restored without its
     store). The next run of the same files binds that row and puts the blob
     back, so its session still loads the agent."""
-    from zof_neutral.server.routes import sessions as session_routes
     from tests.server.helpers import policy_tool_call_request
+    from zof_neutral.server.routes import sessions as session_routes
 
     c = multi_user_client
     bundle = build_agent_bundle("codex")
@@ -1142,7 +1142,9 @@ async def test_reinstall_reaches_every_session_on_its_next_turn(
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler), base_url="http://runner"
     ) as runner:
-        monkeypatch.setattr("zof_neutral.server.routes.sessions._get_runner_client", to_fake_runner)
+        monkeypatch.setattr(
+            "zof_neutral.server.routes.sessions._get_runner_client", to_fake_runner
+        )
         monkeypatch.setattr(
             "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", relay_ready
         )

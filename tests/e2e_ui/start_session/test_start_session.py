@@ -2252,7 +2252,9 @@ async def _drive_approval_mode(base_url: str, session_id: str) -> None:
                 "--ask-for-approval",
                 "never",
             ], body
-            assert "zof_neutral.codex_native.bypass_sandbox" not in (body.get("labels") or {}), body
+            assert "zof_neutral.codex_native.bypass_sandbox" not in (body.get("labels") or {}), (
+                body
+            )
         finally:
             await browser.close()
 

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.host.test_workspace_git_runner import _git, _repository
 from zof_neutral.host.workspace_git import snapshot_store
 from zof_neutral.host.workspace_git.runner import Deadline, GitRepository
 from zof_neutral.host.workspace_git.snapshot_store import (
@@ -20,7 +21,6 @@ from zof_neutral.host.workspace_git.snapshot_store import (
     reachable_by_sandboxes,
     sweep_stale_instances,
 )
-from tests.host.test_workspace_git_runner import _git, _repository
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="stores use POSIX locks")
 

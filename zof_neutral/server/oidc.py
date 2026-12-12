@@ -373,7 +373,9 @@ class OIDCConfig:
         try:
             cookie_secret = bytes.fromhex(cookie_secret_hex)
         except ValueError as exc:
-            raise RuntimeError("ZOF_NEUTRAL_OIDC_COOKIE_SECRET must be a valid hex string") from exc
+            raise RuntimeError(
+                "ZOF_NEUTRAL_OIDC_COOKIE_SECRET must be a valid hex string"
+            ) from exc
         if len(cookie_secret) < 32:
             raise RuntimeError(
                 "ZOF_NEUTRAL_OIDC_COOKIE_SECRET must be at least 32 bytes (64 hex chars)"
@@ -471,7 +473,8 @@ class OIDCConfig:
                 raise RuntimeError("OIDC endpoint overrides are not supported for GitHub login")
             if not all(endpoints.values()):
                 raise RuntimeError(
-                    "Set all three OIDC endpoint overrides: ZOF_NEUTRAL_OIDC_AUTHORIZATION_ENDPOINT, "
+                    "Set all three OIDC endpoint overrides: "
+                    "ZOF_NEUTRAL_OIDC_AUTHORIZATION_ENDPOINT, "
                     "ZOF_NEUTRAL_OIDC_TOKEN_ENDPOINT, and ZOF_NEUTRAL_OIDC_JWKS_URI"
                 )
             for name, endpoint in endpoints.items():

@@ -11,14 +11,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 import zof_neutral.factory.ticket_updates as ticket_updates
-from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
-from zof_neutral.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore, TicketChange
-from zof_neutral.server.auth import LEVEL_READ
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_session_updates_ws import _recv_until
 from tests.server.routes.test_session_updates_ws import fast_rescan as fast_rescan
 from tests.server.test_factory_access import AS_ALICE, AS_BOB, _app, _shares
 from tests.server.test_project_access_provider import ALICE
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore, TicketChange
+from zof_neutral.server.auth import LEVEL_READ
 
 
 @pytest.fixture

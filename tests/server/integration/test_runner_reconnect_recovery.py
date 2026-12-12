@@ -16,14 +16,6 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from zof_neutral.db.utils import generate_agent_id
-from zof_neutral.entities import Agent, Conversation
-from zof_neutral.errors import ErrorCode, ZofNeutralError
-from zof_neutral.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
-from zof_neutral.runtime import get_artifact_store
-from zof_neutral.server.bundles import bundle_location
-from zof_neutral.server.child_session_recovery import RECOVERY_STORE_CONCURRENCY
-from zof_neutral.server.routes import runner_tunnel, sessions
 from tests.budgets import budget
 from tests.server.helpers import build_agent_bundle
 from tests.server.integration.test_runner_tunnel_route import (
@@ -33,6 +25,14 @@ from tests.server.integration.test_runner_tunnel_route import (
     _send_hello,
 )
 from tests.server.integration.test_sessions_permissions import _end_stream_via_close
+from zof_neutral.db.utils import generate_agent_id
+from zof_neutral.entities import Agent, Conversation
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
+from zof_neutral.runtime import get_artifact_store
+from zof_neutral.server.bundles import bundle_location
+from zof_neutral.server.child_session_recovery import RECOVERY_STORE_CONCURRENCY
+from zof_neutral.server.routes import runner_tunnel, sessions
 
 pytestmark = pytest.mark.asyncio
 

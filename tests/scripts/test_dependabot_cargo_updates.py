@@ -593,7 +593,8 @@ def test_cargo_manifest_preserves_workspace_and_settings(cargo_update, policy_mo
 
 
 @pytest.mark.parametrize(
-    "extra_path", [ZOF_NEUTRAL_DEV, "other/Cargo.lock", "dev/zof_neutral_dev/Cargo.toml", "README.md"]
+    "extra_path",
+    [ZOF_NEUTRAL_DEV, "other/Cargo.lock", "dev/zof_neutral_dev/Cargo.toml", "README.md"],
 )
 def test_cargo_rejects_multiple_or_untested_targets(cargo_update, policy_module, extra_path):
     state, evaluate = cargo_update
@@ -659,7 +660,9 @@ def test_cargo_graph_updates_use_trusted_cli(tmp_path, api, cargo_update, target
         listing["total_count"] += 1
         listing["artifacts"].append({"name": artifact, "id": 13, "expired": False})
         api["artifact_reports"] = {"13": report}
-    api["routes"]["Rust tests (zof-neutral-dev)"] = copy.deepcopy(api["routes"]["Pytest (codex-parity)"])
+    api["routes"]["Rust tests (zof-neutral-dev)"] = copy.deepcopy(
+        api["routes"]["Pytest (codex-parity)"]
+    )
     api["routes"][f"{PREFIX}/actions/runs/12/jobs?per_page=100&page=1"]["jobs"].append(
         {"name": "Rust tests (zof-neutral-dev)", "conclusion": "success"}
     )

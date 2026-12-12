@@ -62,7 +62,7 @@ class ServerRig:
 
 
 def spawn_server(server_tmp: Path) -> ServerRig:
-    """Start ``zof-neutral server --agent autoresearch.yaml`` with ``teamresearch`` seeded by env."""
+    """Start ``zof-neutral server --agent autoresearch.yaml``, seeding ``teamresearch`` by env."""
     template_path = server_tmp / f"{TEMPLATE_AGENT_NAME}.yaml"
     template_path.write_text(_agent_yaml(TEMPLATE_AGENT_NAME))
     seeded_path = server_tmp / f"{SEEDED_AGENT_NAME}.yaml"
@@ -130,7 +130,7 @@ class HostRig:
 
 
 def spawn_host(base_url: str, host_tmp: Path) -> HostRig:
-    """Register this machine on *base_url* with a real ``zof-neutral host`` and wait until online."""
+    """Register this machine on *base_url* with a real ``zof-neutral host``; wait until online."""
     claude_dir = host_tmp / "claude-config"
     claude_dir.mkdir(parents=True, exist_ok=True)
     (claude_dir / ".claude.json").write_text(json.dumps({"hasCompletedOnboarding": True}))

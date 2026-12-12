@@ -27,8 +27,8 @@ from fastapi.testclient import TestClient
 
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.runner.identity import (
-    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     RUNNER_TUNNEL_TOKEN_HEADER,
+    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     token_bound_runner_id,
 )
 from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, UnifiedAuthProvider

@@ -190,7 +190,9 @@ def _main_evaluate_policy(argv: list[str]) -> int:
     if resp is None:
         return _fail_closed(api_error or (reauth.failure_reason if reauth else None))
     if not resp.content:
-        print("zof-neutral codex evaluate-policy hook: empty Zof Neutral response", file=sys.stderr)
+        print(
+            "zof-neutral codex evaluate-policy hook: empty Zof Neutral response", file=sys.stderr
+        )
         return _fail_closed()
 
     try:

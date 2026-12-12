@@ -162,7 +162,10 @@ async def test_public_edit_elevates_displayed_level_without_granting_owner(
     perm_store: SqlAlchemyPermissionStore, conv_store: SqlAlchemyConversationStore
 ) -> None:
     """The displayed level agrees with authorization after capping a public grant."""
-    from zof_neutral.server.sharing_settings import PublicSharingMaxLevel, public_sharing_policy_scope
+    from zof_neutral.server.sharing_settings import (
+        PublicSharingMaxLevel,
+        public_sharing_policy_scope,
+    )
 
     conv = conv_store.create_conversation()
     perm_store.ensure_user(ALICE)

@@ -650,7 +650,7 @@ def _translate_guardrails_yaml(
         translated["policies"] = policies_yaml
     if raw_ask_timeout is not None:
         translated["ask_timeout"] = raw_ask_timeout
-    # ``expand_env`` is False because the upstream zof-neutral
+    # ``expand_env`` is False because the caller's
     # loader has already expanded env vars in the dict we're
     # handed (per its own conventions). Running the expansion a
     # second time would double-expand ``$`` characters that happen

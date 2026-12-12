@@ -6,6 +6,14 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.server.routes.test_session_resources import (
+    _ConversationStore,
+    _FakeRunnerClient,
+    _FakeRunnerRouter,
+    _sessions_app,
+    runner_globals_reset,  # noqa: F401 — reuse runner-state isolation
+)
+from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
 from zof_neutral.entities import Conversation, SessionPermission
 from zof_neutral.harnesses.codex_native.shell_input import CODEX_SHELL_AUTHORIZED_HEADER
 from zof_neutral.runner.identity import (
@@ -22,14 +30,6 @@ from zof_neutral.server.auth import (
     UnifiedAuthProvider,
 )
 from zof_neutral.server.feature_flags import Feature, FeatureFlags
-from tests.server.routes.test_session_resources import (
-    _ConversationStore,
-    _FakeRunnerClient,
-    _FakeRunnerRouter,
-    _sessions_app,
-    runner_globals_reset,  # noqa: F401 — reuse runner-state isolation
-)
-from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
 
 _SESSION_ID = "64a784c3aa907d1774f44313546947c6"
 _EVENT_PATH = f"/v1/sessions/{_SESSION_ID}/events"

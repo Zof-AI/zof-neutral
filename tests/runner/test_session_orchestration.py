@@ -855,7 +855,10 @@ async def test_managed_message_resolves_host_after_wrong_replica(target_kind, mo
             if target_kind == "side_chat":
                 snapshot = {
                     "runner_id": "runner",
-                    "labels": {"zof_neutral.side_chat": "1", "zof_neutral.side_chat.source_id": parent},
+                    "labels": {
+                        "zof_neutral.side_chat": "1",
+                        "zof_neutral.side_chat.source_id": parent,
+                    },
                 }
             return httpx.Response(200, json=snapshot)
         if len(requests) == 1:

@@ -11,13 +11,13 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _capture_handler,
     _forwarder_context,
     _recording_forwarder_client,
     _write_forwarder_bridge,
 )
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
 
 
 def test_forwarder_posts_codex_turn_plan_update_only_to_tasks(tmp_path: Path) -> None:

@@ -17,7 +17,12 @@ from sqlalchemy import BigInteger, Index, Integer, SmallInteger
 from sqlalchemy.orm import Mapped, mapped_column
 
 from zof_neutral.db.bounded_binary import BoundedBinary
-from zof_neutral.db.db_models import ZofNeutralBase, Uuid16, current_workspace_id, sqlite_value_checks
+from zof_neutral.db.db_models import (
+    Uuid16,
+    ZofNeutralBase,
+    current_workspace_id,
+    sqlite_value_checks,
+)
 from zof_neutral.db.envelope import FACTORY_ENVELOPE_DOMAIN, EnvelopedJSON
 
 # Byte caps for each column, envelope framing included.

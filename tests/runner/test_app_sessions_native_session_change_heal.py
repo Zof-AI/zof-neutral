@@ -18,6 +18,12 @@ from typing import Any
 
 import pytest
 
+from tests.runner.conftest import (
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+)
+from tests.runner.helpers import NullServerClient
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 from zof_neutral.harnesses.claude_native.bridge import (
@@ -29,12 +35,6 @@ from zof_neutral.inner.terminal import TerminalInstance
 from zof_neutral.runner import create_runner_app, native_controls
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.terminals import TerminalRegistry
-from tests.runner.conftest import (
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-)
-from tests.runner.helpers import NullServerClient
 
 
 def _native_spec() -> AgentSpec:

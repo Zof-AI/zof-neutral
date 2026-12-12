@@ -50,7 +50,11 @@ from zof_neutral.db.utils import (
 from zof_neutral.entities import Project
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.auth import RESERVED_USER_LOCAL
-from zof_neutral.stores.project_store import FACTORY_CONFIG_KEY, ProjectOrderPreference, ProjectStore
+from zof_neutral.stores.project_store import (
+    FACTORY_CONFIG_KEY,
+    ProjectOrderPreference,
+    ProjectStore,
+)
 from zof_neutral.stores.project_store.access import MAX_LEVELS_BATCH, ProjectAccessProvider
 
 # Max serialized length of a project's config blob. The value is persisted

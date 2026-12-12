@@ -183,7 +183,9 @@ class TestSetupHermesHome:
         dir — the parity gap. Fails on the previous setup, which wrote no mcp_servers
         key: a headless Hermes agent had zero Zof Neutral tools."""
         home, bridge_dir = setup
-        zof_neutral_mcp = json.loads((home / "config.yaml").read_text())["mcp_servers"]["zof-neutral"]
+        zof_neutral_mcp = json.loads((home / "config.yaml").read_text())["mcp_servers"][
+            "zof-neutral"
+        ]
         assert zof_neutral_mcp["args"][:4] == [
             "-I",
             "-m",

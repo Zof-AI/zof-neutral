@@ -9,10 +9,10 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from tests.server.helpers import start_session_stream_collector
 from zof_neutral.runtime import session_stream
 from zof_neutral.server.routes._sessions import orchestration
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests.server.helpers import start_session_stream_collector
 
 
 class _RelayClock:

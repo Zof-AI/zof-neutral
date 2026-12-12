@@ -39,6 +39,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
+from tests.budgets import budget
+from tests.server.helpers import create_session_for_agent as _create_session
+from tests.server.helpers import create_test_agent, start_session_stream_collector
 from zof_neutral.harnesses.codex_native.elicitation import codex_elicitation_id
 from zof_neutral.native.elicitation_reattach import (
     HELD_POLL_READ_TIMEOUT_S,
@@ -51,9 +54,6 @@ from zof_neutral.server._elicitation_registry import (
 )
 from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ
 from zof_neutral.server.routes import sessions as sessions_route
-from tests.budgets import budget
-from tests.server.helpers import create_session_for_agent as _create_session
-from tests.server.helpers import create_test_agent, start_session_stream_collector
 
 pytestmark = pytest.mark.asyncio
 
@@ -321,7 +321,12 @@ async def test_permission_request_hook_preserves_native_verdict(
         ("codex-native", {}, None, "claude"),
         ("codex-native", {}, None, None),
         (None, {"zof_neutral.wrapper": "codex-native-ui"}, None, "claude"),
-        ("claude-native", {"zof_neutral.wrapper": "claude-code-native-ui"}, "codex-native", "claude"),
+        (
+            "claude-native",
+            {"zof_neutral.wrapper": "claude-code-native-ui"},
+            "codex-native",
+            "claude",
+        ),
         ("pi-native", {}, None, "claude"),
         ("claude-native", {}, None, "kimi"),
         ("kimi-native", {}, None, "claude"),
@@ -388,7 +393,10 @@ async def test_permission_hook_concurrent_sessions_cannot_claim_same_id(
     monkeypatch.setattr(routes_hooks, "_resolve_harness", resolve_together)
     monkeypatch.setattr(sessions_route, "_CLAUDE_NATIVE_PERMISSION_HOOK_TIMEOUT_S", 1.0)
     elicitation_id = "elicit_claude_" + "1" * 32
-    payload = {**(await _claude_permission_payload()), "_zof_neutral_elicitation_id": elicitation_id}
+    payload = {
+        **(await _claude_permission_payload()),
+        "_zof_neutral_elicitation_id": elicitation_id,
+    }
     tasks = [
         asyncio.create_task(
             client.post(f"/v1/sessions/{sid}/hooks/permission-request", json=payload)
@@ -659,9 +667,9 @@ async def test_permission_request_hook_deny_round_trip(
     )
 
     event = await drain_task
-    from zof_neutral.runner import create_runner_app
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
+    from zof_neutral.runner import create_runner_app
 
     harness = _ScriptedHarnessClient([])
     runner = create_runner_app(

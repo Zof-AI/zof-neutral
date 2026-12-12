@@ -1566,7 +1566,9 @@ def create_scheduled_tasks_router(
                 and prompt_changed
                 and await asyncio.to_thread(saved_workflow_id, prompt)
             ):
-                raise ZofNeutralError(_STOP_WORKFLOW_NEEDS_PROMPT_MSG, code=ErrorCode.INVALID_INPUT)
+                raise ZofNeutralError(
+                    _STOP_WORKFLOW_NEEDS_PROMPT_MSG, code=ErrorCode.INVALID_INPUT
+                )
             return False
         if "workflow_id" in fields or details_given:
             target = fields.get("workflow_id") or current
@@ -1576,7 +1578,9 @@ def create_scheduled_tasks_router(
                 raise ZofNeutralError(_PROMPT_WITH_WORKFLOW_MSG, code=ErrorCode.INVALID_INPUT)
             if target != current or (details_given and details != saved_details):
                 if current is not None and not is_bare_saved_workflow_run(existing.prompt):
-                    raise ZofNeutralError(_WORKFLOW_PROMPT_WRAPPED_MSG, code=ErrorCode.INVALID_INPUT)
+                    raise ZofNeutralError(
+                        _WORKFLOW_PROMPT_WRAPPED_MSG, code=ErrorCode.INVALID_INPUT
+                    )
                 workflow = await _runnable_workflow(request, target, owner)
                 agent = await _target_agent(existing, fields, owner)
                 derived = "workflow_id" not in fields or not details_given
@@ -2605,7 +2609,9 @@ def create_scheduled_tasks_router(
             )
         if target_session_mode == "new":
             if fields.get("session_id") is not None:
-                raise ZofNeutralError(_SESSION_ID_WITHOUT_CONTINUE_MSG, code=ErrorCode.INVALID_INPUT)
+                raise ZofNeutralError(
+                    _SESSION_ID_WITHOUT_CONTINUE_MSG, code=ErrorCode.INVALID_INPUT
+                )
             fields["session_id"] = None
         # A task continuing a session wakes it in the session's own mode.
         continues_session = fields.get("session_id", existing.session_id) is not None

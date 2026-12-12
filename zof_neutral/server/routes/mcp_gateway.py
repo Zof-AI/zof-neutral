@@ -15,7 +15,9 @@ from zof_neutral.server.routes._content_type import require_json_content_type
 from zof_neutral.server.routes._sessions.helpers import _mcp_error_response, _mcp_ok_response
 from zof_neutral.server.routes.connections_base import ConnectionError
 
-McpSessionId = Annotated[str, Header(alias="X-Zof-Neutral-Session-Id", min_length=1, max_length=128)]
+McpSessionId = Annotated[
+    str, Header(alias="X-Zof-Neutral-Session-Id", min_length=1, max_length=128)
+]
 
 
 def create_mcp_gateway_router(

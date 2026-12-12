@@ -19,11 +19,6 @@ import httpx
 import jwt
 import pytest
 
-from zof_neutral.server.routes.auth import (
-    _CLI_TICKET_TTL_SECONDS,
-    _CliTicket,
-    _evict_expired_tickets,
-)
 from tests.server.integration.oidc_fixtures import (
     TEST_SIGNING_KEY,
     _mint_state_cookie,
@@ -32,6 +27,11 @@ from tests.server.integration.oidc_fixtures import (
 )
 from tests.server.integration.oidc_fixtures import (
     build_oidc_transport as _build_oidc_app,
+)
+from zof_neutral.server.routes.auth import (
+    _CLI_TICKET_TTL_SECONDS,
+    _CliTicket,
+    _evict_expired_tickets,
 )
 
 pytestmark = pytest.mark.asyncio

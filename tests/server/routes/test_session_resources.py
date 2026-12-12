@@ -25,6 +25,10 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.types import Message, Receive, Scope, Send
 
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
+from tests.debug_log_helpers import capture_debug_rows
+from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
 from zof_neutral.entities import DEFAULT_ENVIRONMENT_ID, Conversation, ConversationItem, PagedList
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.host.frames import HOST_CAPABILITIES, HostHelloFrame
@@ -58,10 +62,6 @@ from zof_neutral.server.schemas import SessionEventInput
 from zof_neutral.stores.conversation_store import DeliveryClaim
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
-from tests.debug_log_helpers import capture_debug_rows
-from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
 
 
 class _ConversationStore:
@@ -3712,7 +3712,9 @@ class _WrongReplicaRunnerClient:
     """Runner client on a sharded deployment whose tunnel is on another replica."""
 
     async def post(self, url: str, **_kwargs: Any) -> Any:
-        raise ZofNeutralError(f"runner is on another replica ({url})", code=ErrorCode.WRONG_REPLICA)
+        raise ZofNeutralError(
+            f"runner is on another replica ({url})", code=ErrorCode.WRONG_REPLICA
+        )
 
 
 @pytest.mark.asyncio
@@ -6641,7 +6643,7 @@ async def test_relay_dedupes_duplicate_error_persistence_but_forwards_live_frame
                 "exception_cause_type": "FileNotFoundError",
                 "native_launch_os_errno": 2,
                 "native_launch_os_errno_name": "ENOENT",
-                "native_launch_code_origin": "zof_neutral.runner.native.orchestration.launch:42",
+                "native_launch_code_origin": ("zof_neutral.runner.native.orchestration.launch:42"),
                 "origin": "forged",
                 "exception_message": "private launch path",
             },
@@ -8263,7 +8265,9 @@ async def test_native_dispatch_reports_malformed_runner_error_body(
                     "failure_id": "err_opaque_startup",
                     "failure_source": "runner_request",
                     "exception_type": "RuntimeError",
-                    "native_launch_code_origin": "zof_neutral.runner.native.orchestration.launch:42",
+                    "native_launch_code_origin": (
+                        "zof_neutral.runner.native.orchestration.launch:42"
+                    ),
                     "origin": "forged",
                 },
             }
@@ -11103,10 +11107,14 @@ class _OfflineRunnerClient:
 
     async def get(self, url: str, *, params: Any = None, timeout: float | None = None) -> Any:
         del params, timeout
-        raise ZofNeutralError(f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE)
+        raise ZofNeutralError(
+            f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE
+        )
 
     async def post(self, url: str, **_kwargs: Any) -> Any:
-        raise ZofNeutralError(f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE)
+        raise ZofNeutralError(
+            f"runner is not connected ({url})", code=ErrorCode.RUNNER_UNAVAILABLE
+        )
 
 
 @pytest.fixture

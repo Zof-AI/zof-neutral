@@ -45,12 +45,12 @@ def _seed_routed_first_turn(session_id: str, *, prompt: str, reply: str) -> None
     :param prompt: User message text.
     :param reply: Assistant message text.
     """
+    from tests.e2e_ui.conftest import _server_state
     from zof_neutral.entities import NewConversationItem
     from zof_neutral.entities.conversation import parse_item_data
     from zof_neutral.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from tests.e2e_ui.conftest import _server_state
 
     database_uri = _server_state.get("database_uri")
     assert database_uri, "needs the spawned server's database (not --ui-base-url)"
@@ -132,12 +132,12 @@ def test_spawn_chip_says_the_short_harness_name(
         session.
     :returns: None.
     """
+    from tests.e2e_ui.conftest import _server_state
     from zof_neutral.entities import NewConversationItem
     from zof_neutral.entities.conversation import parse_item_data
     from zof_neutral.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from tests.e2e_ui.conftest import _server_state
 
     base_url, session_id = seeded_session
     database_uri = _server_state.get("database_uri")

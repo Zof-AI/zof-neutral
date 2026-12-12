@@ -31,8 +31,6 @@ from typing import Any
 
 import httpx
 
-# Load the coder tool set for client-side tool execution.
-from zof_neutral.client_tools import get_tool_set as _get_tool_set
 from tests._helpers.messages import all_message_text as _extract_all_text
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -41,6 +39,9 @@ from tests.e2e.conftest import (
     reset_mock_llm,
     send_user_message_to_session,
 )
+
+# Load the coder tool set for client-side tool execution.
+from zof_neutral.client_tools import get_tool_set as _get_tool_set
 
 _tool_mod = _get_tool_set("coding")
 TOOLS: list[dict[str, Any]] = _tool_mod.TOOLS

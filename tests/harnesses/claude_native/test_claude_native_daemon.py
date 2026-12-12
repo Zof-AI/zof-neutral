@@ -134,7 +134,9 @@ async def test_launch_or_reuse_daemon_runner_rejects_reserved_forwarded_names_be
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A forwarded-name list that could replace runner wiring fails before any request."""
-    monkeypatch.setenv("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY,RUNNER_SERVER_URL")
+    monkeypatch.setenv(
+        "ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY,RUNNER_SERVER_URL"
+    )
     requests: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:

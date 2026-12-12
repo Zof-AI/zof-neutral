@@ -15,14 +15,14 @@ import httpx
 import pytest
 
 import zof_neutral.harnesses.claude_native.forwarder as forwarder
-from zof_neutral.harnesses.claude_native.bridge import (
-    ClaudeHookRecord,
-    record_hook_event,
-)
 from tests.harnesses.claude_native.forwarder._support import (
     _get_recorded_request,
     _seed_subagent_on_disk,
     _start_recording_server,
+)
+from zof_neutral.harnesses.claude_native.bridge import (
+    ClaudeHookRecord,
+    record_hook_event,
 )
 
 

@@ -29,7 +29,6 @@ import httpx
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
-from zof_neutral.runner.identity import token_bound_runner_id
 from tests._helpers.browser import user_page
 from tests._helpers.session import post_session_bundle
 from tests.e2e_ui.collaboration._multi_user_server import (
@@ -39,6 +38,7 @@ from tests.e2e_ui.collaboration._multi_user_server import (
     spawn_multi_user_server,
 )
 from tests.e2e_ui.conftest import _REPO_ROOT, _build_hello_world_bundle
+from zof_neutral.runner.identity import token_bound_runner_id
 
 # ``__public__`` is the synthetic user id the server stores for a public
 # grant (mirrors ``PUBLIC_USER`` in PermissionsModal.tsx).
@@ -316,7 +316,9 @@ def test_share_modal_qr_code_opens_mobile_deep_link(
     qr_dialog = page.get_by_role("dialog").filter(has_text="Scan with your phone").last
     expect(qr_dialog).to_be_visible(timeout=10_000)
     # The QR code is an SVG element inside the dialog.
-    qr_svg = qr_dialog.locator("[aria-label='QR code to open this session in the Zof Neutral app']")
+    qr_svg = qr_dialog.locator(
+        "[aria-label='QR code to open this session in the Zof Neutral app']"
+    )
     expect(qr_svg).to_be_visible(timeout=10_000)
 
     # Closing the QR dialog returns to the share modal (not dismissed

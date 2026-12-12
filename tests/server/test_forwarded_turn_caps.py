@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from starlette.datastructures import Headers
 
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.db_models import current_workspace_id
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ
@@ -32,7 +33,6 @@ from zof_neutral.session_level_cap import (
     TURN_LEVEL_CAP_LABEL,
 )
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests._helpers.statements import recorded_statements
 
 
 @pytest.fixture
@@ -773,7 +773,9 @@ async def test_only_an_exact_native_mirror_can_attribute_a_receipt(capped_input,
     from uuid import uuid4
 
     from zof_neutral.runtime import pending_inputs
-    from zof_neutral.server.routes._sessions.orchestration import _persist_external_conversation_item
+    from zof_neutral.server.routes._sessions.orchestration import (
+        _persist_external_conversation_item,
+    )
 
     store, sid = capped_input
     input_id = uuid4().hex

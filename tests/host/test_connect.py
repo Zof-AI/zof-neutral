@@ -29,6 +29,9 @@ from websockets.exceptions import ConnectionClosedError, InvalidStatus, InvalidU
 from websockets.frames import Close
 from websockets.http11 import Response
 
+from tests._helpers.polling import poll_until_async
+from tests._helpers.providers import isolate_provider_resolution
+from tests.budgets import budget
 from zof_neutral import debug_logging
 from zof_neutral.host import HOST_FATAL_EXIT_CODE, daemon_launch
 from zof_neutral.host.connect import (
@@ -130,9 +133,6 @@ from zof_neutral.runner.identity import (
     token_bound_runner_id,
 )
 from zof_neutral.runtime.harnesses.paths import HARNESS_TMP_PARENT_ENV_VAR
-from tests._helpers.polling import poll_until_async
-from tests._helpers.providers import isolate_provider_resolution
-from tests.budgets import budget
 
 pytestmark = pytest.mark.asyncio
 
@@ -1424,7 +1424,8 @@ async def test_cli_launch_forwards_named_shell_env_to_only_that_sessions_runner(
     assert arcaterm_env["MACTERM_SOCKET"] == "/tmp/macterm-pane-1.sock"
     assert "ARCATERM_PROJECTS_ROOT" not in arcaterm_env
     assert (
-        arcaterm_env["ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES"] == "ARCATERM_CAPABILITY,MACTERM_SOCKET"
+        arcaterm_env["ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES"]
+        == "ARCATERM_CAPABILITY,MACTERM_SOCKET"
     )
     plain_env = spawned_envs["conv_plain"]
     assert not {"ARCATERM_CAPABILITY", "MACTERM_SOCKET"} & plain_env.keys()
@@ -1515,9 +1516,9 @@ async def test_handle_launch_attributes_spawn_failure_to_host(
     tmp_path: Path,
 ) -> None:
     """A spawn OSError (e.g. a full disk) is a host fault, not an unattributed one."""
+    from tests.debug_log_helpers import capture_debug_rows
     from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
     from zof_neutral.host.frames import decode_host_frame, encode_host_frame
-    from tests.debug_log_helpers import capture_debug_rows
 
     host = _make_host_process()
 
@@ -1620,7 +1621,9 @@ async def test_handle_launch_refuses_unconfigured_harness(
         def missing_pi() -> str:
             raise click.ClickException("Pi is not installed")
 
-        monkeypatch.setattr("zof_neutral.harnesses.pi_native.main.resolve_pi_executable", missing_pi)
+        monkeypatch.setattr(
+            "zof_neutral.harnesses.pi_native.main.resolve_pi_executable", missing_pi
+        )
 
     inference_config = None
     if inference_bound:
@@ -2568,8 +2571,8 @@ async def test_watch_runner_reports_unexpected_exit(
     """
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
     monkeypatch.setattr("zof_neutral.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
-    from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
     from tests.debug_log_helpers import capture_debug_rows
+    from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
 
     host = _make_host_process()
     maintenance_reasons: list[str] = []
@@ -3676,7 +3679,9 @@ async def test_workspace_socket_without_its_extra_leaves_the_host_running(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Without `zof-neutral[workspace-api]` the host binds no workspace socket."""
-    monkeypatch.setattr("zof_neutral.host.workspace_binding.workspace_api_installed", lambda: False)
+    monkeypatch.setattr(
+        "zof_neutral.host.workspace_binding.workspace_api_installed", lambda: False
+    )
 
     assert _make_host_process()._bind_workspace_socket() is None
 
@@ -4345,7 +4350,9 @@ async def test_capability_result_publishes_without_full_refresh(
         "zof_neutral.host.connect._unavailable_harness_became_ready", lambda configured: False
     )
     monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S", 0.01)
-    monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0)
+    monkeypatch.setattr(
+        "zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0
+    )
     request: HostInstallHarnessFrame | HostStoreSecretFrame
     result: HostInstallHarnessResultFrame | HostStoreSecretResultFrame
     if operation == "install":
@@ -5950,7 +5957,10 @@ def test_build_runner_env_allowlists_host_env_and_strips_secrets(tmp_path: Path)
     # The runner's Chrome browser bridge attaches to this loopback DevTools address.
     assert env["ZOF_NEUTRAL_CHROME_BROWSER_CDP_URL"] == "http://127.0.0.1:9222"
     # ...and records which session owns which tab in the host's state file.
-    assert env["ZOF_NEUTRAL_CHROME_BROWSER_STATE_FILE"] == "/srv/zof_neutral/chrome-browser/state.json"
+    assert (
+        env["ZOF_NEUTRAL_CHROME_BROWSER_STATE_FILE"]
+        == "/srv/zof_neutral/chrome-browser/state.json"
+    )
     # KUBECONFIG is a filesystem path (not a secret) — kubectl, helm, k9s
     # need it to resolve the user's cluster contexts and namespaces.
     assert env["KUBECONFIG"] == "/home/alice/.kube/config"
@@ -5973,7 +5983,8 @@ def test_build_runner_env_allowlists_host_env_and_strips_secrets(tmp_path: Path)
     # and server callbacks reach the same server instance the host registered on
     # (without the operator also listing it in ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH).
     assert (
-        env["ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS"] == '{"x-databricks-route-hint": "instance-abc"}'
+        env["ZOF_NEUTRAL_DATABRICKS_EXTRA_HEADERS"]
+        == '{"x-databricks-route-hint": "instance-abc"}'
     )
     # Process logging controls forward so host-spawned runners honor --debug
     # and --log-to-stderr.
@@ -6974,7 +6985,9 @@ async def test_connected_host_never_probes_accounts_without_request(
     probe = AsyncMock(side_effect=AssertionError("unexpected account probe"))
     monkeypatch.setattr(host, "_probe_harness_accounts", probe)
     monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_REFRESH_INTERVAL_S", 0.01)
-    monkeypatch.setattr("zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0)
+    monkeypatch.setattr(
+        "zof_neutral.host.connect.HARNESS_READINESS_FULL_REFRESH_INTERVAL_S", 3600.0
+    )
     tunnel = _BlockingTunnel()
 
     serve_task = asyncio.create_task(host._serve_frames(tunnel))  # type: ignore[arg-type]
@@ -11521,7 +11534,8 @@ async def test_handle_launch_supersedes_previous_runner_for_same_session(
     first_env, replacement_env = spawned_envs
     assert first_env["ARCATERM_CAPABILITY"] == "capability-for-pane-1"
     assert (
-        not {"ARCATERM_CAPABILITY", "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES"} & replacement_env.keys()
+        not {"ARCATERM_CAPABILITY", "ZOF_NEUTRAL_RUNNER_SESSION_ENV_NAMES"}
+        & replacement_env.keys()
     )
     _cleanup_host(host)
 
@@ -13111,7 +13125,9 @@ def test_fs_reader_picks_up_a_repo_created_after_first_request(
 
 
 async def test_host_answers_plugins_over_the_tunnel(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("zof_neutral.host.plugins.discover_plugins", lambda: [{"name": "hooks-only"}])
+    monkeypatch.setattr(
+        "zof_neutral.host.plugins.discover_plugins", lambda: [{"name": "hooks-only"}]
+    )
     host = _make_host_process()
     ws = _RecordingWS()
     host._start_frame_task(ws, encode_host_frame(HostPluginsFrame("p")))
@@ -13221,7 +13237,9 @@ def test_run_host_process_classifies_how_the_host_ended(
     expected: str,
 ) -> None:
     caplog.set_level(logging.INFO, logger="zof_neutral.host.crash_reporting")
-    monkeypatch.setattr("zof_neutral.host.connect._serve_host_until_exit", lambda *_a, **_k: serve())
+    monkeypatch.setattr(
+        "zof_neutral.host.connect._serve_host_until_exit", lambda *_a, **_k: serve()
+    )
 
     with contextlib.suppress(SystemExit, KeyboardInterrupt):
         run_host_process(

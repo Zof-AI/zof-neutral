@@ -17,6 +17,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests.e2e._harness_probes import skip_if_harness_cli_missing
+from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
 from zof_neutral.inner.executor import (
     ExecutorConfig,
     ExecutorError,
@@ -28,8 +30,6 @@ from zof_neutral.inner.pi_harness import _build_pi_executor
 from zof_neutral.models.model_catalog import ModelEntry
 from zof_neutral.models.model_metadata import ModelCapability, ModelMetadata, ModelWireAPI
 from zof_neutral.onboarding.providers import ModelInfo
-from tests.e2e._harness_probes import skip_if_harness_cli_missing
-from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
 
 _FIRST_ANSWER = "PI_RETRY_FIRST_ANSWER_RECOVERED"
 _SECOND_ANSWER = "PI_RETRY_SECOND_ANSWER_IN_SYNC"
@@ -201,7 +201,9 @@ async def test_pi_session_stays_in_sync_after_retry_recovery(
             "zof_neutral.models.model_catalog.fetch_databricks_model_service_entries",
             lambda *_, **__: [entry],
         )
-        monkeypatch.setattr("zof_neutral.models.model_catalog.catalog_model_entries", lambda *_: [])
+        monkeypatch.setattr(
+            "zof_neutral.models.model_catalog.catalog_model_entries", lambda *_: []
+        )
         monkeypatch.setattr(
             "zof_neutral.inner.pi_executor._databricks_workspace_url_for_gateway",
             lambda *_args, **_kwargs: gateway_url,
@@ -262,7 +264,9 @@ async def test_pi_session_stays_in_sync_after_retry_recovery(
     for name in _STALE_HARNESS_ENV:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setattr("zof_neutral.inner.pi_settings.DEFAULT_PI_AGENT_DIR", home / ".pi" / "agent")
+    monkeypatch.setattr(
+        "zof_neutral.inner.pi_settings.DEFAULT_PI_AGENT_DIR", home / ".pi" / "agent"
+    )
     monkeypatch.setenv("HARNESS_PI_SKILLS_FILTER", '"none"')
     if sandboxed:
         monkeypatch.setenv(

@@ -128,7 +128,10 @@ from zof_neutral.process_logging import (
     log_once,
     redact_log_text,
 )
-from zof_neutral.runtime.prompt import CODEX_ZOF_ADVISORY_INSTRUCTION, append_framework_instructions
+from zof_neutral.runtime.prompt import (
+    CODEX_ZOF_ADVISORY_INSTRUCTION,
+    append_framework_instructions,
+)
 from zof_neutral.util.reasoning_effort import (
     CODEX_NATIVE_EFFORTS,
     EFFORT_ORDER,

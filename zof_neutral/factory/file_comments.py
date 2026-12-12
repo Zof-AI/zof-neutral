@@ -210,7 +210,9 @@ def reply(
 
 def _require_author(caller: FactoryCaller, comment: Comment, action: str) -> None:
     if comment.created_by is not None and comment.created_by != caller.user_id:
-        raise ZofNeutralError(f"Only the comment's author can {action} it", code=ErrorCode.FORBIDDEN)
+        raise ZofNeutralError(
+            f"Only the comment's author can {action} it", code=ErrorCode.FORBIDDEN
+        )
 
 
 def update_comment(

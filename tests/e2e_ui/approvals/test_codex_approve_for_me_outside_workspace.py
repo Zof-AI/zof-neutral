@@ -33,7 +33,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests.e2e_ui.conftest import (
     _create_native_codex_session,
     _ensure_runner_online,
@@ -43,6 +42,7 @@ from tests.e2e_ui.conftest import (
     reset_mock_llm,
     set_fallback_mock_llm,
 )
+from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 
 from ..messages.test_message_render_parity import _ASSISTANT, _ensure_chat_view, _send
 

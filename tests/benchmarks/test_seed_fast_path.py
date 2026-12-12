@@ -123,7 +123,8 @@ def test_seed_fast_path_row_counts_and_read_path(tmp_path: Path) -> None:
         # each owned by "local"; the other 20 stay unfiled (project_id IS NULL).
         filed = conn.execute(
             text(
-                "SELECT COUNT(*) FROM zof_neutral_conversation_metadata WHERE project_id IS NOT NULL"
+                "SELECT COUNT(*) FROM zof_neutral_conversation_metadata WHERE project_id IS NOT "
+                "NULL"
             )
         ).scalar_one()
         assert filed == 30
@@ -250,7 +251,8 @@ def test_seed_slow_path_non_sqlite() -> None:
     uri = os.environ.get("ZOF_NEUTRAL_BENCH_NONSQLITE_URI")
     if not uri:
         pytest.skip(
-            "set ZOF_NEUTRAL_BENCH_NONSQLITE_URI to a non-SQLite URI to exercise the slow seed path"
+            "set ZOF_NEUTRAL_BENCH_NONSQLITE_URI to a non-SQLite URI to exercise the slow seed "
+            "path"
         )
     assert make_url(uri).get_backend_name() != "sqlite"
 

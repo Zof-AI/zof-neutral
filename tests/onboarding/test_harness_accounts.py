@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.polling import poll_until
 from zof_neutral import harness_accounts as account_types
 from zof_neutral.inner import _proc
 from zof_neutral.onboarding import harness_accounts, harness_login
 from zof_neutral.onboarding.opencode_auth import OpenCodeAuthSummary
-from tests._helpers.polling import poll_until
 
 
 def _executable(path: Path, body: str) -> None:

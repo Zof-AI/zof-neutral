@@ -67,7 +67,7 @@ _CONFIG: _CrashConfig = {
     "version": "unknown",
     "crashes_dir": None,
     "keep_reports": 10,
-    "first_party_prefixes": ("zof-neutral",),
+    "first_party_prefixes": ("zof_neutral",),
 }
 
 # Reentrancy guard: if handling a crash itself raises, we must not

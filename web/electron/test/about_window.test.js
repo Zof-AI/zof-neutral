@@ -187,7 +187,7 @@ describe("resolveAppIconDataUrl", () => {
         createFromPath: () => fakeImage("fallback"),
       },
       platform: "darwin",
-      executablePath: "/Applications/ZofNeutral.app/Contents/MacOS/ZofNeutral",
+      executablePath: "/Applications/Zof Neutral.app/Contents/MacOS/ZofNeutral",
       fallbackIconPath: "/app/icons/icon.png",
     });
 
@@ -203,7 +203,7 @@ describe("resolveAppIconDataUrl", () => {
         createFromPath: () => fakeImage("fallback"),
       },
       platform: "darwin",
-      executablePath: "/Applications/ZofNeutral.app/Contents/MacOS/ZofNeutral",
+      executablePath: "/Applications/Zof Neutral.app/Contents/MacOS/ZofNeutral",
       fallbackIconPath: "/app/icons/icon.png",
     });
 
@@ -252,7 +252,7 @@ describe("About window", () => {
     assert.match(script, /api\?\.close\(\)/);
     assert.match(preload, /downloadDesktopUpdate:[\s\S]*about-download-desktop-update/);
     assert.match(preload, /installDesktopUpdate:[\s\S]*about-install-desktop-update/);
-    assert.match(preload, /onDesktopUpdateStatus:[\s\S]*zofNeutral:update-status/);
+    assert.match(preload, /onDesktopUpdateStatus:[\s\S]*zof-neutral:update-status/);
     assert.match(preload, /close:\s*\(\)\s*=>\s*ipcRenderer\.send\("zof-neutral:about-close"\)/);
   });
 

@@ -44,7 +44,11 @@ class ServerState(dict[str, object]):
 
 
 def prepared_repro_environment() -> dict[str, str]:
-    keys = ("ZOF_NEUTRAL_REPRO_SERVER_URL", "ZOF_NEUTRAL_REPRO_MODEL_URL", "ZOF_NEUTRAL_REPRO_RUNNER_ID")
+    keys = (
+        "ZOF_NEUTRAL_REPRO_SERVER_URL",
+        "ZOF_NEUTRAL_REPRO_MODEL_URL",
+        "ZOF_NEUTRAL_REPRO_RUNNER_ID",
+    )
     values = {key: os.environ.get(key, "") for key in keys}
     if any(values.values()) and not all(values.values()):
         missing = ", ".join(key for key, value in values.items() if not value)

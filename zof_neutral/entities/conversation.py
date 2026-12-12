@@ -471,7 +471,9 @@ def external_item_id(session_id: str, source_id: str) -> str:
     :param source_id: The harness's own record id, e.g. a transcript uuid.
     :returns: A hex uuid5, so a re-forwarded item maps to the same id.
     """
-    return uuid.uuid5(uuid.NAMESPACE_URL, f"zof-neutral-external-item:{session_id}:{source_id}").hex
+    return uuid.uuid5(
+        uuid.NAMESPACE_URL, f"zof-neutral-external-item:{session_id}:{source_id}"
+    ).hex
 
 
 def synthesize_conversation_title(

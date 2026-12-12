@@ -15,6 +15,22 @@ from typing import Any
 import httpx
 import pytest
 
+from tests._helpers.providers import isolate_provider_resolution
+from tests.budgets import budget
+from tests.runner.conftest import (
+    _build_app_for_spec,
+    _build_app_with_mcp_tool,
+    _build_interrupt_app,
+    _build_lifecycle_app,
+    _FakeFileServerClient,
+    _FakeProcessManager,
+    _ReadTimeoutTransport,
+    _runner_client,
+    _ScriptedHarnessClient,
+    _spec_resolver_returning,
+    _sse,
+)
+from tests.runner.helpers import NullServerClient
 from zof_neutral.debug_logging import record_to_row
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.errors import ErrorCode, ZofNeutralError
@@ -37,22 +53,6 @@ from zof_neutral.runner.resource_registry import (
     SessionResourceRegistry,
 )
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec, LocalToolInfo
-from tests._helpers.providers import isolate_provider_resolution
-from tests.budgets import budget
-from tests.runner.conftest import (
-    _build_app_for_spec,
-    _build_app_with_mcp_tool,
-    _build_interrupt_app,
-    _build_lifecycle_app,
-    _FakeFileServerClient,
-    _FakeProcessManager,
-    _ReadTimeoutTransport,
-    _runner_client,
-    _ScriptedHarnessClient,
-    _spec_resolver_returning,
-    _sse,
-)
-from tests.runner.helpers import NullServerClient
 
 
 @pytest.mark.asyncio
@@ -345,7 +345,9 @@ async def test_resolve_native_spawn_env_hermes_writes_policy_hook_before_build()
         return {"HERMES_BRIDGE": session_id}
 
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr("zof_neutral.harnesses.hermes_native.bridge.write_policy_hook_config", _fake_write)
+        mp.setattr(
+            "zof_neutral.harnesses.hermes_native.bridge.write_policy_hook_config", _fake_write
+        )
         mp.setattr(
             "zof_neutral.harnesses.hermes_native.bridge.build_hermes_native_spawn_env", _fake_build
         )

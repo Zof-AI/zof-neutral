@@ -11,10 +11,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.server.helpers import create_test_session
 from zof_neutral.entities.conversation import MessageData, NewConversationItem
 from zof_neutral.errors import ErrorCategory
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests.server.helpers import create_test_session
 
 _DENIAL_DETAILS = "Received http2 header with status: 403"
 

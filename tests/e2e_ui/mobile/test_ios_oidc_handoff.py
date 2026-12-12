@@ -32,12 +32,12 @@ from fastapi import FastAPI, Request
 from playwright.sync_api import Browser, Playwright, expect
 from starlette.responses import HTMLResponse
 
+from tests.e2e_ui.conftest import _find_free_port
 from zof_neutral.server.admin_list import AdminList
 from zof_neutral.server.auth import UnifiedAuthProvider
 from zof_neutral.server.oidc import OIDCConfig
 from zof_neutral.server.routes import auth as auth_routes
 from zof_neutral.server.routes.auth import create_auth_router
-from tests.e2e_ui.conftest import _find_free_port
 
 _COOKIE_SECRET = b"i" * 32
 _IDP_TOKEN_URL = "https://idp.example.test/token"

@@ -11,6 +11,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
+from tests.budgets import budget
+from tests.server.integration.test_hosts_api import _HOST_ID, _connect_host, _StubAuthProvider
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.host.frames import (
     CAP_CHROME_PROFILE_SETUP,
@@ -35,8 +37,6 @@ from zof_neutral.server.routes.host_tunnel import create_host_tunnel_router
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.budgets import budget
-from tests.server.integration.test_hosts_api import _HOST_ID, _connect_host, _StubAuthProvider
 
 _FrameT = TypeVar("_FrameT")
 _OWNER = {"x-test-user": "owner@example.com"}

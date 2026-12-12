@@ -11,9 +11,9 @@ import httpx
 import pytest
 import yaml
 
+from tests._helpers.compat import meets_min_server_version
 from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from zof_neutral.spec import load
-from tests._helpers.compat import meets_min_server_version
 
 
 def _registry_bundle() -> bytes:

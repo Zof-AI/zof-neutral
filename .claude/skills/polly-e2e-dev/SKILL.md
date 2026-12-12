@@ -205,7 +205,7 @@ uv run --frozen --group test python -m pytest \
 
 The driver reaps everything it starts, including the per-conversation
 `zof_neutral.host._daemon_entry` / `runner._entry` / `harnesses._runner`
-subprocesses an `zof-neutral run` turn spawns (a plain server SIGTERM leaves these
+subprocesses a `zof-neutral run` turn spawns (a plain server SIGTERM leaves these
 orphaned). The sweep is scoped to this interpreter, so it never touches another
 worktree. After a **live** session, sweep manually:
 

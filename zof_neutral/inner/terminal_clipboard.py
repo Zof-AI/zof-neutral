@@ -192,7 +192,8 @@ def _main() -> int:
     payload = sys.stdin.buffer.read(MAX_CLIPBOARD_BYTES + 1)
     if not payload:
         print(
-            "Zof Neutral terminal copying does not support clearing the clipboard.", file=sys.stderr
+            "Zof Neutral terminal copying does not support clearing the clipboard.",
+            file=sys.stderr,
         )
         return 1
     if _copy_to_terminal(sys.argv[1], payload):

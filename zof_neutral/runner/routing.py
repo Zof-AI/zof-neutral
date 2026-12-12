@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.harness_aliases import canonicalize_harness
 from zof_neutral.runner.transports.ws_tunnel.transport import WSTunnelTransport
 from zof_neutral.runtime import telemetry

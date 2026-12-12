@@ -12,6 +12,8 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.dialects import mysql, postgresql, sqlite
 
+from tests._helpers.statements import recorded_statements
+from tests.factory._beta_helpers import FakeClock
 from zof_neutral.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
 from zof_neutral.factory import identity_store, project_settings, ticket_store
 from zof_neutral.factory.beta import store as beta_store
@@ -20,8 +22,6 @@ from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
 from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
 from zof_neutral.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.factory._beta_helpers import FakeClock
 
 OWNER = "owner@example.test"
 _HINT = re.compile(r"(?:FROM|UPDATE(?: /\*.*?\*/)*) (\w+)(?: AS (\w+))? FORCE INDEX \((\w+)\)")
@@ -35,7 +35,10 @@ _TICKET_NAMES = {
     "delete_ticket_sessions": None,
 }
 _QUERY_LIMITS = {
-    **{f"zof_neutral.factory.ticket_store.{name}": budget for name, budget in _TICKET_NAMES.items()},
+    **{
+        f"zof_neutral.factory.ticket_store.{name}": budget
+        for name, budget in _TICKET_NAMES.items()
+    },
     "zof_neutral.factory.identity_store.delete_project_identities": None,
     "zof_neutral.factory.project_settings.select_projects_with_lead": (
         project_settings.LEAD_LOOKUP_MAX_EXECUTION_MS

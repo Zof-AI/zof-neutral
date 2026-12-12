@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 import zof_neutral.git_providers.code_host_instances as code_host_instances
+from tests.budgets import budget
 from zof_neutral.git_providers.code_host_instances import (
     NO_INSTANCES,
     CodeHostInstance,
@@ -24,7 +25,6 @@ from zof_neutral.git_providers.code_host_instances import (
     CodeHostInstances,
     load_code_host_instances,
 )
-from tests.budgets import budget
 
 KNOWN = frozenset({"line_counts", "linked_pr_diff", "review_threads", "comment_posting"})
 SECRET_ARGUMENT = "s3cr3t-argument-value"
@@ -372,7 +372,7 @@ def test_the_instance_modules_import_only_the_standard_library() -> None:
         name
         for name in result.stdout.split()
         if name.partition(".")[0] not in sys.stdlib_module_names
-        and name not in {"zof-neutral", "zof_neutral._env_compat"}
+        and name != "zof_neutral"
         and not name.startswith("zof_neutral.git_providers")
     ]
     assert outside == []

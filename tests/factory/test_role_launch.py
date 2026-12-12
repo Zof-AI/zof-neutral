@@ -158,7 +158,9 @@ async def test_codex_reports_persist_explicit_role_permissions(
     mode: str | None, profile: bool, reviewer: str | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from zof_neutral.entities.conversation import Conversation
-    from zof_neutral.harnesses.codex_native.forwarder import _codex_terminal_launch_args_from_settings
+    from zof_neutral.harnesses.codex_native.forwarder import (
+        _codex_terminal_launch_args_from_settings,
+    )
     from zof_neutral.server.routes._sessions.helpers import (
         _persist_external_codex_approval_mode_change,
     )

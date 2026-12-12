@@ -18,11 +18,11 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
+from tests._helpers.pi_native import seed_pi_own_login_catalog
 from zof_neutral.harnesses.pi_native import auth_command
 from zof_neutral.harnesses.pi_native import credentials as creds
 from zof_neutral.inner._proc import process_alive
 from zof_neutral.onboarding.providers import ModelInfo
-from tests._helpers.pi_native import seed_pi_own_login_catalog
 
 
 @pytest.fixture(autouse=True)
@@ -477,7 +477,9 @@ def test_inline_databricks_gateway_mlflow_url_derives_surfaces_from_origin(
     assert rendered["zof-neutral-mlflow"]["baseUrl"] == (
         "https://wkspc.cloud.databricks.com/ai-gateway/mlflow/v1"
     )
-    assert [m["id"] for m in rendered["zof-neutral-mlflow"]["models"]] == ["system.ai.gemini-3-flash"]
+    assert [m["id"] for m in rendered["zof-neutral-mlflow"]["models"]] == [
+        "system.ai.gemini-3-flash"
+    ]
 
 
 def test_inline_databricks_gateway_partial_listing_keeps_default_on_declared_surface(
@@ -532,7 +534,9 @@ def test_inline_databricks_gateway_keeps_configured_limits_on_default(
 
     assert provider is not None
     rendered = provider.to_models_config()["providers"]
-    entry = next(m for m in rendered["zof-neutral-openai"]["models"] if m["id"] == "system.ai.gpt-5")
+    entry = next(
+        m for m in rendered["zof-neutral-openai"]["models"] if m["id"] == "system.ai.gpt-5"
+    )
     assert entry["contextWindow"] == 1_000_000
     assert entry["maxTokens"] == 8192
 
@@ -957,7 +961,7 @@ def test_resolve_managed_selection_stays_managed_despite_pi_own_login_collision(
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
 
     provider = creds.resolve_pi_native_provider(
-        model=f"zof_neutral/{provider_id}/{model_id}", config_loader=_openrouter_default_pi_config
+        model=f"zof-neutral/{provider_id}/{model_id}", config_loader=_openrouter_default_pi_config
     )
 
     assert provider is not None
@@ -2671,7 +2675,9 @@ def test_databricks_profile_registers_gpt_provider(monkeypatch: pytest.MonkeyPat
     assert "supportsReasoningEffort" not in openai_entry["compat"]
     assert any(m["id"] == "databricks-gpt-5-5" for m in openai_entry["models"])
     completions_entry = cfg["providers"].get("zof-neutral-completions")
-    assert completions_entry is not None, "zof-neutral-completions provider missing from models.json"
+    assert completions_entry is not None, (
+        "zof-neutral-completions provider missing from models.json"
+    )
     assert completions_entry["api"] == "openai-completions"
     assert "supportsReasoningEffort" not in completions_entry["compat"]
     assert any(m["id"] == "databricks-gpt-5-4" for m in completions_entry["models"])
@@ -3219,7 +3225,9 @@ def test_uncataloged_custom_claude_endpoint_stays_on_primary(
     provider = _databricks_provider_without_catalog(monkeypatch, "prod-claude-sonnet-pt")
 
     cfg = provider.to_models_config()
-    assert [m["id"] for m in cfg["providers"]["zof-neutral"]["models"]] == ["prod-claude-sonnet-pt"]
+    assert [m["id"] for m in cfg["providers"]["zof-neutral"]["models"]] == [
+        "prod-claude-sonnet-pt"
+    ]
     assert provider.unroutable_model_warning() is None
 
 
@@ -4109,7 +4117,9 @@ def test_connect_broker_managed_host_resolves_without_configured_provider(
     )
     monkeypatch.setattr(
         "zof_neutral.host.databricks_credential.broker_token_command",
-        lambda host, *a, **k: "python3 -m zof_neutral.host.databricks_credential token --coords /x",
+        lambda host, *a, **k: (
+            "python3 -m zof_neutral.host.databricks_credential token --coords /x"
+        ),
     )
     monkeypatch.setattr(
         "zof_neutral.onboarding.ucode_state.read_ucode_state",

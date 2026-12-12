@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.runner.transports.ws_tunnel.diagnostics import TunnelDiagnostics
 from zof_neutral.runner.transports.ws_tunnel.frames import (
     HelloFrame,
@@ -24,7 +25,6 @@ from zof_neutral.runner.transports.ws_tunnel.registry import (
     TunnelRegistry,
     WSChannelState,
 )
-from tests.budgets import budget
 
 
 class _NoopWS:

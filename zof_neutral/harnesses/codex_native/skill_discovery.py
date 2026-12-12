@@ -31,7 +31,9 @@ async def _loaded_skills(
         env={**os.environ, "CODEX_HOME": str(codex_home)},
         cwd=cwd,
     )
-    client = CodexAppServerClient(ws_url=listen_url, client_name="zof-neutral-codex-skill-discovery")
+    client = CodexAppServerClient(
+        ws_url=listen_url, client_name="zof-neutral-codex-skill-discovery"
+    )
     try:
         async with asyncio.timeout(5):
             await _wait_for_discovery_listener(discovery, port)

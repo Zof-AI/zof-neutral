@@ -14,8 +14,8 @@ import json
 import logging
 
 import pytest
-from zof_neutral_client import PaginatedList
 from prompt_toolkit.document import Document
+from zof_neutral_client import PaginatedList
 
 from zof_neutral.repl._repl import (
     _SLASH_COMMAND_ALIASES,

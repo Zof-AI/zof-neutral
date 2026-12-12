@@ -19,6 +19,24 @@ import pytest_asyncio
 from fastapi import FastAPI
 from starlette.datastructures import Headers
 
+from tests._helpers.polling import poll_until_async
+from tests.budgets import budget
+from tests.server.helpers import (
+    RecordingRunner,
+    build_agent_bundle,
+    create_test_agent,
+    install_recording_runner,
+)
+from tests.server.integration.test_managed_launch_failure_teardown import (
+    _Env,
+)
+from tests.server.integration.test_managed_launch_failure_teardown import (
+    teardown_env as teardown_env,
+)
+from tests.server.integration.test_sessions_native_kickoff_duplicate import (
+    _simulate_transcript_forwarder_echo,
+)
+from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
 from zof_neutral.db.db_models import current_workspace_id
 from zof_neutral.entities.conversation import ErrorData, MessageData, NewConversationItem
 from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
@@ -48,24 +66,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyCon
 from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests._helpers.polling import poll_until_async
-from tests.budgets import budget
-from tests.server.helpers import (
-    RecordingRunner,
-    build_agent_bundle,
-    create_test_agent,
-    install_recording_runner,
-)
-from tests.server.integration.test_managed_launch_failure_teardown import (
-    _Env,
-)
-from tests.server.integration.test_managed_launch_failure_teardown import (
-    teardown_env as teardown_env,
-)
-from tests.server.integration.test_sessions_native_kickoff_duplicate import (
-    _simulate_transcript_forwarder_echo,
-)
-from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
 
 pytestmark = pytest.mark.asyncio
 _TEXT = "Run the saved first message after the browser has gone."
@@ -140,7 +140,9 @@ async def startup_env(teardown_env: _Env, monkeypatch: pytest.MonkeyPatch) -> As
         pass
 
     monkeypatch.setattr(routes_core, "_run_managed_launch", wait_for_provisioning)
-    monkeypatch.setattr("zof_neutral.server.routes.sessions._ensure_runner_relay_ready", relay_ready)
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", relay_ready
+    )
     yield teardown_env
     await teardown_env.app.state.startup_inputs.shutdown()
     for task in tasks:
@@ -316,7 +318,10 @@ async def test_dropped_automatic_windows_keep_authored_inputs_and_queue_one_catc
 async def test_catch_up_survives_legacy_reader_refusal(db_uri: str) -> None:
     """Guard a mixed-version refusal that can erase a note after its count was reset."""
     from zof_neutral.server.host_registry import HostRegistry
-    from zof_neutral.stores.automatic_updates import parse_automatic_expiry, record_expired_automatic
+    from zof_neutral.stores.automatic_updates import (
+        parse_automatic_expiry,
+        record_expired_automatic,
+    )
 
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
@@ -366,7 +371,9 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
     from zof_neutral.server.scheduled.telemetry import run_log_context
     from zof_neutral.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL
     from zof_neutral.stores.conversation_store import MAX_PENDING_INPUTS
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     service = auth_app.state.startup_inputs
     auth_app.state.feature_flags = resolve_feature_flags(
@@ -506,7 +513,9 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
 async def test_workflow_plan_is_available_while_managed_first_input_waits_for_host(
     startup_env: _Env,
 ) -> None:
-    startup_env.app.state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": "workflows"})
+    startup_env.app.state.feature_flags = resolve_feature_flags(
+        {"ZOF_NEUTRAL_FEATURES": "workflows"}
+    )
     saved = await startup_env.client.post(
         "/v1/workflows",
         json={
@@ -2003,12 +2012,14 @@ async def test_undelivered_inputs_name_the_transcript_items_around_them(
 async def test_registration_timeout_fences_prompt_before_provider_hint(
     startup_env: _Env, db_uri: str
 ) -> None:
-    from zof_neutral.server.managed_hosts import ManagedLaunchTracker
-    from zof_neutral.server.scheduled.fire import _ClaimedRunRecorder
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.helpers import FakeSandboxLauncher
     from tests.server.scheduled.test_claimed_fire import _claim, _deps, _runs
     from tests.server.test_managed_hosts import _injected_config
+    from zof_neutral.server.managed_hosts import ManagedLaunchTracker
+    from zof_neutral.server.scheduled.fire import _ClaimedRunRecorder
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     env = startup_env
     session_id = await _create(env)
@@ -2474,11 +2485,11 @@ async def test_runner_recovery_backs_off_resets_for_work_and_stops_on_disconnect
     if failed_reads in ("blocked_catch_up", "housekeeping_off"):
         caplog.set_level(logging.INFO)
         # Admission refusal must not turn a failed-only queue into busy-looping work.
+        from tests._helpers.statements import recorded_statements
         from zof_neutral.runner.transports.ws_tunnel.frames import HelloFrame
         from zof_neutral.runner.transports.ws_tunnel.registry import TunnelRegistry
         from zof_neutral.stores.automatic_updates import record_expired_automatic
         from zof_neutral.stores.conversation_store import MAX_PENDING_INPUTS
-        from tests._helpers.statements import recorded_statements
 
         env.app.state.feature_flags = resolve_feature_flags(
             {
@@ -2751,10 +2762,10 @@ async def test_saved_input_scans_obey_live_load_gates(
 
     import sqlalchemy as sa
 
-    from zof_neutral.server.feature_flags import FeatureFlags
-    from zof_neutral.server.host_registry import HostRegistry
     from tests._helpers.statements import recorded_statements
     from tests.server.test_host_registry import FakeWebSocket, _make_hello
+    from zof_neutral.server.feature_flags import FeatureFlags
+    from zof_neutral.server.host_registry import HostRegistry
 
     store = SqlAlchemyConversationStore(db_uri)
     host_id, runner_id = uuid4().hex, uuid4().hex
@@ -2857,9 +2868,9 @@ async def test_cancelled_receipt_wait_uses_a_five_second_off_budget(
     """A stopped session stays idle for four seconds and still releases on receipt completion."""
     from types import SimpleNamespace
 
+    from tests._helpers.statements import recorded_statements
     from zof_neutral.server.feature_flags import FeatureFlags
     from zof_neutral.server.host_registry import HostRegistry
-    from tests._helpers.statements import recorded_statements
 
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation(agent_id=uuid4().hex, runner_id="receipt-runner")

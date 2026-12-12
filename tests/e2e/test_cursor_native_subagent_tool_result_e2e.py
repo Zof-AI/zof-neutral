@@ -44,7 +44,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.harnesses.cursor_native.bridge import bridge_dir_for_session_id, kill_session
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
@@ -54,6 +53,7 @@ from tests.e2e.conftest import (
     send_user_message_to_session,
 )
 from tests.e2e.helpers import POLL_INTERVAL_S
+from zof_neutral.harnesses.cursor_native.bridge import bridge_dir_for_session_id, kill_session
 
 pytestmark = [
     pytest.mark.skipif(

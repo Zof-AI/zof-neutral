@@ -16,11 +16,11 @@ import psutil
 import pytest
 from execnet.gateway_io import popen_bootstrapline
 
+from tests._helpers.stdio_jsonrpc import read_json_line
 from zof_neutral.testing.process_reaper import (
     find_leaked_zof_neutral_processes,
     reap_leaked_zof_neutral_processes,
 )
-from tests._helpers.stdio_jsonrpc import read_json_line
 
 # A child that lives until reaped. The argv embeds marker tokens so the
 # matcher can attribute it by command line.

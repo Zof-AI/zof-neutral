@@ -9,6 +9,11 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from tests.factory._beta_helpers import (
+    COUNTS,
+    FakeClock,
+    _docs,
+)
 from zof_neutral.factory.beta import kinds, pr_metrics
 from zof_neutral.factory.beta.pr_metrics import (
     RecordLineStats,
@@ -16,11 +21,6 @@ from zof_neutral.factory.beta.pr_metrics import (
 from zof_neutral.factory.beta.store import (
     BetaCapError,
     SqlAlchemyBetaFactoryStore,
-)
-from tests.factory._beta_helpers import (
-    COUNTS,
-    FakeClock,
-    _docs,
 )
 
 SHA = "a" * 40

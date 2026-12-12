@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.db_models import (
     SqlProjectIdentity,
     SqlProjectShare,
@@ -32,7 +33,6 @@ from zof_neutral.factory.identity_store import (
 from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
 from zof_neutral.stores.project_store.access import LEVEL_MANAGE
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
 
 OWNER = "owner@example.com"
 MANAGER = "manager@example.com"
@@ -149,8 +149,8 @@ def test_other_names_bounds_the_query_and_decryption_without_negative_filters(
     include_lead: bool,
     exclude_self: bool,
 ) -> None:
-    from zof_neutral.db import envelope
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db import envelope
 
     cipher = _BatchCipher()
     monkeypatch.setitem(envelope._ciphers, "factory", cipher)

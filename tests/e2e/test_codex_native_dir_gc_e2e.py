@@ -32,10 +32,10 @@ import httpx
 import psutil
 import pytest
 
-from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
-from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests.e2e.helpers import POLL_INTERVAL_S
+from zof_neutral.harnesses.codex_native import bridge as codex_native_bridge
+from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
 # How long the host gets to reclaim an expired bridge after restart.
 _GC_GRACE_S = 90.0

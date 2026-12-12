@@ -10,14 +10,14 @@ import httpx
 import jwt
 import pytest
 
-from zof_neutral.server.device_grant_store import DeviceGrantStore
-from zof_neutral.server.oidc import derive_code_challenge, generate_code_verifier
 from tests.server.integration.oidc_fixtures import (
     TEST_SIGNING_KEY,
 )
 from tests.server.integration.oidc_fixtures import (
     build_oidc_transport as _build_oidc_app,
 )
+from zof_neutral.server.device_grant_store import DeviceGrantStore
+from zof_neutral.server.oidc import derive_code_challenge, generate_code_verifier
 
 pytestmark = pytest.mark.asyncio
 

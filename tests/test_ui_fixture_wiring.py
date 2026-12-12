@@ -63,7 +63,11 @@ def test_mock_session_uses_owned_config(monkeypatch, tmp_path, harness, owned):
 
 @pytest.mark.parametrize("present", range(1, 7))
 def test_partial_environment_fails_before_spawn(monkeypatch, tmp_path, present):
-    keys = ("ZOF_NEUTRAL_REPRO_SERVER_URL", "ZOF_NEUTRAL_REPRO_MODEL_URL", "ZOF_NEUTRAL_REPRO_RUNNER_ID")
+    keys = (
+        "ZOF_NEUTRAL_REPRO_SERVER_URL",
+        "ZOF_NEUTRAL_REPRO_MODEL_URL",
+        "ZOF_NEUTRAL_REPRO_RUNNER_ID",
+    )
     for index, key in enumerate(keys):
         monkeypatch.setenv(key, "configured" if present & (1 << index) else "")
     spawn = Mock(side_effect=AssertionError("must not spawn a replacement mock"))

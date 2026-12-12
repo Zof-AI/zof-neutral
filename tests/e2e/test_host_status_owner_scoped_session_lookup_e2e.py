@@ -26,11 +26,11 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
-from zof_neutral.server.auth import LEVEL_READ
-from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.host import Host, isolated_host
 from tests._helpers.live_server import isolated_local_server, isolated_process_env, upload_agent
 from tests.e2e.conftest import lookup_agent_id
+from zof_neutral.server.auth import LEVEL_READ
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.timeout(300)
 

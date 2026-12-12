@@ -20,16 +20,23 @@ from zof_neutral_slack.notifications import (
     format_policy_denied,
     format_todos,
 )
+from zof_neutral_slack.setup import SetupFlow, host_unavailable_text
+from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.streaming import (
+    SlackClientProtocol,
+    _AnswerReply,
+)
+from zof_neutral_slack.text import GENERIC_FAILURE_TEXT, strip_bot_mention
 from zof_neutral_slack.zof_neutral import (
     AuthRequiredError,
     HarnessNotConfiguredError,
     HostType,
     HostUnavailableError,
-    ZofNeutralClient,
-    ZofNeutralClientPool,
     RunnerUnavailableError,
     ServerUnreachableError,
     StreamInterruptedError,
+    ZofNeutralClient,
+    ZofNeutralClientPool,
     extract_assistant_text,
     extract_delta,
     extract_elicitation_request,
@@ -39,13 +46,6 @@ from zof_neutral_slack.zof_neutral import (
     extract_policy_denied,
     extract_todos,
 )
-from zof_neutral_slack.setup import SetupFlow, host_unavailable_text
-from zof_neutral_slack.store import SQLiteStore
-from zof_neutral_slack.streaming import (
-    SlackClientProtocol,
-    _AnswerReply,
-)
-from zof_neutral_slack.text import GENERIC_FAILURE_TEXT, strip_bot_mention
 
 # Immediate acknowledgement shown while the session spins up and while the agent
 # works before the first streamed tokens arrive. Deleted only once real content

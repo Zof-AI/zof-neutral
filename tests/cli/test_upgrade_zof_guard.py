@@ -1,4 +1,4 @@
-"""``zof-neutral upgrade`` must never install upstream Zof Neutral."""
+"""``zof-neutral upgrade`` only re-pulls a Zof Neutral source install."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def _info(vcs_url: str | None) -> _InstalledWheelInfo:
     ("vcs_url", "nightly", "refused"),
     [
         (None, False, True),
-        ("git+https://github.com/Zof-AI/zof-neutral.git", False, True),
+        ("git+https://github.com/example/other.git", False, True),
         ("git+https://github.com/Zof-AI/zof-neutral.git@dev", True, True),
         ("git+https://github.com/Zof-AI/zof-neutral.git@dev", False, False),
     ],
@@ -56,11 +56,13 @@ def test_registry_install_refuses_with_source_install_steps(
 
     assert result.exit_code != 0
     assert "git clone https://github.com/Zof-AI/zof-neutral.git" in result.output
-    assert "upstream Zof Neutral" in result.output
+    assert "can't update it" in result.output
 
 
 def test_source_checkout_shows_the_update_steps(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("zof_neutral.update_check._find_repo_root", lambda: Path("/src/zof-neutral"))
+    monkeypatch.setattr(
+        "zof_neutral.update_check._find_repo_root", lambda: Path("/src/zof-neutral")
+    )
 
     result = CliRunner().invoke(cli, ["upgrade"])
 

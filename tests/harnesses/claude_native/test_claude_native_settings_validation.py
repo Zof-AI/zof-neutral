@@ -16,9 +16,6 @@ from unittest.mock import AsyncMock, Mock, call
 import psutil
 import pytest
 
-from zof_neutral.harnesses.claude_native import settings_validation as validation
-from zof_neutral.inner import terminal as terminal_module
-from zof_neutral.inner.terminal import TerminalInstance
 from tests._helpers.polling import poll_until_async
 from tests.harnesses.claude_native._settings_validation_helpers import (
     CAPTURED_DOCTOR as _CAPTURED_DOCTOR,
@@ -33,6 +30,9 @@ from tests.harnesses.claude_native._settings_validation_helpers import (
     DOCTOR_HELP as _HELP,
 )
 from tests.harnesses.claude_native._settings_validation_helpers import validator_policy
+from zof_neutral.harnesses.claude_native import settings_validation as validation
+from zof_neutral.inner import terminal as terminal_module
+from zof_neutral.inner.terminal import TerminalInstance
 
 
 def _gone(process: psutil.Process | int) -> bool:

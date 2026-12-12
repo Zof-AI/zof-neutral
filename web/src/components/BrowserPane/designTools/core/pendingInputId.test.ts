@@ -13,14 +13,14 @@ describe("nativePendingId", () => {
   it("names a request's pending input as the server does", async () => {
     // make_pending_id("conv_outbox", ...) in zof_neutral/runtime/pending_inputs.py
     expect(await nativePendingId("conv_outbox", "0123456789abcdef0123456789abcdef")).toBe(
-      "pending_5ba89dae29a15245929ebf6e5221a55d",
+      "pending_8181b01e04455710b2b57df1f8b4e25a",
     );
   });
 
   it("names it the same without crypto.subtle (an insecure context)", async () => {
     vi.stubGlobal("crypto", {});
     expect(await nativePendingId("conv_outbox", "0123456789abcdef0123456789abcdef")).toBe(
-      "pending_5ba89dae29a15245929ebf6e5221a55d",
+      "pending_8181b01e04455710b2b57df1f8b4e25a",
     );
   });
 });

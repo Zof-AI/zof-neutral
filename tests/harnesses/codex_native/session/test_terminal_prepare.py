@@ -13,12 +13,12 @@ import click
 import httpx
 import pytest
 
-from zof_neutral._runner_startup import RunnerStartupProgress
-from zof_neutral.harnesses.codex_native import main as codex_native
-from zof_neutral.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
 from tests.harnesses.codex_native.session._support import (
     _write_source_rollout,
 )
+from zof_neutral._runner_startup import RunnerStartupProgress
+from zof_neutral.harnesses.codex_native import main as codex_native
+from zof_neutral.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
 
 
 def test_wrapper_spec_startup_instructions_resolves_prompt(tmp_path: Path) -> None:

@@ -24,34 +24,6 @@ import pytest_asyncio
 from fastapi import FastAPI
 from starlette.datastructures import Headers
 
-from zof_neutral.db.db_models import current_workspace_id
-from zof_neutral.entities import MessageData, NewConversationItem
-from zof_neutral.errors import ErrorCode, ZofNeutralError
-from zof_neutral.host.frames import CAP_MCP_REGISTRY, HostHelloFrame
-from zof_neutral.mcp_selection import FACTORY_MCP_SELECTION, MCP_SELECTION_PREFIX
-from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from zof_neutral.runtime.agent_cache import AgentCache
-from zof_neutral.server.app import create_app
-from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
-from zof_neutral.server.feature_flags import resolve_feature_flags
-from zof_neutral.server.routes import sessions as sessions_module
-from zof_neutral.server.routes._sessions import orchestration
-from zof_neutral.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-from zof_neutral.server.routes._sessions.helpers import _HostLaunchAttempt
-from zof_neutral.server.routes.sessions import routes_events
-from zof_neutral.server.schemas import SessionEventInput
-from zof_neutral.server.sharing_settings import DefaultPublicSessions
-from zof_neutral.server.startup_inputs import ManagedStartupInputs
-from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
-from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from zof_neutral.stores.artifact_store.local import LocalArtifactStore
-from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from zof_neutral.stores.host_store import HostStore
-from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from zof_neutral.tools.browser_agent_tools import BROWSER_AGENT_TOOLS_LABEL
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.server.helpers import all_session_ids, register_test_runner
@@ -80,6 +52,34 @@ from tests.server.integration._session_continuation import (
 from tests.server.integration._session_continuation import (
     live_runner as live_runner,
 )
+from zof_neutral.db.db_models import current_workspace_id
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.host.frames import CAP_MCP_REGISTRY, HostHelloFrame
+from zof_neutral.mcp_selection import FACTORY_MCP_SELECTION, MCP_SELECTION_PREFIX
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.routes import sessions as sessions_module
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+from zof_neutral.server.routes._sessions.helpers import _HostLaunchAttempt
+from zof_neutral.server.routes.sessions import routes_events
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.sharing_settings import DefaultPublicSessions
+from zof_neutral.server.startup_inputs import ManagedStartupInputs
+from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.tools.browser_agent_tools import BROWSER_AGENT_TOOLS_LABEL
 
 pytestmark = pytest.mark.asyncio
 
@@ -1034,11 +1034,11 @@ async def test_a_capped_native_continuation_transfers_its_terminal_and_replays_a
     _app.state.host_store.upsert_on_connect(host_id=_HOST_ID, name="laptop", user_id=_OWNER)
     new_id = await create_placed_session(client, store)
     store.set_labels(new_id, {_TURN_LEVEL_CAP_LABEL: str(LEVEL_EDIT)})
+    from tests.server.test_provider_sandbox_profiles import _BUILD, _Profiles, _Provider
     from zof_neutral.factory.role_launch import ROLE_CONTINUATION_SOURCE_LABEL_KEY
     from zof_neutral.native._native_supersession import clear_replacement_create_body
     from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
     from zof_neutral.server.sandbox_profiles import SandboxProfileCatalog
-    from tests.server.test_provider_sandbox_profiles import _BUILD, _Profiles, _Provider
 
     profiles = _Profiles(allowed={(_OWNER, current_workspace_id()): [_BUILD]})
     catalog = SandboxProfileCatalog(
@@ -1106,7 +1106,10 @@ async def test_a_capped_native_continuation_transfers_its_terminal_and_replays_a
         reserve_input,
     )
     from zof_neutral.server.startup_inputs import StartupInputContext
-    from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL
+    from zof_neutral.session_level_cap import (
+        FORWARDED_INPUT_CAP_LABEL,
+        FORWARDED_INPUTS_CLOSED_LABEL,
+    )
 
     _app.state.factory_forwarded_caps_enabled = lambda: True
     forwarded = ManagedStartupInputs(store, None)

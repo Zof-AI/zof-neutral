@@ -601,7 +601,8 @@ class DatabricksSandboxLauncher(SandboxLauncher):
         result = self.run(
             sandbox_id,
             'umask 077; mkdir -p "$HOME/.zof-neutral" && '
-            'printf %s "$ZOF_NEUTRAL_PROXY_BEARER_VALUE" > "$HOME/.zof-neutral/proxy-bearer.tmp" && '
+            'printf %s "$ZOF_NEUTRAL_PROXY_BEARER_VALUE" > "$HOME/.zof-neutral/proxy-bearer.tmp" '
+            "&& "
             'mv -f "$HOME/.zof-neutral/proxy-bearer.tmp" "$HOME/.zof-neutral/proxy-bearer" && '
             'printf %s "$HOME/.zof-neutral/proxy-bearer"',
             envs={"ZOF_NEUTRAL_PROXY_BEARER_VALUE": self._current_bearer()},

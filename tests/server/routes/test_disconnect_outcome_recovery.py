@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.debug_log_helpers import capture_debug_rows
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.mark.asyncio

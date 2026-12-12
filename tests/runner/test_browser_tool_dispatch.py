@@ -300,9 +300,9 @@ def test_strip_browser_tool_schemas_covers_every_browser_name() -> None:
 @pytest.mark.asyncio
 async def test_screenshot_preserves_image_bytes_and_all_metadata() -> None:
     """Browser metadata and the decoded screenshot survive delivery and replay."""
+    from tests._image_fixtures import _TINY_PNG_BASE64
     from zof_neutral.inner.codex_executor import _dynamic_tool_result_payload
     from zof_neutral.runtime.tool_result_replay import tool_result_content_blocks
-    from tests._image_fixtures import _TINY_PNG_BASE64
 
     metadata = {
         "ok": True,
@@ -377,8 +377,8 @@ async def test_screenshot_history_cap_keeps_metadata_and_explicit_image_omission
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import zof_neutral.runtime.tool_output as caps
-    from zof_neutral.runtime.tool_result_replay import tool_result_content_blocks
     from tests._image_fixtures import _TINY_PNG_BASE64
+    from zof_neutral.runtime.tool_result_replay import tool_result_content_blocks
 
     metadata = {"ok": True, "note": "Required late fact: amber"}
     response = _RecordingResponse(
@@ -414,8 +414,8 @@ async def test_screenshot_history_cap_keeps_metadata_and_explicit_image_omission
 async def test_screenshot_never_overrides_existing_failure_status(
     status: dict[str, object],
 ) -> None:
-    from zof_neutral.inner.executor import classify_tool_result
     from tests._image_fixtures import _TINY_PNG_BASE64
+    from zof_neutral.inner.executor import classify_tool_result
 
     body = {"ok": True, "data_url": f"data:image/png;base64,{_TINY_PNG_BASE64}", **status}
     response = _RecordingResponse(body=body)
@@ -431,8 +431,8 @@ async def test_screenshot_never_overrides_existing_failure_status(
 
 @pytest.mark.asyncio
 async def test_screenshot_normalizes_base64_without_changing_image_bytes() -> None:
-    from zof_neutral.inner.codex_executor import _dynamic_tool_result_payload
     from tests._image_fixtures import _TINY_PNG_BASE64
+    from zof_neutral.inner.codex_executor import _dynamic_tool_result_payload
 
     wrapped = "\n".join(
         _TINY_PNG_BASE64[i : i + 12] for i in range(0, len(_TINY_PNG_BASE64), 12)

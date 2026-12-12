@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.inner.git_ssh_fixture import _nonloopback_ip, _run
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.inner.bwrap_sandbox import _dotfile_and_symlink_mask_args
 from zof_neutral.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
@@ -35,7 +36,6 @@ from zof_neutral.inner.os_env_serialization import decode_sandbox_spec, encode_s
 from zof_neutral.inner.sandbox import SandboxPolicy, _restore_broker_socket_roots, resolve_sandbox
 from zof_neutral.inner.terminal import build_terminal_os_env_spec
 from zof_neutral.spec.parser import _parse_git_ssh, _parse_os_env_sandbox
-from tests.inner.git_ssh_fixture import _nonloopback_ip, _run
 
 
 def _git_env(broker: GitSshBroker) -> dict[str, str]:

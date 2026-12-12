@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.spaces.conftest import DATA_EDIT, EDIT, READ, Fixture, HookedFiles, person
 from zof_neutral.spaces import constraints as constraints_module
 from zof_neutral.spaces import documents as documents_module
 from zof_neutral.spaces import service as service_module
@@ -25,7 +26,6 @@ from zof_neutral.stores.space_store import (
     NotFound,
 )
 from zof_neutral.stores.space_store.local import LocalSpaceFiles
-from tests.spaces.conftest import DATA_EDIT, EDIT, READ, Fixture, HookedFiles, person
 
 CARDS = {
     "cards": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"}}}

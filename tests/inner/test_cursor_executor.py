@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from tests.inner.cursor_sdk_fake import install_fake_cursor_sdk as _install_fake_sdk
 from zof_neutral.inner.cursor_executor import (
     CursorExecutor,
     UnresolvableCursorModelError,
@@ -39,7 +40,6 @@ from zof_neutral.inner.executor import (
     TurnCancelled,
     TurnComplete,
 )
-from tests.inner.cursor_sdk_fake import install_fake_cursor_sdk as _install_fake_sdk
 
 
 @pytest.fixture(autouse=True)

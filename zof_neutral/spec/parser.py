@@ -741,7 +741,7 @@ def _parse_sandbox_config(
 
         sandbox:
           container_image: python:3.12-slim
-          container_runtime: podman  # optional, defaults to ZOF_NEUTRAL_CONTAINER_RUNTIME or docker
+          container_runtime: podman  # optional; default ZOF_NEUTRAL_CONTAINER_RUNTIME or docker
 
     :param raw: The raw ``sandbox`` value from the ``tools``
         block. ``None`` means not specified (use defaults).

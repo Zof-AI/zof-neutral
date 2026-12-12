@@ -34,6 +34,9 @@ from google.protobuf.message import Message
 from pyqwest import Client
 from pyqwest.testing import ASGITransport
 
+from tests._helpers.polling import poll_until_async
+from tests.host.test_workspace_git_runner import _git, _repository
+from tests.server.routes.test_shell_permission_gate import _StubAgentStore, _StubConversationStore
 from zof_neutral.api.workspace.v1alpha1.workspace_connect import (
     WorkspaceServiceASGIApplication,
     WorkspaceServiceClient,
@@ -84,9 +87,6 @@ from zof_neutral.host.workspace_tokens import mint_token
 from zof_neutral.server.feature_flags import Feature, FeatureFlags
 from zof_neutral.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
 from zof_neutral.workspace_fs import WorkspaceReader, single_child_chain
-from tests._helpers.polling import poll_until_async
-from tests.host.test_workspace_git_runner import _git, _repository
-from tests.server.routes.test_shell_permission_gate import _StubAgentStore, _StubConversationStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -142,12 +142,15 @@ def _server_app(
     from fastapi import Request
     from fastapi.responses import JSONResponse
 
-    from zof_neutral.errors import ZofNeutralError, WrongReplicaError
+    from zof_neutral.errors import WrongReplicaError, ZofNeutralError
     from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
     from zof_neutral.server.routes import sessions as sessions_module
     from zof_neutral.server.routes.sessions import create_sessions_router
     from zof_neutral.spec.types import AgentSpec
-    from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from zof_neutral.stores.conversation_store import (
+        SIDE_CHAT_LABEL_KEY,
+        SIDE_CHAT_SOURCE_LABEL_KEY,
+    )
 
     store = _StubConversationStore()
     store.add(_SESSION)

@@ -15,6 +15,7 @@ from mcp.types import (
     TextContent,
 )
 
+from tests._image_fixtures import _TINY_PNG_BASE64
 from zof_neutral.harnesses.claude_native.bridge import _mcp_response_from_tool_result
 from zof_neutral.inner.claude_sdk_executor import _build_mcp_tools
 from zof_neutral.inner.codex_executor import _dynamic_tool_result_payload
@@ -23,7 +24,6 @@ from zof_neutral.runtime.harnesses._executor_adapter import _bridge_one_dispatch
 from zof_neutral.runtime.mcp_tool_result import decode_mcp_image_result
 from zof_neutral.runtime.tool_result_replay import tool_result_content_blocks
 from zof_neutral.tools.mcp import _format_call_result
-from tests._image_fixtures import _TINY_PNG_BASE64
 
 
 def _image_output(*, is_error: bool = False) -> str:

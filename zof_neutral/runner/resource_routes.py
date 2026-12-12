@@ -70,8 +70,8 @@ from zof_neutral.runner.native import (
 from zof_neutral.runner.resource_registry import (
     CLAUDE_NATIVE_TERMINAL_ROLE,
     CODEX_NATIVE_TERMINAL_ROLE,
-    ZOF_NEUTRAL_REPL_TERMINAL_ROLE,
     QWEN_NATIVE_TERMINAL_ROLE,
+    ZOF_NEUTRAL_REPL_TERMINAL_ROLE,
     SessionResourceRegistry,
 )
 from zof_neutral.runner.slow_io import run_provider_cli, run_slow_io
@@ -2357,7 +2357,10 @@ def register_resource_routes(
         order: str = "desc",
         follow_outward_links: bool = False,
     ) -> JSONResponse:
-        from zof_neutral.runner.environment_filesystem import _MAX_READ_BYTES, CallerProcessFilesystem
+        from zof_neutral.runner.environment_filesystem import (
+            _MAX_READ_BYTES,
+            CallerProcessFilesystem,
+        )
 
         await _ensure_session_registered(session_id)
         agent_spec = await _resolve_session_agent_spec(session_id)

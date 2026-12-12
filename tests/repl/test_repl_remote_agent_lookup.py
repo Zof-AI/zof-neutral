@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from zof_neutral_client import ZofNeutralError, RegisteredAgent
+from zof_neutral_client import RegisteredAgent, ZofNeutralError
 from zof_neutral_client._sessions import Session
 from zof_neutral_ui_sdk import TerminalHost
 

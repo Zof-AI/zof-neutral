@@ -5,10 +5,6 @@ from __future__ import annotations
 
 import pytest
 
-from zof_neutral.spaces import service as service_module
-from zof_neutral.spaces.constraints import ConstraintViolation
-from zof_neutral.spaces.service import SpaceError
-from zof_neutral.stores.space_store import CapacityExceeded, InvalidInput, NotFound
 from tests.spaces.conftest import READ, Fixture, person
 from tests.spaces.test_space_service import (
     CARDS,
@@ -18,6 +14,10 @@ from tests.spaces.test_space_service import (
     publish_ruled_board,
     rpc,
 )
+from zof_neutral.spaces import service as service_module
+from zof_neutral.spaces.constraints import ConstraintViolation
+from zof_neutral.spaces.service import SpaceError
+from zof_neutral.stores.space_store import CapacityExceeded, InvalidInput, NotFound
 
 
 def _records(service, app: dict) -> list[tuple[str, dict]]:

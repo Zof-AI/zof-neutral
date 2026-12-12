@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from zof_neutral.runtime.prompt import EMBEDDED_BROWSER_PRIORITY_INSTRUCTION
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.e2e.conftest import get_mock_requests
 from tests.e2e.zof_neutral.conftest import configure_mock_llm
+from zof_neutral.runtime.prompt import EMBEDDED_BROWSER_PRIORITY_INSTRUCTION
 
 _PI_UNAVAILABLE = cli_unavailable_reason("pi")
 pytestmark = pytest.mark.skipif(_PI_UNAVAILABLE is not None, reason=str(_PI_UNAVAILABLE))

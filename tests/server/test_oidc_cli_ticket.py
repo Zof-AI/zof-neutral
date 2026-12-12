@@ -13,9 +13,6 @@ import httpx
 import jwt
 import pytest
 
-from zof_neutral.server.auth import UnifiedAuthProvider
-from zof_neutral.server.device_grant_store import DeviceGrantStore
-from zof_neutral.server.oidc import mint_session_cookie
 from tests.server.integration.oidc_fixtures import (
     TEST_SIGNING_KEY,
     _mint_state_cookie,
@@ -26,6 +23,9 @@ from tests.server.integration.oidc_fixtures import (
 from tests.server.integration.oidc_fixtures import (
     build_oidc_transport as _build_app,
 )
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.device_grant_store import DeviceGrantStore
+from zof_neutral.server.oidc import mint_session_cookie
 
 pytestmark = pytest.mark.asyncio
 

@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from tests.runner.helpers import make_test_terminal_instance
 from zof_neutral.debug_logging import record_to_row
 from zof_neutral.inner.datamodel import TerminalEnvSpec
 from zof_neutral.inner.terminal import TerminalCreateResult
@@ -22,7 +23,6 @@ from zof_neutral.runner.resource_registry import (
 )
 from zof_neutral.terminals import registry as terminal_registry_module
 from zof_neutral.terminals.registry import TerminalRegistry
-from tests.runner.helpers import make_test_terminal_instance
 
 
 @pytest.mark.parametrize("phase", ["launch", "observe"])

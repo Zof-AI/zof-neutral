@@ -35,6 +35,9 @@ import pytest
 from fastapi import FastAPI
 from filelock import FileLock
 
+from tests._helpers.native_bridge import isolate_native_bridge_roots
+from tests.runner.conftest import _runner_client
+from tests.runner.helpers import NullServerClient
 from zof_neutral.harnesses.antigravity_native.bridge import (
     bridge_dir_for_bridge_id as antigravity_bridge_dir,
 )
@@ -72,9 +75,6 @@ from zof_neutral.harnesses.qwen_native.bridge import (
 from zof_neutral.inner.native_attachments import attachment_cache_dir, materialize_attachment
 from zof_neutral.runner import create_runner_app
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-from tests._helpers.native_bridge import isolate_native_bridge_roots
-from tests.runner.conftest import _runner_client
-from tests.runner.helpers import NullServerClient
 
 # One resolver per native family — the session_id-keyed dir each harness leaves
 # behind. _delete_native_bridge_dirs falls back to session_id for every family
@@ -426,8 +426,8 @@ async def test_delete_session_bounds_the_wait_on_a_slow_init_unwind(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Deletion proceeds after the timeout if cancelled initialization is still unwinding."""
-    from zof_neutral.runner import app as runner_app_mod
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
+    from zof_neutral.runner import app as runner_app_mod
 
     session_id = f"conv_{uuid.uuid4().hex}"
     resolver_started = asyncio.Event()

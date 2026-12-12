@@ -17,13 +17,6 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
-from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
-from zof_neutral.runner import app as runner_app
-from zof_neutral.runner import create_runner_app
-from zof_neutral.runner._entry import _run_inactivity_monitor
-from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
-from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests.debug_log_helpers import capture_debug_rows
 from tests.runner.conftest import (
@@ -33,6 +26,13 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.runner import app as runner_app
+from zof_neutral.runner import create_runner_app
+from zof_neutral.runner._entry import _run_inactivity_monitor
+from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 
 class _SnapshotHarnessClient(_ScriptedHarnessClient):

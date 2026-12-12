@@ -195,8 +195,7 @@ def test_render_section_flat_list_with_tags_sorted_by_pr() -> None:
     ) < section.index("a crash fix ([#20](https://github.com/Zof-AI/zof-neutral/pull/20))")
     assert "- [UI] watch flag ([#10](https://github.com/Zof-AI/zof-neutral/pull/10))" in section
     assert (
-        "- [Bug fix] a crash fix ([#20](https://github.com/Zof-AI/zof-neutral/pull/20))"
-        in section
+        "- [Bug fix] a crash fix ([#20](https://github.com/Zof-AI/zof-neutral/pull/20))" in section
     )
     # No category sub-headings.
     assert "### " not in section

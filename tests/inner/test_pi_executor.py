@@ -1854,7 +1854,9 @@ class TestPiExecutorConstructor(unittest.TestCase):
         for requested in (False, True):
             with self.subTest(sandbox=requested):
                 with (
-                    patch("zof_neutral.inner.pi_executor._find_pi_cli", return_value="/usr/bin/pi"),
+                    patch(
+                        "zof_neutral.inner.pi_executor._find_pi_cli", return_value="/usr/bin/pi"
+                    ),
                     patch("zof_neutral.inner.pi_executor._read_databrickscfg") as read_cfg,
                     patch("zof_neutral.inner.pi_executor._try_sandbox_pi") as prepare,
                     patch(
@@ -2352,7 +2354,9 @@ async def test_gateway_refresh_reuses_process_and_fails_closed(
     private_dir = tmp_path / "Pi's config"
     private_dir.mkdir()
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setattr("zof_neutral.inner.pi_settings.DEFAULT_PI_AGENT_DIR", tmp_path / "pi-agent")
+    monkeypatch.setattr(
+        "zof_neutral.inner.pi_settings.DEFAULT_PI_AGENT_DIR", tmp_path / "pi-agent"
+    )
     monkeypatch.setattr(tempfile, "tempdir", str(private_dir))
     current_token = "initial-token"
 

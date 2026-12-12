@@ -34,16 +34,16 @@ from zof_neutral.spec import (
     ToolRuntime,
     ToolsConfig,
 )
-from zof_neutral.spec.zof_neutral import (
-    agent_def_to_agent_spec,
-    agent_spec_to_agent_def,
-)
 
 # SandboxConfig is not re-exported from zof_neutral.spec's public
 # __init__ because it is only addressable under the ``tools.sandbox``
 # sub-block; the translator test needs it directly to construct a
 # sandboxed ToolsConfig.
 from zof_neutral.spec.types import SandboxConfig
+from zof_neutral.spec.zof_neutral import (
+    agent_def_to_agent_spec,
+    agent_spec_to_agent_def,
+)
 
 
 # A sample callable used as the target of dotted-path tool resolution.

@@ -347,7 +347,9 @@ def test_resolve_session_id_for_resume_no_picker_returns_none() -> None:
 
 def test_run_kiro_native_requires_server(monkeypatch: pytest.MonkeyPatch) -> None:
     """A missing server URL is a programming error surfaced as a clear message."""
-    monkeypatch.setattr("zof_neutral.harnesses.kiro_native.main._preflight_local_tools", lambda: None)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.kiro_native.main._preflight_local_tools", lambda: None
+    )
 
     with pytest.raises(ClickException, match="resolved Zof Neutral server URL"):
         run_kiro_native(server=None, session_id=None, kiro_args=())
@@ -357,7 +359,9 @@ def test_run_kiro_native_materializes_spec_and_delegates(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The launcher writes a spec and hands a trimmed base URL to the server path."""
-    monkeypatch.setattr("zof_neutral.harnesses.kiro_native.main._preflight_local_tools", lambda: None)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.kiro_native.main._preflight_local_tools", lambda: None
+    )
     captured: dict[str, object] = {}
 
     def _fake_remote(base_url: str, spec_path: Path, **kwargs: object) -> None:

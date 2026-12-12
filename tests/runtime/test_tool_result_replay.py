@@ -8,7 +8,6 @@ from typing import Any
 
 import pytest
 
-from zof_neutral.runtime import tool_result_replay as trc
 from tests._image_fixtures import (
     _TINY_CMYK_JPEG_BASE64,
     _TINY_GIF_BASE64,
@@ -19,6 +18,7 @@ from tests._image_fixtures import (
     _TINY_WEBP_BASE64,
     mcp_call_output,
 )
+from zof_neutral.runtime import tool_result_replay as trc
 
 
 def test_collapsed_oversized_image_logs_shape_without_the_payload(

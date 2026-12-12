@@ -14,11 +14,11 @@ import httpx
 import pytest
 
 from dev.repro_env.runtime import write_model_config
-from zof_neutral.models.codex_model_vocabulary import comparable_model_id
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import server_runner
 from tests.e2e._gateway_preview_server import MODEL
 from tests.e2e.conftest import get_mock_requests, set_fallback_mock_llm
+from zof_neutral.models.codex_model_vocabulary import comparable_model_id
 
 _SYSTEM_CODEX_CONFIG = Path("/etc/codex/managed_config.toml")
 _PASSTHROUGH_ENV = frozenset({"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"})

@@ -60,8 +60,8 @@ from zof_neutral.errors import (
     ErrorCode,
     ErrorImpact,
     ErrorPhase,
-    ZofNeutralError,
     WrongReplicaError,
+    ZofNeutralError,
     is_cancelled_rpc_error,
     is_permission_denied_rpc_error,
 )
@@ -1657,7 +1657,9 @@ def _build_native_bundle(provider: NativeHarnessProvider) -> bytes:
 
     materialize = resolve_hook(provider, "materialize_agent_spec")
     if materialize is None:
-        raise ZofNeutralError(f"native provider {provider.key!r} has no materialize_agent_spec hook")
+        raise ZofNeutralError(
+            f"native provider {provider.key!r} has no materialize_agent_spec hook"
+        )
     with tempfile.TemporaryDirectory() as tmpdir:
         # The bridge understands only the ``model`` axis: pass ``model=None`` iff
         # the materializer declares that parameter, else call it bare. A future

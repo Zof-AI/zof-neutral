@@ -13,12 +13,12 @@ from urllib.parse import parse_qs, unquote, urlparse
 import pytest
 from zof_neutral_ui_sdk import RichBlockFormatter
 
+from tests.repl.helpers import CapturingHost
 from zof_neutral.repl._repl import (
     COMMANDS,
     _build_github_issue_url,
     handle_slash_command,
 )
-from tests.repl.helpers import CapturingHost
 
 _Host = CapturingHost
 

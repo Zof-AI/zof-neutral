@@ -268,7 +268,10 @@ def test_native_claude_files_itself_into_a_project(
         ],
         key="native-project-move",
         match=go_token,
-        required_tools=["mcp__zof-neutral__sys_project_list", "mcp__zof-neutral__sys_session_update"],
+        required_tools=[
+            "mcp__zof-neutral__sys_project_list",
+            "mcp__zof-neutral__sys_session_update",
+        ],
     )
     patch_session(base_url, session_id, title=title)
     try:

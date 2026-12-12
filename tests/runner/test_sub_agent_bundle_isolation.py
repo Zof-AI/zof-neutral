@@ -27,6 +27,13 @@ from typing import Any
 import pytest
 import yaml
 
+from tests.runner.conftest import (
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+    _sse,
+)
+from tests.runner.helpers import NullServerClient
 from zof_neutral.entities.session_resources import SessionResourceView
 from zof_neutral.runner import create_runner_app
 from zof_neutral.runner import tool_dispatch as _tool_dispatch
@@ -40,13 +47,6 @@ from zof_neutral.runner.resource_registry import SessionResourceRegistry
 from zof_neutral.spec.parser import parse
 from zof_neutral.spec.types import AgentSpec, LocalToolInfo
 from zof_neutral.terminals import TerminalRegistry
-from tests.runner.conftest import (
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-    _sse,
-)
-from tests.runner.helpers import NullServerClient
 
 # The env var each wrapped harness uses to advertise its bundle dir.
 _BUNDLE_DIR_ENV = {

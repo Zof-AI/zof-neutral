@@ -1000,7 +1000,9 @@ async def _measure_cli_startup(env: BenchEnvironment, ctx: JourneyContext) -> No
 
     zof_neutral_bin = os.environ.get("ZOF_NEUTRAL_BIN") or shutil.which("zof-neutral")
     if zof_neutral_bin is None:
-        raise RuntimeError("zof-neutral binary not found. Set ZOF_NEUTRAL_BIN or add zof-neutral to PATH.")
+        raise RuntimeError(
+            "zof-neutral binary not found. Set ZOF_NEUTRAL_BIN or add zof-neutral to PATH."
+        )
 
     child = pexpect.spawn(
         zof_neutral_bin,

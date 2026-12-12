@@ -36,10 +36,10 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import find_free_port
 from tests.e2e.routing._helpers import POLL_INTERVAL_S, wait_for
 from tests.e2e.routing._mock_router import MockRouter, serve_mock_router
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -115,7 +115,9 @@ def _provider_block() -> dict[str, Any]:
     :raises pytest.skip.Exception: When no provider config can be found.
     """
     override = os.environ.get(_PROVIDER_CONFIG_ENV)
-    candidates = [Path(override)] if override else [_REPO_ROOT / ".zof-neutral-local" / "config.yaml"]
+    candidates = (
+        [Path(override)] if override else [_REPO_ROOT / ".zof-neutral-local" / "config.yaml"]
+    )
     for path in candidates:
         if not path.is_file():
             continue

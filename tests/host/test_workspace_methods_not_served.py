@@ -13,6 +13,12 @@ import httpx
 import pytest
 from connectrpc.code import Code
 
+from tests._helpers.connect_stream import connect_frame, end_of_stream_code
+from tests.host import test_workspace_api_pull_requests as server_tests
+from tests.host import test_workspace_pull_requests as host_tests
+from tests.host import test_workspace_service as service_tests
+from tests.host.test_workspace_api_pull_requests import host_calls as host_calls
+from tests.host.test_workspace_pull_requests import provider_reads as provider_reads
 from zof_neutral.api.workspace.v1alpha1 import workspace_pb2 as pb
 from zof_neutral.host import workspace_service
 from zof_neutral.host.frames import HostWorkspaceCallFrame
@@ -22,12 +28,6 @@ from zof_neutral.host.workspace_service import start_workspace_socket
 from zof_neutral.host.workspace_tokens import mint_token
 from zof_neutral.server.workspace_access import METHOD_GATES, gate_for
 from zof_neutral.workspace_fs import WorkspaceReader
-from tests._helpers.connect_stream import connect_frame, end_of_stream_code
-from tests.host import test_workspace_api_pull_requests as server_tests
-from tests.host import test_workspace_pull_requests as host_tests
-from tests.host import test_workspace_service as service_tests
-from tests.host.test_workspace_api_pull_requests import host_calls as host_calls
-from tests.host.test_workspace_pull_requests import provider_reads as provider_reads
 
 _NOT_SERVED = sorted(DECLARED_NOT_SERVED)
 

@@ -6,9 +6,9 @@ import httpx
 import pytest
 from mcp.types import Tool
 
-from zof_neutral.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
 from tests.server.helpers import create_test_agent
 from tests.server.integration.test_session_agent_owner import auth_app as auth_app
+from zof_neutral.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
 
 
 @pytest.fixture(autouse=True)
@@ -62,12 +62,12 @@ async def test_gateway_checks_session_permissions_before_backend(
     backend.list_tools.assert_awaited_once()
     assert backend.list_tools.await_args.args[1] == "alice@example.test"
 
+    from tests.server.integration.test_sessions_attribution import _bind_runner
     from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
     from zof_neutral.server.auth import LEVEL_OWNER
     from zof_neutral.server.feature_flags import resolve_feature_flags
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from tests.server.integration.test_sessions_attribution import _bind_runner
 
     conversations = SqlAlchemyConversationStore(db_uri)
     conversations.set_conversation_project(sid, "a" * 32)
@@ -104,9 +104,9 @@ async def test_shared_editor_uses_own_registry_identity(
 ):
     from mcp.types import CallToolResult, TextContent
 
+    from tests.server.integration.test_session_agent_owner import _share_editor
     from zof_neutral.server.routes import sessions as sessions_mod
     from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL
-    from tests.server.integration.test_session_agent_owner import _share_editor
 
     alice, bob = "alice@example.test", "bob@example.test"
     service = McpService(
@@ -233,11 +233,11 @@ async def test_editor_turn_uses_editor_policy_and_runner_credential(
 ):
     from mcp.types import CallToolResult, TextContent
 
+    from tests.server.integration.test_session_agent_owner import _share_editor
     from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
     from zof_neutral.runtime import get_conversation_store
     from zof_neutral.server.routes import sessions as sessions_mod
     from zof_neutral.server.routes._sessions.common import _TURN_ACTOR_LABEL
-    from tests.server.integration.test_session_agent_owner import _share_editor
 
     owner, editor = "alice@example.test", "bob@example.test"
     expression = (
@@ -387,12 +387,12 @@ async def test_selection_preserves_literal_bundles_and_operator_provenance(
 
     import yaml
 
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.runtime import get_agent_store, get_conversation_store
     from zof_neutral.server.routes._sessions.helpers import _load_agent_spec_for_session
     from zof_neutral.server.routes.session_mcp_servers import _tar_gz_dir
     from zof_neutral.spec import extract_safe, load
     from zof_neutral.stores.artifact_store.local import LocalArtifactStore
-    from tests.server.helpers import build_agent_bundle
 
     monkeypatch.setenv("MCP_TEMPLATE_TEST_TOKEN", "synthetic-template-token")
     root = tmp_path / "template"

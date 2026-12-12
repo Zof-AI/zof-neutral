@@ -39,9 +39,9 @@ from fakes import (
     sse_status,
 )
 from zof_neutral_slack.models import UserConfig
-from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 from zof_neutral_slack.service import SlackZofNeutralService
 from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
 _SERVER = "http://zof-neutral.test"
 
@@ -131,7 +131,9 @@ async def test_sdk_harness_turn_separates_back_to_back_messages(tmp_path: Path) 
         ),
     )
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:

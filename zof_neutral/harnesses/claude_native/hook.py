@@ -436,7 +436,9 @@ def _rotate_session_on_clear(bridge_dir: Path) -> str | None:
                 bridge_dir,
             )
     except httpx.HTTPError as exc:
-        print(f"zof-neutral claude clear hook: Zof Neutral rotation failed: {exc}", file=sys.stderr)
+        print(
+            f"zof-neutral claude clear hook: Zof Neutral rotation failed: {exc}", file=sys.stderr
+        )
         return None
     except RuntimeError as exc:
         print(f"zof-neutral claude clear hook: rotation failed: {exc}", file=sys.stderr)
@@ -1030,7 +1032,9 @@ def _main_permission_request(argv: list[str]) -> int:
     config = read_permission_hook_config(bridge_dir)
     ap_server_url = args.zof_neutral_server_url or config.get("ap_server_url")
     if not isinstance(ap_server_url, str) or not ap_server_url:
-        print("zof-neutral claude permission hook: Zof Neutral server URL missing", file=sys.stderr)
+        print(
+            "zof-neutral claude permission hook: Zof Neutral server URL missing", file=sys.stderr
+        )
         return 0
     headers = _parse_headers(args.zof_neutral_auth_headers_json)
     started_from: object = None

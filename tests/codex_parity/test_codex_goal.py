@@ -9,11 +9,6 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from zof_neutral.entities import Conversation
-from zof_neutral.errors import ZofNeutralError
-from zof_neutral.inner.codex_executor import CodexExecutor
-from zof_neutral.server import app as app_module
-from zof_neutral.server.routes.sessions import create_sessions_router
 from tests.codex_parity.helpers import (
     assert_completed as _assert_completed,
 )
@@ -28,6 +23,11 @@ from tests.codex_parity.helpers import (
 from tests.codex_parity.helpers import (
     run_turn as _run_turn,
 )
+from zof_neutral.entities import Conversation
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.inner.codex_executor import CodexExecutor
+from zof_neutral.server import app as app_module
+from zof_neutral.server.routes.sessions import create_sessions_router
 
 
 def _app_session_for_test(executor: CodexExecutor) -> Any:

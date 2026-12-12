@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from tests.factory.test_project_settings import _stages
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
 from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
@@ -20,7 +21,6 @@ from zof_neutral.factory.ticket_store import (
     notification_singleton_recipient,
 )
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.factory.test_project_settings import _stages
 
 OWNER = "owner@example.com"
 

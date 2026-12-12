@@ -56,16 +56,16 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.harness_startup_config import resolve_harness_path
-from zof_neutral.harnesses.kimi_native.bridge import write_tmux_target
-from zof_neutral.inner.executor import ExecutorError
-from zof_neutral.inner.kimi_native_executor import KimiNativeExecutor
 from tests.e2e.conftest import (
     configure_mock_llm,
     release_mock_gate,
     reset_mock_llm,
     set_fallback_mock_llm,
 )
+from zof_neutral.harness_startup_config import resolve_harness_path
+from zof_neutral.harnesses.kimi_native.bridge import write_tmux_target
+from zof_neutral.inner.executor import ExecutorError
+from zof_neutral.inner.kimi_native_executor import KimiNativeExecutor
 
 # Kimi >= 0.41.0 binds Ctrl-S to "steer the running turn"; older builds don't,
 # so the fix is a no-op there and this test would false-fail a correct tree.
@@ -265,7 +265,9 @@ def _submit_enter_only(socket_path: str, target: str, bridge_dir: Path, text: st
     paste_path = bridge_dir / "calibration_paste.bin"
     paste_path.write_bytes((text + "\n").encode("utf-8"))
     _run_tmux(socket_path, "load-buffer", "-b", "zof-neutral-calibration", str(paste_path))
-    _run_tmux(socket_path, "paste-buffer", "-p", "-d", "-b", "zof-neutral-calibration", "-t", target)
+    _run_tmux(
+        socket_path, "paste-buffer", "-p", "-d", "-b", "zof-neutral-calibration", "-t", target
+    )
     time.sleep(_SETTLE_S)
     _send_keys(socket_path, target, "Enter")
     return time.monotonic()
@@ -441,7 +443,9 @@ def kimi_tui(
     """
     kimi_bin = _kimi_binary()
     if kimi_bin is None:
-        pytest.skip("kimi CLI (or ZOF_NEUTRAL_KIMI_PATH) is required for the kimi-native steer repro")
+        pytest.skip(
+            "kimi CLI (or ZOF_NEUTRAL_KIMI_PATH) is required for the kimi-native steer repro"
+        )
     if not _tmux_available():
         pytest.skip("tmux is required for the kimi-native steer repro")
     if mock_llm_server_url is None:

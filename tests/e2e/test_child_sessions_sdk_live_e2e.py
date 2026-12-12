@@ -25,8 +25,8 @@ import asyncio
 import httpx
 from zof_neutral_client._sessions import SessionsNamespace
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests.e2e.conftest import create_runner_bound_session, lookup_agent_id
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 
 def _create_child(http_client: httpx.Client, *, agent_id: str, parent_id: str) -> str:

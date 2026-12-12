@@ -16,6 +16,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from tests._helpers.polling import poll_until
+from tests.server.helpers import build_agent_bundle
+from tests.server.integration.test_sessions_subagent_context import (
+    two_replica_stack as two_replica_stack,
+)
 from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
 from zof_neutral.host.frames import HostHelloFrame
 from zof_neutral.server import managed_hosts
@@ -29,11 +34,6 @@ from zof_neutral.server.routes._sessions.common import (
     _COMPACT_TYPE,
 )
 from zof_neutral.stores.host_store import HostStore
-from tests._helpers.polling import poll_until
-from tests.server.helpers import build_agent_bundle
-from tests.server.integration.test_sessions_subagent_context import (
-    two_replica_stack as two_replica_stack,
-)
 
 HOST_ID = "9e4b1c7a2d3f4e5a8b6c0d1e2f3a4b5c"
 FOREIGN_KEY = "0a1b2c3d4e5f60718293a4b5c6d7e8f9"

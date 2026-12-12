@@ -58,7 +58,9 @@ class _FakeRunnerClient:
 @pytest.mark.asyncio
 async def test_forward_side_chat_turn_redirects_to_parent_with_thread_id() -> None:
     from zof_neutral.server.routes._sessions import orchestration as orch
-    from zof_neutral.server.routes._sessions.common import _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY
+    from zof_neutral.server.routes._sessions.common import (
+        _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY,
+    )
 
     conv = SimpleNamespace(
         parent_conversation_id="conv_parent",
@@ -85,7 +87,9 @@ async def test_forward_side_chat_turn_redirects_to_parent_with_thread_id() -> No
 @pytest.mark.asyncio
 async def test_forward_side_chat_turn_falls_through_without_thread_or_parent() -> None:
     from zof_neutral.server.routes._sessions import orchestration as orch
-    from zof_neutral.server.routes._sessions.common import _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY
+    from zof_neutral.server.routes._sessions.common import (
+        _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY,
+    )
 
     body = SimpleNamespace(data={"content": []})
     client = _FakeRunnerClient()
@@ -130,7 +134,9 @@ async def test_forward_side_chat_turn_translates_runner_errors(
 ) -> None:
     from zof_neutral.errors import ZofNeutralError
     from zof_neutral.server.routes._sessions import orchestration as orch
-    from zof_neutral.server.routes._sessions.common import _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY
+    from zof_neutral.server.routes._sessions.common import (
+        _CODEX_NATIVE_SUBAGENT_THREAD_ID_LABEL_KEY,
+    )
 
     conv = SimpleNamespace(
         parent_conversation_id="conv_parent",

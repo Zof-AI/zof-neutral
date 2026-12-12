@@ -11,9 +11,9 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from rich.console import Console, RenderableType
 from zof_neutral_client import PaginatedList, StaleCursorError
 from zof_neutral_ui_sdk import OverlayTarget
-from rich.console import Console, RenderableType
 
 from zof_neutral.repl import _repl
 from zof_neutral.repl._repl import (

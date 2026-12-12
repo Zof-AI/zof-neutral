@@ -19,7 +19,6 @@ from unittest.mock import AsyncMock, call
 
 import pytest
 
-from dev.benchmarks.zof_neutral import schema
 from dev.benchmarks.ui import run as ui_run
 from dev.benchmarks.ui.run import (
     assess_reports,
@@ -29,6 +28,7 @@ from dev.benchmarks.ui.run import (
     parse_args,
     required_journeys,
 )
+from dev.benchmarks.zof_neutral import schema
 from tests._image_fixtures import _TINY_PNG_BASE64
 
 _ROOT = Path(__file__).resolve().parents[2]

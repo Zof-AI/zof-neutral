@@ -16,15 +16,15 @@ from zof_neutral_slack.oauth import (
     OAuthError,
     PerUserLoginUnavailableError,
 )
+from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.text import truncate_option
 from zof_neutral_slack.zof_neutral import (
     AuthRequiredError,
+    ValidatedServer,
     ZofNeutralClient,
     ZofNeutralClientPool,
     ZofNeutralError,
-    ValidatedServer,
 )
-from zof_neutral_slack.store import SQLiteStore
-from zof_neutral_slack.text import truncate_option
 
 # Block Kit identifiers shared by the modal builders and the submission
 # handlers. Keeping them in one place avoids drift between what a modal renders
@@ -277,7 +277,9 @@ class SetupFlow:
                 channel=channel,
                 user=user_id,
                 thread_ts=thread_ts,
-                text=("Your Zof Neutral login has expired — check your DM with me to sign in again."),
+                text=(
+                    "Your Zof Neutral login has expired — check your DM with me to sign in again."
+                ),
             )
         return True
 

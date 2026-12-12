@@ -2330,7 +2330,9 @@ def _workspace_panel_test_baseline(request: pytest.FixtureRequest) -> None:
     if "page" not in request.fixturenames:
         return
     page = request.getfixturevalue("page")
-    page.add_init_script("window.localStorage.setItem('zof-neutral:default-workspace-panel', 'open')")
+    page.add_init_script(
+        "window.localStorage.setItem('zof-neutral:default-workspace-panel', 'open')"
+    )
 
 
 def _install_record_video_patches(monkeypatch: pytest.MonkeyPatch, record_dir: str) -> None:
@@ -3465,7 +3467,8 @@ def _create_native_hermes_session(base_url: str, runner_id: str) -> str:
 
     Mirrors :func:`_create_native_goose_session`: reuses the exact terminal-first
     spec ``zof-neutral hermes`` ships
-    (:func:`zof_neutral.harnesses.hermes_native.main._materialize_hermes_agent_spec`) and stamps the
+    (:func:`zof_neutral.harnesses.hermes_native.main._materialize_hermes_agent_spec`) and stamps
+    the
     same wrapper / terminal-first labels. Binding triggers the runner's
     hermes-native auto-bootstrap
     (:func:`zof_neutral.runner.app._auto_create_hermes_terminal`), which launches the

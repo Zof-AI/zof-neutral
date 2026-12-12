@@ -25,27 +25,27 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import struct_pb2 as google_dot_protobuf_dot_struct__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%zof_neutral/api/routing/v1/routing.proto\x12\x17zof_neutral.api.routing.v1\x1a\x1cgoogle/protobuf/struct.proto\"M\n\x0bRouteOption\x12\x12\n\x05model\x18\x01 \x01(\tH\x00\x88\x01\x01\x12\x14\n\x07harness\x18\x02 \x01(\tH\x01\x88\x01\x01\x42\x08\n\x06_modelB\n\n\x08_harness\"r\n\rRouteSelector\x12\x18\n\x0brouter_name\x18\x01 \x01(\tH\x00\x88\x01\x01\x12,\n\x06\x63onfig\x18\x02 \x01(\x0b\x32\x17.google.protobuf.StructH\x01\x88\x01\x01\x42\x0e\n\x0c_router_nameB\t\n\x07_config\"\x9b\x01\n\x0eRouteSelection\x12?\n\x0croute_option\x18\x01 \x01(\x0b\x32$.zof_neutral.api.routing.v1.RouteOptionH\x00\x88\x01\x01\x12,\n\x06params\x18\x02 \x01(\x0b\x32\x17.google.protobuf.StructH\x01\x88\x01\x01\x42\x0f\n\r_route_optionB\t\n\x07_params\"&\n\x04Task\x12\x13\n\x06prompt\x18\x01 \x01(\tH\x00\x88\x01\x01\x42\t\n\x07_prompt\"\xa3\x01\n\x0bSessionTurn\x12\x30\n\x04task\x18\x01 \x01(\x0b\x32\x1d.zof_neutral.api.routing.v1.TaskH\x00\x88\x01\x01\x12\x45\n\x0froute_selection\x18\x02 \x01(\x0b\x32\'.zof_neutral.api.routing.v1.RouteSelectionH\x01\x88\x01\x01\x42\x07\n\x05_taskB\x12\n\x10_route_selection\"M\n\x0eSessionHistory\x12;\n\rsession_turns\x18\x01 \x03(\x0b\x32$.zof_neutral.api.routing.v1.SessionTurn\"\xbf\x02\n\x12SelectRouteRequest\x12;\n\rroute_options\x18\x01 \x03(\x0b\x32$.zof_neutral.api.routing.v1.RouteOption\x12\x30\n\x04task\x18\x02 \x01(\x0b\x32\x1d.zof_neutral.api.routing.v1.TaskH\x00\x88\x01\x01\x12\x43\n\x0eroute_selector\x18\x03 \x01(\x0b\x32&.zof_neutral.api.routing.v1.RouteSelectorH\x01\x88\x01\x01\x12\x45\n\x0fsession_history\x18\x04 \x01(\x0b\x32\'.zof_neutral.api.routing.v1.SessionHistoryH\x02\x88\x01\x01\x42\x07\n\x05_taskB\x11\n\x0f_route_selectorB\x12\n\x10_session_history\"}\n\x13SelectRouteResponse\x12@\n\x0froute_selection\x18\x01 \x03(\x0b\x32\'.zof_neutral.api.routing.v1.RouteSelection\x12\x16\n\trationale\x18\x02 \x01(\tH\x00\x88\x01\x01\x42\x0c\n\n_rationaleb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(zof_neutral/api/routing/v1/routing.proto\x12\x1azof_neutral.api.routing.v1\x1a\x1cgoogle/protobuf/struct.proto\"M\n\x0bRouteOption\x12\x12\n\x05model\x18\x01 \x01(\tH\x00\x88\x01\x01\x12\x14\n\x07harness\x18\x02 \x01(\tH\x01\x88\x01\x01\x42\x08\n\x06_modelB\n\n\x08_harness\"r\n\rRouteSelector\x12\x18\n\x0brouter_name\x18\x01 \x01(\tH\x00\x88\x01\x01\x12,\n\x06\x63onfig\x18\x02 \x01(\x0b\x32\x17.google.protobuf.StructH\x01\x88\x01\x01\x42\x0e\n\x0c_router_nameB\t\n\x07_config\"\x9e\x01\n\x0eRouteSelection\x12\x42\n\x0croute_option\x18\x01 \x01(\x0b\x32\'.zof_neutral.api.routing.v1.RouteOptionH\x00\x88\x01\x01\x12,\n\x06params\x18\x02 \x01(\x0b\x32\x17.google.protobuf.StructH\x01\x88\x01\x01\x42\x0f\n\r_route_optionB\t\n\x07_params\"&\n\x04Task\x12\x13\n\x06prompt\x18\x01 \x01(\tH\x00\x88\x01\x01\x42\t\n\x07_prompt\"\xa9\x01\n\x0bSessionTurn\x12\x33\n\x04task\x18\x01 \x01(\x0b\x32 .zof_neutral.api.routing.v1.TaskH\x00\x88\x01\x01\x12H\n\x0froute_selection\x18\x02 \x01(\x0b\x32*.zof_neutral.api.routing.v1.RouteSelectionH\x01\x88\x01\x01\x42\x07\n\x05_taskB\x12\n\x10_route_selection\"P\n\x0eSessionHistory\x12>\n\rsession_turns\x18\x01 \x03(\x0b\x32\'.zof_neutral.api.routing.v1.SessionTurn\"\xcb\x02\n\x12SelectRouteRequest\x12>\n\rroute_options\x18\x01 \x03(\x0b\x32\'.zof_neutral.api.routing.v1.RouteOption\x12\x33\n\x04task\x18\x02 \x01(\x0b\x32 .zof_neutral.api.routing.v1.TaskH\x00\x88\x01\x01\x12\x46\n\x0eroute_selector\x18\x03 \x01(\x0b\x32).zof_neutral.api.routing.v1.RouteSelectorH\x01\x88\x01\x01\x12H\n\x0fsession_history\x18\x04 \x01(\x0b\x32*.zof_neutral.api.routing.v1.SessionHistoryH\x02\x88\x01\x01\x42\x07\n\x05_taskB\x11\n\x0f_route_selectorB\x12\n\x10_session_history\"\x80\x01\n\x13SelectRouteResponse\x12\x43\n\x0froute_selection\x18\x01 \x03(\x0b\x32*.zof_neutral.api.routing.v1.RouteSelection\x12\x16\n\trationale\x18\x02 \x01(\tH\x00\x88\x01\x01\x42\x0c\n\n_rationaleb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'zof_neutral.api.routing.v1.routing_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_ROUTEOPTION']._serialized_start=96
-  _globals['_ROUTEOPTION']._serialized_end=173
-  _globals['_ROUTESELECTOR']._serialized_start=175
-  _globals['_ROUTESELECTOR']._serialized_end=289
-  _globals['_ROUTESELECTION']._serialized_start=292
-  _globals['_ROUTESELECTION']._serialized_end=447
-  _globals['_TASK']._serialized_start=449
-  _globals['_TASK']._serialized_end=487
-  _globals['_SESSIONTURN']._serialized_start=490
-  _globals['_SESSIONTURN']._serialized_end=653
-  _globals['_SESSIONHISTORY']._serialized_start=655
-  _globals['_SESSIONHISTORY']._serialized_end=732
-  _globals['_SELECTROUTEREQUEST']._serialized_start=735
-  _globals['_SELECTROUTEREQUEST']._serialized_end=1054
-  _globals['_SELECTROUTERESPONSE']._serialized_start=1056
-  _globals['_SELECTROUTERESPONSE']._serialized_end=1181
+  _globals['_ROUTEOPTION']._serialized_start=102
+  _globals['_ROUTEOPTION']._serialized_end=179
+  _globals['_ROUTESELECTOR']._serialized_start=181
+  _globals['_ROUTESELECTOR']._serialized_end=295
+  _globals['_ROUTESELECTION']._serialized_start=298
+  _globals['_ROUTESELECTION']._serialized_end=456
+  _globals['_TASK']._serialized_start=458
+  _globals['_TASK']._serialized_end=496
+  _globals['_SESSIONTURN']._serialized_start=499
+  _globals['_SESSIONTURN']._serialized_end=668
+  _globals['_SESSIONHISTORY']._serialized_start=670
+  _globals['_SESSIONHISTORY']._serialized_end=750
+  _globals['_SELECTROUTEREQUEST']._serialized_start=753
+  _globals['_SELECTROUTEREQUEST']._serialized_end=1084
+  _globals['_SELECTROUTERESPONSE']._serialized_start=1087
+  _globals['_SELECTROUTERESPONSE']._serialized_end=1215
 # @@protoc_insertion_point(module_scope)

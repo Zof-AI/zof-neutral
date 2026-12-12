@@ -17,7 +17,6 @@ import httpx
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from zof_neutral.entities import NewConversationItem, ResourceEventData
 from tests._helpers.polling import poll_until
 from tests._helpers.session import bind_session_runner, send_user_text
 from tests.e2e_ui.conftest import (
@@ -25,6 +24,7 @@ from tests.e2e_ui.conftest import (
     seed_committed_items,
     seed_committed_turn,
 )
+from zof_neutral.entities import NewConversationItem, ResourceEventData
 
 _SETTING_KEY = "zof-neutral:open-subagents-in-panel"
 _CHILD_NAME = "auth-audit"

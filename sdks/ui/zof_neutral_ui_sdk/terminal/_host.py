@@ -25,7 +25,6 @@ from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from zof_neutral_client import TERMINAL_TASK_STATUSES, child_session_busy
 from prompt_toolkit import PromptSession
 from prompt_toolkit.application import Application
 from prompt_toolkit.application.current import get_app
@@ -48,6 +47,7 @@ from rich.console import Console
 from rich.console import RenderableType as _RichRenderable
 from rich.text import Text
 from wcwidth import wcswidth
+from zof_neutral_client import TERMINAL_TASK_STATUSES, child_session_busy
 
 from ._formatter import FormattedItem, StreamingText, StreamLive, StreamReplace
 from ._linkify import LinkifyingConsole, linkify_ansi
@@ -854,7 +854,7 @@ class TerminalHost:
     :param prompt_marker: Character shown before the cursor.
     :param accent_color: Color for prompt bars and marker.
     :param history_file: Path for persistent input history.
-        Defaults to ``"~/.zof_neutral_history"`` to match the
+        Defaults to ``"~/.zof-neutral_history"`` to match the
         legacy ``zof-neutral run`` CLI's location
         (``zof_neutral/inner/cli.py:_cli_history_file_path``) so
         users who flip between legacy and Zof Neutral mode see the same
@@ -888,7 +888,7 @@ class TerminalHost:
         *,
         prompt_marker: str = "❯",
         accent_color: str = "#F43BA6",
-        history_file: str = "~/.zof_neutral_history",
+        history_file: str = "~/.zof-neutral_history",
         model_name: str | None = None,
         toolbar_hints: list[str] | None = None,
         window_title: str | None = None,

@@ -23,13 +23,13 @@ import yaml
 
 import zof_neutral.connections.databricks as connections
 import zof_neutral.stores.credential_store as credential_store
-from zof_neutral.server.managed_hosts import ManagedSandboxDeployment
 from tests.deploy.test_databricks_app_lakebase_cold_start import (  # noqa: F401 — registers the fixture
     _APP_MODULE,
     _patch_migrations,
     _stub_downstream_boot,
     boot_exit_codes,
 )
+from zof_neutral.server.managed_hosts import ManagedSandboxDeployment
 
 _SANDBOX = {"provider": "modal", "server_url": "https://zof-neutral.example.com"}
 
@@ -167,7 +167,8 @@ def test_runtime_and_module_configuration_reaches_databricks_boot(
     )
     resolve_workspace = MagicMock(return_value=MagicMock(host="https://workspace.example.test"))
     monkeypatch.setattr(
-        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace", resolve_workspace
+        "zof_neutral.runtime.credentials.databricks.resolve_databricks_workspace",
+        resolve_workspace,
     )
     config: dict[str, object] = {
         "llm": {"model": "test-judge"},

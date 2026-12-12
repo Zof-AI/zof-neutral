@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from tests._helpers.egress_ca import prepare_isolated_egress_ca
 from zof_neutral.inner import credential_proxy as credential_module
 from zof_neutral.inner import os_env as os_module
 from zof_neutral.inner.claude_model_access import ClaudeAuthRequired, ClaudeModelAccess
@@ -33,7 +34,6 @@ from zof_neutral.inner.egress.ca import ensure_ca, ensure_ca_bundle
 from zof_neutral.inner.sandbox import SandboxPolicy
 from zof_neutral.runner.tool_dispatch import _execute_os_env_tool, execute_tool
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
-from tests._helpers.egress_ca import prepare_isolated_egress_ca
 
 
 @pytest.fixture

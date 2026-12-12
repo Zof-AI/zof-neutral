@@ -5,9 +5,9 @@ from __future__ import annotations
 import pytest
 import yaml
 
+from tests.server.test_bundles import _make_bundle_bytes
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.bundles import validate_agent_bundle
-from tests.server.test_bundles import _make_bundle_bytes
 
 _CEL = "zof_neutral.policies.builtins.cel.cel_policy"
 _UNGUARDED = 'event.data.arguments.command == "rm" ? {"result": "DENY"} : null'

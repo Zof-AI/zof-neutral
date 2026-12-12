@@ -269,7 +269,8 @@ def test_socket_stat_failure_does_not_hide_probe_error(
         # The socket outlived its server, e.g. after ``killall tmux``.
         ("no server running on /tmp/zof-neutral-terminal-x/tmux.sock", True, True),
         (
-            "error connecting to /tmp/zof-neutral-terminal-x/tmux.sock (No such file or directory)",
+            "error connecting to /tmp/zof-neutral-terminal-x/tmux.sock (No such file or "
+            "directory)",
             True,
             False,
         ),

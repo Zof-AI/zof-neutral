@@ -111,7 +111,9 @@ async def test_unlinked_workspace_request_needs_connection_but_generic_chat_rema
 
     app = FastAPI()
     lookup = AsyncMock(side_effect=ZofConsoleConnectionError("not_linked"))
-    monkeypatch.setattr("zof_neutral.server.zof_workspace_answers.resolve_zof_console_grant", lookup)
+    monkeypatch.setattr(
+        "zof_neutral.server.zof_workspace_answers.resolve_zof_console_grant", lookup
+    )
     app.state.zof_console_connection = object() if configured else None
     request = Request({"type": "http", "app": app, "headers": []})
     expected_workspace = (

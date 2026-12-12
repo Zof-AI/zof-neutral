@@ -43,7 +43,6 @@ import httpx
 import pexpect
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.session import post_session_bundle
 from tests.e2e._native_resume_helpers import (
     inject_user_message,
@@ -51,6 +50,7 @@ from tests.e2e._native_resume_helpers import (
 )
 from tests.e2e.conftest import build_agent_bundle, find_free_port, wait_for_server
 from tests.e2e.test_host_claude_native_e2e import _online_host_id
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _ROOT = Path(__file__).resolve().parents[2]
 pytestmark = [

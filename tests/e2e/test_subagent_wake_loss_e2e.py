@@ -49,7 +49,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 from tests._helpers.compat import apply_runner_env, apply_server_env
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -58,6 +57,7 @@ from tests.e2e.conftest import (
     register_inline_agent,
     reset_mock_llm,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, token_bound_runner_id
 
 # The auto-wake notice is the ONLY place this substring is emitted
 # (``_format_subagent_wake_notice``); the sys_read_inbox drain message does

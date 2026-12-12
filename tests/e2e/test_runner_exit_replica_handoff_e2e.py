@@ -13,7 +13,6 @@ import httpx
 import psutil
 import pytest
 
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -30,6 +29,7 @@ from tests.e2e.test_runner_tunnel_mid_turn_reconnect_grace_e2e import (
     _session_blob,
     _session_snapshot,
 )
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 pytestmark = [
     pytest.mark.timeout(240),

@@ -16,11 +16,11 @@ import pytest
 
 from tests.harness_bench.driver import TurnResult
 from tests.harness_bench.native_tui_driver import NativeTuiDriver, native_vendor
-from tests.harness_bench.probes.zof_neutral_mcp import ZofNeutralMcpProbe
 from tests.harness_bench.probes.policy_allow import PolicyAllowProbe
 from tests.harness_bench.probes.policy_ask import PolicyAskProbe
 from tests.harness_bench.probes.policy_deny import PolicyDenyProbe
 from tests.harness_bench.probes.tool_calling import ToolCallingProbe
+from tests.harness_bench.probes.zof_neutral_mcp import ZofNeutralMcpProbe
 from tests.harness_bench.profile import BenchProfile
 from tests.harness_bench.verdict import Verdict
 
@@ -486,8 +486,8 @@ async def test_probes_read_native_tool_result_as_supported() -> None:
 
 def test_format_matches_server_wire_name() -> None:
     """The driver keys on the exact wire name the server publishes."""
-    from zof_neutral.server.routes.sessions import _format_sse
     from tests.harness_bench.native_tui_driver import _POLICY_DENIED_EVENT
+    from zof_neutral.server.routes.sessions import _format_sse
 
     sse = _format_sse(_POLICY_DENIED_EVENT, {"type": _POLICY_DENIED_EVENT})
     assert sse.startswith(f"event: {_POLICY_DENIED_EVENT}\n")

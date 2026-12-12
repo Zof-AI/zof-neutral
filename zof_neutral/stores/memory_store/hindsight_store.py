@@ -80,7 +80,9 @@ def _offset_from_page_token(page_token: str | None) -> int:
     if page_token is None:
         return 0
     if not page_token.isdecimal() or len(page_token) > 12:
-        raise ZofNeutralError("page_token is not from a previous page", code=ErrorCode.INVALID_INPUT)
+        raise ZofNeutralError(
+            "page_token is not from a previous page", code=ErrorCode.INVALID_INPUT
+        )
     return int(page_token)
 
 

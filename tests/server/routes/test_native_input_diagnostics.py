@@ -74,7 +74,9 @@ async def test_skipped_message_logs_committed_ids_once_and_keeps_enqueue_identit
     failed_append: bool,
 ) -> None:
     store = SqlAlchemyConversationStore(db_uri)
-    conv = store.create_conversation(title="Test", labels={"zof_neutral.wrapper": "claude-native-ui"})
+    conv = store.create_conversation(
+        title="Test", labels={"zof_neutral.wrapper": "claude-native-ui"}
+    )
     private = "private text from the missing message"
     first = pending_inputs.record(
         conv.id,
@@ -290,7 +292,9 @@ async def test_uncertain_or_interrupted_input_does_not_report_missing_message(
     db_uri: str, caplog: pytest.LogCaptureFixture, interrupted: bool
 ) -> None:
     store = SqlAlchemyConversationStore(db_uri)
-    conv = store.create_conversation(title="Test", labels={"zof_neutral.wrapper": "claude-native-ui"})
+    conv = store.create_conversation(
+        title="Test", labels={"zof_neutral.wrapper": "claude-native-ui"}
+    )
     first = pending_inputs.record(
         conv.id,
         [{"type": "input_text", "text": "original"}],
@@ -404,11 +408,11 @@ async def test_receipt_expiry_publishes_its_persisted_error_without_failing_a_la
 ) -> None:
     import asyncio
 
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.entities.conversation import ErrorData
     from zof_neutral.server import startup_inputs
     from zof_neutral.server.host_registry import HostRegistry
     from zof_neutral.server.startup_inputs import ManagedStartupInputs, restore_pending_inputs
-    from tests._helpers.polling import poll_until_async
 
     assert startup_inputs._RECEIPT_TIMEOUT_S == 600.0
     real_asyncio = asyncio

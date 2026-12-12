@@ -21,11 +21,11 @@ from typing import Any
 
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.server.host_registry import RunnerExitReports
 from zof_neutral.server.routes import sessions as sessions_facade
 from zof_neutral.server.routes._sessions import helpers
 from zof_neutral.server.routes.sessions import _wait_for_runner_client
-from tests.budgets import budget
 
 pytestmark = pytest.mark.asyncio
 

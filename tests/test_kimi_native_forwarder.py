@@ -26,6 +26,7 @@ import pytest
 
 import zof_neutral.harnesses.kimi_native.forwarder as fwd
 import zof_neutral.native._native_forwarder_health as forwarder_health
+from tests.budgets import budget
 from zof_neutral.harnesses.kimi_native.forwarder import (
     KimiWireItem,
     _discover_wire,
@@ -42,7 +43,6 @@ from zof_neutral.harnesses.kimi_native.forwarder import (
     read_kimi_wire_items,
     read_new_kimi_wire_items,
 )
-from tests.budgets import budget
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "kimi_wire"
 

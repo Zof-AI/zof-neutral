@@ -64,7 +64,8 @@ def test_release_body_to_mdx_structure() -> None:
     # The MLflow-style "What's Next" footer is appended after the body.
     assert "## What's Next" in page
     # The site advertises only the installer, which checks for Node.js and tmux.
-    assert "curl -fsSL https://github.com/Zof-AI/zof-neutral#readme | sh" in page
+    install = "https://raw.githubusercontent.com/Zof-AI/zof-neutral/main/scripts/install_oss.sh"
+    assert f"curl -fsSL {install} | sh" in page
     assert "pip install" not in page
 
 

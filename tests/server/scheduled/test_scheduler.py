@@ -513,6 +513,8 @@ async def test_host_reconnect_and_missed_run_history(
     import uuid
     from types import SimpleNamespace
 
+    from tests._helpers.polling import poll_until_async
+    from tests.server.test_host_registry import FakeWebSocket, _make_hello
     from zof_neutral.db.utils import builtin_agent_id
     from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
     from zof_neutral.runtime.agent_cache import AgentCache
@@ -526,9 +528,9 @@ async def test_host_reconnect_and_missed_run_history(
     from zof_neutral.stores.artifact_store.local import LocalArtifactStore
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from zof_neutral.stores.host_store import HostStore
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-    from tests._helpers.polling import poll_until_async
-    from tests.server.test_host_registry import FakeWebSocket, _make_hello
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     store = SqlAlchemyScheduledTaskStore(db_uri)
     hosts = HostStore(db_uri)

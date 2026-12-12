@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
+from tests.spaces.conftest import READ, Fixture, person
 from zof_neutral.spaces.constraints import ConstraintViolation
 from zof_neutral.spaces.service import SpaceError, SpaceService
 from zof_neutral.stores.space_store import InvalidInput, NotFound
-from tests.spaces.conftest import READ, Fixture, person
 
 COLLECTIONS = {
     "catalog": {"type": "object", "properties": {"title": {"type": "string"}}},
@@ -181,8 +181,8 @@ def test_a_copy_never_takes_viewer_records(spaces: Fixture) -> None:
 
 
 def test_a_users_first_per_space_folder_marks_their_files(spaces: Fixture) -> None:
-    from zof_neutral.spaces.service import SPACE_FOLDERS_MARKER
     from tests.spaces.conftest import DATA_EDIT
+    from zof_neutral.spaces.service import SPACE_FOLDERS_MARKER
 
     app = publish(spaces.service(1))
     spaces.access.share(app, 2, DATA_EDIT)

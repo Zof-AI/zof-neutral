@@ -12,6 +12,16 @@ import shlex
 import shutil
 from dataclasses import dataclass
 
+from rich import box
+from rich.console import Console, ConsoleOptions, RenderableType, RenderResult
+from rich.markdown import Heading as _RichHeading
+from rich.markdown import ListItem as _RichListItem
+from rich.markdown import Markdown
+from rich.padding import Padding
+from rich.panel import Panel
+from rich.segment import Segment
+from rich.style import Style
+from rich.text import Text
 from zof_neutral_client import (
     AnyBlock,
     CompactionBlock,
@@ -30,16 +40,6 @@ from zof_neutral_client import (
     ToolGroup,
     ToolResultBlock,
 )
-from rich import box
-from rich.console import Console, ConsoleOptions, RenderableType, RenderResult
-from rich.markdown import Heading as _RichHeading
-from rich.markdown import ListItem as _RichListItem
-from rich.markdown import Markdown
-from rich.padding import Padding
-from rich.panel import Panel
-from rich.segment import Segment
-from rich.style import Style
-from rich.text import Text
 
 from ._theme import LIGHT_THEME, TerminalTheme, get_theme
 from ._tool_renderers import (

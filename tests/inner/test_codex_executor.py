@@ -273,7 +273,8 @@ def test_brokered_catalog_removes_native_shell_and_patch_tools(
     }
     completed = SimpleNamespace(returncode=0, stdout=json.dumps(bundled).encode())
     monkeypatch.setattr(
-        "zof_neutral.inner.codex_executor.subprocess.run", unittest.mock.Mock(return_value=completed)
+        "zof_neutral.inner.codex_executor.subprocess.run",
+        unittest.mock.Mock(return_value=completed),
     )
     catalog_path = write_required_brokered_model_catalog(
         tmp_path, codex_path="/bin/codex", strip_native_tools=True
@@ -502,7 +503,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_profile(self):
         with (
-            patch("zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch(
+                "zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"
+            ),
             patch(
                 "zof_neutral.inner.codex_executor._databricks_gateway_host",
                 return_value="https://example.cloud.databricks.com",
@@ -516,11 +519,15 @@ class TestCodexExecutor(unittest.TestCase):
         )
         self.assertNotIn("DATABRICKS_TOKEN", executor._env)
         self.assertIn("model=", executor._codex_config_overrides[0])
-        self.assertIn('model_provider="zof_neutral_databricks"', executor._codex_config_overrides[1])
+        self.assertIn(
+            'model_provider="zof_neutral_databricks"', executor._codex_config_overrides[1]
+        )
 
     def test_constructor_does_not_force_codex_debug_env_by_default(self):
         with (
-            patch("zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch(
+                "zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"
+            ),
             patch.dict("os.environ", {}, clear=True),
         ):
             executor = CodexExecutor()
@@ -530,7 +537,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_profile_uses_profile_credentials(self):
         with (
-            patch("zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch(
+                "zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"
+            ),
             patch.dict("os.environ", {}, clear=True),
             patch(
                 "zof_neutral.inner.codex_executor._databricks_gateway_host",
@@ -583,7 +592,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_host_override_skips_profile_lookup(self):
         with (
-            patch("zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch(
+                "zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"
+            ),
             patch.dict("os.environ", {}, clear=True),
             patch("zof_neutral.inner.codex_executor._databricks_gateway_host") as gateway_host,
         ):
@@ -613,7 +624,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_host_override_requires_base_url(self):
         with (
-            patch("zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch(
+                "zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"
+            ),
             patch.dict("os.environ", {}, clear=True),
             self.assertRaisesRegex(OSError, "GATEWAY_BASE_URL"),
         ):
@@ -625,7 +638,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_host_override_requires_auth_command(self):
         with (
-            patch("zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch(
+                "zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"
+            ),
             patch.dict("os.environ", {}, clear=True),
             self.assertRaisesRegex(OSError, "GATEWAY_AUTH_COMMAND"),
         ):
@@ -637,7 +652,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_no_creds_raises(self):
         with (
-            patch("zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch(
+                "zof_neutral.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"
+            ),
             patch.dict("os.environ", {}, clear=True),
             patch("zof_neutral.inner.codex_executor._databricks_gateway_host", return_value=None),
         ):
@@ -1621,7 +1638,9 @@ class TestCodexExecutor(unittest.TestCase):
             session._proc = _FakeProcess()
             session._started = True
 
-            with patch("zof_neutral.inner.codex_executor._terminate_process_tree") as terminate_tree:
+            with patch(
+                "zof_neutral.inner.codex_executor._terminate_process_tree"
+            ) as terminate_tree:
                 await session.close()
 
             terminate_tree.assert_called_once()
@@ -6162,7 +6181,9 @@ async def test_codex_cli_version_times_out_and_kills_proc(
         return proc
 
     # Shrink the probe budget so the test does not actually wait the full 5s.
-    monkeypatch.setattr("zof_neutral.inner.codex_executor._CODEX_VERSION_PROBE_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(
+        "zof_neutral.inner.codex_executor._CODEX_VERSION_PROBE_TIMEOUT_SECONDS", 0.05
+    )
     monkeypatch.setattr("zof_neutral.inner.codex_executor._create_subprocess_exec", _fake_exec)
 
     assert await _codex_cli_version("/usr/local/bin/codex") is None
@@ -6199,7 +6220,9 @@ async def test_codex_cli_version_cancellation_reaps_and_closes_probe(
         return proc
 
     monkeypatch.setattr("zof_neutral.inner.codex_executor._create_subprocess_exec", fake_exec)
-    monkeypatch.setattr("zof_neutral.inner.codex_executor.close_subprocess_transport", closed.append)
+    monkeypatch.setattr(
+        "zof_neutral.inner.codex_executor.close_subprocess_transport", closed.append
+    )
     task = asyncio.create_task(_codex_cli_version("codex-wrapper", "codex", "--"))
     await asyncio.wait_for(started.wait(), timeout=1)
     task.cancel()
@@ -7418,8 +7441,8 @@ def test_completed_turn_clears_certificate_evidence(turn: dict):
 
 @pytest.fixture
 def disabled_mcp_session(tmp_path, monkeypatch):
-    from zof_neutral import mcp_disabled_servers as disabled
     from tests._helpers.mcp_disabled_servers import isolate_codex_system_layers, launch_activation
+    from zof_neutral import mcp_disabled_servers as disabled
 
     monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     isolate_codex_system_layers(monkeypatch, tmp_path / "etc-codex")
@@ -7479,8 +7502,8 @@ def disabled_mcp_session(tmp_path, monkeypatch):
 
 @pytest.fixture
 def signed_disabled_mcp_session(disabled_mcp_session, monkeypatch):
-    from zof_neutral.inner.codex_worker import CodexWorkerLaunch
     from tests.inner.test_model_signer_lifecycle import _Signer
+    from zof_neutral.inner.codex_worker import CodexWorkerLaunch
 
     harness = disabled_mcp_session
     monkeypatch.setattr("zof_neutral.inner.codex_executor._populate_codex_home_config", Mock())
@@ -7709,8 +7732,8 @@ async def test_disabled_mcp_not_applied_early_exit_does_not_retry(disabled_mcp_s
 
 @pytest.mark.skipif(os.name != "posix", reason="Codex reads /etc layers only on POSIX")
 async def test_strict_mcp_refuses_launch_before_spawn(disabled_mcp_session):
-    from zof_neutral import mcp_disabled_servers as disabled
     from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
+    from zof_neutral import mcp_disabled_servers as disabled
 
     harness = disabled_mcp_session
     write_mcp_inheritance({"inherit": False})
@@ -7723,9 +7746,9 @@ async def test_strict_mcp_refuses_launch_before_spawn(disabled_mcp_session):
 
 @pytest.mark.parametrize("mixed_switch", [False, True], ids=["strict", "strict-and-switch"])
 async def test_strict_mcp_early_exit_keeps_disables(disabled_mcp_session, caplog, mixed_switch):
+    from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
     from zof_neutral import mcp_disabled_servers as disabled
     from zof_neutral.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
-    from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
 
     harness = disabled_mcp_session
     disabled.set_disabled(disabled.ServerKey("codex", "fixture"), mixed_switch)

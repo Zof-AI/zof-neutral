@@ -9,9 +9,9 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
+from tests.debug_log_helpers import capture_debug_rows
 from zof_neutral.server.routes._sessions import orchestration
 from zof_neutral.stores.conversation_store import ConversationStore
-from tests.debug_log_helpers import capture_debug_rows
 
 
 @pytest.mark.asyncio

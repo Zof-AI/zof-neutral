@@ -89,7 +89,9 @@ def test_floating_editor_owns_modal_typing(
     expect(editor).to_have_value("asdf")
     expect(field).to_have_value("W41")
     expect(modal).to_be_visible()
-    assert page.locator("#__zof_neutral-design-layer").evaluate("el => el.matches(':popover-open')")
+    assert page.locator("#__zof_neutral-design-layer").evaluate(
+        "el => el.matches(':popover-open')"
+    )
     for control in [
         editor,
         page.locator("#__zof_neutral-popup-send"),

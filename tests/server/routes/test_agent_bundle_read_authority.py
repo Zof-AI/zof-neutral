@@ -16,7 +16,11 @@ from zof_neutral.db.utils import clear_engine_cache
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.runner.tool_dispatch import _execute_agent_tool
 from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from zof_neutral.server.bundles import copy_agent_bundle, redacted_agent_bundle, validate_agent_bundle
+from zof_neutral.server.bundles import (
+    copy_agent_bundle,
+    redacted_agent_bundle,
+    validate_agent_bundle,
+)
 from zof_neutral.server.routes.sessions import routes_agent
 from zof_neutral.server.routes.sessions.routes_agent import register_agent_routes
 from zof_neutral.server.routes.sessions.routes_core import register_core_routes
@@ -268,7 +272,10 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
 
     from zof_neutral.automations_availability import ACCEPTED_TOOL_GROUPS_HEADER
     from zof_neutral.mcp_selection import MCP_SELECTION_HEADER
-    from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, RUNNER_TUNNEL_TOKEN_HEADER
+    from zof_neutral.runner.identity import (
+        RUNNER_TUNNEL_TOKEN_HEADER,
+        ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
+    )
 
     monkeypatch.setattr(routes_agent, "local_single_user_enabled", lambda: False)
     uri = f"sqlite:///{tmp_path / 'agent-bundle.db'}"

@@ -429,7 +429,9 @@ def kiro_shim_session(
     if isinstance(source, dict):
         checkout = source["server_checkout"]
         if not checkout:
-            pytest.skip("set ZOF_NEUTRAL_E2E_KIRO_LEGACY_SERVER_CHECKOUT to an older server checkout")
+            pytest.skip(
+                "set ZOF_NEUTRAL_E2E_KIRO_LEGACY_SERVER_CHECKOUT to an older server checkout"
+            )
         server_root = Path(checkout).resolve()
         assert (server_root / "zof_neutral/server/app.py").is_file()
         source = source["source"]

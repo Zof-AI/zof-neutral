@@ -12,12 +12,12 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
-from zof_neutral.factory.share_provider import SqlProjectShareProvider
-from zof_neutral.server.feature_flags import Feature, FeatureFlags
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_lifecycle import FACTORY_TABLES
 from tests.server.test_project_access_provider import _PROVIDER_METHODS, ALICE, _build_app
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
 
 AS_ALICE = {"X-Forwarded-Email": ALICE}
 GATED_TABLES = (*FACTORY_TABLES, "beta_factory_", "factory_seen")

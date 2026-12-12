@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.entities.session_resources import terminal_resource_id
 from zof_neutral.harness_aliases import NATIVE_HARNESSES, native_terminal_name
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
@@ -32,7 +33,6 @@ from zof_neutral.terminals.pane_reaper import (
     resolve_sub_agent_pane_idle_timeout_s,
 )
 from zof_neutral.terminals.registry import TerminalRegistry
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 
 def _pane(conv: str, name: str = "claude") -> PaneRef:

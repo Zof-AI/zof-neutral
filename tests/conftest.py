@@ -80,9 +80,9 @@ os.environ.setdefault("ZOF_NEUTRAL_AUTH_PROVIDER", "header")
 # monkeypatch.delenv-ing this var.
 os.environ.setdefault("ZOF_NEUTRAL_LOCAL_SINGLE_USER", "1")
 
+from tests import _model_pools  # noqa: E402
 from zof_neutral.db.utils import _engine_cache, _engine_lock, get_or_create_engine  # noqa: E402
 from zof_neutral.runtime.filesystem_registry import GitFilesystemRegistry  # noqa: E402
-from tests import _model_pools  # noqa: E402
 
 pytest_plugins = ["tests._token_usage"]
 

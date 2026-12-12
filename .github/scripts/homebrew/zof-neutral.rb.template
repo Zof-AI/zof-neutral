@@ -1,4 +1,4 @@
-# Homebrew formula TEMPLATE for the Zof Neutral CLI (`zof-neutral` / `zof-neutral`).
+# Homebrew formula TEMPLATE for the Zof Neutral CLI (`zof-neutral`).
 #
 # The volatile parts of this formula are regenerated on every release by
 # `generate_formula.py` (run from `.github/workflows/homebrew-tap-pr.yml`) and
@@ -92,12 +92,8 @@ __RESOURCES__
 
     venv.pip_install_and_link buildpath
 
-    bin.install_symlink libexec/"bin/zof-neutral", libexec/"bin/zof-neutral"
-
-    %w[zof-neutral zof-neutral].each do |cmd|
-      generate_completions_from_executable(libexec/"bin/#{cmd}",
-                                           base_name: cmd, shell_parameter_format: :click)
-    end
+    generate_completions_from_executable(libexec/"bin/zof-neutral",
+                                         base_name: "zof-neutral", shell_parameter_format: :click)
   end
 
   test do

@@ -22,6 +22,25 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
+from tests.budgets import budget
+from tests.server.scheduled.test_dispatch_scheduler import _drain
+from tests.server.scheduled.test_fire import (
+    _WORKFLOW_STEPS,
+    FakeAgentStore,
+    FakeHostStore,
+    FakePermissionStore,
+    FakeProjectStore,
+    FakeStartupInputs,
+    _drain_managed_launches,
+    _ExistingConversationStore,
+    _FakeAgent,
+    _FakeConversation,
+    _FakeHost,
+    _managed_sandbox_config,
+    _workflow_prompt,
+    _workflows_on,
+)
+from tests.server.scheduled.test_scheduler import FakeClock
 from zof_neutral.db.account_authority import account_checks_scope
 from zof_neutral.entities import ErrorData, ScheduledTask, ScheduledTaskRun
 from zof_neutral.server.auth import (
@@ -61,25 +80,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyCon
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
-from tests.budgets import budget
-from tests.server.scheduled.test_dispatch_scheduler import _drain
-from tests.server.scheduled.test_fire import (
-    _WORKFLOW_STEPS,
-    FakeAgentStore,
-    FakeHostStore,
-    FakePermissionStore,
-    FakeProjectStore,
-    FakeStartupInputs,
-    _drain_managed_launches,
-    _ExistingConversationStore,
-    _FakeAgent,
-    _FakeConversation,
-    _FakeHost,
-    _managed_sandbox_config,
-    _workflow_prompt,
-    _workflows_on,
-)
-from tests.server.scheduled.test_scheduler import FakeClock
 
 _LEASE_SECONDS = 120
 # The real store keeps these as 16-byte UUIDs.
@@ -1555,11 +1555,11 @@ async def test_sandbox_that_never_registers_is_abandoned_and_torn_down(
 async def test_replacement_registration_timeout_preserves_provider_guidance(
     store, db_uri, monkeypatch
 ) -> None:
+    from tests.server.helpers import FakeSandboxLauncher
+    from tests.server.test_managed_hosts import _injected_config
     from zof_neutral.server.routes import sessions
     from zof_neutral.server.routes._sessions.helpers import _provision_managed_sandbox
     from zof_neutral.stores.host_store import HostStore
-    from tests.server.helpers import FakeSandboxLauncher
-    from tests.server.test_managed_hosts import _injected_config
 
     claimed = _claim(
         store,
@@ -2811,9 +2811,9 @@ def test_stage_started_deduplicates_nested_scopes_per_run(caplog, stage):
 async def test_failed_run_releases_its_binding_without_deleting_a_peers_sandbox(
     store, db_uri, shared
 ) -> None:
+    from tests.server.helpers import FakeSandboxLauncher
     from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
     from zof_neutral.stores.host_store import HostStore
-    from tests.server.helpers import FakeSandboxLauncher
 
     hosts = HostStore(db_uri)
     host = hosts.register_managed_host(

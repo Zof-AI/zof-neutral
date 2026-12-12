@@ -15,11 +15,13 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
+from tests._helpers.polling import poll_until_async
+from tests.spaces.grant_store import SpaceGrantStore
 from zof_neutral import debug_logging as dl
 from zof_neutral.runner.identity import (
-    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
+    ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
     token_bound_runner_id,
 )
 from zof_neutral.runtime.agent_cache import AgentCache
@@ -41,8 +43,6 @@ from zof_neutral.stores.space_store.local import LocalSpaceStore
 from zof_neutral.telemetry.anon import anon_user_id
 from zof_neutral.telemetry.installation_id import get_installation_id
 from zof_neutral.util.uuid import normalize_uuid
-from tests._helpers.polling import poll_until_async
-from tests.spaces.grant_store import SpaceGrantStore
 
 pytestmark = pytest.mark.asyncio
 

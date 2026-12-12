@@ -132,12 +132,17 @@ class AccountsConfig:
         base_url = _require("ZOF_NEUTRAL_ACCOUNTS_BASE_URL").rstrip("/")
         if not base_url.startswith(("http://", "https://")):
             raise RuntimeError(
-                f"ZOF_NEUTRAL_ACCOUNTS_BASE_URL must start with http:// or https://; got {base_url!r}"
+                f"ZOF_NEUTRAL_ACCOUNTS_BASE_URL must start with http:// or https://; got "
+                f"{base_url!r}"
             )
 
         session_ttl_hours = int(os.environ.get("ZOF_NEUTRAL_ACCOUNTS_SESSION_TTL_HOURS", "8"))
-        invite_ttl_seconds = int(os.environ.get("ZOF_NEUTRAL_ACCOUNTS_INVITE_TTL_HOURS", "72")) * 3600
-        magic_ttl_seconds = int(os.environ.get("ZOF_NEUTRAL_ACCOUNTS_MAGIC_TTL_MINUTES", "10")) * 60
+        invite_ttl_seconds = (
+            int(os.environ.get("ZOF_NEUTRAL_ACCOUNTS_INVITE_TTL_HOURS", "72")) * 3600
+        )
+        magic_ttl_seconds = (
+            int(os.environ.get("ZOF_NEUTRAL_ACCOUNTS_MAGIC_TTL_MINUTES", "10")) * 60
+        )
 
         # INIT_ADMIN_PASSWORD: explicit empty string ("") is treated as
         # unset for the same reason as the OIDC SCOPES fix

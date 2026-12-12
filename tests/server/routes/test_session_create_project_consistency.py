@@ -12,6 +12,8 @@ import pytest_asyncio
 from fastapi import FastAPI
 from pydantic.version import version_short
 
+from tests._helpers.polling import poll_until_async
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.db.utils import builtin_agent_id
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.native._native_supersession import clear_replacement_create_body
@@ -35,8 +37,6 @@ from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.polling import poll_until_async
-from tests.server.helpers import build_agent_bundle
 
 pytestmark = pytest.mark.asyncio
 
@@ -720,9 +720,9 @@ async def test_import_with_project_defaults_workspace_and_files_session(
     assert session.json()["workspace"] == "/work/import"
     assert session.json()["project_id"] == project_id
 
+    from tests.server.integration.test_sessions_attribution import _bind_runner
     from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
     from zof_neutral.server.feature_flags import resolve_feature_flags
-    from tests.server.integration.test_sessions_attribution import _bind_runner
 
     source_id = response.json()["session_id"]
     project_create_app.state.feature_flags = resolve_feature_flags(

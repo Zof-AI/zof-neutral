@@ -63,7 +63,10 @@ from zof_neutral.inner.native_attachments import (
     attachment_reference_line,
     framework_notices,
 )
-from zof_neutral.models.claude_model_vocabulary import claude_model_command_arg, normalized_model_id
+from zof_neutral.models.claude_model_vocabulary import (
+    claude_model_command_arg,
+    normalized_model_id,
+)
 
 _logger = logging.getLogger(__name__)
 

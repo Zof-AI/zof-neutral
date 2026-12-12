@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from zof_neutral_client import LaunchHost, ZofNeutralError, SessionsNamespace
+from zof_neutral_client import LaunchHost, SessionsNamespace, ZofNeutralError
 
 import zof_neutral.host.identity as identity
 from zof_neutral.remote_launch import (

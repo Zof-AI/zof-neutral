@@ -257,7 +257,8 @@ def _unavailable(reason: str) -> ArmedSession:
     return ArmedSession(
         session_id=None,
         notice=(
-            f"zof-neutral: Smart Routing was unavailable ({reason}); launching on the default model."
+            f"zof-neutral: Smart Routing was unavailable ({reason}); launching on the default "
+            f"model."
         ),
     )
 

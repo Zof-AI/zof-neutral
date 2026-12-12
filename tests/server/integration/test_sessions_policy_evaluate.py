@@ -33,6 +33,9 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
+from tests.server.helpers import CapturingRunnerClient, create_test_agent
+from tests.server.helpers import create_session_for_agent as _create_session
+from tests.server.helpers import policy_tool_call_request as _tool_call_request
 from zof_neutral.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from zof_neutral.runtime import get_caps, session_stream
 from zof_neutral.runtime.caps import RuntimeCaps
@@ -41,9 +44,6 @@ from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef
 from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.server.helpers import CapturingRunnerClient, create_test_agent
-from tests.server.helpers import create_session_for_agent as _create_session
-from tests.server.helpers import policy_tool_call_request as _tool_call_request
 
 pytestmark = pytest.mark.asyncio
 
@@ -1610,9 +1610,9 @@ async def _seed_authenticated_session(auth_client: httpx.AsyncClient, db_uri: st
     """
     import json as _json
 
+    from tests.server.helpers import build_agent_bundle
     from zof_neutral.server.auth import LEVEL_OWNER
     from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from tests.server.helpers import build_agent_bundle
 
     perms = SqlAlchemyPermissionStore(db_uri)
     perms.ensure_user(_EVALUATE_USER)

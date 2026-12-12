@@ -11,6 +11,9 @@ import pytest
 import sqlalchemy as sa
 
 import zof_neutral
+from tests._helpers.statements import recorded_statements
+from tests.db.test_migration_beta_factory_tables import _imported_modules
+from tests.factory._beta_helpers import FakeClock
 from zof_neutral.db.beta_factory_models import (
     SqlBetaFactoryDoc,
 )
@@ -24,9 +27,6 @@ from zof_neutral.factory.beta.store import (
     day_of,
 )
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.db.test_migration_beta_factory_tables import _imported_modules
-from tests.factory._beta_helpers import FakeClock
 
 pytestmark = pytest.mark.usefixtures("_beta_registry")
 
@@ -229,7 +229,8 @@ def test_only_factory_code_imports_the_beta_package() -> None:
 def test_importing_the_server_app_does_not_load_the_beta_package() -> None:
     probe = (
         "import sys, zof_neutral.server.app; "
-        "print(sorted(name for name in sys.modules if name.startswith('zof_neutral.factory.beta')))"
+        "print(sorted(name for name in sys.modules if "
+        "name.startswith('zof_neutral.factory.beta')))"
     )
     result = subprocess.run(
         [sys.executable, "-c", probe],

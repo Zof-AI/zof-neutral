@@ -20,6 +20,7 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.runtime import get_caps
 from zof_neutral.runtime.caps import RuntimeCaps
 from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ
@@ -28,7 +29,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 

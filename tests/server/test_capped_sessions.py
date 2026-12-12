@@ -9,13 +9,6 @@ import httpx
 import pytest
 from starlette.requests import Request
 
-from zof_neutral.db.utils import get_or_create_engine
-from zof_neutral.errors import ZofNeutralError
-from zof_neutral.factory import access
-from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
-from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from zof_neutral.server.feature_flags import Feature, FeatureFlags
-from zof_neutral.server.schemas import ProjectSessionCreateRequest
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import all_session_ids, session_create_request
 from tests.server.routes.test_factory_identity_sessions import (
@@ -32,6 +25,13 @@ from tests.server.test_factory_tools import (
     _damage_cap,
     _with_tools,
 )
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory import access
+from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.schemas import ProjectSessionCreateRequest
 
 pytestmark = pytest.mark.asyncio
 
@@ -314,6 +314,7 @@ async def _forwarded_cap_without_sign_in(client: httpx.AsyncClient, db_uri: str)
     until the input ends."""
     import uuid
 
+    from tests.server.helpers import create_test_session
     from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID
     from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
     from zof_neutral.runner.identity import (
@@ -325,7 +326,6 @@ async def _forwarded_cap_without_sign_in(client: httpx.AsyncClient, db_uri: str)
     from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
     from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from tests.server.helpers import create_test_session
 
     settings = SqlAlchemyFactorySettingsStore(db_uri)
     ids = []

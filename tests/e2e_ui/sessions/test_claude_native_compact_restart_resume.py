@@ -31,13 +31,6 @@ import httpx
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
-from zof_neutral.harnesses.claude_native.bridge import (
-    BRIDGE_ID_LABEL_KEY,
-    bridge_dir_for_bridge_id,
-)
-from zof_neutral.harnesses.claude_native.main import _sanitize_claude_project_name
-from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.live_server import terminate_process
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import ServerRunner, server_runner
@@ -54,6 +47,13 @@ from tests.e2e_ui.messages.test_native_claude_render_parity import (
     _wait_terminal_connected,
 )
 from tests.helpers.ui_configuration import _CLAUDE_MOCK_MODEL
+from zof_neutral.harnesses.claude_native.bridge import (
+    BRIDGE_ID_LABEL_KEY,
+    bridge_dir_for_bridge_id,
+)
+from zof_neutral.harnesses.claude_native.main import _sanitize_claude_project_name
+from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 # Mock replies are instant; the budget covers Claude Code boot + terminal attach.
 _TURN_TIMEOUT_MS = 120_000

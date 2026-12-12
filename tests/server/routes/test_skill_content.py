@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from tests.server.helpers import sent_to_host
 from zof_neutral.errors import ZofNeutralError
 from zof_neutral.host.frames import (
     CAP_SKILL_CONTENT,
@@ -23,7 +24,6 @@ from zof_neutral.server.routes.skill_content import (
     request_host_skill_content,
 )
 from zof_neutral.stores.host_store import HostStore
-from tests.server.helpers import sent_to_host
 
 _HOST_ID = "a828988dc0b441fb8d04dad3761773b9"
 _URL = f"/v1/hosts/{_HOST_ID}/harnesses/claude-native/skills/toolkit%3Alint"
@@ -161,7 +161,9 @@ async def test_proxy_cleans_up_unanswered_requests(
     registry = HostRegistry()
     conn = _register(registry, CAP_SKILL_CONTENT)
     if outcome == "timeout":
-        monkeypatch.setattr("zof_neutral.server.routes.skill_content._SKILL_CONTENT_TIMEOUT_S", 0.01)
+        monkeypatch.setattr(
+            "zof_neutral.server.routes.skill_content._SKILL_CONTENT_TIMEOUT_S", 0.01
+        )
     else:
         registry.deregister(conn.host_id)
     with pytest.raises(HTTPException) as exc_info:

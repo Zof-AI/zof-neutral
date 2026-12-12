@@ -45,11 +45,17 @@ class ZofNeutralMcpProbe(CapabilityProbe):
         if result.timed_out:
             return ProbeResult(
                 Verdict.SKIPPED,
-                note=(f"timed out before calling {TARGET_ZOF_NEUTRAL_MCP_TOOL} through Zof Neutral MCP"),
+                note=(
+                    f"timed out before calling {TARGET_ZOF_NEUTRAL_MCP_TOOL} through Zof Neutral "
+                    f"MCP"
+                ),
                 detail=detail,
             )
         return ProbeResult(
             Verdict.SKIPPED,
-            note=(f"model did not call {TARGET_ZOF_NEUTRAL_MCP_TOOL} through the Zof Neutral MCP relay"),
+            note=(
+                f"model did not call {TARGET_ZOF_NEUTRAL_MCP_TOOL} through the Zof Neutral MCP "
+                f"relay"
+            ),
             detail=detail,
         )

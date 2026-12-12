@@ -24,6 +24,9 @@ from fastapi import FastAPI
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import Session, undefer
 
+from tests._helpers.migrations import scratch_migration_engine
+from tests._helpers.statements import recorded_statements
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.db import utils as db_utils
 from zof_neutral.db.db_models import SqlAgent, workspace_scope
 from zof_neutral.db.enum_codecs import encode_agent_kind
@@ -42,9 +45,6 @@ from zof_neutral.server.feature_flags import factory_enabled, resolve_feature_fl
 from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests._helpers.migrations import scratch_migration_engine
-from tests._helpers.statements import recorded_statements
-from tests.server.helpers import build_agent_bundle
 
 # The down_revision of b6331f2646e7, which adds ``agents.project_id``.
 _REVISION_WITHOUT_COLUMN = "84d572255c16"

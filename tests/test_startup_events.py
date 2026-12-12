@@ -269,7 +269,7 @@ def test_warning_cli_level_does_not_drop_uploaded_events(
     monkeypatch.setenv("ZOF_NEUTRAL_LOG_LEVEL", "WARNING")
     monkeypatch.setattr(cli_diagnostics, "_log_dir", lambda: tmp_path)
     monkeypatch.setattr(cli_diagnostics, "_current", None)
-    loggers = [logging.getLogger(name) for name in ("zof-neutral", "zof_neutral_ui_sdk")]
+    loggers = [logging.getLogger(name) for name in ("zof_neutral", "zof_neutral_ui_sdk")]
     for logger in loggers:
         monkeypatch.setattr(logger, "handlers", [])
         monkeypatch.setattr(logger, "level", logger.level)

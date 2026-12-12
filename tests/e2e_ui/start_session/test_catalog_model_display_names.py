@@ -68,7 +68,10 @@ async def _drive(base_url: str, session_id: str, viewport_width: int) -> None:
                     model_override=_MODEL_ID,
                     model_options=_MODEL_OPTIONS,
                 )
-                body["labels"] = {**body.get("labels", {}), "zof_neutral.wrapper": "codex-native-ui"}
+                body["labels"] = {
+                    **body.get("labels", {}),
+                    "zof_neutral.wrapper": "codex-native-ui",
+                }
                 await route.fulfill(response=response, json=body)
 
             await page.route(re.compile(rf"/v1/sessions/{session_id}(?:\?.*)?$"), snapshot)

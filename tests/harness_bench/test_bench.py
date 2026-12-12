@@ -17,7 +17,6 @@ import json
 
 import pytest
 
-from zof_neutral.runtime.harnesses import _HARNESS_MODULES
 from tests.harness_bench.bench import BenchMatrix, run_bench, run_harness
 from tests.harness_bench.driver import SdkInprocDriver
 from tests.harness_bench.manifest import OFFICIAL_PROFILES
@@ -25,6 +24,7 @@ from tests.harness_bench.probes import ALL_PROBES
 from tests.harness_bench.profile import BenchProfile, resolve_profile
 from tests.harness_bench.report import render_json, render_markdown
 from tests.harness_bench.verdict import Priority, Verdict, reconcile
+from zof_neutral.runtime.harnesses import _HARNESS_MODULES
 
 _OFFICIAL = list(OFFICIAL_PROFILES.values())
 _OFFICIAL_IDS = [p.harness for p in _OFFICIAL]
@@ -61,8 +61,8 @@ def test_declared_covers_every_p0_dimension(profile: BenchProfile) -> None:
 
 
 def test_streaming_capability_declares_binary_verdict() -> None:
-    from zof_neutral.harness_plugins import harness_capabilities
     from tests.harness_bench.manifest import _declared_from_capabilities
+    from zof_neutral.harness_plugins import harness_capabilities
 
     caps = harness_capabilities()
     for harness, cap in caps.items():
@@ -78,6 +78,7 @@ def test_streaming_capability_declares_binary_verdict() -> None:
 
 
 def test_remaining_capabilities_map_to_declared_verdicts(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.harness_bench import manifest
     from zof_neutral.harness_capabilities import (
         AuthModel,
         EffortFamily,
@@ -87,7 +88,6 @@ def test_remaining_capabilities_map_to_declared_verdicts(monkeypatch: pytest.Mon
         ModelFamily,
         Resume,
     )
-    from tests.harness_bench import manifest
 
     capability = HarnessCapabilities(
         IntegrationMode.SDK_IN_PROCESS,
@@ -1089,8 +1089,8 @@ def test_native_profile_gates_on_the_binary_zof_neutral_launches() -> None:
     when the installed binary is `agy`), sending users to reinstall a tool
     they already have.
     """
-    from zof_neutral.onboarding.harness_install import required_cli_for_harness
     from tests.harness_bench.manifest import _native_tui_harnesses
+    from zof_neutral.onboarding.harness_install import required_cli_for_harness
 
     for harness in _native_tui_harnesses():
         spec = required_cli_for_harness(harness)

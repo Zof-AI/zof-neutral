@@ -42,10 +42,10 @@ import pytest
 import yaml
 from playwright.sync_api import Locator, Page, Response, Route, expect
 
-from zof_neutral.inner.kimi_executor import _resolve_kimi_binary
 from tests._helpers.session import bind_session_runner, post_session_bundle
 from tests.e2e_ui.chat.test_session_usage_loading import _session_read_matcher
 from tests.e2e_ui.conftest import _ensure_runner_online, _server_state, configure_mock_llm
+from zof_neutral.inner.kimi_executor import _resolve_kimi_binary
 
 # Binary-presence gate, mirroring tests/e2e/test_kimi_executor_e2e.py and the
 # other native-CLI e2e_ui modules (codex / goose / hermes render parity): the

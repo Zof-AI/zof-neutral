@@ -26,7 +26,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page
 
-from zof_neutral.runner.identity import token_bound_runner_id
 from tests.e2e_ui.conftest import (
     _REPO_ROOT,
     _codex_cli_supports_mocked_app_server,
@@ -37,6 +36,7 @@ from tests.e2e_ui.messages.test_native_codex_render_parity import (
     _open_terminal_view,
     _wait_terminal_connected,
 )
+from zof_neutral.runner.identity import token_bound_runner_id
 
 _CODEX_CATALOG_DEFAULT = "gpt-6-astra"
 # A servable non-default row: the launch must not prefer it over Codex's pick.

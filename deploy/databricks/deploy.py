@@ -784,7 +784,9 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--lakebase-branch",
         required=True,
-        help=("Full Lakebase branch resource path, e.g. 'projects/zof_neutral/branches/production'."),
+        help=(
+            "Full Lakebase branch resource path, e.g. 'projects/zof_neutral/branches/production'."
+        ),
     )
     parser.add_argument(
         "--lakebase-database",

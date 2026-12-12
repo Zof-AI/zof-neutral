@@ -620,7 +620,9 @@ def cleanup_pending_manager(
         or pending.get("v") != 1
         or not isinstance(pending.get("task_id"), str)
     ):
-        raise ZofNeutralError("Slack manager cleanup is unavailable; retry", code=ErrorCode.CONFLICT)
+        raise ZofNeutralError(
+            "Slack manager cleanup is unavailable; retry", code=ErrorCode.CONFLICT
+        )
     task_id = pending["task_id"]
     if task_id == payload.get("manager_task_id"):
         raise ZofNeutralError("The Slack manager changed; retry", code=ErrorCode.CONFLICT)
@@ -969,7 +971,9 @@ def ensure_manager(
 
 def _require_owner(task: ScheduledTask, owner: str | None) -> None:
     if not owns_scheduled_task(task, scheduled_task_owner_id(owner), include_deleted=True):
-        raise ZofNeutralError("The Slack manager belongs to another owner", code=ErrorCode.CONFLICT)
+        raise ZofNeutralError(
+            "The Slack manager belongs to another owner", code=ErrorCode.CONFLICT
+        )
 
 
 def stop_deleted_project_managers(factory: FactoryRuntime, project_id: str) -> None:

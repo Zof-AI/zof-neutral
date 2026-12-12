@@ -989,10 +989,10 @@ def test_failed_status_event_renders_error_message() -> None:
     """
     from zof_neutral_ui_sdk import RichBlockFormatter
 
+    from tests.repl.helpers import CapturingHost
     from zof_neutral.repl._repl import _render_failed_status_error
     from zof_neutral.server.schemas import ErrorDetail
     from zof_neutral.server.schemas import SessionStatusEvent as _StatusEv
-    from tests.repl.helpers import CapturingHost
 
     host = CapturingHost()
     event = _StatusEv(
@@ -1026,9 +1026,9 @@ def test_failed_status_event_without_error_falls_back() -> None:
     """
     from zof_neutral_ui_sdk import RichBlockFormatter
 
+    from tests.repl.helpers import CapturingHost
     from zof_neutral.repl._repl import _render_failed_status_error
     from zof_neutral.server.schemas import SessionStatusEvent as _StatusEv
-    from tests.repl.helpers import CapturingHost
 
     host = CapturingHost()
     event = _StatusEv(

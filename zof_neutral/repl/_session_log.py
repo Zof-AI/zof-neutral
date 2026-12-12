@@ -60,8 +60,8 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from zof_neutral_client import ZofNeutralClient
 from zof_neutral_client import StaleCursorError as ClientStaleCursorError
+from zof_neutral_client import ZofNeutralClient
 from zof_neutral_ui_sdk import state_dir
 
 from zof_neutral.errors import restart_on_stale_cursor

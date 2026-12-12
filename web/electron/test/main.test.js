@@ -3179,15 +3179,15 @@ describe("managed local-host CLI wiring", () => {
   it("disables CLI customization in main and explains managed policy in the setup dialog", () => {
     assert.match(
       liveCode,
-      /zofNeutral:set-cli-path[\s\S]{0,300}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true[\s\S]{0,80}accepted:\s*false/,
+      /zof-neutral:set-cli-path[\s\S]{0,300}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true[\s\S]{0,80}accepted:\s*false/,
     );
     assert.match(
       liveCode,
-      /zofNeutral:browse-cli-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)\) return null/,
+      /zof-neutral:browse-cli-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)\) return null/,
     );
     assert.match(
       liveCode,
-      /zofNeutral:cli-reset-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true/,
+      /zof-neutral:cli-reset-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true/,
     );
     assert.match(setupSource, /cliGear\.hidden = false/);
     assert.match(setupSource, /cliManaged\.hidden = !cliCustomizationDisabled/);

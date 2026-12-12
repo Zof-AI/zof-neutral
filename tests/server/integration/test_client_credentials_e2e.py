@@ -37,9 +37,9 @@ import httpx
 import pytest
 import pytest_asyncio
 
+from tests.server.helpers import build_agent_bundle
 from zof_neutral.server.auth import LEVEL_OWNER
 from zof_neutral.server.device_grant_store import hash_secret
-from tests.server.helpers import build_agent_bundle
 
 pytestmark = pytest.mark.asyncio
 

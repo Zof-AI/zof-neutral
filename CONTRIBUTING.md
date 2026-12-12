@@ -309,9 +309,8 @@ Open the Vite URL from the frontend dev server, usually
 your filesystem and start new sessions on your machine — without it, the web UI
 is read/continue-only.
 
-`zof-neutral` is an alias for `zof-neutral`, so `zof-neutral host --server ...` works too.
 The host URL can also be passed positionally (`zof-neutral host
-http://localhost:6767`). See the [Zof Neutral upstream guide](docs/zof-neutral-upstream.md) for more on hosts,
+http://localhost:6767`). See the [README](README.md) for more on hosts,
 harnesses, and credentials.
 
 ### Disposable backend-only validation

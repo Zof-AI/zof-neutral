@@ -44,8 +44,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.entities import MessageData, NewConversationItem
-from zof_neutral.process_logging import process_log_dir
 from tests.e2e_ui.conftest import (
     _bind_session_runner,
     _server_state,
@@ -53,6 +51,8 @@ from tests.e2e_ui.conftest import (
     seed_committed_items,
 )
 from tests.helpers.ui_configuration import validate_native_claude_mock_routing
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.process_logging import process_log_dir
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 # Checked-in 100x100 red square with a blue center.

@@ -57,7 +57,9 @@ class _FakeHttpx:
         """
         headers = kwargs.get("headers")
         auth = headers.get("Authorization") if isinstance(headers, dict) else None
-        verifier = headers.get("X-Zof-Neutral-Code-Verifier") if isinstance(headers, dict) else None
+        verifier = (
+            headers.get("X-Zof-Neutral-Code-Verifier") if isinstance(headers, dict) else None
+        )
         self.requests.append(
             {
                 "url": url,
@@ -1262,7 +1264,8 @@ def test_workspace_url_leaves_oss_server_alone(
     )
 
     assert (
-        cli_mod._workspace_api_server_url("https://zof-neutral.example.com") == "https://zof-neutral.example.com"
+        cli_mod._workspace_api_server_url("https://zof-neutral.example.com")
+        == "https://zof-neutral.example.com"
     )
 
 
@@ -1279,7 +1282,9 @@ def test_workspace_url_keeps_input_when_probe_cannot_connect(
 ) -> None:
     """An optional workspace probe leaves connection errors to the requesting command."""
     server = f"https://zof-neutral.example.com{suffix}"
-    probed = _scripted_normalizer_httpx(monkeypatch, {"https://zof-neutral.example.com/v1/me": failure})
+    probed = _scripted_normalizer_httpx(
+        monkeypatch, {"https://zof-neutral.example.com/v1/me": failure}
+    )
 
     assert cli_mod._workspace_api_server_url(server) == server
     assert probed == ["https://zof-neutral.example.com/v1/me"]

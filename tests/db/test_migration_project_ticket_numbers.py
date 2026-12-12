@@ -16,9 +16,9 @@ from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from tests._helpers.statements import recorded_statements
 from zof_neutral.db.db_models import SqlProjectTicket, SqlProjectTicketCounter, Uuid16
 from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
-from tests._helpers.statements import recorded_statements
 
 _PREVIOUS = "2f989bb985f7"
 _REVISION = "6f11a0d98172"

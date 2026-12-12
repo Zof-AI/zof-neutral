@@ -13,6 +13,7 @@ from typing import Any, Literal
 import httpx
 import yaml
 
+from tests._helpers.session import bundle_files, post_session_bundle
 from zof_neutral._wrapper_labels import (
     ANTIGRAVITY_NATIVE_WRAPPER_VALUE,
     CLAUDE_NATIVE_WRAPPER_VALUE,
@@ -26,7 +27,6 @@ from zof_neutral._wrapper_labels import (
     WRAPPER_LABEL_KEY,
 )
 from zof_neutral.process_logging import redact_log_text
-from tests._helpers.session import bundle_files, post_session_bundle
 
 NativeHarness = Literal["antigravity", "claude", "codex", "cursor", "goose", "kiro", "hermes"]
 

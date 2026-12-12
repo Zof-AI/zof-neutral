@@ -17,7 +17,14 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from zof_neutral.db.db_models import SqlPreference, SqlProject, SqlProjectShare, current_workspace_id
+from tests._helpers.statements import recorded_statements
+from tests.factory.conftest import TEST_KEY
+from zof_neutral.db.db_models import (
+    SqlPreference,
+    SqlProject,
+    SqlProjectShare,
+    current_workspace_id,
+)
 from zof_neutral.db.utils import get_or_create_engine
 from zof_neutral.entities import Project
 from zof_neutral.errors import ErrorCode, ZofNeutralError
@@ -46,8 +53,6 @@ from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.project_store.access import LEVEL_MANAGE, DefaultProjectAccessProvider
 from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests._helpers.statements import recorded_statements
-from tests.factory.conftest import TEST_KEY
 
 OWNER = "owner@example.com"
 MANAGER = "manager@example.com"
@@ -579,7 +584,9 @@ async def test_retention_asks_the_gate_before_each_run(
     # Real retention must gate every pass and retire managers before their bindings vanish.
     from zof_neutral.db.beta_factory_models import SqlBetaFactoryDoc
     from zof_neutral.factory.beta.slack_manager import manager_configuration
-    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import (
+        SqlAlchemyScheduledTaskStore,
+    )
 
     expired, orphan = uuid.uuid4().hex, uuid.uuid4().hex
     # Only purge can remove the live project's expired document; sweep owns the orphan.
@@ -779,6 +786,12 @@ async def test_role_continuations_detach_only_deleted_identities(
     command: str,
     identity_state: str,
 ) -> None:
+    from tests.server.integration._session_continuation import (
+        continue_session,
+        create_placed_session,
+        install_live_runner,
+        message_texts,
+    )
     from zof_neutral.factory.role_launch import (
         ROLE_CONTINUATION_SOURCE_LABEL_KEY,
         role_requires_approval,
@@ -789,12 +802,6 @@ async def test_role_continuations_detach_only_deleted_identities(
         PROJECT_IDENTITY_LABEL_KEY,
         PROJECT_IDENTITY_PENDING_LABEL_KEY,
         ROLE_APPROVAL_REQUIRED_LABEL_KEY,
-    )
-    from tests.server.integration._session_continuation import (
-        continue_session,
-        create_placed_session,
-        install_live_runner,
-        message_texts,
     )
 
     app, client = client_for("factory")
@@ -902,8 +909,8 @@ async def test_role_continuations_detach_only_deleted_identities(
 async def test_ticket_cleanup_and_delete_work_without_decrypting(
     client_for: Any, db_uri: str, beta_doc_kind: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from zof_neutral.db import envelope
     from tests.db.test_envelope import _XorCipher
+    from zof_neutral.db import envelope
 
     _app, client = client_for("factory")
     project_id = await _create_project(client)

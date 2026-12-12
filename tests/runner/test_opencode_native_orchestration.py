@@ -227,7 +227,10 @@ def test_auto_create_opencode_terminal_has_no_v1_session_calls() -> None:
     "model,expected",
     [
         ("anthropic/claude-sonnet-4-5", {"providerID": "anthropic", "id": "claude-sonnet-4-5"}),
-        ("zof-neutral/zof_neutral/literal", {"providerID": "zof-neutral", "id": "zof-neutral/literal"}),
+        (
+            "zof-neutral/zof-neutral/literal",
+            {"providerID": "zof-neutral", "id": "zof-neutral/literal"},
+        ),
         ("openai/gpt-5#high", {"providerID": "openai", "id": "gpt-5", "variant": "high"}),
         (None, None),
         ("  ", None),

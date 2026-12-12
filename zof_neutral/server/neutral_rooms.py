@@ -589,7 +589,9 @@ class RoomService:
 
     def _add(self, conv: Conversation, actor: str, harness: str, model: str | None) -> RoomAgent:
         if harness not in ROOM_AGENT_NAMES:
-            raise ZofNeutralError("This agent can't join a room yet.", code=ErrorCode.INVALID_INPUT)
+            raise ZofNeutralError(
+                "This agent can't join a room yet.", code=ErrorCode.INVALID_INPUT
+            )
         if default_agent(conv, None) is None:
             raise ZofNeutralError(
                 "Agents can join only a room that runs a coding agent.",
@@ -1212,7 +1214,9 @@ class RoomService:
         await asyncio.to_thread(mark_seen, self.store, room, agent.key, stored.id)
 
     async def _runner(self, session: str) -> Any:
-        from zof_neutral.server.routes._sessions.helpers import _get_runner_client_for_resource_access
+        from zof_neutral.server.routes._sessions.helpers import (
+            _get_runner_client_for_resource_access,
+        )
 
         conv = await asyncio.to_thread(self.store.get_conversation, session, label_keys=())
         if conv is None:

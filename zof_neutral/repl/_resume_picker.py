@@ -33,13 +33,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol, TextIO
 
 if TYPE_CHECKING:
-    from zof_neutral_client import ZofNeutralClient
-    from zof_neutral_client._sessions import SessionListItem
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.key_binding.key_processor import KeyPressEvent
     from prompt_toolkit.styles import Style
     from rich.console import Console
     from rich.text import Text
+    from zof_neutral_client import ZofNeutralClient
+    from zof_neutral_client._sessions import SessionListItem
 
     from zof_neutral.entities.conversation import ConversationItem
     from zof_neutral.stores.conversation_store import ConversationStore
@@ -67,7 +67,9 @@ from zof_neutral.harness_plugins import CODEX_NATIVE_CODING_AGENT
 # to render workspace metadata for native wrapper sessions. Decoupled
 # from the heavy wrapper import graphs; these state modules have no
 # tmux / websocket dependencies.
-from zof_neutral.harnesses.claude_native.state import read_launch_state as _read_claude_launch_state
+from zof_neutral.harnesses.claude_native.state import (
+    read_launch_state as _read_claude_launch_state,
+)
 from zof_neutral.harnesses.codex_native.state import read_launch_state as _read_codex_launch_state
 from zof_neutral.native.native_coding_agents import native_coding_agent_for_wrapper_label
 

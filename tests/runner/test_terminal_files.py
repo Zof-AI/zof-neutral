@@ -12,11 +12,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 from zof_neutral.inner.sandbox import SandboxPolicy
 from zof_neutral.runner.app import create_runner_app
 from zof_neutral.terminals import TerminalRegistry, file_names, file_staging
 from zof_neutral.terminals.file_staging import STAGING_DIRNAME, live_staging_areas
-from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 FILES = "/v1/sessions/{session}/resources/terminals/{terminal}/files"
 
@@ -399,7 +399,8 @@ async def main():
         sent = await client.post(
             path,
             content=b"png",
-            headers={{"Content-Type": "application/octet-stream", "X-Zof-Neutral-Filename": "a.png"}},
+            headers={{"Content-Type": "application/octet-stream", "X-Zof-Neutral-Filename":
+            "a.png"}},
         )
     instance._remove_staged_files()
     print(probe.status_code, probe.json()["error"]["code"], sent.status_code)

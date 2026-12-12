@@ -630,7 +630,9 @@ def test_dispatch_by_runtime_non_claude_native_remote_raises_with_hint(
         del kwargs
         raise AssertionError("run_claude_native invoked on non-claude conv")
 
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.main.run_claude_native", _fail_if_called)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.main.run_claude_native", _fail_if_called
+    )
 
     with pytest.raises(click.ClickException) as excinfo:
         resume_dispatch._dispatch_by_runtime(

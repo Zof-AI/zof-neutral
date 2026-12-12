@@ -32,4 +32,6 @@ def _no_installed_codex_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
 
     :param monkeypatch: Fixture used to stub the catalog read.
     """
-    monkeypatch.setattr("zof_neutral.harnesses.codex_native.app_server._codex_catalog_models", list)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.codex_native.app_server._codex_catalog_models", list
+    )

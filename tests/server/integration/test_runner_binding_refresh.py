@@ -5,9 +5,9 @@ from __future__ import annotations
 import httpx
 import pytest
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.server.routes.sessions import routes_events
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 

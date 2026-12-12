@@ -13,8 +13,8 @@ from pathlib import Path
 
 import psutil
 
-from zof_neutral.server_listener import spawn_server_process
 from tests.e2e.resilience.lab.events import EventLog
+from zof_neutral.server_listener import spawn_server_process
 
 
 class ManagedProcess:

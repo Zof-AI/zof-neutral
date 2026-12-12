@@ -26,6 +26,12 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
+from tests.runner.conftest import (
+    _FakeProcessManager,
+    _runner_client,
+    _ScriptedHarnessClient,
+    _sse,
+)
 from zof_neutral.runner import create_runner_app
 from zof_neutral.runner.resource_registry import SessionResourceRegistry
 from zof_neutral.runner.session_history import CANCELLATION_MARKER_TEXT
@@ -35,12 +41,6 @@ from zof_neutral.runner.session_init_protocol import (
 from zof_neutral.session_recovery import RECOVERY_NOTICE, RECOVERY_PROMPT
 from zof_neutral.spec.types import AgentSpec
 from zof_neutral.tools.builtins.browser import BROWSER_TOOL_NAMES
-from tests.runner.conftest import (
-    _FakeProcessManager,
-    _runner_client,
-    _ScriptedHarnessClient,
-    _sse,
-)
 
 # ── helpers ────────────────────────────────────────────────────────────
 

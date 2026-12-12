@@ -16,6 +16,14 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
+from tests._helpers.statements import recorded_statements
+from tests.factory._beta_helpers import _damage, seed_legacy_manager_grant
+from tests.server.helpers import build_agent_bundle, create_test_session
+from tests.server.integration.test_sessions_attribution import _bind_runner
+from tests.server.scheduled.test_fire import _drain
+from tests.server.test_factory_beta import ALICE, BOB
+from tests.server.test_factory_beta_slack_link import _mount_automations
+from tests.server.test_factory_beta_slack_link import make as make
 from zof_neutral.db.enum_codecs import encode_scheduled_task_state
 from zof_neutral.db.query_context import current_query_name
 from zof_neutral.db.utils import get_or_create_engine
@@ -45,14 +53,6 @@ from zof_neutral.server.sharing_settings import (
 )
 from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 from zof_neutral.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY as ORIGIN_LABEL
-from tests._helpers.statements import recorded_statements
-from tests.factory._beta_helpers import _damage, seed_legacy_manager_grant
-from tests.server.helpers import build_agent_bundle, create_test_session
-from tests.server.integration.test_sessions_attribution import _bind_runner
-from tests.server.scheduled.test_fire import _drain
-from tests.server.test_factory_beta import ALICE, BOB
-from tests.server.test_factory_beta_slack_link import _mount_automations
-from tests.server.test_factory_beta_slack_link import make as make
 
 pytestmark = pytest.mark.asyncio
 
@@ -510,8 +510,8 @@ async def test_peer_message_is_fenced_before_real_input_policy(manager: Any) -> 
 async def test_hardened_forward_saves_its_cap_before_delivery(
     manager: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from zof_neutral.server.startup_inputs import session_inputs
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
+    from zof_neutral.server.startup_inputs import session_inputs
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -538,10 +538,10 @@ async def test_a_seventh_forward_retries_after_an_earlier_input_ends(
     manager: Any,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
     from zof_neutral.server.factory_turn_cap import terminal_input
     from zof_neutral.server.startup_inputs import session_inputs
     from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
-    from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -726,12 +726,12 @@ async def test_removing_a_link_drops_only_its_queued_forwards(
     says what was dropped."""
     from starlette.datastructures import Headers
 
+    from tests._helpers.polling import poll_until_async
+    from tests.server.helpers import register_test_runner
     from zof_neutral.server.factory_turn_cap import entries, terminal_input
     from zof_neutral.server.schemas import SessionEventInput
     from zof_neutral.server.startup_inputs import session_inputs
     from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
-    from tests._helpers.polling import poll_until_async
-    from tests.server.helpers import register_test_runner
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -900,10 +900,10 @@ async def test_ticket_thread_reports_find_saved_labels_and_enforce_posting_limit
     manager: Any, reply_permalink: bool
 ) -> None:
     """Saved labels and caller roles must be rechecked when reserving, not just when filed."""
-    from zof_neutral.factory.beta.store import SqlAlchemyBetaFactoryStore
-    from zof_neutral.factory.instructions import FactoryInstructionsProvider
     from tests.factory._beta_helpers import FakeClock
     from tests.server.test_factory_tools import _call, _with_tools
+    from zof_neutral.factory.beta.store import SqlAlchemyBetaFactoryStore
+    from zof_neutral.factory.instructions import FactoryInstructionsProvider
 
     env = manager
     clock = FakeClock()
@@ -1009,9 +1009,9 @@ async def test_a_slack_answer_becomes_a_capped_lead_comment(
     manager: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Keep this cross-tool journey: a saved forward's cap must also constrain ticket writes."""
-    from zof_neutral.server.feature_flags import resolve_feature_flags
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
     from tests.server.test_factory_tools import _call, _with_tools
+    from zof_neutral.server.feature_flags import resolve_feature_flags
 
     env = manager
     env.app.state.feature_flags = resolve_feature_flags(

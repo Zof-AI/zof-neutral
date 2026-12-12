@@ -18,6 +18,10 @@ try:
     import tomllib
 except ImportError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # type: ignore[no-redef]
+from tests.harnesses.codex_native.app_server._support import (
+    _disable_codex_startup_rpc,
+    _test_app_server,
+)
 from zof_neutral.errors import ErrorCategory, ErrorImpact, classify_exception
 from zof_neutral.harnesses.codex_native.app_server import (
     CodexDatabricksProfileMissingError,
@@ -25,10 +29,6 @@ from zof_neutral.harnesses.codex_native.app_server import (
     codex_terminal_env,
 )
 from zof_neutral.runner.native.orchestration import _native_terminal_start_error_payload
-from tests.harnesses.codex_native.app_server._support import (
-    _disable_codex_startup_rpc,
-    _test_app_server,
-)
 
 
 @pytest.mark.parametrize("home", ["fresh", "legacy", "legacy-profile", "select-profile"])

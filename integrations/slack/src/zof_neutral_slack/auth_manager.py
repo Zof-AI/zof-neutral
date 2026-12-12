@@ -26,8 +26,8 @@ from zof_neutral_slack.oauth import (
     PendingLogin,
     start_login,
 )
-from zof_neutral_slack.zof_neutral import ClientAuth, TokenRefreshTransientError
 from zof_neutral_slack.tokens import TokenStore
+from zof_neutral_slack.zof_neutral import ClientAuth, TokenRefreshTransientError
 
 _logger = logging.getLogger(__name__)
 

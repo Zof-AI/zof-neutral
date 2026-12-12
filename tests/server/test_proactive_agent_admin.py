@@ -15,10 +15,10 @@ import pytest
 import pytest_asyncio
 import yaml
 
+from tests.server.test_proactive_agent import _app, _create_session
 from zof_neutral.server.proactive_agent import PROACTIVE_AGENT_ID, proactive_task_id
 from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 from zof_neutral.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
-from tests.server.test_proactive_agent import _app, _create_session
 
 
 @pytest_asyncio.fixture()

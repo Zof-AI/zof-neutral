@@ -37,7 +37,7 @@ from zof_neutral.mcp_selection import (
 from zof_neutral.memory_availability import MEMORY_HEADER, MEMORY_SEARCH_HEADER
 from zof_neutral.native.native_coding_agents import native_coding_agent_for_agent_name
 from zof_neutral.policies.registry import LOCAL_SINGLE_USER_HEADER, POLICY_MODULES_HEADER
-from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN, RUNNER_TUNNEL_TOKEN_HEADER
+from zof_neutral.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 from zof_neutral.runner.routing import RunnerRouter
 from zof_neutral.runtime.agent_cache import AgentCache
 from zof_neutral.runtime.policies.approval import _ELICITATION_MODE
@@ -696,7 +696,9 @@ def register_agent_routes(
             registry = getattr(request.app.state, "mcp_registry", None)
             if registry is not None and not params.get("_zof_neutral_skip_registry"):
                 from zof_neutral.server.registry_gateway import registry_tools
-                from zof_neutral.server.routes._sessions.helpers import _load_agent_spec_for_session
+                from zof_neutral.server.routes._sessions.helpers import (
+                    _load_agent_spec_for_session,
+                )
 
                 data = json.loads(bytes(response.body))
                 if "error" in data:
@@ -744,7 +746,10 @@ def register_agent_routes(
                 from pydantic import ValidationError
 
                 from zof_neutral.server.mcp_validation import validate_tool_call
-                from zof_neutral.server.zof_turn import require_zof_turn_actor, require_zof_turn_input
+                from zof_neutral.server.zof_turn import (
+                    require_zof_turn_actor,
+                    require_zof_turn_input,
+                )
                 from zof_neutral.server.zof_workspace_answers import (
                     ADDRESS,
                     GENERIC_NOTICE,
@@ -756,7 +761,11 @@ def register_agent_routes(
                     saved_text,
                     workspace_turn,
                 )
-                from zof_neutral.zof.ask_zof import AskZofArguments, ask_zof, format_advisory_request
+                from zof_neutral.zof.ask_zof import (
+                    AskZofArguments,
+                    ask_zof,
+                    format_advisory_request,
+                )
                 from zof_neutral.zof.copilot_client import (
                     ADVISORY_NOTICE,
                     MAX_MESSAGE_CHARS,

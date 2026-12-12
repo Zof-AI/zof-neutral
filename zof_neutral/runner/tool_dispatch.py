@@ -5651,7 +5651,11 @@ async def _scheduled_task_session_fields_refusal(
         accepted = advertised.get(capability)
         if not isinstance(accepted, list) or not accepted:
             return json.dumps(
-                {"error": f"{tool_name}: this Zof Neutral server does not support {field}; omit it"}
+                {
+                    "error": (
+                        f"{tool_name}: this Zof Neutral server does not support {field}; omit it"
+                    )
+                }
             )
         if payload[field] not in accepted:
             return json.dumps(

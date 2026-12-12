@@ -14,11 +14,11 @@ import sys
 from collections.abc import Iterable
 
 import pytest
+from prompt_toolkit.output import DummyOutput
+from rich.text import Text
 from zof_neutral_client import child_summary_busy
 from zof_neutral_ui_sdk.terminal._formatter import StreamingText
 from zof_neutral_ui_sdk.terminal._host import TerminalHost
-from prompt_toolkit.output import DummyOutput
-from rich.text import Text
 
 
 def _formatted_text_plain(fragments: Iterable[tuple[str, str]]) -> str:
@@ -515,7 +515,7 @@ async def test_window_title_none_skips_title_calls(
 def test_default_history_file_matches_legacy_zof_neutral_path() -> None:
     """
     With no ``history_file`` override, the host's prompt session
-    persists input history to ``~/.zof_neutral_history`` — the
+    persists input history to ``~/.zof-neutral_history`` — the
     same path the legacy ``zof-neutral run`` CLI uses
     (``zof_neutral/inner/cli.py:_cli_history_file_path``).
 
@@ -534,7 +534,7 @@ def test_default_history_file_matches_legacy_zof_neutral_path() -> None:
 
     host = TerminalHost(model_name="test")
 
-    expected = os.path.expanduser("~/.zof_neutral_history")
+    expected = os.path.expanduser("~/.zof-neutral_history")
     actual = host._prompt.history.filename
     assert actual == expected, (
         f"Default history_file resolved to {actual!r}; expected "

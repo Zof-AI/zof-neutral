@@ -10,11 +10,11 @@ from typing import cast
 
 import pytest
 
-from zof_neutral.harnesses.codex_native.app_server import CodexNativeAppServer
 from tests.harnesses.codex_native.app_server._support import (
     _disable_codex_startup_rpc,
     _test_app_server,
 )
+from zof_neutral.harnesses.codex_native.app_server import CodexNativeAppServer
 
 
 def _seed_codex_state_db(codex_home: Path, *, status: str, updated_at: int) -> Path:

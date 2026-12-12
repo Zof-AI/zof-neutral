@@ -5,9 +5,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from slack_bolt.async_app import AsyncApp
 from zof_neutral_slack import app as app_module
 from zof_neutral_slack.app import _register_error_handler
-from slack_bolt.async_app import AsyncApp
 
 
 class _StartupReached(Exception):

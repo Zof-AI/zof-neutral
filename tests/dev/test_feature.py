@@ -20,7 +20,10 @@ from dev.feature import build_payload, ticket_key
     ("url", "key"),
     [
         ("https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-1234", "zof-neutral-1234"),
-        ("https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-1234/add-session-rename", "zof-neutral-1234"),
+        (
+            "https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-1234/add-session-rename",
+            "zof-neutral-1234",
+        ),
         ("  https://linear.app/zof_neutral/issue/zof-neutral-7/  ", "zof-neutral-7"),
     ],
 )

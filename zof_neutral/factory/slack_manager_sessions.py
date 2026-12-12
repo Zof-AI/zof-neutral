@@ -6,7 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING, Any
 
 from zof_neutral.entities import Conversation, ScheduledTask
-from zof_neutral.errors import ErrorCode, ZofNeutralError, WrongReplicaError
+from zof_neutral.errors import ErrorCode, WrongReplicaError, ZofNeutralError
 from zof_neutral.factory.slack_trigger import ManagerPlacement, PreparedManagerSession
 from zof_neutral.server.routes.scheduled_task_permissions import scheduled_task_owner_id
 

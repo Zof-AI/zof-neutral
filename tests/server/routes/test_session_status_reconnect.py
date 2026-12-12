@@ -10,6 +10,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
+from tests.budgets import budget
 from zof_neutral import runtime
 from zof_neutral.runner import app as runner_module
 from zof_neutral.runner.app import create_runner_app
@@ -19,7 +20,6 @@ from zof_neutral.server.routes import sessions
 from zof_neutral.server.routes._sessions import common, orchestration
 from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from tests.budgets import budget
 
 
 @pytest.mark.asyncio

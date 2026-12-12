@@ -14,6 +14,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
+from tests.budgets import budget
+from tests.server.helpers import websocket_scope as _websocket_scope
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.host.frames import (
     CAP_CHROME_PROFILE_SETUP,
@@ -45,8 +47,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
 from zof_neutral.stores.host_store import HostStore
 from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from zof_neutral.stores.sandbox_profile_store import SandboxProfileStore
-from tests.budgets import budget
-from tests.server.helpers import websocket_scope as _websocket_scope
 
 pytestmark = pytest.mark.asyncio
 
@@ -571,7 +571,11 @@ async def test_gateway_inference_reconverges_after_a_server_restart(
     to the built-in judge — permanently, with nothing to migrate or backfill.
     """
     from zof_neutral.server.routes._sessions.common import set_server_host_registry
-    from zof_neutral.server.routing_backend import RoutingBackends, gateway_backs_all, select_router
+    from zof_neutral.server.routing_backend import (
+        RoutingBackends,
+        gateway_backs_all,
+        select_router,
+    )
 
     external = object()
     local = object()
@@ -780,7 +784,9 @@ async def test_launch_runner_happy_path(
     If the host never receives the frame, the send_text path is broken.
     If the future doesn't resolve, the receive loop routing is broken.
     """
-    monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", "sibling_sessions" if enabled else "-sibling_sessions")
+    monkeypatch.setenv(
+        "ZOF_NEUTRAL_FEATURES", "sibling_sessions" if enabled else "-sibling_sessions"
+    )
     app, registry, _hs, conv_store = _build_host_api_app(db_uri)
     app.state.sibling_session_destinations = lambda: SiblingSessionDestinations(policy)
     comm = await _connect_host(app, registry)

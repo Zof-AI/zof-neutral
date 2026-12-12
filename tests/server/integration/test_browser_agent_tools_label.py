@@ -8,11 +8,11 @@ from typing import Any
 import httpx
 import pytest
 
+from tests.server.helpers import create_test_agent
 from zof_neutral.tools.browser_agent_tools import (
     BROWSER_AGENT_TOOLS_HEADER,
     BROWSER_AGENT_TOOLS_LABEL,
 )
-from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 

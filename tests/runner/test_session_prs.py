@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 from filelock import FileLock
 
+from tests.budgets import budget
 from zof_neutral.runner import pr_observer
 from zof_neutral.runner.pr_observer import _shell_segments, extract_prs, observe_hook
 from zof_neutral.runner.session_prs import PullRequestRef, SessionPrRegistry
-from tests.budgets import budget
 
 A = "https://github.com/example/one/pull/42"
 B = "https://github.com/example/two/pull/42"
@@ -725,7 +725,9 @@ def test_corruption_is_not_overwritten(tmp_path: Path) -> None:
     assert store.path.read_text() == "broken"
 
 
-def test_hook_uses_bound_zof_neutral_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_hook_uses_bound_zof_neutral_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
     observe_hook(
         "conv_owned",

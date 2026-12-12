@@ -427,7 +427,7 @@ describe("useSettingsRoute", () => {
     });
   });
 
-  it("accepts the admin general route on an Zof Neutral Advisor-only deploy", () => {
+  it("accepts the admin general route on a Zof Neutral Advisor-only deploy", () => {
     mocks.advisor = true;
     expect(routeHook("/settings/admin")).toEqual({ inSettings: true, section: "admin" });
   });

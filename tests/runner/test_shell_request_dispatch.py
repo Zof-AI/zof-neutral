@@ -19,17 +19,21 @@ from unittest.mock import AsyncMock, Mock
 import psutil
 import pytest
 
+from tests._helpers.polling import poll_until_async
+from tests._helpers.shell_lifecycle import detached_output_command
 from zof_neutral.inner import os_env as os_env_module
 from zof_neutral.inner._bwrap_shell_request import BwrapShellRequest
 from zof_neutral.inner.async_utils import run_sync_cleanup
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from zof_neutral.inner.os_env import CallerProcessOSEnvironment, OSEnvironment, _HelperProcessClient
+from zof_neutral.inner.os_env import (
+    CallerProcessOSEnvironment,
+    OSEnvironment,
+    _HelperProcessClient,
+)
 from zof_neutral.inner.sandbox import SandboxPolicy, resolve_sandbox
 from zof_neutral.runner.resource_registry import SessionResourceRegistry
 from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 from zof_neutral.spec.types import AgentSpec
-from tests._helpers.polling import poll_until_async
-from tests._helpers.shell_lifecycle import detached_output_command
 
 _LIVE_LINUX = (
     sys.platform.startswith("linux") and shutil.which("bwrap", path=os.defpath) is not None

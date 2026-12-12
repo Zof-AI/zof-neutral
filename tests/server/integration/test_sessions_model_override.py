@@ -17,9 +17,9 @@ from unittest.mock import patch
 import httpx
 import pytest
 
-from zof_neutral.runner.session_init_protocol import SESSION_INIT_PAYLOAD_KEY
 from tests._helpers.session import post_session_bundle
 from tests.server.helpers import build_agent_bundle, create_test_agent
+from zof_neutral.runner.session_init_protocol import SESSION_INIT_PAYLOAD_KEY
 
 pytestmark = pytest.mark.asyncio
 
@@ -941,7 +941,9 @@ async def test_smart_routing_overrides_orchestrator_model_for_child_session(
             None,
         )
 
-    with patch("zof_neutral.server.smart_routing.route_session_harness", _fake_route_session_harness):
+    with patch(
+        "zof_neutral.server.smart_routing.route_session_harness", _fake_route_session_harness
+    ):
         agent = await create_test_agent(client)
 
         # Parent session with routing toggle on.

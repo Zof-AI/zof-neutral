@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.polling import poll_until
 from zof_neutral.host.frames import HostCloneRepositoryFrame
 from zof_neutral.host.git_clone import clone_repository
 from zof_neutral.host.git_worktree import create_worktree
 from zof_neutral.inner import _proc
-from tests._helpers.polling import poll_until
 
 REPOSITORY_URL = "https://git.example.com/team/sample.git"
 

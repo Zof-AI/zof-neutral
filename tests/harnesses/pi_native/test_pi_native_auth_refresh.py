@@ -19,10 +19,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests._helpers.polling import poll_until_async
 from zof_neutral import cli_auth
 from zof_neutral.harnesses.pi_native import auth_command, auth_refresh, credentials
 from zof_neutral.runner import _entry as runner_entry
-from tests._helpers.polling import poll_until_async
 
 _URL = "https://example.cloud.databricks.com/api/2.0/omnigent"
 
@@ -74,7 +74,9 @@ async def test_refresh_retries_failures_and_keeps_launch_headers(
     finally:
         await _cancel(task)
 
-    assert json.loads(path.read_text())["authHeaders"]["X-Zof-Neutral-Runner-Tunnel-Token"] == "keep"
+    assert (
+        json.loads(path.read_text())["authHeaders"]["X-Zof-Neutral-Runner-Tunnel-Token"] == "keep"
+    )
     assert calls == [{"url": _URL, "_allow_initial_token": False}] * 4
     assert [r.getMessage() for r in caplog.records] == [
         "Pi bridge auth refresh failed (RuntimeError)"

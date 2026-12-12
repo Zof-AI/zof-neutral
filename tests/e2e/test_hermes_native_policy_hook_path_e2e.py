@@ -46,8 +46,8 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.harnesses.hermes_native.bridge import write_policy_hook_config
 from tests._helpers.live_server import find_free_port
+from zof_neutral.harnesses.hermes_native.bridge import write_policy_hook_config
 
 from .conftest import configure_mock_llm
 

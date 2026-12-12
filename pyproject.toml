@@ -28,7 +28,6 @@ dependencies = [
     # release tag). Local/editable installs still resolve via tool.uv.sources.
     "zof-neutral-client==0.25.0.dev0",
     "zof-neutral-ui-sdk==0.25.0.dev0",
-    # Merged from zof_neutral + zof-neutral.
     "pyyaml>=6.0,<7",
     # OpenClaw stores its wrapped acpx registry as JSON5.
     "json5>=0.10,<1",
@@ -427,10 +426,6 @@ dev = [
 ]
 
 [project.scripts]
-# `zof-neutral` is the CLI name; `zof-neutral` and `zof-neutral` stay as aliases so
-# existing scripts and upstream docs keep working.
-zof-neutral = "zof_neutral.cli:main"
-zof-neutral = "zof_neutral.cli:main"
 zof-neutral = "zof_neutral.cli:main"
 
 [tool.uv]
@@ -472,8 +467,8 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-# Discovers the `zof-neutral` package (including `zof_neutral.inner.*` and
-# all zof-neutral subpackages absorbed during unification).
+# Discovers the `zof_neutral` package (including `zof_neutral.inner.*` and
+# all zof_neutral subpackages absorbed during unification).
 include = ["zof_neutral*"]
 
 [tool.setuptools.package-data]

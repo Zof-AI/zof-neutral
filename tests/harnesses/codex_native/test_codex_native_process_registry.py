@@ -16,9 +16,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests._helpers.polling import poll_until
 from zof_neutral.harnesses.codex_native import app_server
 from zof_neutral.harnesses.codex_native import process_registry as registry
-from tests._helpers.polling import poll_until
 
 fcntl = pytest.importorskip("fcntl")
 _REAL_PROCESS_START_IDENTITY = registry._process_start_identity

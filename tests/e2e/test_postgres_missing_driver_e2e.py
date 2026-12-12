@@ -246,7 +246,7 @@ def test_no_misleading_setup_hint_on_driver_failure(tmp_path: Path) -> None:
         f"expected `zof-neutral start` to fail without the Postgres driver, got "
         f"rc={result.returncode}.\n--- terminal ---\n{terminal}"
     )
-    assert not re.search(r"(?i)run\s+`?(zof-neutral|zof-neutral)\s+setup`?", terminal), (
+    assert not re.search(r"(?i)run\s+`?zof-neutral\s+setup`?", terminal), (
         "the misleading `zof-neutral setup` model-credential hint is back on a "
         f"missing-dependency failure.\n--- terminal ---\n{terminal}"
     )

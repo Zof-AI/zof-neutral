@@ -6,6 +6,8 @@ import hashlib
 
 import pytest
 
+from tests.stores.fake_hindsight import FakeHindsight
+from tests.stores.memory_store_conformance import ALICE, BOB, SearchableMemoryStoreConformance
 from zof_neutral.db.db_models import workspace_scope
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.stores.memory_store import MemoryActor, MemoryStore
@@ -14,8 +16,6 @@ from zof_neutral.stores.memory_store.hindsight_store import (
     bank_id_for,
     create_hindsight_client,
 )
-from tests.stores.fake_hindsight import FakeHindsight
-from tests.stores.memory_store_conformance import ALICE, BOB, SearchableMemoryStoreConformance
 
 
 @pytest.fixture(params=[False, True], ids=["dict-list-items", "model-list-items"])

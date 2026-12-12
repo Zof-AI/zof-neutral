@@ -158,8 +158,11 @@ def test_normalize_for_policy_keeps_flat_command_path_url() -> None:
     read = parse_permission_request({"id": "p", "action": "read", "resources": ["a.py"]})
     fetch = parse_permission_request({"id": "p", "action": "webfetch", "resources": ["https://u"]})
     assert shell and read and fetch
-    assert normalize_for_policy(shell, zof_neutral_session_id="c", workspace=None)["command"] == "ls"
+    assert (
+        normalize_for_policy(shell, zof_neutral_session_id="c", workspace=None)["command"] == "ls"
+    )
     assert normalize_for_policy(read, zof_neutral_session_id="c", workspace=None)["path"] == "a.py"
     assert (
-        normalize_for_policy(fetch, zof_neutral_session_id="c", workspace=None)["url"] == "https://u"
+        normalize_for_policy(fetch, zof_neutral_session_id="c", workspace=None)["url"]
+        == "https://u"
     )

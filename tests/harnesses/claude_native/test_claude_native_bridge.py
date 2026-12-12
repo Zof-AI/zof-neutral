@@ -35,6 +35,9 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
+from tests._helpers.live_server import terminate_process
+from tests._helpers.native_bridge import isolated_subprocess_bridge_root, write_dead_owner_marker
+from tests._helpers.stdio_jsonrpc import read_json_line, write_json_line
 from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 from zof_neutral.harnesses.claude_native import hook as claude_native_hook
 from zof_neutral.harnesses.claude_native.bridge import (
@@ -82,9 +85,6 @@ from zof_neutral.harnesses.claude_native.bridge import (
 from zof_neutral.inner.native_attachments import materialize_attachment
 from zof_neutral.native import native_cost_popup, policy_allow_cache
 from zof_neutral.util.reasoning_effort import CLAUDE_EFFORTS
-from tests._helpers.live_server import terminate_process
-from tests._helpers.native_bridge import isolated_subprocess_bridge_root, write_dead_owner_marker
-from tests._helpers.stdio_jsonrpc import read_json_line, write_json_line
 
 
 @pytest.fixture(autouse=True)
@@ -5232,7 +5232,7 @@ def test_augment_claude_args_appends_caller_system_prompt(
     user_args: tuple[str, ...],
     merged_args: tuple[str, ...] | None,
 ) -> None:
-    """Zof Neutral's prompt joins the caller's last prompt value, or is added when there is none."""
+    """Zof Neutral's prompt joins the caller's last prompt value, or is added when absent."""
     zof_neutral_args = augment_claude_args(
         (),
         bridge_dir=tmp_path,
@@ -5693,7 +5693,8 @@ def test_mcp_server_initialize_omits_blocked_channel_capability(
 
         def check_import(event, args):
             if event == "import" and args[0] == "zof_neutral.harnesses.claude_native.bridge":
-                paths = list(Path(os.environ["ZOF_NEUTRAL_DATA_DIR"]).glob("logs/mcp-bridge/*.log"))
+                data_dir = Path(os.environ["ZOF_NEUTRAL_DATA_DIR"])
+                paths = list(data_dir.glob("logs/mcp-bridge/*.log"))
                 if os.environ["ZOF_NEUTRAL_HARNESS_STDERR_ENABLED"] == "1":
                     assert len(paths) == 1
                     phases = [
@@ -6644,7 +6645,9 @@ def test_inject_user_message_verifies_submit_after_transient_capture_loss(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_SETTLE_S", 0.0)
     bridge_dir = tmp_path / "bridge"
     write_tmux_target(
@@ -6719,7 +6722,9 @@ def test_inject_user_message_retries_enter_for_a_draft_below_the_prompt_row(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_SETTLE_S", 0.0)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_COMMIT_TIMEOUT_S", 0.2)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
@@ -6779,7 +6784,9 @@ def test_paste_into_a_resuming_tui_waits_for_the_composer_before_any_enter(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_SETTLE_S", 0.0)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_COMMIT_TIMEOUT_S", 0.2)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
@@ -6896,7 +6903,9 @@ def test_inject_user_message_sends_no_extra_enter_after_an_accepted_submit(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_SETTLE_S", 0.0)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
     bridge_dir = tmp_path / "bridge"
@@ -6949,7 +6958,9 @@ def test_inject_user_message_retries_enter_for_a_draft_with_invisible_characters
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_SETTLE_S", 0.0)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_COMMIT_TIMEOUT_S", 0.2)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
@@ -7008,7 +7019,9 @@ def test_inject_user_message_ignores_rows_below_an_unclosed_input_box(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_VERIFY_TIMEOUT_S", 0.5)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_SETTLE_S", 0.0)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
@@ -7069,7 +7082,9 @@ def test_inject_user_message_raises_when_draft_never_submits(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_VERIFY_TIMEOUT_S", 0.2)
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._PASTE_SETTLE_S", 0.0)
     bridge_dir = tmp_path / "bridge"
@@ -7131,7 +7146,9 @@ def test_inject_user_message_backs_off_enter_retries_on_stalled_tui(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.05)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.05
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_VERIFY_TIMEOUT_S", 0.5)
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_MAX_INTERVAL_S",
@@ -7193,7 +7210,9 @@ def test_inject_user_message_outlasts_slow_submit_acceptance(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_VERIFY_TIMEOUT_S", 2.0)
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._SUBMIT_SLOW_ACCEPT_WARN_S",
@@ -7255,7 +7274,9 @@ def test_inject_slash_command_outlasts_slow_submit_acceptance(
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._CLAUDE_READY_POLL_INTERVAL_S", 0.01
     )
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._SUBMIT_RETRY_INTERVAL_S", 0.02
+    )
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._SUBMIT_VERIFY_TIMEOUT_S", 2.0)
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._SUBMIT_SLOW_ACCEPT_WARN_S",
@@ -12235,7 +12256,9 @@ def test_compute_transcript_cumulative_cost_sums_priced_messages(
     from zof_neutral.llms.context_window import ModelPricing
 
     pricing = ModelPricing(input_per_token=10.0, output_per_token=20.0)
-    monkeypatch.setattr("zof_neutral.llms.context_window.fetch_model_pricing", lambda model: pricing)
+    monkeypatch.setattr(
+        "zof_neutral.llms.context_window.fetch_model_pricing", lambda model: pricing
+    )
     monkeypatch.setattr("zof_neutral.onboarding.provider_config.load_config", dict)
     claude_native_bridge._TRANSCRIPT_PRICING_CACHE.clear()
     path = tmp_path / "transcript.jsonl"
@@ -12349,7 +12372,9 @@ def test_compute_transcript_cumulative_cost_excludes_parent_sidechains(
     from zof_neutral.llms.context_window import ModelPricing
 
     pricing = ModelPricing(input_per_token=10.0, output_per_token=0.0)
-    monkeypatch.setattr("zof_neutral.llms.context_window.fetch_model_pricing", lambda model: pricing)
+    monkeypatch.setattr(
+        "zof_neutral.llms.context_window.fetch_model_pricing", lambda model: pricing
+    )
     claude_native_bridge._TRANSCRIPT_PRICING_CACHE.clear()
     path = tmp_path / "parent.jsonl"
     _write_transcript_jsonl(
@@ -12391,7 +12416,9 @@ def test_compute_transcript_cumulative_cost_none_when_nothing_priceable(
     )
     # File with no assistant usage.
     pricing = ModelPricing(input_per_token=10.0, output_per_token=20.0)
-    monkeypatch.setattr("zof_neutral.llms.context_window.fetch_model_pricing", lambda model: pricing)
+    monkeypatch.setattr(
+        "zof_neutral.llms.context_window.fetch_model_pricing", lambda model: pricing
+    )
     no_usage = tmp_path / "no_usage.jsonl"
     _write_transcript_jsonl(no_usage, [{"message": {"role": "user", "content": "hi"}}])
     assert (
@@ -12438,7 +12465,9 @@ def test_format_terminal_failure_tail_caps_length(monkeypatch: pytest.MonkeyPatc
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TERMINAL_FAILURE_TAIL_CHARS", 50)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._TERMINAL_FAILURE_TAIL_CHARS", 50
+    )
     pane = "\n".join(f"line {i}" for i in range(100))
     tail = claude_native_bridge._format_terminal_failure_tail(pane)
     body = tail.split("\n", 1)[1]
@@ -16421,7 +16450,10 @@ def test_statusline_shell_command_captures_and_chains(
     forwarder-side sync, and the chained command must receive the exact
     stdin Claude sent.
     """
-    from zof_neutral.harnesses.claude_native.status import CONTEXT_RAW_FILE, sync_raw_status_context
+    from zof_neutral.harnesses.claude_native.status import (
+        CONTEXT_RAW_FILE,
+        sync_raw_status_context,
+    )
 
     chain_out = tmp_path / "chain_out.json"
     monkeypatch.setattr(
@@ -16522,7 +16554,9 @@ def _hook_relay(tmp_path, monkeypatch, client):
     """Boot a relay wired with *client* for the hook-evaluate tests."""
     from zof_neutral.harnesses.pi_native import bridge as pi_native_bridge
 
-    monkeypatch.setattr("zof_neutral.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native"
+    )
     bridge_dir = pi_native_bridge.prepare_bridge_dir("conv_hook_eval")
 
     async def _executor(name: str, arguments: dict[str, object]) -> dict[str, object]:
@@ -16617,7 +16651,9 @@ async def test_tool_relay_runs_only_advertised_tools(
     """
     from zof_neutral.harnesses.pi_native import bridge as pi_native_bridge
 
-    monkeypatch.setattr("zof_neutral.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native"
+    )
     bridge_dir = pi_native_bridge.prepare_bridge_dir("conv_relay_surface")
     relay_file = bridge_dir / claude_native_bridge._TOOL_RELAY_FILE
     dispatched: list[str] = []
@@ -16838,7 +16874,9 @@ def test_active_session_switch_closes_allow_window(
     the session it already serves keeps the window.
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
     bridge_dir = prepare_bridge_dir("conv_old", bridge_id="bridge_rotation", workspace=tmp_path)
     generation = policy_allow_cache.generation(bridge_dir)
     policy_allow_cache.record(bridge_dir, generation, _NO_POLICY_ALLOW, requested_at=time.time())
@@ -17376,7 +17414,9 @@ async def test_turn_ends_session_rotation_and_a_missing_relay_run_the_python_hoo
     assert result.returncode == 0, result.stderr
 
     log = runs.read_text()
-    assert log.count(f"-I -m zof_neutral.harnesses.claude_native.hook --bridge-dir {bridge_dir}") == 5
+    assert (
+        log.count(f"-I -m zof_neutral.harnesses.claude_native.hook --bridge-dir {bridge_dir}") == 5
+    )
     assert '"source": "clear"' in log and '"source": "resume"' in log
     for event in ("Stop", "StopFailure", "UserPromptSubmit"):
         assert f'"hook_event_name": "{event}"' in log
@@ -18403,7 +18443,8 @@ def test_approval_wait_marker_tracks_a_parked_permission_hook(
     """
     monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(
-        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT_PARENT", tmp_path / "zof-neutral-test"
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT_PARENT",
+        tmp_path / "zof-neutral-test",
     )
     monkeypatch.setattr(
         "zof_neutral.harnesses.claude_native.bridge._APPROVAL_WAIT_ROOT",

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.server.test_credential_store import _FakeCipher
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
 from zof_neutral.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
@@ -22,7 +23,6 @@ from zof_neutral.server.session_mcp_selection import (
 )
 from zof_neutral.spec.types import AgentSpec, MCPServerConfig
 from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
-from tests.server.test_credential_store import _FakeCipher
 
 
 def _request(service_ids: set[str]) -> SimpleNamespace:
@@ -296,7 +296,10 @@ async def test_worker_drops_a_selection_it_cannot_check(selection, spec) -> None
 
 @pytest.mark.asyncio
 async def test_worker_of_a_hostless_side_chat_inherits_on_its_sources_sandbox() -> None:
-    from zof_neutral.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from zof_neutral.stores.conversation_store import (
+        SIDE_CHAT_LABEL_KEY,
+        SIDE_CHAT_SOURCE_LABEL_KEY,
+    )
 
     run = _session("run", host_id="source-host", runner_id="runner")
     side_chat = _session(
@@ -334,7 +337,9 @@ def test_a_sessions_services_are_read_whichever_selection_wrote_them() -> None:
     assert session_mcp_services(deployment, provider_labels) == ("slack",)
     assert session_mcp_services(deployment, registry_labels) == ("github",)
     assert session_mcp_label_keys(deployment, provider_labels) == {"deployment.mcp.slack"}
-    assert session_mcp_label_keys(deployment, registry_labels) == {"zof_neutral.mcp_service.github"}
+    assert session_mcp_label_keys(deployment, registry_labels) == {
+        "zof_neutral.mcp_service.github"
+    }
     # Without a provider of its own, only the registry's labels are read.
     assert session_mcp_services(None, provider_labels) == ()
 

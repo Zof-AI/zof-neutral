@@ -37,10 +37,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.inner.sandbox.conftest import run_async
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 from zof_neutral.inner.os_env import create_os_environment
 from zof_neutral.inner.sandbox import create_exec_launcher, resolve_sandbox
-from tests.inner.sandbox.conftest import run_async
 
 # ---------------------------------------------------------------------------
 # Filesystem isolation
@@ -345,7 +345,9 @@ def test_sandbox_blocks_home_library_when_home_read_granted_without_optin(
         "$HOME/Library/Cookies was readable — the Library deny is too "
         "narrow (should cover all of Library, not specific subdirs)."
     )
-    assert "ZOF_NEUTRAL_S5_DOCUMENTS_OK=visible-control-string" in documents_read.get("stdout", ""), (
+    assert "ZOF_NEUTRAL_S5_DOCUMENTS_OK=visible-control-string" in documents_read.get(
+        "stdout", ""
+    ), (
         "$HOME/Documents control read failed — the Library deny is too "
         "broad and locked down the rest of HOME as a side effect. "
         f"stdout={documents_read.get('stdout')!r} stderr={documents_read.get('stderr')!r}"
@@ -484,7 +486,9 @@ def test_sandbox_allows_dotfile_under_read_path_when_allowlisted(
         "ZOF_NEUTRAL_S5_AWS_OPTIN_VISIBLE=allowlisted-content"
     )
     (fake_tree / ".ssh").mkdir()  # NOT on the allowlist; must stay masked
-    (fake_tree / ".ssh" / "id_ed25519").write_text("ZOF_NEUTRAL_S5_SSH_STILL_MASKED=must-never-leak")
+    (fake_tree / ".ssh" / "id_ed25519").write_text(
+        "ZOF_NEUTRAL_S5_SSH_STILL_MASKED=must-never-leak"
+    )
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -609,11 +613,11 @@ async def test_runner_shell_retires_helper_and_owned_background_processes(
 
     import zof_neutral.inner._bwrap_shell_request as shell_request_module
     import zof_neutral.inner.os_env as os_env_module
+    from tests._helpers.polling import poll_until_async
     from zof_neutral.inner.os_env import CallerProcessOSEnvironment
     from zof_neutral.runner.resource_registry import SessionResourceRegistry
     from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
     from zof_neutral.spec.types import AgentSpec
-    from tests._helpers.polling import poll_until_async
 
     passthrough_name = "TEST_HARMLESS_PASSTHROUGH"
     monkeypatch.setenv(passthrough_name, "enabled")

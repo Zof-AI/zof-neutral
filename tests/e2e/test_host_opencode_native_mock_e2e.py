@@ -29,8 +29,6 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.entities.session_resources import terminal_resource_id
-from zof_neutral.harnesses.opencode_native import bridge as opencode_bridge
 from tests._helpers.host import Host, isolated_host
 from tests._helpers.polling import poll_until
 from tests.e2e import _opencode_native_helpers as oc
@@ -41,6 +39,8 @@ from tests.e2e.conftest import (
     release_mock_gate,
     reset_mock_llm,
 )
+from zof_neutral.entities.session_resources import terminal_resource_id
+from zof_neutral.harnesses.opencode_native import bridge as opencode_bridge
 
 pytestmark = [
     pytest.mark.timeout(600),

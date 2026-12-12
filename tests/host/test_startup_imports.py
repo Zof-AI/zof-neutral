@@ -59,7 +59,12 @@ def _run_without_database_imports(tmp_path: Path, code: str, *args: str) -> None
 
 @pytest.mark.parametrize(
     "module",
-    ["zof_neutral.cli", "zof_neutral.host.connect", "zof_neutral.runner.app", "zof_neutral.runtime"],
+    [
+        "zof_neutral.cli",
+        "zof_neutral.host.connect",
+        "zof_neutral.runner.app",
+        "zof_neutral.runtime",
+    ],
 )
 def test_startup_modules_do_not_import_database(tmp_path: Path, module: str) -> None:
     """Host/runner imports must stay cheap regardless of which entry point runs first."""

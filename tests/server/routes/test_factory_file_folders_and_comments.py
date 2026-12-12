@@ -10,17 +10,6 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from zof_neutral.errors import ErrorCode, ZofNeutralError
-from zof_neutral.factory import file_comments, file_folders, files, redaction
-from zof_neutral.factory import runtime as runtime_module
-from zof_neutral.factory.access import FactoryCaller
-from zof_neutral.factory.ticket_store import TicketEventCapError
-from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ, UnifiedAuthProvider
-from zof_neutral.server.routes.comments import create_comments_router
-from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_file_routes import (  # noqa: F401
     _created,
@@ -37,6 +26,17 @@ from tests.server.routes.test_factory_routes import (
     _share,
 )
 from tests.server.test_project_access_provider import ALICE, BOB
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import file_comments, file_folders, files, redaction
+from zof_neutral.factory import runtime as runtime_module
+from zof_neutral.factory.access import FactoryCaller
+from zof_neutral.factory.ticket_store import TicketEventCapError
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ, UnifiedAuthProvider
+from zof_neutral.server.routes.comments import create_comments_router
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 

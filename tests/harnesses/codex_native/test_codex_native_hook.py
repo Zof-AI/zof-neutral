@@ -13,6 +13,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from tests.native_hook_helpers import make_failing_client, make_verdict_client
 from zof_neutral.harnesses.codex_native import hook as codex_native_hook
 from zof_neutral.harnesses.codex_native.app_server import _codex_policy_hook_command
 from zof_neutral.harnesses.codex_native.bridge import (
@@ -23,7 +24,6 @@ from zof_neutral.harnesses.codex_native.bridge import (
     write_policy_hook_config,
 )
 from zof_neutral.native import native_policy_hook, policy_allow_cache
-from tests.native_hook_helpers import make_failing_client, make_verdict_client
 
 
 class _DenyHttpxClient:
@@ -1416,7 +1416,10 @@ def test_route_turn_ignores_a_marker_another_session_left_in_the_dir(
     never route its first message, and the routing it never got would be
     attributed to the superseded session id.
     """
-    from zof_neutral.runner.turn_routing import turn_routing_marker_session, write_turn_routing_marker
+    from zof_neutral.runner.turn_routing import (
+        turn_routing_marker_session,
+        write_turn_routing_marker,
+    )
 
     _advertise_turn_router(bridge_dir)
     write_turn_routing_marker(bridge_dir, session_id="conv_superseded", decision_id="d0")

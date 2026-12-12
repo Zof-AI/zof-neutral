@@ -71,8 +71,8 @@ from zof_neutral.errors import (
     ErrorCode,
     ErrorImpact,
     ErrorPhase,
-    ZofNeutralError,
     WrongReplicaError,
+    ZofNeutralError,
     category_for_code,
     restart_on_stale_cursor,
 )
@@ -107,7 +107,10 @@ from zof_neutral.policies.types import EvaluationContext
 from zof_neutral.runner.identity import (
     token_bound_runner_id,
 )
-from zof_neutral.runner.launch_failure import classify_native_turn_error, diagnose_model_unavailable
+from zof_neutral.runner.launch_failure import (
+    classify_native_turn_error,
+    diagnose_model_unavailable,
+)
 from zof_neutral.runner.routing import RunnerRouter
 from zof_neutral.runner.session_init_protocol import build_runner_session_init_payload
 from zof_neutral.runner.subagent_routing import ROUTING_DECISION_LABEL_KEY
@@ -6477,7 +6480,8 @@ async def _get_runner_client_impl(
             return routed.client
         except (LookupError, httpx.HTTPError, ZofNeutralError) as exc:
             if isinstance(exc, RuntimeSupportError) or (
-                isinstance(exc, ZofNeutralError) and exc.code == ErrorCode.RUNNER_CAPABILITY_MISMATCH
+                isinstance(exc, ZofNeutralError)
+                and exc.code == ErrorCode.RUNNER_CAPABILITY_MISMATCH
             ):
                 raise
             _logger.debug(

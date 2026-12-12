@@ -23,7 +23,7 @@ function oidcError(code, message, extra = {}) {
 
 /**
  * A server route under the server URL's mount, e.g. `/auth/login` on
- * `https://host/zof_neutral/` → `https://host/zof-neutral/auth/login`.
+ * `https://host/zof-neutral/` → `https://host/zof-neutral/auth/login`.
  *
  * @param {string} serverUrl
  * @param {string} routePath An absolute route path.

@@ -9,11 +9,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from tests._helpers.session import bundle_files
 from zof_neutral.errors import ErrorCode, ZofNeutralError
 from zof_neutral.inner.bwrap_sandbox import _resolve_grant
 from zof_neutral.inner.sandbox import resolve_sandbox
 from zof_neutral.server.bundles import validate_agent_bundle
-from tests._helpers.session import bundle_files
 
 _LOCATIONS = ("root", "terminal", "grandchild", "grandchild_terminal")
 _GRANT_FIELDS = ("read_paths", "write_paths", "write_files")

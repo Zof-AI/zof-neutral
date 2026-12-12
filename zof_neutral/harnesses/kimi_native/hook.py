@@ -194,7 +194,10 @@ def _main_evaluate_policy(argv: list[str]) -> int:
     try:
         eval_response = resp.json()
     except json.JSONDecodeError:
-        print("zof-neutral kimi evaluate-policy hook: malformed Zof Neutral response", file=sys.stderr)
+        print(
+            "zof-neutral kimi evaluate-policy hook: malformed Zof Neutral response",
+            file=sys.stderr,
+        )
         return _fail_closed()
 
     hook_output = evaluation_response_to_hook_output(hook_event, eval_response)
@@ -340,7 +343,8 @@ def _request_web_approval(
             if not _approval_still_pending(bridge_dir):
                 return None
             print(
-                f"zof-neutral kimi permission-request hook: approval poll ended; re-parking: {exc}",
+                f"zof-neutral kimi permission-request hook: approval poll ended; re-parking: "
+                f"{exc}",
                 file=sys.stderr,
             )
             continue

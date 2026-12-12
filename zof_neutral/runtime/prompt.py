@@ -27,7 +27,8 @@ from zof_neutral.runtime.tool_result_replay import (
 from zof_neutral.spec import AgentSpec
 
 # Shape of the wake notice the runner posts into a parent session when a
-# dispatched sub-agent finishes (``zof_neutral.runner.subagent_work._format_subagent_wake_notice``).
+# dispatched sub-agent finishes
+# (``zof_neutral.runner.subagent_work._format_subagent_wake_notice``).
 # Quoted verbatim wherever the model is told what to expect, so the notice
 # reads as a known runtime signal rather than a user-typed instruction.
 SUBAGENT_WAKE_NOTICE_SHAPE = (

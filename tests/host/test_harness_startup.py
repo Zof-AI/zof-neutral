@@ -17,7 +17,11 @@ def config(monkeypatch, tmp_path):
     monkeypatch.setattr(startup, "load_global_config", lambda: cfg)
     monkeypatch.setattr("zof_neutral.onboarding.provider_config.load_config", dict)
     monkeypatch.setattr("zof_neutral._platform._cli_fallback_dirs", lambda: [tmp_path])
-    for key in ("ZOF_NEUTRAL_CLAUDE_PATH", "ZOF_NEUTRAL_CODEX_PATH", "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH"):
+    for key in (
+        "ZOF_NEUTRAL_CLAUDE_PATH",
+        "ZOF_NEUTRAL_CODEX_PATH",
+        "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH",
+    ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("PATH", str(tmp_path))
     tool = tmp_path / "tool"

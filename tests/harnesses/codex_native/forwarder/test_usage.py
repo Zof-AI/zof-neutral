@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.harnesses.codex_native import forwarder as fwd
 from tests.harnesses.codex_native.forwarder._support import (
     _posted_cumulative_tokens,
     _RecordingClient,
     _Tokens,
     _usage_event,
 )
+from zof_neutral.harnesses.codex_native import forwarder as fwd
 
 # Frame sequences recorded from the official Codex app-server binaries against a
 # mock Responses API. ``None`` marks where the child sessions are registered.

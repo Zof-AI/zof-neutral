@@ -54,10 +54,10 @@ from ._child_status import (
 )
 from ._client import ZofNeutralClient
 from ._errors import (
-    ZofNeutralError,
     RateLimitedError,
     StaleCursorError,
     ToolCallDenied,
+    ZofNeutralError,
 )
 from ._events import MCP_ELICITATION_METHOD, ElicitationRequest
 from ._query import QueryResult, QueryStream
@@ -98,8 +98,6 @@ __all__ = [
     "LaunchHost",
     "LocalServer",
     "NativeToolBlock",
-    "ZofNeutralClient",
-    "ZofNeutralError",
     "PaginatedList",
     "QueryResult",
     "QueryStream",
@@ -130,6 +128,8 @@ __all__ = [
     "ToolMetadata",
     "ToolResultBlock",
     "ToolState",
+    "ZofNeutralClient",
+    "ZofNeutralError",
     "child_session_busy",
     "child_summary_busy",
     "format_tool_args_brief",

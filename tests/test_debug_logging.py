@@ -506,7 +506,9 @@ def test_uploader_delivers_held_rows_on_idle_tick(monkeypatch: pytest.MonkeyPatc
     assert config is not None
     sink = dl.ZerobusLogHandler(config, "runner")
     try:
-        record = logging.LogRecord("zof-neutral.test", logging.INFO, __file__, 1, "early", (), None)
+        record = logging.LogRecord(
+            "zof-neutral.test", logging.INFO, __file__, 1, "early", (), None
+        )
         sink.emit(record)
 
         # No further rows arrive: the held row is retried on its own.
@@ -551,7 +553,9 @@ def test_client_secret_command_runs_on_uploader_thread(
     assert config is not None
     sink = dl.ZerobusLogHandler(config, "server")
     try:
-        record = logging.LogRecord("zof-neutral.test", logging.INFO, __file__, 1, "ready", (), None)
+        record = logging.LogRecord(
+            "zof-neutral.test", logging.INFO, __file__, 1, "ready", (), None
+        )
         sink.emit(record)
 
         assert command_started.wait(timeout=1.0)
@@ -580,7 +584,7 @@ def test_authorization_details_splits_catalog_schema_table(_configured_env: None
         for entry in json.loads(source._authorization_details())
     }
     assert by_type == {
-        "CATALOG": "zof-neutral",
+        "CATALOG": "zof_neutral",
         "SCHEMA": "zof_neutral.zof_neutral_daniel",
         "TABLE": _TABLE,
     }
@@ -588,7 +592,14 @@ def test_authorization_details_splits_catalog_schema_table(_configured_env: None
 
 def test_record_to_row_shape_and_coercions() -> None:
     record = logging.LogRecord(
-        "zof_neutral.runner", logging.INFO, __file__, 10, "hello %s", ("world",), None, func="do_it"
+        "zof_neutral.runner",
+        logging.INFO,
+        __file__,
+        10,
+        "hello %s",
+        ("world",),
+        None,
+        func="do_it",
     )
     record.event_name = "turn_started"
     record.attributes = {"model": "claude-opus-4-8", "count": 3, "skip": None}
@@ -874,7 +885,9 @@ def test_benign_row_in_phase_scope_is_not_stamped() -> None:
     from zof_neutral.errors import ErrorPhase
 
     with dl.phase_scope(ErrorPhase.TURN):
-        info = logging.LogRecord("zof_neutral.runtime.x", logging.INFO, __file__, 1, "hi", (), None)
+        info = logging.LogRecord(
+            "zof_neutral.runtime.x", logging.INFO, __file__, 1, "hi", (), None
+        )
         info_attrs = dl.record_to_row(info, source="runner")["attributes"]
         # A bare WARNING with no exception and no explicit error attrs is not an
         # error row either; it stays clean.

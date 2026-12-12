@@ -116,7 +116,9 @@ def test_create_sub_agent_conversation(
     assert child.kind == "sub_agent"
     assert child.parent_conversation_id == parent.id
     # kind lives in metadata
-    kind_code = _col(zof_neutral_db, "zof_neutral_conversation_metadata", "kind", f"id=X'{child.id}'")
+    kind_code = _col(
+        zof_neutral_db, "zof_neutral_conversation_metadata", "kind", f"id=X'{child.id}'"
+    )
     assert kind_code == [2]
     # title and parent link live in AP
     parent_id_col = _col(conv_db, "conversations", "parent_conversation_id", f"id=X'{child.id}'")
@@ -162,7 +164,8 @@ def test_list_conversations_archived_filter(
     # Both archive paths preserve visibility and clear the same monitor labels.
     store.stuck_tool_call_cleanup_enabled = lambda: True
     conv = store.create_conversation(
-        title="to-archive", labels={"zof_neutral.stuck": "waiting", "zof_neutral.stuck.notified": "sent"}
+        title="to-archive",
+        labels={"zof_neutral.stuck": "waiting", "zof_neutral.stuck.notified": "sent"},
     )
     if conditional:
         assert store.archive_conversation_if_runner(conv.id, expected_runner=conv) is not None
@@ -350,7 +353,9 @@ def test_set_conversation_project_lands_in_zof_neutral_db(
     filed = store.set_conversation_project(conv.id, project_id)
     assert filed is True
 
-    stored = _col(zof_neutral_db, "zof_neutral_conversation_metadata", "project_id", f"id=X'{conv.id}'")
+    stored = _col(
+        zof_neutral_db, "zof_neutral_conversation_metadata", "project_id", f"id=X'{conv.id}'"
+    )
     assert stored == [project_id]
     # Reads back through the entity (which merges both DBs).
     assert store.get_conversation(conv.id).project_id == project_id
@@ -647,8 +652,8 @@ def test_intentional_stop_commits_before_bounded_label_cleanup(
     from sqlalchemy import event
     from sqlalchemy.exc import OperationalError
 
-    from zof_neutral.db.enum_codecs import encode_session_live_status
     from tests._helpers.statements import recorded_statements
+    from zof_neutral.db.enum_codecs import encode_session_live_status
 
     store.stuck_tool_call_cleanup_enabled = lambda: True
     conv = store.create_conversation(runner_id="runner-stopped")

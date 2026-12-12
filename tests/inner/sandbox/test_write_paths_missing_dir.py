@@ -33,9 +33,9 @@ from pathlib import Path
 
 import pytest
 
+from tests.inner.sandbox.conftest import _repo_root_for_pythonpath, run_async
 from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 from zof_neutral.inner.os_env import create_os_environment
-from tests.inner.sandbox.conftest import _repo_root_for_pythonpath, run_async
 
 _BWRAP = shutil.which("bwrap")
 

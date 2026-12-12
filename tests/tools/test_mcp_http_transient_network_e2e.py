@@ -37,9 +37,9 @@ from pathlib import Path
 
 import pytest
 
+from tests._helpers.live_server import find_free_port
 from zof_neutral.spec.types import MCPServerConfig, RetryPolicy
 from zof_neutral.tools.mcp import McpServerConnection
-from tests._helpers.live_server import find_free_port
 
 _ECHO_HTTP_SERVER = str(Path(__file__).parent / "fixtures" / "echo_http_mcp_server.py")
 

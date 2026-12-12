@@ -18,8 +18,8 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import Page, Request, Route, WebSocketRoute
 
-from zof_neutral.util.reasoning_effort import EFFORT_CLEAR_VALUES
 from tests.browser_ui.conftest import BrowserContract
+from zof_neutral.util.reasoning_effort import EFFORT_CLEAR_VALUES
 
 DEFAULT_SESSION_ID = "browser-chat-session"
 DEFAULT_AGENT_ID = "browser-chat-agent"

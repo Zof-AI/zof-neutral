@@ -24,7 +24,7 @@ from alembic.ddl.sqlite import SQLiteImpl
 from sqlalchemy.dialects import registry
 from sqlalchemy.dialects.sqlite.pysqlite import SQLiteDialect_pysqlite
 
-from zof_neutral.db.db_models import ZofNeutralBase, SqlConversationMetadata
+from zof_neutral.db.db_models import SqlConversationMetadata, ZofNeutralBase
 from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
 
 _PREVIOUS = "e5b2c8d4f1a7"

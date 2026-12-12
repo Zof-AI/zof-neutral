@@ -25,9 +25,9 @@ from pathlib import Path
 import respx
 from fakes import FakeZofNeutralServer, RecordingSlackClient, resolve_test_auth
 from zof_neutral_slack.models import ThreadKey, UserConfig
-from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 from zof_neutral_slack.service import SlackZofNeutralService
 from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
 _SERVER = "http://zof-neutral.test"
 _WAIT_TIMEOUT_S = 10.0
@@ -64,7 +64,9 @@ class _NoopSetup:
         return True
 
 
-async def _wait_for_turns(service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S) -> None:
+async def _wait_for_turns(
+    service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S
+) -> None:
     """Await the spawned turn tasks (event-driven; timeout only bounds a hang)."""
     tasks = list(service._turn_tasks)
     if not tasks:
@@ -90,7 +92,9 @@ async def test_failed_launch_after_create_does_not_leak_orphan_session(tmp_path:
     key = ThreadKey(team_id="T1", channel_id="C1", thread_ts="100.1")
 
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:
@@ -144,7 +148,9 @@ async def test_retry_after_failed_launch_does_not_accumulate_orphans(tmp_path: P
     key = ThreadKey(team_id="T1", channel_id="C1", thread_ts="100.1")
 
     pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
-    service = SlackZofNeutralService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:

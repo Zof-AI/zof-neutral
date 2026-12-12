@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from zof_neutral import session_host
-from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER, UNKEYED_REQUEST_EXTENSION
+from zof_neutral.cli_auth import UNKEYED_REQUEST_EXTENSION, ZOF_NEUTRAL_SLICE_KEY_HEADER
 from zof_neutral.runner.session_requests import post_on_host, remember_session_host
 from zof_neutral.session_host import (
     REQUEST_HOST_EXTENSION,

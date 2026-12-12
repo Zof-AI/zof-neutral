@@ -21,6 +21,7 @@ import httpx
 import pytest
 import tomlkit
 
+from tests.e2e.conftest import set_fallback_mock_llm
 from zof_neutral.harnesses.claude_native.main import (
     _provider_config_for_native_claude,
     build_native_claude_terminal_env,
@@ -39,7 +40,6 @@ from zof_neutral.inner.codex_executor import (
 from zof_neutral.inner.pi_executor import _build_models_json
 from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from zof_neutral.onboarding.provider_config import load_providers
-from tests.e2e.conftest import set_fallback_mock_llm
 
 _ORIGIN = "https://workspace.ai-gateway.cloud.databricks.com"
 _MODEL = "gpt-5.4"

@@ -3491,7 +3491,7 @@ describe("NewChatLandingScreen create flow", () => {
     expect(body.reasoning_effort).toBe("high");
   });
 
-  it("rides an zof-neutral-setup model along to create for pi-native", async () => {
+  it("rides a zof-neutral-setup model along to create for pi-native", async () => {
     setAgents([
       agent({
         id: "ag_pi",

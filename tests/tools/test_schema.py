@@ -6,8 +6,8 @@ import logging
 from typing import Annotated, Any, Literal
 
 import pytest
-from zof_neutral_client.tools._schema import build_function_schema
 from pydantic import BaseModel, Field
+from zof_neutral_client.tools._schema import build_function_schema
 
 # ─── primitives ─────────────────────────────────────────────────────
 

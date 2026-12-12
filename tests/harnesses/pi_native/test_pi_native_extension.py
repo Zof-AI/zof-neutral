@@ -1302,7 +1302,8 @@ def test_history_items_retry_without_losing_identity(tmp_path: Path, kind: str) 
   assert.match(diagnostics.join("\n"), /Failed to persist.*HTTP 503/);
   assert.deepEqual(retryDelays, [1000, 2000, 4000, 8000]);
   assert.deepEqual(
-    notices, kind === "compaction" ? ["Zof Neutral could not save the compaction checkpoint."] : [],
+    notices,
+    kind === "compaction" ? ["Zof Neutral could not save the compaction checkpoint."] : [],
   );
   let items = posted.filter((body) => body.type === "external_conversation_item");
   assert.equal(items.length, 5);
@@ -1532,7 +1533,10 @@ def test_compaction_snapshot_failures_do_not_block_pi(tmp_path: Path, failure: s
   assert.deepEqual(itemTypes, failure === "stalled" ? ["message"] : []);
   assert.equal(budgetWaits, failure === "stalled" ? 1 : 0);
   const failed = failure !== "unsupported" && failure !== "stalled";
-  assert.deepEqual(notices, failed ? ["Zof Neutral could not save the compaction checkpoint."] : []);
+  assert.deepEqual(
+    notices,
+    failed ? ["Zof Neutral could not save the compaction checkpoint."] : [],
+  );
   if (failed) assert.match(diagnostics.join("\n"), /Compaction snapshot failed/);
 })().catch((error) => { process.stderr.write(String(error)); process.exit(1); });
 """
@@ -5093,7 +5097,8 @@ const originalError = "API key auth failed for provider zof-neutral: " +
       assert.ok(!fs.existsSync(path.join(authDir, `${file}.result.json`)));
       postedEvents.length = 0;
       await handlers.message_end({message: {
-        role: "assistant", provider: "zof-neutral", stopReason: "error", errorMessage: originalError,
+        role: "assistant", provider: "zof-neutral", stopReason: "error",
+        errorMessage: originalError,
         content: [], timestamp: Date.now(),
       }}, ctx);
       await new Promise(setImmediate);

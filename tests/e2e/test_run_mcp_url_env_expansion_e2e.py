@@ -30,9 +30,9 @@ import httpx
 import pytest
 import yaml
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 from tests._helpers.live_server import find_free_port
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _FIXTURES = _REPO_ROOT / "tests" / "tools" / "fixtures"
@@ -50,7 +50,9 @@ _REGION = "eu-west-1"
 # bring-up and a single mocked tool round-trip (~30s observed).
 _RUN_TIMEOUT_S = 240
 
-_SESSION_LINE_RE = re.compile(r"Zof Neutral session: (?P<base>https?://[^/\s]+)/c/(?P<sid>[0-9a-f]+)")
+_SESSION_LINE_RE = re.compile(
+    r"Zof Neutral session: (?P<base>https?://[^/\s]+)/c/(?P<sid>[0-9a-f]+)"
+)
 _PROXY_VARS = frozenset({"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"})
 
 

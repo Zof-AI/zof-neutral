@@ -20,6 +20,10 @@ import httpx
 import pytest
 import yaml
 
+from tests._helpers.operator_agents import post_operator_session
+from tests._helpers.session import bundle_files, send_user_text
+from tests.e2e.conftest import configure_mock_llm, release_mock_gate
+from tests.e2e.test_host_codex_native_e2e import _poll_for_assistant_marker
 from zof_neutral._wrapper_labels import (
     CODEX_NATIVE_WRAPPER_VALUE,
     UI_MODE_LABEL_KEY,
@@ -28,10 +32,6 @@ from zof_neutral._wrapper_labels import (
 )
 from zof_neutral.harnesses.codex_native.bridge import bridge_dir_for_bridge_id, read_bridge_state
 from zof_neutral.harnesses.codex_native.main import _materialize_codex_agent_spec
-from tests._helpers.operator_agents import post_operator_session
-from tests._helpers.session import bundle_files, send_user_text
-from tests.e2e.conftest import configure_mock_llm, release_mock_gate
-from tests.e2e.test_host_codex_native_e2e import _poll_for_assistant_marker
 
 _SYSTEM_CODEX_CONFIG = Path("/etc/codex/managed_config.toml")
 pytestmark = [

@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
+from tests.runner.helpers import NullServerClient
 from zof_neutral.inner.databricks_executor import DatabricksAuthError
 from zof_neutral.runner import app as runner_app
 from zof_neutral.runner import create_runner_app
 from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 from zof_neutral.telemetry.request_headers import client_identity_headers
-from tests.runner.helpers import NullServerClient
 
 
 class _AuthFailingServerClient(NullServerClient):

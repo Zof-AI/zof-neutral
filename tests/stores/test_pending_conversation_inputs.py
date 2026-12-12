@@ -124,7 +124,8 @@ def test_pending_input_cleanup_rolls_back_labels_and_deletions_together(db_uri, 
 
     with monkeypatch.context() as patch:
         patch.setattr(
-            "zof_neutral.stores.conversation_store.sqlalchemy_store._upsert_labels", fail_label_write
+            "zof_neutral.stores.conversation_store.sqlalchemy_store._upsert_labels",
+            fail_label_write,
         )
         with pytest.raises(RuntimeError, match="storage failure"):
             store.settle_pending_inputs(session.id, cancel=True)

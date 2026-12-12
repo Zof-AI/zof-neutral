@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from tests.inner.test_codex_executor import _FakeAppSession, _FakeProcess
 from zof_neutral.errors import HarnessTransportClosedError
 from zof_neutral.inner import _proc
 from zof_neutral.inner.codex_executor import (
@@ -21,7 +22,6 @@ from zof_neutral.inner.codex_executor import (
 )
 from zof_neutral.inner.executor import TurnComplete
 from zof_neutral.runtime.harnesses import _executor_adapter
-from tests.inner.test_codex_executor import _FakeAppSession, _FakeProcess
 
 
 def _session() -> tuple[_CodexAppServerSession, asyncio.StreamReader]:

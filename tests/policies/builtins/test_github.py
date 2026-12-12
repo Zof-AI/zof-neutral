@@ -26,12 +26,15 @@ from typing import Any
 
 import pytest
 
+from tests.policies.builtins.helpers import tool_call_event as tc
 from zof_neutral.policies.builtins._shell import (
     SHELL_TOOLS,
     UnsupportedShellSyntax,
     split_command_segments,
 )
-from zof_neutral.policies.builtins.github import _DEFAULT_SHELL_TOOLS as _github_default_shell_tools
+from zof_neutral.policies.builtins.github import (
+    _DEFAULT_SHELL_TOOLS as _github_default_shell_tools,
+)
 from zof_neutral.policies.builtins.github import _normalize_repo, github_policy
 from zof_neutral.policies.builtins.orchestration import _SHELL_TOOLS as _orchestration_shell_tools
 from zof_neutral.policies.builtins.working_dir import (
@@ -42,7 +45,6 @@ from zof_neutral.policies.registry import get_registry, load_registry, validate_
 from zof_neutral.policies.schema import PolicyEvent, PolicyResponse
 from zof_neutral.policies.types import EvaluationContext
 from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
-from tests.policies.builtins.helpers import tool_call_event as tc
 
 _HANDLER = "zof_neutral.policies.builtins.github.github_policy"
 _REPO = "octo/hello"

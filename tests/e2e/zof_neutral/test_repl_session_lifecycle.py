@@ -23,7 +23,7 @@ from pathlib import Path
 import httpx
 import pexpect
 import pytest
-from zof_neutral_client import ZofNeutralClient, SessionsChat
+from zof_neutral_client import SessionsChat, ZofNeutralClient
 
 from tests._helpers.live_server import find_free_port
 from tests._helpers.polling import poll_until

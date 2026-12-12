@@ -6867,15 +6867,15 @@ describe("sidebar_grouping_ui release flag", () => {
   });
 
   it("shows the folder where the viewer's project will go until they have it", () => {
-    projectsMock.push("Alpha", "Zeta");
+    projectsMock.push("Alpha", "Zulu");
     mockScopedConversations(SHARED_RUNS);
     const view = renderGroupingSidebar();
     selectSessionFilter("all");
     const folderNames = () =>
       screen
-        .getAllByRole("button", { name: /^(Alpha|Zeta|Zof Neutral Automation)/ })
+        .getAllByRole("button", { name: /^(Alpha|Zulu|Zof Neutral Automation)/ })
         .map((button) => button.textContent);
-    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zulu"]);
     // Nothing to rename, delete or start a session in: it isn't a project yet.
     expect(
       screen.queryByRole("button", { name: "Project actions for Zof Neutral Automation" }),
@@ -6889,7 +6889,7 @@ describe("sidebar_grouping_ui release flag", () => {
     // The viewer's own first automation creates the project, which takes its place.
     projectsMock.splice(1, 0, "Zof Neutral Automation");
     view.refresh();
-    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zulu"]);
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Project actions for Zof Neutral Automation" }),
@@ -6900,7 +6900,7 @@ describe("sidebar_grouping_ui release flag", () => {
     seedPins(["conv_shared_launch"]);
     view.refresh();
     selectSessionFilter("mine");
-    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Zof Neutral Automation", "Zulu"]);
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
     const pinned = screen.getByText("Pinned").closest("section")!;
     expect(within(pinned).getByText("conv_shared_launch")).toBeInTheDocument();

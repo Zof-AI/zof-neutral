@@ -1768,7 +1768,8 @@ def test_shell_input_wait_for_its_turn_is_bounded(
             return await super().request(method, params)
 
     monkeypatch.setattr(
-        "zof_neutral.harnesses.codex_native.app_server.CodexAppServerClient", _UnresponsiveFenceClient
+        "zof_neutral.harnesses.codex_native.app_server.CodexAppServerClient",
+        _UnresponsiveFenceClient,
     )
 
     async def run() -> list[Any]:
@@ -1830,7 +1831,8 @@ def test_unobserved_shell_blocks_followup_after_executor_restart(
                 return await super().request(method, params)
 
         monkeypatch.setattr(
-            "zof_neutral.harnesses.codex_native.app_server.CodexAppServerClient", _QueuedShellClient
+            "zof_neutral.harnesses.codex_native.app_server.CodexAppServerClient",
+            _QueuedShellClient,
         )
 
         async def followup() -> list[Any]:
@@ -5366,7 +5368,10 @@ def test_interrupt_with_active_turn_and_pending_mcp_stops_both(
     asked to stop. The startup interrupt (empty turn id) is sent first and
     best-effort, then the recorded turn is interrupted.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     _FakeCodexNativeClient.requests = []
     _FakeCodexNativeClient.created = []
@@ -5402,7 +5407,10 @@ def test_interrupt_with_no_active_turn_cancels_mcp_startup(
     (unblocking the first-turn gate) and send Codex the TUI's startup
     interrupt: ``turn/interrupt`` with an empty turn id.
     """
-    from zof_neutral.harnesses.codex_native.bridge import read_mcp_startup, update_mcp_server_startup
+    from zof_neutral.harnesses.codex_native.bridge import (
+        read_mcp_startup,
+        update_mcp_server_startup,
+    )
 
     _FakeCodexNativeClient.requests = []
     _FakeCodexNativeClient.created = []

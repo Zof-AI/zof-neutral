@@ -98,7 +98,11 @@ def test_native_claude_mock_allows_settings_without_a_conflicting_route(
 
 @pytest.mark.parametrize("missing", ["SERVER_URL", "MODEL_URL", "RUNNER_ID"])
 def test_prepared_environment_rejects_missing_setting(monkeypatch, missing):
-    keys = ("ZOF_NEUTRAL_REPRO_SERVER_URL", "ZOF_NEUTRAL_REPRO_MODEL_URL", "ZOF_NEUTRAL_REPRO_RUNNER_ID")
+    keys = (
+        "ZOF_NEUTRAL_REPRO_SERVER_URL",
+        "ZOF_NEUTRAL_REPRO_MODEL_URL",
+        "ZOF_NEUTRAL_REPRO_RUNNER_ID",
+    )
     missing_key = f"ZOF_NEUTRAL_REPRO_{missing}"
     for key in keys:
         monkeypatch.setenv(key, "" if key == missing_key else "configured")

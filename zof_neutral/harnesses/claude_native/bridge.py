@@ -899,7 +899,9 @@ def _trusted_parent_for_bridge_dir(target: Path) -> Path:
         # bridge-owned directories below it.
         return _absolute_syntactic_path(devin_root.parent.parent)
 
-    from zof_neutral.harnesses.antigravity_native.bridge import bridge_root as antigravity_bridge_root
+    from zof_neutral.harnesses.antigravity_native.bridge import (
+        bridge_root as antigravity_bridge_root,
+    )
 
     # antigravity-native keeps its bridge files below ``~/.zof-neutral/antigravity-native``,
     # the same ``$HOME/.zof-neutral/<harness>-native`` shape codex uses, so apply the
@@ -2510,7 +2512,8 @@ def managed_mcp_relay_env(
     :param python_executable: Python with Zof Neutral installed; ``None`` uses this one.
     :param socket_dir: Control-socket directory: a private one a sandbox grants, or
         the configured harness socket root; ``None`` leaves serve-mcp on the default root.
-    :returns: Claude Code environment, e.g. ``{"ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR": "/tmp/x", ...}``.
+    :returns: Claude Code environment, e.g. ``{"ZOF_NEUTRAL_MCP_RELAY_BRIDGE_DIR": "/tmp/x",
+    ...}``.
     """
     return {
         MANAGED_MCP_RELAY_PYTHON_ENV: python_executable or sys.executable,
@@ -3411,7 +3414,10 @@ def _preaccept_settings_bypass(
         if not value or Path(value) != settings_path:
             return False
 
-    from zof_neutral.mcp_disabled_servers import McpStrictModeError, _claude_inherited_settings_paths
+    from zof_neutral.mcp_disabled_servers import (
+        McpStrictModeError,
+        _claude_inherited_settings_paths,
+    )
     from zof_neutral.onboarding import ambient
 
     try:
@@ -4931,7 +4937,9 @@ def _hook_record_from_jsonl_record(record: _JsonlRecord) -> ClaudeHookRecord:
     raw_transcript_path = payload.get("transcript_path") if isinstance(payload, dict) else None
     raw_agent_id = payload.get("agent_id") if isinstance(payload, dict) else None
     raw_previous_claude_session_id = (
-        payload.get("zof_neutral_previous_claude_session_id") if isinstance(payload, dict) else None
+        payload.get("zof_neutral_previous_claude_session_id")
+        if isinstance(payload, dict)
+        else None
     )
     raw_claude_session_was_seen = (
         payload.get("zof_neutral_claude_session_was_seen") if isinstance(payload, dict) else None
@@ -9653,7 +9661,9 @@ def _tool_relay_handler_factory(
             # the fixed prefix is prepended.
             if len(detail) > _POLICY_PROXY_ERROR_DETAIL_MAX:
                 detail = detail[: _POLICY_PROXY_ERROR_DETAIL_MAX - 3] + "..."
-            message = f"zof-neutral policy-eval proxy could not reach the Zof Neutral server: {detail}"
+            message = (
+                f"zof-neutral policy-eval proxy could not reach the Zof Neutral server: {detail}"
+            )
             body = message.encode("utf-8", "replace")
             try:
                 self.send_response(HTTPStatus.BAD_GATEWAY)

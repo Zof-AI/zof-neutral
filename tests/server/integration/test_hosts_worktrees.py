@@ -19,6 +19,7 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
+from tests.server.helpers import websocket_scope as _websocket_scope
 from zof_neutral.host.frames import (
     HostHelloFrame,
     HostListWorktreesFrame,
@@ -33,7 +34,6 @@ from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from zof_neutral.stores.host_store import HostStore
-from tests.server.helpers import websocket_scope as _websocket_scope
 
 # Same liveness-race flake mitigation as test_hosts_filesystem: the
 # mock-WS host can be deregistered under parallel CI load, yielding a

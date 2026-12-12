@@ -849,7 +849,9 @@ def test_read_wheel_info_handles_corrupt_direct_url(
     install_time = time.time() - 86400 - 60  # just over 1 day
     dist_info = tmp_path / "zof-neutral-0.1.0.dist-info"
     dist_info.mkdir()
-    (dist_info / "METADATA").write_text("Metadata-Version: 2.1\nName: zof-neutral\nVersion: 0.1.0\n")
+    (dist_info / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: zof-neutral\nVersion: 0.1.0\n"
+    )
     (dist_info / "INSTALLER").write_text("uv\n")
     (dist_info / "direct_url.json").write_text("{not valid json")
     import os
@@ -1444,7 +1446,8 @@ def test_fetch_latest_version_html_fallback(monkeypatch: pytest.MonkeyPatch) -> 
     _clear_index_env(monkeypatch)
     html = (
         "<!DOCTYPE html><html><body>"
-        '<a href="/p/zof-neutral-0.1.0-py3-none-any.whl#sha256=a">zof-neutral-0.1.0-py3-none-any.whl</a>'
+        '<a href="/p/zof-neutral-0.1.0-py3-none-any.whl#sha256=a">'
+        "zof-neutral-0.1.0-py3-none-any.whl</a>"
         '<a href="/p/zof-neutral-0.2.0.tar.gz#sha256=b">zof-neutral-0.2.0.tar.gz</a>'
         "</body></html>"
     )
@@ -1764,7 +1767,9 @@ def test_resolve_index_url_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _resolve_index_url() == "https://override.example/simple"
 
     # Multiple whitespace/comma-separated URLs → the first (primary) index.
-    monkeypatch.setenv("ZOF_NEUTRAL_INDEX_URL", "https://a.example/simple, https://b.example/simple")
+    monkeypatch.setenv(
+        "ZOF_NEUTRAL_INDEX_URL", "https://a.example/simple, https://b.example/simple"
+    )
     assert _resolve_index_url() == "https://a.example/simple"
 
 
@@ -2247,7 +2252,9 @@ def test_run_upgrade_command_returns_minus_one_when_binary_missing(
     monkeypatch.setattr(_subprocess, "run", _raise)
 
     console = Console(stderr=True)
-    code = _run_upgrade_command("uv tool upgrade --reinstall --link-mode copy zof-neutral", console)
+    code = _run_upgrade_command(
+        "uv tool upgrade --reinstall --link-mode copy zof-neutral", console
+    )
 
     # -1 distinguishes "couldn't start" from "ran and exited
     # non-zero" — the latter would be the subprocess's own code.
@@ -2497,7 +2504,9 @@ def test_cli_upgrade_dry_run_uv_tool_with_extras(
     runner = CliRunner()
     result = runner.invoke(cli, ["upgrade", "--dry-run"])
     assert result.exit_code == 0
-    assert f"uv tool install --reinstall --link-mode copy{_UV_PY} zof-neutral[all]" in result.output
+    assert (
+        f"uv tool install --reinstall --link-mode copy{_UV_PY} zof-neutral[all]" in result.output
+    )
     assert "Would run:" in result.output
 
 

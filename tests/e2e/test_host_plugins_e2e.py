@@ -8,8 +8,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from zof_neutral.spec.skill_sources import _plugin_asset_id
 from tests._helpers.host import isolated_host
+from zof_neutral.spec.skill_sources import _plugin_asset_id
 
 
 @pytest.mark.min_server_version("0.17.0")

@@ -123,7 +123,9 @@ def test_classify_surface_regular_browser() -> None:
 @pytest.mark.parametrize("surface", sorted(CLIENT_SURFACES))
 def test_client_surface_header_overrides_transport_user_agent(surface: str) -> None:
     assert (
-        resolve_client_surface({"x-zof-neutral-client": surface, "user-agent": "python-httpx/0.28"})
+        resolve_client_surface(
+            {"x-zof-neutral-client": surface, "user-agent": "python-httpx/0.28"}
+        )
         == surface
     )
 
@@ -282,7 +284,10 @@ def test_client_component_is_inherited_by_child_processes(
     import subprocess
     import sys
 
-    from zof_neutral.telemetry.request_headers import CLIENT_COMPONENT_ENV_VAR, set_client_component
+    from zof_neutral.telemetry.request_headers import (
+        CLIENT_COMPONENT_ENV_VAR,
+        set_client_component,
+    )
 
     # setenv first so monkeypatch restores the variable set_client_component writes.
     monkeypatch.setenv(CLIENT_COMPONENT_ENV_VAR, "cli")
@@ -641,7 +646,8 @@ def test_get_installation_id_creates_uuid(tmp_path: Path) -> None:
         patch.object(_mod, "_cache", None),
         patch.object(_mod, "_CACHE_LOCK", threading.RLock()),
         patch(
-            "zof_neutral.telemetry.installation_id._telemetry_file_path", return_value=telemetry_file
+            "zof_neutral.telemetry.installation_id._telemetry_file_path",
+            return_value=telemetry_file,
         ),
     ):
         result = _mod.get_installation_id()
@@ -669,7 +675,8 @@ def test_get_installation_id_reads_existing(tmp_path: Path) -> None:
         patch.object(_mod, "_cache", None),
         patch.object(_mod, "_CACHE_LOCK", threading.RLock()),
         patch(
-            "zof_neutral.telemetry.installation_id._telemetry_file_path", return_value=telemetry_file
+            "zof_neutral.telemetry.installation_id._telemetry_file_path",
+            return_value=telemetry_file,
         ),
     ):
         result = _mod.get_installation_id()
@@ -688,7 +695,8 @@ def test_get_installation_id_cache(tmp_path: Path) -> None:
         patch.object(_mod, "_cache", None),
         patch.object(_mod, "_CACHE_LOCK", threading.RLock()),
         patch(
-            "zof_neutral.telemetry.installation_id._telemetry_file_path", return_value=telemetry_file
+            "zof_neutral.telemetry.installation_id._telemetry_file_path",
+            return_value=telemetry_file,
         ),
     ):
         first = _mod.get_installation_id()
@@ -710,11 +718,13 @@ def test_get_installation_id_corrupted_file(tmp_path: Path) -> None:
         patch.object(_mod, "_cache", None),
         patch.object(_mod, "_CACHE_LOCK", threading.RLock()),
         patch(
-            "zof_neutral.telemetry.installation_id._telemetry_file_path", return_value=telemetry_file
+            "zof_neutral.telemetry.installation_id._telemetry_file_path",
+            return_value=telemetry_file,
         ),
         # Make _write_to_disk fail so we get None back rather than a fresh ID.
         patch(
-            "zof_neutral.telemetry.installation_id._write_to_disk", side_effect=OSError("disk full")
+            "zof_neutral.telemetry.installation_id._write_to_disk",
+            side_effect=OSError("disk full"),
         ),
     ):
         result = _mod.get_installation_id()

@@ -39,8 +39,8 @@ from zof_neutral.session_host import REQUEST_HOST_EXTENSION, set_session_host
 from ._agent_catalog import AgentCatalogEntry, RegisteredAgent, RegisteredAgentCatalog
 from ._child_status import child_summary_busy
 from ._errors import (
-    ZofNeutralError,
     StaleCursorError,
+    ZofNeutralError,
     raise_for_status,
     require_json_object,
     response_body,

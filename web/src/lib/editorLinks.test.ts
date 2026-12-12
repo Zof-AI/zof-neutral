@@ -45,7 +45,7 @@ it.each([
   [{ name: "conversant-crane", sandbox_provider: "arclet" }, "arclet_conversant-crane.ssh"],
   [
     { name: "zof-neutral-arclet-session", sandbox_provider: "arclet" },
-    "arclet_zof_neutral-arclet-session.ssh",
+    "arclet_zof-neutral-arclet-session.ssh",
   ],
   [{ name: "x".repeat(64), sandbox_provider: "arclet" }, `arclet_${"x".repeat(64)}.ssh`],
 ] as const)("infers the standard SSH target from %j", (host, expected) => {

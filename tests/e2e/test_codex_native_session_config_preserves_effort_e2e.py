@@ -39,9 +39,13 @@ from pathlib import Path
 
 import pytest
 
-from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
-from tests.e2e._native_resume_helpers import cli_env, zof_neutral_console_script, spawn_cli_background
+from tests.e2e._native_resume_helpers import (
+    cli_env,
+    spawn_cli_background,
+    zof_neutral_console_script,
+)
 from tests.e2e.helpers import POLL_INTERVAL_S
+from zof_neutral.testing.process_reaper import reap_leaked_zof_neutral_processes
 
 # Session preparation only needs the codex binary to exist (the populate step
 # runs before the TUI could hang on a sign-in screen), so gate on presence

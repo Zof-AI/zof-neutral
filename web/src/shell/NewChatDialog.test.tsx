@@ -10594,7 +10594,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
       let entries: HostFilesystemEntry[] = [];
       if (path === ROOT) entries = [dir(`${ROOT}/zof-neutral`), file(`${ROOT}/README.md`)];
       else if (path === `${ROOT}/zof-neutral`)
-        entries = [dir(`${ROOT}/zof_neutral/inner`), file(`${ROOT}/zof_neutral/cli.py`)];
+        entries = [dir(`${ROOT}/zof-neutral/inner`), file(`${ROOT}/zof-neutral/cli.py`)];
       return {
         data: { entries, truncated: false },
         isLoading: false,
@@ -10730,7 +10730,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
     // the "/Users/corey/repo/…" absolute path the host filesystem returned.
     await waitFor(() => expect(setPendingInitialPromptMock).toHaveBeenCalled());
     const [, payload] = setPendingInitialPromptMock.mock.calls[0]!;
-    expect((payload as { text: string }).text).toBe("[Attached: zof_neutral/cli.py] explain this");
+    expect((payload as { text: string }).text).toBe("[Attached: zof-neutral/cli.py] explain this");
   });
 
   it("keeps a tag when text is typed right after its token", async () => {
@@ -10822,7 +10822,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
 
     await waitFor(() => expect(setPendingInitialPromptMock).toHaveBeenCalled());
     const [, payload] = setPendingInitialPromptMock.mock.calls[0]!;
-    expect((payload as { text: string }).text).toBe("[Attached: zof_neutral/] review it");
+    expect((payload as { text: string }).text).toBe("[Attached: zof-neutral/] review it");
   });
 
   it("keeps a tagged session when the landing draft is restored after a remount", async () => {

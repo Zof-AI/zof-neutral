@@ -14,9 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.budgets import budget
 from zof_neutral.onboarding.sandboxes.base import SandboxCapabilityError
 from zof_neutral.server import managed_host_keepalive
-from tests.budgets import budget
 
 
 class _Launcher:
@@ -451,8 +451,8 @@ def test_a_reconnect_starts_from_its_own_first_pong(monkeypatch: pytest.MonkeyPa
 async def test_keepalive_loop_refreshes_on_reports_and_keeps_its_schedule(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from zof_neutral.server.routes import runner_tunnel
     from tests._helpers.polling import poll_until_async
+    from zof_neutral.server.routes import runner_tunnel
 
     submitted = _wire_recording_executor(monkeypatch)
     submitted_at: list[float] = []

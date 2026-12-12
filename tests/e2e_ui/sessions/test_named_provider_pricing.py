@@ -43,7 +43,6 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from zof_neutral.runner.identity import token_bound_runner_id
 from tests._helpers.compat import apply_server_env, compat_server_cwd, server_executable
 from tests.e2e_ui.conftest import (
     _BUILD_OUTPUT,
@@ -55,6 +54,7 @@ from tests.e2e_ui.conftest import (
     reset_mock_llm,
     set_fallback_mock_llm,
 )
+from zof_neutral.runner.identity import token_bound_runner_id
 
 _COMPOSER = "Send a message…"
 _ASSISTANT = '[data-testid="message-bubble"][data-role="assistant"]'

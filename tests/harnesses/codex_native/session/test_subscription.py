@@ -14,12 +14,6 @@ import click
 import httpx
 import pytest
 
-from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
-from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
-from zof_neutral.harnesses.codex_native import main as codex_native
-from zof_neutral.harnesses.codex_native.bridge import (
-    read_bridge_state,
-)
 from tests.harnesses.codex_native.session._support import (
     _agent_message_event,
     _capture_handler,
@@ -32,6 +26,12 @@ from tests.harnesses.codex_native.session._support import (
     _started_event,
     _usage_coalescer,
     _write_forwarder_bridge,
+)
+from zof_neutral.harnesses.codex_native import app_server as codex_native_app_server
+from zof_neutral.harnesses.codex_native import forwarder as codex_native_forwarder
+from zof_neutral.harnesses.codex_native import main as codex_native
+from zof_neutral.harnesses.codex_native.bridge import (
+    read_bridge_state,
 )
 
 

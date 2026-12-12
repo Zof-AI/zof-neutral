@@ -192,7 +192,8 @@ class GitHubAppConfig:
                     private_key = _read_text(key_path)
                 except OSError as exc:
                     raise RuntimeError(
-                        f"ZOF_NEUTRAL_GITHUB_APP_PRIVATE_KEY_PATH={key_path!r} is unreadable: {exc}"
+                        f"ZOF_NEUTRAL_GITHUB_APP_PRIVATE_KEY_PATH={key_path!r} is unreadable: "
+                        f"{exc}"
                     ) from exc
 
         return GitHubAppConfig(

@@ -39,12 +39,12 @@ from typing import Any
 import httpx
 import pytest
 
-from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
 from tests._helpers.live_server import isolated_process_env
 from tests._helpers.polling import poll_until
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests
 from tests.e2e.zof_neutral._pexpect_harness import strip_ansi
+from zof_neutral.harnesses.pi_native.bridge import bridge_dir_for_session_id
 
 pexpect = pytest.importorskip("pexpect")
 

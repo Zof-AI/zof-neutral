@@ -44,9 +44,9 @@ import pytest
 from tests.e2e._native_resume_helpers import (
     PtyHandle,
     cli_env,
-    zof_neutral_console_script,
     spawn_cli_background,
     wait_for_terminal_ready,
+    zof_neutral_console_script,
 )
 from tests.e2e.helpers import POLL_INTERVAL_S
 

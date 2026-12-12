@@ -8,6 +8,11 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+from tests.inner.test_openai_agents_sdk_executor import (
+    _fake_agents_sdk,
+    _FakeResult,
+    _FakeRunner,
+)
 from zof_neutral.inner.claude_sdk_executor import ClaudeSDKExecutor
 from zof_neutral.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
 from zof_neutral.inner.openai_agents_sdk_executor import OpenAIAgentsSDKExecutor
@@ -15,11 +20,6 @@ from zof_neutral.runner.app_support import _resolve_forwarded_message_content
 from zof_neutral.runtime.harnesses._executor_adapter import ExecutorAdapter
 from zof_neutral.runtime.harnesses._scaffold import TurnContext
 from zof_neutral.server.schemas import CreateResponseRequest
-from tests.inner.test_openai_agents_sdk_executor import (
-    _fake_agents_sdk,
-    _FakeResult,
-    _FakeRunner,
-)
 
 
 @pytest.mark.asyncio

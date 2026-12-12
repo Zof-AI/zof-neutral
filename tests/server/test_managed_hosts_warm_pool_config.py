@@ -8,6 +8,7 @@ import click
 import pytest
 from fastapi import HTTPException
 
+from tests.server.helpers import FakeSandboxLauncher, HostStartInvocation
 from zof_neutral.db.utils import now_epoch
 from zof_neutral.onboarding.sandboxes.agent_sandbox import AgentSandboxLauncher
 from zof_neutral.server.managed_hosts import (
@@ -20,7 +21,6 @@ from zof_neutral.server.managed_hosts import (
     resume_managed_host,
 )
 from zof_neutral.stores.host_store import HostStore
-from tests.server.helpers import FakeSandboxLauncher, HostStartInvocation
 
 
 def _config(**fields: object) -> dict[str, object]:
