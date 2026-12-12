@@ -237,9 +237,6 @@ and choose the option matching your connection:
 - **Gemini API gateway — URL + key** for an external gateway implementing native
   Gemini requests and `x-goog-api-key` authentication. Supply its API root, such
   as `https://gateway.example/gemini`, without `/v1beta` or a model operation.
-- **Databricks — profile** for a Databricks workspace with native Gemini API
-  access. Zof Neutral manages profile authentication and model-name mapping; no
-  workspace URL or token needs to be pasted into the gateway form.
 
 OpenAI Responses and Chat Completions endpoints are **not supported by native
 agy**, even when they serve Gemini models. A separate protocol adapter would be
@@ -539,17 +536,13 @@ uv sync --extra all --extra modal --extra e2b --group dev
 
 Available user-facing extras include:
 
-- **Model providers:** `databricks`, `bedrock`, `vertex`
+- **Model providers:** `bedrock`, `vertex`
 - **Sandbox providers:** `modal`, `daytona`, `blaxel`, `boxlite`, `microsandbox`,
   `cwsandbox`, `e2b`, `islo`, `openshell`, `kubernetes`
 - **SDK harnesses:** `antigravity`, `copilot`, `cursor`, `agents-sdk`
 - **Storage and memory:** `s3`, `hindsight`
 
 The `antigravity` extra can't be combined with `modal` or `cwsandbox`.
-
-For Databricks, also install the
-[Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install).
-Sign in to a workspace-hosted server with `zof-neutral login <workspace-url>/zof-neutral`.
 
 </details>
 
@@ -612,14 +605,13 @@ zof-neutral setup
 ```
 
 Add a credential, set a default, or remove one, grouped by agent. Zof Neutral
-works with four kinds of credentials:
+works with three kinds of credentials:
 
 | | Kind | What it is |
 |---|---|---|
 | 🔑 | **API key** | A first-party vendor key for Anthropic, OpenAI, and similar providers |
 | 🎟️ | **Subscription** | A Claude Pro/Max or ChatGPT plan, via the official `claude` / `codex` CLIs |
 | 🌐 | **Gateway** | Any OpenAI- or Anthropic-compatible `base_url` and key (OpenRouter, LiteLLM, Ollama, vLLM, Azure) |
-| 🧱 | **Databricks** | A Databricks workspace profile (requires the `databricks` extra) |
 
 Defaults are per agent, so a Claude default and a Codex default coexist. You
 can also switch models in the middle of a session with the `/model` command.

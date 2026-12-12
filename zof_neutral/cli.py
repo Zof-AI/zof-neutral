@@ -13000,19 +13000,16 @@ def config_unset(is_global: bool, keys: tuple[str, ...]) -> None:
 @click.option(
     "--internal-beta/--no-internal-beta",
     default=False,
-    help="Run the standard model/credential setup (default): choose a "
-    "provider for each harness and set your defaults. Pass --internal-beta "
-    "to configure Databricks internal-beta defaults and authentication.",
+    # Hidden: Databricks is no longer offered; the flag stays for existing scripts.
+    hidden=True,
 )
 def setup(internal_beta: bool) -> None:
     """
     Launch the Zof Neutral first-time setup flow.
 
-    By default this runs the standard model/credential picker — choose a
-    provider for each harness and set your defaults, then start a session
-    with ``zof-neutral run``. (List configured credentials with
-    ``zof-neutral config list``.) Pass ``--internal-beta`` to configure
-    Databricks internal-beta defaults and authentication instead.
+    Choose a provider for each harness and set your defaults, then start a
+    session with ``zof-neutral run``. (List configured credentials with
+    ``zof-neutral config list``.)
     """
     from zof_neutral.inner import ui
 

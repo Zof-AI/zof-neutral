@@ -37,9 +37,7 @@ def validate_gemini_base_url(value: str) -> str:
     hostname = (parsed.hostname or "").rstrip(".")
     if _under_trusted_domain(hostname):
         raise ZofNeutralError(
-            "Choose Databricks — profile for a Databricks workspace. "
-            "Its native Gemini API needs profile authentication and model-name mapping; "
-            "a workspace URL and API key cannot be used directly here.",
+            "A Databricks workspace URL and API key cannot be used as a Gemini gateway.",
             code=ErrorCode.INVALID_INPUT,
         )
     if (

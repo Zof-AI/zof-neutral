@@ -1860,7 +1860,10 @@ def test_build_startup_header_creds_line_hints_first_available(tmp_path, monkeyp
     # anthropic has its explicit default; openai has none → the hint names the
     # first-available credential the launch falls back to (the Databricks ws).
     assert "Claude → Subscription" in header.creds_line
-    assert "Codex → no default → will use 🧱 Databricks (gtm-ws)" in header.creds_line
+    assert (
+        "Codex → no default → will use 🧱 Databricks (gtm-ws) — unsupported, "
+        "remove with zof-neutral setup"
+    ) in header.creds_line
 
 
 def test_build_startup_header_creds_line_includes_pi_surface(tmp_path, monkeypatch) -> None:
@@ -1904,7 +1907,11 @@ def test_build_startup_header_creds_line_includes_pi_surface(tmp_path, monkeypat
     # render glyphless in the header; other kinds keep their glyph (🧱).
     assert "Claude → Subscription" in header.creds_line
     assert "Codex → Subscription" in header.creds_line
-    assert "Pi → 🧱 Databricks (my-ws)" in header.creds_line
+    # A saved Databricks credential still loads, flagged as unsupported.
+    assert (
+        "Pi → 🧱 Databricks (my-ws) — unsupported, remove with zof-neutral setup"
+        in header.creds_line
+    )
     # The ticket glyph never reaches the header creds line.
     assert "🎟" not in header.creds_line
     # The box's launch-harness row follows the same pi resolution: the
