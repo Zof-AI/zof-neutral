@@ -225,7 +225,7 @@ class ControlPlaneRepositories:
             return CouldntCheck("invalid_request", repo)
         try:
             async with asyncio.timeout(_TIMEOUT_SECONDS):
-                status, payload, retry_after = await self._get(path)
+                status, payload, retry_after = await self.get(path)
         except (TimeoutError, httpx.TimeoutException):
             return CouldntCheck("timeout", repo)
         except _TooLarge:
@@ -234,7 +234,7 @@ class ControlPlaneRepositories:
             return CouldntCheck("unreachable", repo)
         return parse_answer(status, payload, workspace_id, repo, retry_after=retry_after)
 
-    async def _get(self, path: str) -> tuple[int, object, float | None]:
+    async def get(self, path: str) -> tuple[int, object, float | None]:
         with _untraced_send():
             async with (
                 httpx.AsyncClient(

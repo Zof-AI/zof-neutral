@@ -190,7 +190,8 @@ vi.mock("@/hooks/useConversations", async () => {
         : (override ??
           conversationsRef.current.filter(
             (c) =>
-              (c.labels?.zof_neutral_project ?? null) === project && (c.archived === true) === archived,
+              (c.labels?.zof_neutral_project ?? null) === project &&
+              (c.archived === true) === archived,
           ));
       return {
         data:
@@ -1547,6 +1548,19 @@ describe("Sidebar session list", () => {
     expect(within(primaryNav).queryByTestId("toggle-selection-mode")).toBeNull();
   });
 
+  it("links Tests to /tests and marks it active there instead of New session", () => {
+    mockConversations(THREE_TYPE_CONVERSATIONS);
+    renderSidebar(true, "/tests");
+
+    const tests = within(screen.getByTestId("sidebar-primary-nav")).getByTestId("tests-nav");
+    expect(tests).toHaveAttribute("href", "/tests");
+    expect(within(tests).getByText("Tests")).toBeInTheDocument();
+    expect(tests.querySelector("svg")).toHaveClass("text-[var(--sidebar-active-foreground)]");
+    expect(screen.getByTestId("new-chat-button").querySelector("svg")).not.toHaveClass(
+      "text-[var(--sidebar-active-foreground)]",
+    );
+  });
+
   it("paints the Inbox count with the shared active treatment while Inbox is inactive", () => {
     // Off the /inbox route the badge is the only carrier of the count's
     // treatment, so it wears the same --sidebar-active wash and foreground as
@@ -2856,7 +2870,9 @@ describe("Sidebar sections", () => {
     ({ inProject, legacyRepresentative }) => {
       const family = { id: "family", representative_id: "conv_parent", pinned: false };
       if (inProject) projectsMock.push("Example project");
-      const labels: Record<string, string> = inProject ? { zof_neutral_project: "Example project" } : {};
+      const labels: Record<string, string> = inProject
+        ? { zof_neutral_project: "Example project" }
+        : {};
       const members = ["conv_parent", "conv_peer", "conv_nested"].map((id, index) =>
         conv(id, "Claude Code", {
           family,
@@ -3726,7 +3742,9 @@ describe("Sidebar project sections", () => {
   it("does not render a project section when useProjects returns nothing", () => {
     // A session with a stale project label but no matching project entry stays
     // in Sessions — projects are driven by the project list, not the labels alone.
-    mockConversations([conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Ghost" } })]);
+    mockConversations([
+      conv("conv_filed", "Claude Code", { labels: { zof_neutral_project: "Ghost" } }),
+    ]);
     renderSidebar();
 
     expect(screen.queryByText("Ghost")).toBeNull();
@@ -3869,7 +3887,9 @@ describe("Sidebar project sections", () => {
   it("bulk-deletes a folder session as its lists last fetched it", () => {
     projectsMock.push("Alpha");
     const fetched = (labels: Record<string, string>) => {
-      const row = conv("conv_a", "Claude Code", { labels: { zof_neutral_project: "Alpha", ...labels } });
+      const row = conv("conv_a", "Claude Code", {
+        labels: { zof_neutral_project: "Alpha", ...labels },
+      });
       mockConversations([row, conv("conv_loose", "Claude Code")]);
       projectSessionsMock.current.Alpha = [row];
     };
@@ -4237,7 +4257,10 @@ describe("Sidebar project Show more", () => {
   it("lists a full page of visible sessions per Show more past a collapsed family", () => {
     projectsMock.push("Customer X");
     mockConversations([
-      conv("conv_top", "Claude Code", { labels: { zof_neutral_project: "Customer X" }, updated_at: 200 }),
+      conv("conv_top", "Claude Code", {
+        labels: { zof_neutral_project: "Customer X" },
+        updated_at: 200,
+      }),
       ...familySessions(),
       ...filedSessions(10),
     ]);
@@ -4425,7 +4448,10 @@ describe("Sidebar project Show more", () => {
     expect(folderRowIds()).toEqual(filedIds(5));
 
     // Filing keeps updated_at, so the moved session sorts below the folder's six.
-    mockConversations([...filedSessions(6), { ...older, labels: { zof_neutral_project: "Customer X" } }]);
+    mockConversations([
+      ...filedSessions(6),
+      { ...older, labels: { zof_neutral_project: "Customer X" } },
+    ]);
     const row = screen.getByRole("link", { name: /conv_older/ }).closest("li")!;
     fireEvent.pointerDown(within(row).getByRole("button", { name: "Conversation actions" }), {
       button: 0,
@@ -4858,9 +4884,9 @@ describe("Sidebar auto-expand Pinned on pin", () => {
     // The Pinned section auto-expands so the freshly-pinned session is visible,
     // and the expansion is persisted (dropped from the collapsed list).
     expect(screen.getByRole("button", { name: /Pinned/ })).toHaveAttribute("aria-expanded", "true");
-    expect(JSON.parse(localStorage.getItem("zof-neutral:collapsed-sidebar-sections")!)).not.toContain(
-      "Pinned",
-    );
+    expect(
+      JSON.parse(localStorage.getItem("zof-neutral:collapsed-sidebar-sections")!),
+    ).not.toContain("Pinned");
   });
 });
 
@@ -4958,7 +4984,9 @@ describe("Sidebar mobile overlay background", () => {
       const aside = screen.getByRole("complementary", { name: "Conversations" });
       const surface = aside.querySelector<HTMLElement>(".zof-neutral-glass-surface")!;
       expect(surface).not.toBeNull();
-      expect(surface.style.background).toBe("var(--zof-neutral-glass-background, hsl(0 0% 100% / 0%))");
+      expect(surface.style.background).toBe(
+        "var(--zof-neutral-glass-background, hsl(0 0% 100% / 0%))",
+      );
       expect(surface.style.backdropFilter).toContain("32px");
     } finally {
       matchMedia.mockRestore();
@@ -5989,7 +6017,9 @@ describe("Sidebar view options", () => {
     await waitFor(() => {
       const tooltip = screen.getByTestId("session-tooltip-content");
       expect(within(tooltip).getByRole("img", { name: "Claude Code harness" })).toBeTruthy();
-      expect(within(tooltip).getByTestId("session-tooltip-repo")).toHaveTextContent("Repozof-neutral");
+      expect(within(tooltip).getByTestId("session-tooltip-repo")).toHaveTextContent(
+        "Repozof-neutral",
+      );
       expect(within(tooltip).getByTestId("session-tooltip-pr")).toHaveTextContent("PR#419 · Draft");
       expect(within(tooltip).getByTestId("session-tooltip-branch")).toHaveTextContent(
         "Branchonboarding-flow",
@@ -6880,7 +6910,9 @@ describe("sidebar_grouping_ui release flag", () => {
     expect(
       screen.queryByRole("button", { name: "Project actions for Zof Neutral Automation" }),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "New session in Zof Neutral Automation" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "New session in Zof Neutral Automation" }),
+    ).toBeNull();
     fireEvent.doubleClick(screen.getByRole("button", { name: /^Zof Neutral Automation/ }));
     expect(screen.queryByTestId("rename-project-inline-input")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Zof Neutral Automation/ }));

@@ -10,7 +10,10 @@ import {
 } from "@/lib/zofThirdEye";
 import { ZofLens } from "./ZofLens";
 
-const NOT_CONNECTED = "Zof isn’t connected in this room yet.";
+const NOT_CONNECTED = {
+  room: "Zof isn’t connected in this room yet.",
+  workspace: "Zof isn’t connected to this workspace yet.",
+} as const;
 
 const FOOT: Record<ThirdEyeVariant, string> = {
   server: "For self-hosted Neutral: a two-step guide for whoever runs this server.",
@@ -78,6 +81,7 @@ export function ThirdEyeInviteCard({
   collapsed = false,
   onNotNow,
   onSendAnyway,
+  context = "room",
 }: {
   /** null while the viewer's admin role loads: the card shows no actions yet. */
   variant: ThirdEyeVariant | null;
@@ -85,9 +89,11 @@ export function ThirdEyeInviteCard({
   onNotNow: () => void;
   /** Sends the original message through the usual path, so it is never a dead end. */
   onSendAnyway?: () => void;
+  /** Where the card shows: in a room, or outside any room (the home Tests section). */
+  context?: "room" | "workspace";
 }) {
   if (collapsed) {
-    return <p className="text-sm text-muted-foreground">{NOT_CONNECTED}</p>;
+    return <p className="text-sm text-muted-foreground">{NOT_CONNECTED[context]}</p>;
   }
   return (
     <section
@@ -100,7 +106,7 @@ export function ThirdEyeInviteCard({
       </div>
       <p className="text-sm leading-normal text-muted-foreground">
         Your agents built it. Zof runs the change and checks it really works, with the evidence to
-        show for it. {NOT_CONNECTED}
+        show for it. {NOT_CONNECTED[context]}
       </p>
       {variant && (
         <>

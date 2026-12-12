@@ -6,6 +6,8 @@ import type * as HostModule from "@/lib/host";
 import type * as SessionsApiModule from "@/lib/sessionsApi";
 import type * as DictationInsertModule from "@/hooks/useDictationInsert";
 
+// The Tests section has its own tests; these cover the composer and its requests.
+vi.mock("@/components/zof/ZofTestsSection", () => ({ ZofTestsSection: () => null }));
 vi.mock("@/hooks/useSandboxModelOptions", async (importOriginal) => ({
   ...(await importOriginal<typeof SandboxModelOptionsModule>()),
   useSandboxModelOptions: vi.fn(() => ({

@@ -443,6 +443,7 @@ import {
   KeyboardShortcutTooltipContent,
 } from "@/components/KeyboardShortcut";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ZofTestsSection } from "@/components/zof/ZofTestsSection";
 import { CreateAgentDialog } from "./CreateAgentDialog";
 import { useComposerPresentation, type ComposerAppPage } from "./composerPresentation";
 import { panelAllowsHost, panelDestinations } from "./floatingComposer/panelDestinations";
@@ -967,8 +968,8 @@ function harnessWarningMessage(
   if (reason === "version-too-low") {
     return (
       <>
-        {agentName} has an outdated CLI on {hostName} — run <code>zof-neutral setup</code>, or upgrade the
-        CLI directly on that machine.
+        {agentName} has an outdated CLI on {hostName} — run <code>zof-neutral setup</code>, or
+        upgrade the CLI directly on that machine.
       </>
     );
   }
@@ -982,7 +983,8 @@ function harnessWarningMessage(
   }
   return (
     <>
-      {agentName} isn&apos;t configured on {hostName} — run <code>zof-neutral setup</code> on that machine.
+      {agentName} isn&apos;t configured on {hostName} — run <code>zof-neutral setup</code> on that
+      machine.
     </>
   );
 }
@@ -2444,6 +2446,8 @@ function NewChatLandingContent({
   const projectParam = projectHomeName ?? searchParams.get("project") ?? "";
   // The project home keeps its board in view, so starting a session stays put.
   const onProjectHome = projectHomeName !== undefined;
+  // Only the plain home screen offers Zof's tests, not a project, nested-agent or panel composer.
+  const showsZofTests = !floating && !onProjectHome && !siblingSourceId && !projectParam;
   const [cacheUser, setCacheUser] = useState(getCurrentUserId);
   useEffect(() => {
     if (cacheUser !== null) return;
@@ -7692,6 +7696,8 @@ function NewChatLandingContent({
           ? "min-h-0 flex-1 overflow-y-auto"
           : !onProjectHome &&
               "min-h-0 flex-1 items-stretch justify-center md:items-center md:pb-24",
+        // The tests section can outgrow short windows: scroll, centred by auto margins.
+        showsZofTests && "md:items-start md:overflow-y-auto",
       )}
       data-testid="new-chat-landing"
       data-presentation={presentation.kind}
@@ -7707,6 +7713,7 @@ function NewChatLandingContent({
             ? "flex-1"
             : !onProjectHome &&
                 "max-w-[800px] items-center px-4 pt-8 pb-[max(16px,env(safe-area-inset-bottom))] md:pb-16",
+          showsZofTests && "md:my-auto",
         )}
       >
         {/* The panel has its own header, so it shows no heading. */}
@@ -8779,6 +8786,12 @@ function NewChatLandingContent({
             </Button>
           </div>
         ) : null}
+        {/* Phones dock the composer, so the section lives on the Tests page there. */}
+        {showsZofTests && (
+          <div className="mt-10 w-full max-md:hidden">
+            <ZofTestsSection placement="home" />
+          </div>
+        )}
       </div>
 
       {/* Connect-host instructions, reachable from the host dropdown even when

@@ -18838,6 +18838,52 @@
         ],
         "title": "WorkflowSummary",
         "type": "object"
+      },
+      "ZofStatus": {
+        "properties": {
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "console_origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Console Origin"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "connected"
+        ],
+        "title": "ZofStatus",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -33767,6 +33813,27 @@
         "summary": "List Workflow Run Descendants",
         "tags": [
           "workflows"
+        ]
+      }
+    },
+    "/v1/zof/status": {
+      "get": {
+        "operationId": "zof_status_v1_zof_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZofStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Zof Status",
+        "tags": [
+          "integrations"
         ]
       }
     }
