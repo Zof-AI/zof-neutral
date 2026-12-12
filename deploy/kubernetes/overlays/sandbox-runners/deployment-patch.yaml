@@ -1,31 +1,31 @@
 ---
 # Patch the base server Deployment so the kubernetes sandbox provider works:
-#   1. Run as the `omnigent-server` ServiceAccount (bound by rolebinding.yaml to
+#   1. Run as the `zof-neutral-server` ServiceAccount (bound by rolebinding.yaml to
 #      the pods + secrets Role in role.yaml) so the launcher can manage runner
 #      Pods and their per-launch token Secrets.
-#   2. Mount the sandbox config.yaml and point OMNIGENT_CONFIG at it so the
+#   2. Mount the sandbox config.yaml and point ZOF_NEUTRAL_CONFIG at it so the
 #      server parses the `sandbox: provider: kubernetes` section.
 #
 # NOTE: the server image must include the `kubernetes` extra
-# (`pip install 'omnigent[kubernetes]'`) for the provider to import the client.
+# (`pip install 'zof-neutral[kubernetes]'`) for the provider to import the client.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: omnigent
+  name: zof-neutral
 spec:
   template:
     spec:
-      serviceAccountName: omnigent-server
+      serviceAccountName: zof-neutral-server
       containers:
-        - name: omnigent
+        - name: zof-neutral
           env:
-            - name: OMNIGENT_CONFIG
-              value: /etc/omnigent/config.yaml
+            - name: ZOF_NEUTRAL_CONFIG
+              value: /etc/zof_neutral/config.yaml
           volumeMounts:
             - name: sandbox-config
-              mountPath: /etc/omnigent
+              mountPath: /etc/zof-neutral
               readOnly: true
       volumes:
         - name: sandbox-config
           configMap:
-            name: omnigent-sandbox-config
+            name: zof-neutral-sandbox-config

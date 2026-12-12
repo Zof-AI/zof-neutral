@@ -2,14 +2,14 @@
 
 import pytest
 
-from omnigent.policies.builtins._git import parse_git_arguments
-from omnigent.policies.builtins.github import (
+from tests.policies.builtins.helpers import tool_call_event
+from zof_neutral.policies.builtins._git import parse_git_arguments
+from zof_neutral.policies.builtins.github import (
     _classify_git,
     _parse_git_push_args,
     github_policy,
 )
-from omnigent.policies.builtins.working_dir import _classify_git as _classify_directory
-from tests.policies.builtins.helpers import tool_call_event
+from zof_neutral.policies.builtins.working_dir import _classify_git as _classify_directory
 
 
 @pytest.mark.parametrize(

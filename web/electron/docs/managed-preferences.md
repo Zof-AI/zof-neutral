@@ -1,13 +1,13 @@
 # Managed Preferences (macOS)
 
 Administrators can use macOS MDM Managed Preferences to provide server URLs to
-Omnigent Desktop. People can then choose their organization’s server instead of
+Zof Neutral Desktop. People can then choose their organization’s server instead of
 typing it.
 
 The preference domain is the desktop bundle identifier:
 
 ```text
-ai.omnigent.desktop
+ai.zof.neutral
 ```
 
 ## Keys
@@ -27,11 +27,11 @@ https://my-workspace.cloud.databricks.com/ml/omnigents
 Entries with the same origin are collapsed, keeping the first. An invalid type,
 an insecure or malformed entry, or more than 10 entries rejects the whole list.
 
-To give a server a display name, add an `omnigentServerName` query parameter
-to its entry. Omnigent removes the parameter before connecting:
+To give a server a display name, add a `zofNeutralServerName` query parameter
+to its entry. Zof Neutral removes the parameter before connecting:
 
 ```text
-https://my-workspace.cloud.databricks.com/?o=123&omnigentServerName=Engineering
+https://my-workspace.cloud.databricks.com/?o=123&zofNeutralServerName=Engineering
 ```
 
 Encode spaces as `%20`, and write `&` as `&amp;` inside a plist. Unnamed servers
@@ -44,7 +44,7 @@ dropdown and in the in-app server switcher.
 Managed servers appear under **Provided by your organization** on the connect
 screen and in the in-app server switcher. They are offered, not enforced:
 
-- Omnigent does not connect automatically.
+- Zof Neutral does not connect automatically.
 - People can still enter another server URL.
 - Managed values are read from macOS on demand rather than copied wholesale
   into `settings.json`.
@@ -74,7 +74,7 @@ the SSH field under **Connect a host** is hidden and the app refuses an SSH
 connect. Everywhere else, including flagged Macs on a self-hosted server, the
 SSH field stays.
 
-Remote hosts need their own renewable **Omnigent** OAuth grant. Desktop browser
+Remote hosts need their own renewable **Zof Neutral** OAuth grant. Desktop browser
 sign-in does not replace it. During explicit runner setup, an
 authentication-required result starts `isaac omni login <server-url>` on Arca
 and retries the noninteractive host command once after sign-in. The connect
@@ -91,7 +91,7 @@ running for the others; closing the last waiting window cancels it.
 ## MDM profile example
 
 Use the standard `com.apple.ManagedClient.preferences` payload and the
-`ai.omnigent.desktop` application preference domain. Most MDM products expose
+`ai.zof.neutral` application preference domain. Most MDM products expose
 this as a custom settings or managed preferences payload.
 
 ```xml
@@ -105,7 +105,7 @@ this as a custom settings or managed preferences payload.
     <dict>
       <key>PayloadContent</key>
       <dict>
-        <key>ai.omnigent.desktop</key>
+        <key>ai.zof.neutral</key>
         <dict>
           <key>Forced</key>
           <array>
@@ -114,7 +114,7 @@ this as a custom settings or managed preferences payload.
               <dict>
                 <key>serverUrls</key>
                 <array>
-                  <string>https://omnigent.example.com/?omnigentServerName=Engineering</string>
+                  <string>https://zof-neutral.example.com/?zofNeutralServerName=Engineering</string>
                   <string>https://my-workspace.cloud.databricks.com/ml/omnigents</string>
                 </array>
                 <key>databricksInternalFeaturesEnabled</key>
@@ -125,9 +125,9 @@ this as a custom settings or managed preferences payload.
         </dict>
       </dict>
       <key>PayloadDisplayName</key>
-      <string>Omnigent Desktop Managed Preferences</string>
+      <string>Zof Neutral Desktop Managed Preferences</string>
       <key>PayloadIdentifier</key>
-      <string>com.example.omnigent.preferences</string>
+      <string>com.example.zof_neutral.preferences</string>
       <key>PayloadType</key>
       <string>com.apple.ManagedClient.preferences</string>
       <key>PayloadUUID</key>
@@ -137,9 +137,9 @@ this as a custom settings or managed preferences payload.
     </dict>
   </array>
   <key>PayloadDisplayName</key>
-  <string>Omnigent Desktop</string>
+  <string>Zof Neutral Desktop</string>
   <key>PayloadIdentifier</key>
-  <string>com.example.omnigent</string>
+  <string>com.example.zof_neutral</string>
   <key>PayloadScope</key>
   <string>User</string>
   <key>PayloadType</key>
@@ -157,33 +157,33 @@ Replace the example organization identifiers and UUIDs before deployment.
 ## Local verification
 
 For local verification, set the preference in the domain for the app you run.
-Packaged release builds use `ai.omnigent.desktop`; packaged local builds and
-`just electron-dev` use `ai.omnigent.desktop-dev`. The unpackaged Electron
+Packaged release builds use `ai.zof.neutral`; packaged local builds and
+`just electron-dev` use `ai.zof.neutral-dev`. The unpackaged Electron
 binary retains Electron's bundle identifier, so the shell reads the dev domain
 explicitly via `defaults` (packaged builds use Electron's native user defaults
 API). For example, with a release build closed:
 
 ```bash
-defaults write ai.omnigent.desktop serverUrls -array \
-  "https://omnigent.example.com/?omnigentServerName=Engineering" \
+defaults write ai.zof.neutral serverUrls -array \
+  "https://zof-neutral.example.com/?zofNeutralServerName=Engineering" \
   "https://my-workspace.cloud.databricks.com/ml/omnigents"
-defaults write ai.omnigent.desktop databricksInternalFeaturesEnabled -bool true
+defaults write ai.zof.neutral databricksInternalFeaturesEnabled -bool true
 ```
 
 Remove the test values with:
 
 ```bash
-defaults delete ai.omnigent.desktop serverUrls
-defaults delete ai.omnigent.desktop databricksInternalFeaturesEnabled
+defaults delete ai.zof.neutral serverUrls
+defaults delete ai.zof.neutral databricksInternalFeaturesEnabled
 ```
 
-For development, substitute `ai.omnigent.desktop-dev` in the commands above.
-A profile for `ai.omnigent.desktop` doesn't apply to local builds, so they can
+For development, substitute `ai.zof.neutral-dev` in the commands above.
+A profile for `ai.zof.neutral` doesn't apply to local builds, so they can
 be tested on a machine that already has one. `just electron-mdm` manages the
 development values:
 
 ```bash
-just electron-mdm set "https://omnigent.example.com/?omnigentServerName=Engineering" --internal
+just electron-mdm set "https://zof-neutral.example.com/?zofNeutralServerName=Engineering" --internal
 just electron-mdm import   # copy this Mac's managed values for the release app
 just electron-mdm show
 just electron-mdm clear

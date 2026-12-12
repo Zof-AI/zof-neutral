@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from omnigent import harness_accounts as account_types
-from omnigent.inner import _proc
-from omnigent.onboarding import harness_accounts, harness_login
-from omnigent.onboarding.opencode_auth import OpenCodeAuthSummary
 from tests._helpers.polling import poll_until
+from zof_neutral import harness_accounts as account_types
+from zof_neutral.inner import _proc
+from zof_neutral.onboarding import harness_accounts, harness_login
+from zof_neutral.onboarding.opencode_auth import OpenCodeAuthSummary
 
 
 def _executable(path: Path, body: str) -> None:

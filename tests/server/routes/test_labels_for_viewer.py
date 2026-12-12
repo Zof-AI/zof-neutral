@@ -2,17 +2,17 @@
 
 Two dynamic-suffix families are stored under indexed/per-user keys but presented
 on the wire as one canonical bare key so clients read the same key they write:
-per-user pins (``omnigent.pinned.<user>``) and per-repo sandbox workspaces
-(``omnigent.sandbox.repo.<index>``). The repo collapse is load-bearing for the
+per-user pins (``zof_neutral.pinned.<user>``) and per-repo sandbox workspaces
+(``zof_neutral.sandbox.repo.<index>``). The repo collapse is load-bearing for the
 fork dialog, which reads the bare key — without it, forking a session created
 after per-repo storage would see no repo and clone an empty sandbox.
 """
 
 from __future__ import annotations
 
-from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY
-from omnigent.server.routes._sessions.orchestration import _labels_for_viewer
-from omnigent.stores.conversation_store import muted_label_key, pinned_label_key
+from zof_neutral.server.managed_hosts import MANAGED_REPO_LABEL_KEY
+from zof_neutral.server.routes._sessions.orchestration import _labels_for_viewer
+from zof_neutral.stores.conversation_store import muted_label_key, pinned_label_key
 
 
 def test_collapses_per_repo_labels_to_the_bare_space_joined_key() -> None:
@@ -46,8 +46,8 @@ def test_still_collapses_the_pin_family() -> None:
     }
     viewer = _labels_for_viewer(labels, "alice@example.com")
     # This viewer's pin surfaces as the canonical bare key; others' don't leak.
-    assert viewer.get("omnigent.pinned") == "1721760000000"
-    assert not any(k.startswith("omnigent.pinned.") for k in viewer)
+    assert viewer.get("zof_neutral.pinned") == "1721760000000"
+    assert not any(k.startswith("zof_neutral.pinned.") for k in viewer)
 
 
 def test_collapses_the_mute_family_to_the_viewers_own_mute() -> None:
@@ -55,4 +55,4 @@ def test_collapses_the_mute_family_to_the_viewers_own_mute() -> None:
     labels = {muted_label_key("bob@example.com"): "1"}
     assert _labels_for_viewer(labels, "alice@example.com") == {}
     labels[muted_label_key("alice@example.com")] = "1"
-    assert _labels_for_viewer(labels, "alice@example.com") == {"omnigent.muted": "1"}
+    assert _labels_for_viewer(labels, "alice@example.com") == {"zof_neutral.muted": "1"}

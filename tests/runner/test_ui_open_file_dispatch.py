@@ -6,13 +6,13 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from omnigent.runner.tool_dispatch import (
+from zof_neutral.runner.tool_dispatch import (
     build_native_relay_tool_schemas,
     execute_tool,
     should_dispatch_locally,
 )
-from omnigent.spec.types import AgentSpec
-from omnigent.tools.builtins.ui import OpenFileRequest
+from zof_neutral.spec.types import AgentSpec
+from zof_neutral.tools.builtins.ui import OpenFileRequest
 
 
 @pytest.mark.parametrize("spec", [AgentSpec(spec_version=1), None])

@@ -21,33 +21,33 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.db.account_authority import account_authority_scope, current_account_user
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.permissions import project_session_levels
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import (
-    STARTUP_LABEL,
-    ManagedStartupInputs,
-    StartupInputContext,
-    deliver_turn,
-    deliver_turn_result,
-)
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
 from tests.server.helpers import create_test_agent, install_recording_runner
 from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
 from tests.server.test_factory_lifecycle import client_for as client_for
+from zof_neutral.db.account_authority import account_authority_scope, current_account_user
+from zof_neutral.db.db_models import current_workspace_id, workspace_scope
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.server.accounts_store import SqlAlchemyAccountStore
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER
+from zof_neutral.server.feature_flags import Feature, FeatureFlags
+from zof_neutral.server.host_registry import HostRegistry
+from zof_neutral.server.permissions import project_session_levels
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.startup_inputs import (
+    STARTUP_LABEL,
+    ManagedStartupInputs,
+    StartupInputContext,
+    deliver_turn,
+    deliver_turn_result,
+)
+from zof_neutral.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 RUNNER = "runner-1"
 
@@ -127,7 +127,7 @@ async def test_idle_factory_remote_turn_uses_the_real_saved_input_path_once(
     rotate_owner: bool,
 ) -> None:
     """Guard remote saves with recovery flags off, live enable and overlapping pod drains."""
-    from omnigent.server.routes._sessions.helpers import _publish_status
+    from zof_neutral.server.routes._sessions.helpers import _publish_status
 
     app, client = client_for("")
     elsewhere, _other_client = client_for("factory", host_sharded=True)
@@ -258,7 +258,7 @@ async def test_idle_factory_membership_tracks_session_lifecycle(
     db_uri: str, client_for: Any, action: str
 ) -> None:
     """Guard stale idle membership that would keep polling after a session leaves."""
-    from omnigent.server.routes._sessions.helpers import _publish_status
+    from zof_neutral.server.routes._sessions.helpers import _publish_status
 
     app, client = client_for("factory")
     store = SqlAlchemyConversationStore(db_uri)
@@ -573,7 +573,7 @@ async def test_a_turn_is_saved_once_and_delivered_in_order_where_its_runner_is(
                 await expire(session_id, item_id, pending_id)
 
             monkeypatch.setattr(inputs, "_expire_unconfirmed", expire_after_signal)
-            monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+            monkeypatch.setattr("zof_neutral.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
         inputs.dispatch = dispatch
         # A replica without the runner cannot resume either accepted turn.
         inputs.runner_changed(here, RUNNER)
@@ -729,8 +729,8 @@ async def test_dropped_automatic_turn_gets_one_note_and_refused_notes_fail_visib
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Disabled accounting keeps the quiet drop and only main's startup-label writes."""
-    from omnigent.server.startup_inputs import automatic_kind
-    from omnigent.stores.automatic_updates import parse_automatic_expiry
+    from zof_neutral.server.startup_inputs import automatic_kind
+    from zof_neutral.stores.automatic_updates import parse_automatic_expiry
 
     app, client = client_for("factory,saved_message_delivery" if accounting_enabled else "factory")
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -752,7 +752,9 @@ async def test_dropped_automatic_turn_gets_one_note_and_refused_notes_fail_visib
     sent: list[str] = []
     inputs.dispatch = refuse
     runner = _stub_runner(monkeypatch)
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr(
+        "zof_neutral.server.routes.sessions._ensure_runner_relay_ready", AsyncMock()
+    )
     try:
         with recorded_statements(db_uri) as statements:
             assert await deliver_turn(

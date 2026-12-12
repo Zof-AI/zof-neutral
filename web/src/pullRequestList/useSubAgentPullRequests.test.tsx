@@ -207,7 +207,7 @@ describe("useSubAgentPullRequests failed reads", () => {
     const { result } = renderJoined();
     await waitFor(() => expect(urls(result.current)).toEqual([1, 8]));
     expect(capturedFailures(warn)).toEqual([
-      `[omnigent] sub-agent pull requests read failed stage=member_pull_requests trigger=initial reason=http parent=${PARENT} child=child-a status=403`,
+      `[zof-neutral] sub-agent pull requests read failed stage=member_pull_requests trigger=initial reason=http parent=${PARENT} child=child-a status=403`,
     ]);
   });
 
@@ -219,7 +219,7 @@ describe("useSubAgentPullRequests failed reads", () => {
     await waitFor(() => expect(warn).toHaveBeenCalled());
     expect(urls(result.current)).toEqual([1]);
     expect(capturedFailures(warn)).toEqual([
-      `[omnigent] sub-agent pull requests read failed stage=member_pull_requests trigger=initial reason=network parent=${PARENT} child=child-a`,
+      `[zof-neutral] sub-agent pull requests read failed stage=member_pull_requests trigger=initial reason=network parent=${PARENT} child=child-a`,
     ]);
   });
 
@@ -236,7 +236,7 @@ describe("useSubAgentPullRequests failed reads", () => {
     });
     await waitFor(() =>
       expect(capturedFailures(warn)).toEqual([
-        `[omnigent] sub-agent pull requests read failed stage=descendants trigger=refresh reason=http parent=${PARENT} status=500`,
+        `[zof-neutral] sub-agent pull requests read failed stage=descendants trigger=refresh reason=http parent=${PARENT} status=500`,
       ]),
     );
   });

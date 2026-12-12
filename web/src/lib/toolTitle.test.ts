@@ -19,14 +19,14 @@ describe("formatToolTitle", () => {
     });
   });
 
-  it("gives a prefixed omnigent tool the same title as the bare tool", () => {
-    // WHY: Claude-native sessions call Omnigent's tools through its MCP server.
-    expect(formatToolTitle("mcp__omnigent__sys_os_shell", { command: "ls -la" })).toEqual({
+  it("gives a prefixed zof-neutral tool the same title as the bare tool", () => {
+    // WHY: Claude-native sessions call Zof Neutral's tools through its MCP server.
+    expect(formatToolTitle("mcp__zof-neutral__sys_os_shell", { command: "ls -la" })).toEqual({
       verb: null,
       body: "ls -la",
       isShellCommand: true,
     });
-    expect(formatToolTitle("mcp__omnigent__sys_os_read", { path: "a.py" })).toEqual({
+    expect(formatToolTitle("mcp__zof-neutral__sys_os_read", { path: "a.py" })).toEqual({
       verb: "Read",
       body: "a.py",
       filePath: "a.py",
@@ -189,31 +189,31 @@ describe("formatToolTitle", () => {
 
   it("names the MCP server separately from the tool", () => {
     expect(
-      formatToolTitle("mcp__linear__get_issue", { id: "OMNI-12243", includeComments: false }),
+      formatToolTitle("mcp__linear__get_issue", { id: "ZOF_NEUTRAL-12243", includeComments: false }),
     ).toEqual({
       verb: "Get issue",
-      body: "OMNI-12243",
+      body: "ZOF_NEUTRAL-12243",
       server: "linear",
       toolName: "mcp__linear__get_issue",
     });
-    expect(formatToolTitle("github__create_pull_request", { owner: "omnigent-ai" })).toEqual({
+    expect(formatToolTitle("github__create_pull_request", { owner: "zof-ai" })).toEqual({
       verb: "Create pull request",
-      body: "omnigent-ai",
+      body: "zof-ai",
       server: "github",
       toolName: "github__create_pull_request",
     });
     // A list of fields to return shapes the result, so it is not counted as "5 items".
     expect(
       formatToolTitle("mcp__linear__get_issue", {
-        id: "OMNI-13632",
+        id: "ZOF_NEUTRAL-13632",
         fields: ["id", "title", "description", "status", "labels"],
       }).body,
-    ).toBe("OMNI-13632");
+    ).toBe("ZOF_NEUTRAL-13632");
     expect(formatToolTitle("search_records", { query: "x", selectColumns: ["a", "b"] }).body).toBe(
       "x",
     );
-    expect(formatToolTitle("get_issue", { issue: "OMNI-1", fields: "summary,status" }).body).toBe(
-      "OMNI-1",
+    expect(formatToolTitle("get_issue", { issue: "ZOF_NEUTRAL-1", fields: "summary,status" }).body).toBe(
+      "ZOF_NEUTRAL-1",
     );
     // `include` names what the call is about (a path glob), not which fields come back.
     expect(formatToolTitle("search_code", { include: ["src/**/*.ts"] }).body).toBe("src/**/*.ts");
@@ -387,8 +387,8 @@ describe("formatToolRunLabel", () => {
     ).toBe("Ran 1 shell command, listed 1 directory");
   });
 
-  it("strips the mcp__omnigent__ prefix before categorizing", () => {
-    expect(formatToolRunLabel([call("mcp__omnigent__sys_os_read")])).toBe("Read 1 file");
+  it("strips the mcp__zof-neutral__ prefix before categorizing", () => {
+    expect(formatToolRunLabel([call("mcp__zof-neutral__sys_os_read")])).toBe("Read 1 file");
   });
 
   it("falls back to a generic 'Called N tools' when no tool is recognized", () => {
@@ -404,7 +404,7 @@ describe("shellToolCall", () => {
 
   it("returns the command for shell tools only", () => {
     expect(commandOf("shell", { command: "/bin/zsh -lc 'pnpm install'" })).toBe("pnpm install");
-    expect(commandOf("mcp__omnigent__sys_os_shell", { command: "ls -la" })).toBe("ls -la");
+    expect(commandOf("mcp__zof-neutral__sys_os_shell", { command: "ls -la" })).toBe("ls -la");
     expect(commandOf("Bash", { command: "git status", description: "Check" })).toBe("git status");
     expect(commandOf("Read", { command: "ls" })).toBeNull();
     expect(commandOf("Bash", { command: 42 })).toBeNull();
@@ -429,7 +429,7 @@ describe("shellToolCall", () => {
 
   it.each([
     ["sys_os_shell", "sys-os-json"],
-    ["mcp__omnigent__sys_os_shell", "sys-os-json"],
+    ["mcp__zof-neutral__sys_os_shell", "sys-os-json"],
     ["shell", "codex-suffix"],
     ["Bash", "plain"],
     ["bash", "plain"],
@@ -498,11 +498,11 @@ describe("splitToolName", () => {
   it.each([
     ["mcp__linear__get_issue", { server: "linear", tool: "get_issue" }],
     ["mcp__databricks-v2__list_files", { server: "databricks-v2", tool: "list_files" }],
-    ["mcp__omnigent__sys_os_read", { tool: "sys_os_read" }],
+    ["mcp__zof-neutral__sys_os_read", { tool: "sys_os_read" }],
     // SDK harnesses name a spec-declared MCP server's tools `server__tool`; the
-    // model sees them proxied through Omnigent's MCP server.
+    // model sees them proxied through Zof Neutral's MCP server.
     ["linear__get_issue", { server: "linear", tool: "get_issue" }],
-    ["mcp__omnigent__linear__get_issue", { server: "linear", tool: "get_issue" }],
+    ["mcp__zof-neutral__linear__get_issue", { server: "linear", tool: "get_issue" }],
     // Goose names its tools by MCP extension, so its shell gets the extension's tag.
     ["developer__shell", { server: "developer", tool: "shell" }],
     // Underscores around the separator are not a server name.
@@ -538,12 +538,12 @@ describe("summarizeArgs", () => {
   it("lists short strings, id-like numbers and list sizes in argument order", () => {
     expect(
       summarizeArgs({
-        owner: "omnigent-ai",
+        owner: "zof-ai",
         pull_number: 11532,
         labels: ["bug", "web"],
         reviewers: ["a", "b", "c", "d"],
       }),
-    ).toBe("omnigent-ai · 11532 · bug, web");
+    ).toBe("zof-ai · 11532 · bug, web");
     expect(summarizeArgs({ files: [{ path: "a" }] })).toBe("1 item");
   });
 
@@ -630,9 +630,9 @@ describe("Antigravity native tool formatting", () => {
       verb: "Find files:",
       body: "*.tsx",
     });
-    expect(formatToolTitle("search_web", { query: "omnigent" })).toEqual({
+    expect(formatToolTitle("search_web", { query: "zof-neutral" })).toEqual({
       verb: "Web search:",
-      body: '"omnigent"',
+      body: '"zof-neutral"',
     });
     expect(formatToolTitle("read_url_content", { Url: "https://example.com" })).toEqual({
       verb: "Web read:",

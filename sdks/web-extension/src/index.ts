@@ -111,7 +111,7 @@ interface PendingRequest {
 }
 
 declare global {
-  var __OMNIGENT_EXTENSION__: ExtensionIdentity | undefined;
+  var __ZOF_NEUTRAL_EXTENSION__: ExtensionIdentity | undefined;
 }
 
 function matchesIdentity(
@@ -128,8 +128,8 @@ function matchesIdentity(
 }
 
 export function defineExtension(lifecycle: ExtensionLifecycle): void {
-  const identity = globalThis.__OMNIGENT_EXTENSION__;
-  if (!identity) throw new Error("Omnigent extension bootstrap is missing");
+  const identity = globalThis.__ZOF_NEUTRAL_EXTENSION__;
+  if (!identity) throw new Error("Zof Neutral extension bootstrap is missing");
   let active = false;
   let port: MessagePort | null = null;
   let requestSequence = 0;

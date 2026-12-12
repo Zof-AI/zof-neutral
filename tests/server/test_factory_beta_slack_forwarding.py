@@ -16,35 +16,6 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
-from omnigent.db.enum_codecs import encode_scheduled_task_state
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import session_messaging
-from omnigent.factory.beta import slack_forwarding as forwarding
-from omnigent.factory.beta import slack_link
-from omnigent.factory.beta.slack_manager import (
-    ensure_manager,
-    manager_configuration,
-)
-from omnigent.factory.beta.store import WORKSPACE_SCOPE
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.session_messaging import MANAGER_TARGET_LABEL as TARGET_LABEL
-from omnigent.factory.slack_trigger import ManagerPlacement
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.scheduled import fire
-from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-from omnigent.server.scheduled.scheduler import ScheduledTaskScheduler
-from omnigent.server.sharing_settings import (
-    DefaultPublicSessions,
-    resolve_default_public_sessions_path,
-    write_default_public_sessions_override,
-)
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY as ORIGIN_LABEL
 from tests._helpers.statements import recorded_statements
 from tests.factory._beta_helpers import _damage, seed_legacy_manager_grant
 from tests.server.helpers import build_agent_bundle, create_test_session
@@ -53,15 +24,44 @@ from tests.server.scheduled.test_fire import _drain
 from tests.server.test_factory_beta import ALICE, BOB
 from tests.server.test_factory_beta_slack_link import _mount_automations
 from tests.server.test_factory_beta_slack_link import make as make
+from zof_neutral.db.enum_codecs import encode_scheduled_task_state
+from zof_neutral.db.query_context import current_query_name
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import session_messaging
+from zof_neutral.factory.beta import slack_forwarding as forwarding
+from zof_neutral.factory.beta import slack_link
+from zof_neutral.factory.beta.slack_manager import (
+    ensure_manager,
+    manager_configuration,
+)
+from zof_neutral.factory.beta.store import WORKSPACE_SCOPE
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.session_messaging import MANAGER_TARGET_LABEL as TARGET_LABEL
+from zof_neutral.factory.slack_trigger import ManagerPlacement
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.scheduled import fire
+from zof_neutral.server.scheduled.dispatch_scheduler import StartupLease
+from zof_neutral.server.scheduled.scheduler import ScheduledTaskScheduler
+from zof_neutral.server.sharing_settings import (
+    DefaultPublicSessions,
+    resolve_default_public_sessions_path,
+    write_default_public_sessions_override,
+)
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY as ORIGIN_LABEL
 
 pytestmark = pytest.mark.asyncio
 
 
 @pytest_asyncio.fixture
 async def manager(make: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "settings"))
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path / "settings"))
     monkeypatch.setenv(
-        "OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "settings" / "admin-credentials")
+        "ZOF_NEUTRAL_ADMIN_CREDENTIALS_PATH", str(tmp_path / "settings" / "admin-credentials")
     )
     # Parallel privacy cases must never write another test's or the developer's policy.
     assert resolve_default_public_sessions_path().resolve().is_relative_to(tmp_path.resolve())
@@ -263,7 +263,7 @@ async def test_binding_security_and_read_budget(manager: Any, condition: str, re
                 prompt=manager_configuration(target, env.binding, "C0FORWARD")["prompt"],
             )
             env.conversations.set_labels(env.source, {TARGET_LABEL: target + ":" + env.binding})
-            with pytest.raises(OmnigentError) as refused:
+            with pytest.raises(ZofNeutralError) as refused:
                 forwarding.forwarding_destination(
                     env.factory, env.tasks, env.conversations.get_conversation(env.source)
                 )
@@ -292,7 +292,7 @@ async def test_binding_security_and_read_budget(manager: Any, condition: str, re
     elif condition == "project-deleted":
         assert env.factory._project_store.delete(env.project, user_id=ALICE)
     elif condition == "wrong-owner":
-        from omnigent.db.db_models import SqlScheduledTask
+        from zof_neutral.db.db_models import SqlScheduledTask
 
         with get_or_create_engine(env.db_uri).begin() as connection:
             connection.execute(
@@ -320,7 +320,7 @@ async def test_binding_security_and_read_budget(manager: Any, condition: str, re
         if condition in ("read-share", "public-share", "unshared"):
             assert forwarding.forwarding_destination(env.factory, env.tasks, source)
         else:
-            with pytest.raises(OmnigentError):
+            with pytest.raises(ZofNeutralError):
                 forwarding.forwarding_destination(env.factory, env.tasks, source)
     beta = _beta_reads(statements)
     assert len(beta) == reads
@@ -359,7 +359,7 @@ async def test_real_flags_preserve_ordinary_routes_and_fire(manager: Any, scope:
     assert project is not None
     state.scheduled_task_dispatch_enabled = True
     state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "-factory" if scope == "deployment" else "factory"}
+        {"ZOF_NEUTRAL_FEATURES": "-factory" if scope == "deployment" else "factory"}
     )
     state.factory_beta_ready = scope != "not-ready"
     if scope == "project":
@@ -437,7 +437,7 @@ async def test_real_flags_preserve_ordinary_routes_and_fire(manager: Any, scope:
         else:
             assert env.launched[-1][0] == task_id and not _beta_reads(statements)
             env.launched.clear()
-    state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    state.feature_flags = resolve_feature_flags({"ZOF_NEUTRAL_FEATURES": "factory"})
     state.factory_beta_ready = True
     SqlAlchemyFactorySettingsStore(env.db_uri).update(
         env.project, actor_user_id=ALICE, changes={"enabled": True}
@@ -472,7 +472,7 @@ def _slack_input_policy(event: dict[str, Any]) -> dict[str, str]:
 
 async def test_peer_message_is_fenced_before_real_input_policy(manager: Any) -> None:
     """A configured policy must see channel text as untrusted data before runner delivery."""
-    from omnigent.policies.registry import load_registry
+    from zof_neutral.policies.registry import load_registry
 
     env = manager
     load_registry([__name__])
@@ -510,8 +510,8 @@ async def test_peer_message_is_fenced_before_real_input_policy(manager: Any) -> 
 async def test_hardened_forward_saves_its_cap_before_delivery(
     manager: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.startup_inputs import session_inputs
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
+    from zof_neutral.server.startup_inputs import session_inputs
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -527,8 +527,8 @@ async def test_hardened_forward_saves_its_cap_before_delivery(
         assert response.is_success, response.text
         [saved] = env.conversations.list_pending_inputs(env.router)
         assert saved.data.startup_options.factory_level_cap == 2
-        labels = env.conversations.get_labels(env.router, ("omnigent.factory_forwarded_caps",))
-        assert json.loads(labels["omnigent.factory_forwarded_caps"]) == {saved.id: 2}
+        labels = env.conversations.get_labels(env.router, ("zof_neutral.factory_forwarded_caps",))
+        assert json.loads(labels["zof_neutral.factory_forwarded_caps"]) == {saved.id: 2}
     finally:
         await runner.aclose()
 
@@ -538,10 +538,10 @@ async def test_a_seventh_forward_retries_after_an_earlier_input_ends(
     manager: Any,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.factory_turn_cap import terminal_input
-    from omnigent.server.startup_inputs import session_inputs
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
+    from zof_neutral.server.factory_turn_cap import terminal_input
+    from zof_neutral.server.startup_inputs import session_inputs
+    from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -633,7 +633,7 @@ async def test_only_the_current_private_watcher_polls(
         if (
             fault == "resumed-private"
             and not resumed
-            and current_query_name() == "omnigent.scheduled_task_store.update_task"
+            and current_query_name() == "zof_neutral.scheduled_task_store.update_task"
         ):
             resumed = True
             assert env.permissions.revoke(BOB, current.session_id)
@@ -669,7 +669,7 @@ async def test_manual_run_requires_an_active_current_binding(manager: Any) -> No
     """Run admission uses the binding even when the task's own state has drifted active."""
     env = manager
     path = f"/v1/scheduled-tasks/{env.task_id}/run"
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from zof_neutral.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
 
     previous_scheduler = env.app.state.scheduled_task_scheduler
     executor = fire.ClaimedRunExecutor(env.deps, launch_dispatch=env.launch)
@@ -711,7 +711,7 @@ def _fake_runner(monkeypatch: pytest.MonkeyPatch, sent: list[dict[str, Any]]) ->
     async def runner_client(*_: Any, **__: Any) -> httpx.AsyncClient:
         return runner
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", runner_client)
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._get_runner_client", runner_client)
     return runner
 
 
@@ -726,12 +726,12 @@ async def test_removing_a_link_drops_only_its_queued_forwards(
     says what was dropped."""
     from starlette.datastructures import Headers
 
-    from omnigent.server.factory_turn_cap import entries, terminal_input
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import session_inputs
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
     from tests._helpers.polling import poll_until_async
     from tests.server.helpers import register_test_runner
+    from zof_neutral.server.factory_turn_cap import entries, terminal_input
+    from zof_neutral.server.schemas import SessionEventInput
+    from zof_neutral.server.startup_inputs import session_inputs
+    from zof_neutral.session_level_cap import FORWARDED_INPUT_CAP_LABEL
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -860,8 +860,8 @@ async def test_removing_a_link_works_with_a_session_plane_that_cant_withdraw(
 ) -> None:
     """A session plane released before withdrawing forwards answers 404 for the request.
     Removing the link must still succeed, leaving the queued forward as before."""
-    from omnigent.planes.api import PLANE_API_HEADER
-    from omnigent.planes.http_client import HttpTurnDelivery
+    from zof_neutral.planes.api import PLANE_API_HEADER
+    from zof_neutral.planes.http_client import HttpTurnDelivery
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -900,10 +900,10 @@ async def test_ticket_thread_reports_find_saved_labels_and_enforce_posting_limit
     manager: Any, reply_permalink: bool
 ) -> None:
     """Saved labels and caller roles must be rechecked when reserving, not just when filed."""
-    from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore
-    from omnigent.factory.instructions import FactoryInstructionsProvider
     from tests.factory._beta_helpers import FakeClock
     from tests.server.test_factory_tools import _call, _with_tools
+    from zof_neutral.factory.beta.store import SqlAlchemyBetaFactoryStore
+    from zof_neutral.factory.instructions import FactoryInstructionsProvider
 
     env = manager
     clock = FakeClock()
@@ -1009,13 +1009,13 @@ async def test_a_slack_answer_becomes_a_capped_lead_comment(
     manager: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Keep this cross-tool journey: a saved forward's cap must also constrain ticket writes."""
-    from omnigent.server.feature_flags import resolve_feature_flags
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
     from tests.server.test_factory_tools import _call, _with_tools
+    from zof_neutral.server.feature_flags import resolve_feature_flags
 
     env = manager
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,factory_forwarded_turn_caps"}
+        {"ZOF_NEUTRAL_FEATURES": "factory,factory_forwarded_turn_caps"}
     )
     _with_tools(env.client, env.db_uri)
     ticket = await env.client.post(

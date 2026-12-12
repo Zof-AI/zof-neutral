@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
 from tests._helpers.claude_native_advertisement import remove_tmux_advertisement
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
 
 
 def _advertised_bridge(root: Path, name: str, session_id: str) -> Path:

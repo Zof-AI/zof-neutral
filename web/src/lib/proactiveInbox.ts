@@ -42,7 +42,7 @@ export interface Suggestion {
   /** Rich content drawn on the card, in order. */
   media: SuggestionMediaBlock[];
   sourceSessionId: string;
-  /** Agent of the posting session; Omni Advisor's items carry its agent id. */
+  /** Agent of the posting session; Zof Neutral Advisor's items carry its agent id. */
   agentId: string;
   status: SuggestionStatus;
   resolution: SuggestionResolution;
@@ -76,8 +76,8 @@ export interface SuggestionPage {
 export const OPEN_SUGGESTION_STATUSES: readonly SuggestionStatus[] = ["unread", "read"];
 
 /** What the UI calls the proactive agent; the one place to change when it is renamed. */
-export const PROACTIVE_AGENT_DISPLAY_NAME = "Omni Advisor";
-/** What Omni Advisor's switch says it does, for the viewer's own switch and the workspace's. */
+export const PROACTIVE_AGENT_DISPLAY_NAME = "Zof Neutral Advisor";
+/** What Zof Neutral Advisor's switch says it does, for the viewer's own switch and the workspace's. */
 export const PROACTIVE_AGENT_SCOPE_COPY = {
   me: `${PROACTIVE_AGENT_DISPLAY_NAME} reads your recent sessions on a schedule and posts follow-ups, related information, and reminders to your Inbox.`,
   workspace: `Let ${PROACTIVE_AGENT_DISPLAY_NAME} post follow-ups, related information, and reminders to each user's Inbox. Users can turn it off for themselves.`,

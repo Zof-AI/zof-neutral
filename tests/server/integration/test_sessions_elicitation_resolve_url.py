@@ -37,14 +37,14 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runtime import get_caps, session_stream
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef
-from omnigent.stores.conversation_store.sqlalchemy_store import (
-    SqlAlchemyConversationStore,
-)
 from tests.server.helpers import create_test_agent
 from tests.server.helpers import policy_tool_call_request as _tool_call_request
+from zof_neutral.runtime import get_caps, session_stream
+from zof_neutral.runtime.caps import RuntimeCaps
+from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
+    SqlAlchemyConversationStore,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -145,7 +145,7 @@ def _patch_default_policies(monkeypatch: pytest.MonkeyPatch, fn_path: str) -> No
         ],
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_caps",
+        "zof_neutral.server.routes.sessions.get_caps",
         lambda: patched_caps,
     )
 
@@ -441,7 +441,7 @@ async def test_child_codex_elicitation_bubbles_to_parent_stream(
     :param client: The test HTTP client.
     :param db_uri: Test database URI.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     agent = await create_test_agent(client, "test-child-codex-bubble")
     parent_id = await _create_session(client, agent["id"])
@@ -534,7 +534,7 @@ async def test_child_policy_elicitation_bubbles_to_parent_stream(
     :param db_uri: Test database URI.
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     _patch_default_policies(monkeypatch, f"{__name__}._ask_for_bash")
     agent = await create_test_agent(client, "test-child-policy-bubble")
@@ -618,7 +618,7 @@ async def test_decline_verdict_rides_resolved_events_to_parent(
     event. A bare "resolved" left parent agents narrating an approval
     that did not happen.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     _patch_default_policies(monkeypatch, f"{__name__}._ask_for_bash")
     agent = await create_test_agent(client, "test-child-decline-verdict")
@@ -722,7 +722,7 @@ async def test_child_mcp_elicitation_bubbles_to_parent_stream(
     :param client: The test HTTP client.
     :param db_uri: Test database URI.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     agent = await create_test_agent(client, "test-child-mcp-bubble")
     parent_id = await _create_session(client, agent["id"])
@@ -820,7 +820,7 @@ async def test_child_claude_ask_user_question_bubbles_to_parent_stream(
     :param client: The test HTTP client.
     :param db_uri: Test database URI.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     agent = await create_test_agent(client, "test-child-ask-user-question")
     parent_id = await _create_session(client, agent["id"])
@@ -901,7 +901,7 @@ async def test_child_claude_permission_bubbles_to_parent_and_declines(
     :param client: The test HTTP client.
     :param db_uri: Test database URI.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     agent = await create_test_agent(client, "test-child-claude-decline")
     parent_id = await _create_session(client, agent["id"])
@@ -1029,7 +1029,7 @@ async def test_child_mcp_input_required_bubbles_to_parent_stream(
     :param db_uri: Test database URI.
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     agent = await create_test_agent(client, "test-child-mrtr-bubble")
     parent_id = await _create_session(client, agent["id"])
@@ -1048,7 +1048,7 @@ async def test_child_mcp_input_required_bubbles_to_parent_stream(
         return runner_stub
 
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._get_runner_client",
+        "zof_neutral.server.routes.sessions._get_runner_client",
         _fake_get_runner_client,
     )
 
@@ -1136,7 +1136,7 @@ async def test_two_children_elicitations_isolated_on_parent_stream(
     :param client: The test HTTP client.
     :param db_uri: Test database URI.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     agent = await create_test_agent(client, "test-two-children-fanout")
     parent_id = await _create_session(client, agent["id"])
@@ -1235,7 +1235,7 @@ async def test_resolve_url_cancel_round_trip(client: httpx.AsyncClient) -> None:
     ``accept`` and ``decline``. It represents dismissing the prompt
     without an explicit choice, so the gated tool must not run.
     """
-    from omnigent.runtime import pending_elicitations
+    from zof_neutral.runtime import pending_elicitations
 
     agent = await create_test_agent(client, "test-resolve-url-cancel")
     session_id = await _create_session(client, agent["id"])
@@ -1443,9 +1443,9 @@ def test_mrtr_response_url_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     ``mode: "url"`` and the approval page path.
     """
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._ELICITATION_MODE", "url")
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._ELICITATION_MODE", "url")
 
-    from omnigent.server.routes.sessions import _mcp_input_required_response
+    from zof_neutral.server.routes.sessions import _mcp_input_required_response
 
     resp = _mcp_input_required_response(
         rpc_id=1,
@@ -1467,9 +1467,9 @@ def test_mrtr_response_form_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     in form mode with no ``url`` field.
     """
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._ELICITATION_MODE", "form")
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._ELICITATION_MODE", "form")
 
-    from omnigent.server.routes.sessions import _mcp_input_required_response
+    from zof_neutral.server.routes.sessions import _mcp_input_required_response
 
     resp = _mcp_input_required_response(
         rpc_id=1,
@@ -1490,9 +1490,9 @@ def test_mrtr_response_no_session_id_stays_form(monkeypatch: pytest.MonkeyPatch)
     of the elicitation mode config.
     """
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._ELICITATION_MODE", "url")
+    monkeypatch.setattr("zof_neutral.server.routes.sessions._ELICITATION_MODE", "url")
 
-    from omnigent.server.routes.sessions import _mcp_input_required_response
+    from zof_neutral.server.routes.sessions import _mcp_input_required_response
 
     resp = _mcp_input_required_response(
         rpc_id=1,

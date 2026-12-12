@@ -20,7 +20,7 @@ function removeDirectory(directory) {
   try {
     fs.rmSync(directory, { recursive: true, force: true });
   } catch (error) {
-    console.warn("[omnigent] couldn't remove an SSH forward directory:", error);
+    console.warn("[zof-neutral] couldn't remove an SSH forward directory:", error);
   }
 }
 
@@ -34,7 +34,7 @@ function removeDirectory(directory) {
 function createWorkspaceSshForwards(deps = {}) {
   const createSession = deps.createSession ?? createSshSession;
   const makeTempDir =
-    deps.makeTempDir ?? (() => fs.mkdtempSync(path.join(os.tmpdir(), "omni-ws-ssh-")));
+    deps.makeTempDir ?? (() => fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-ws-ssh-")));
   const idleMs = deps.idleMs ?? IDLE_MS;
   /** @type {Map<string, {dir: string, session: any, ready: Promise<void>, forwards: Map<string, {localPath: string, pending: Promise<string>}>, count: number, timer: any}>} */
   const connections = new Map();

@@ -103,7 +103,7 @@ def _stub_picker(
     # Seed a recent working directory so the composer settles on the stub host.
     recent = json.dumps({chat.host_id: ["/work/repo"]})
     page.add_init_script(
-        f"localStorage.setItem('omnigent:recent-workspaces', JSON.stringify({recent}))"
+        f"localStorage.setItem('zof-neutral:recent-workspaces', JSON.stringify({recent}))"
     )
 
 
@@ -155,7 +155,7 @@ def test_recent_harness_remains_in_other_group(
         configured_harnesses=_ALL_READY,
     )
     page.add_init_script(
-        "localStorage.setItem('omnigent:recent-harnesses', JSON.stringify(['pi-native']))"
+        "localStorage.setItem('zof-neutral:recent-harnesses', JSON.stringify(['pi-native']))"
     )
     _open_landing(page, chat_session_contract)
     _open_picker(page)
@@ -221,7 +221,7 @@ def test_roster_without_primary_harnesses_keeps_one_inline(
         configured_harnesses={"pi-native": True},
     )
     # A selected harness is always promoted, so select the agent instead.
-    page.add_init_script(f"localStorage.setItem('omnigent:last-agent-id', '{_POLLY_AGENT_ID}')")
+    page.add_init_script(f"localStorage.setItem('zof-neutral:last-agent-id', '{_POLLY_AGENT_ID}')")
     _open_landing(page, chat_session_contract)
     _open_picker(page)
 
@@ -316,7 +316,9 @@ def test_missing_harness_is_disabled_with_repair_tooltip(
     codex_option.get_by_text("Codex", exact=True).hover()
     expect(
         page.get_by_test_id(f"new-chat-landing-agent-tooltip-{_CODEX_AGENT_ID}")
-    ).to_contain_text(f"Codex isn't configured on {_HOST_NAME} — run omni setup on that machine.")
+    ).to_contain_text(
+        f"Codex isn't configured on {_HOST_NAME} — run zof-neutral setup on that machine."
+    )
     expect(picker).to_have_attribute("aria-label", re.compile(r"^Claude Code,"))
     assert install_requests == []
 

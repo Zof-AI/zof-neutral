@@ -8,13 +8,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from omnigent_client import OmnigentClient
+from zof_neutral_client import ZofNeutralClient
 
-from omnigent.repl import _repl as repl_mod
+from zof_neutral.repl import _repl as repl_mod
 
 
 def _adapter(stream, monkeypatch: pytest.MonkeyPatch) -> repl_mod._SessionsChatReplAdapter:
-    client = Mock(spec=OmnigentClient)
+    client = Mock(spec=ZofNeutralClient)
     client.sessions = SimpleNamespace(stream=stream, get=AsyncMock(return_value=object()))
     adapter = repl_mod._SessionsChatReplAdapter(client=client, agent_name="test-agent")
     adapter._session_id = "conv_existing"

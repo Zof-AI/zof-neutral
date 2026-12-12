@@ -11,28 +11,6 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import (
-    PROJECT_TICKET_EVENT_PAYLOAD_MAX_STORED_BYTES,
-    SqlProjectTicket,
-    SqlProjectTicketCounter,
-    SqlProjectTicketEvent,
-    workspace_scope,
-)
-from omnigent.db.envelope import seal_envelopes
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import ticket_store, tickets
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.ticket_store import (
-    EventActor,
-    SqlAlchemyProjectTicketStore,
-    TicketStoreError,
-)
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.conftest import _sqlite_db_template as _sqlite_db_template
 from tests.server.conftest import mock_llm as mock_llm
@@ -40,6 +18,28 @@ from tests.server.conftest import runtime_init as runtime_init
 from tests.server.routes.test_factory_routes import AS_ALICE
 from tests.server.routes.test_factory_routes import server as server
 from tests.server.test_project_access_provider import ALICE
+from zof_neutral.db.db_models import (
+    PROJECT_TICKET_EVENT_PAYLOAD_MAX_STORED_BYTES,
+    SqlProjectTicket,
+    SqlProjectTicketCounter,
+    SqlProjectTicketEvent,
+    workspace_scope,
+)
+from zof_neutral.db.envelope import seal_envelopes
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import ticket_store, tickets
+from zof_neutral.factory.access import FactoryCaller
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.factory.ticket_store import (
+    EventActor,
+    SqlAlchemyProjectTicketStore,
+    TicketStoreError,
+)
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.project_store.access import DefaultProjectAccessProvider
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 ACTOR = EventActor(user_id=ALICE)
 
@@ -180,7 +180,7 @@ def test_service_permissions(db_uri: str) -> None:
                     action(factory, reader, **args)
                     continue
                 with recorded_statements(engines=[factory.tickets._engine]) as statements:
-                    with pytest.raises(OmnigentError) as error:
+                    with pytest.raises(ZofNeutralError) as error:
                         action(factory, reader, **args)
                 assert error.value.code == ErrorCode.FORBIDDEN
                 assert statements == []
@@ -221,7 +221,7 @@ def test_scanner_failure_redacts(
     )
     found: list[Any] = []
     if field == "assignee":
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             tickets._scanned_labels(caller, [{"key": "assignee", "value": "role"}], found)
     else:
         assert (
@@ -373,7 +373,7 @@ def test_card_session_total_has_bounded_work(store: Any, project: str, ticket: A
     """Guards examined link work as history grows; constant SELECT counts miss full scans."""
     import re
 
-    from omnigent.db.db_models import SqlProjectTicketSession
+    from zof_neutral.db.db_models import SqlProjectTicketSession
 
     cap = 500
     work = []
@@ -538,10 +538,10 @@ def test_safe_filter_projections(
     expected: Any,
 ) -> None:
     """Guards the critical writer-by-kind privacy grid across encrypted tags and ORM hooks."""
-    from omnigent.db.db_models import SqlProject, SqlProjectTicket
-    from omnigent.factory.session_ids import UUID_SESSION_IDS
-    from omnigent.factory.work_rules import default_work_rules
-    from omnigent.stores.project_store.sqlalchemy_store import encode_config
+    from zof_neutral.db.db_models import SqlProject, SqlProjectTicket
+    from zof_neutral.factory.session_ids import UUID_SESSION_IDS
+    from zof_neutral.factory.work_rules import default_work_rules
+    from zof_neutral.stores.project_store.sqlalchemy_store import encode_config
 
     role = "a" * 32
     labels = [{"key": "assignee", "value": "identity:" + role}, {"key": "kind", "value": kind}]
@@ -592,8 +592,8 @@ def test_safe_filter_projections(
 
 def test_legacy_custom_kind_is_persisted_on_create(store: Any, project: str) -> None:
     """Guards legacy allowlisting through the ORM create path, beyond the helper contract."""
-    from omnigent.db.db_models import SqlProject
-    from omnigent.stores.project_store.sqlalchemy_store import encode_config
+    from zof_neutral.db.db_models import SqlProject
+    from zof_neutral.stores.project_store.sqlalchemy_store import encode_config
 
     with store._session_immediate("configure_legacy_test_kind") as session:
         row = session.get(SqlProject, (0, project))
@@ -788,9 +788,9 @@ def test_bulk_reads_keep_their_project_scope(store: Any, project: str, operation
 )
 def test_pull_request_link_path(url: str) -> None:
     """Guards the critical URL privacy grid against credentials and unsupported link paths."""
-    from omnigent.factory.ticket_outputs import pull_request_url
+    from zof_neutral.factory.ticket_outputs import pull_request_url
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(ZofNeutralError) as error:
         pull_request_url(url)
     assert error.value.code == ErrorCode.INVALID_INPUT
 
@@ -799,8 +799,8 @@ def test_ticket_cipher_failure_is_atomic(
     store: Any, project: str, monkeypatch: pytest.MonkeyPatch, caplog: Any
 ) -> None:
     """Decoder failures must not expose private text in logs, a critical privacy property."""
-    from omnigent.db import envelope
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db import envelope
 
     cipher = _BatchCipher()
     monkeypatch.setitem(envelope._ciphers, "factory", cipher)
@@ -1026,7 +1026,7 @@ def test_corrupt_ticket_number_state_is_a_server_error(service: Any) -> None:
             .where(SqlProjectTicketCounter.project_id == owner.project.id)
             .values(last_number=-1)
         )
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(ZofNeutralError) as raised:
         tickets.create_ticket(factory, owner, title="Blocked by corrupted state")
     assert raised.value.code == ErrorCode.INTERNAL_ERROR
     assert factory.tickets.get_ticket(owner.project.id, filed["id"]) is not None
@@ -1048,7 +1048,7 @@ def test_missing_parent_create_stays_not_found_without_partial_writes(
             )
 
     before = counts()
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(ZofNeutralError) as raised:
         tickets.create_ticket(factory, owner, title="Project disappeared")
     assert raised.value.code == ErrorCode.NOT_FOUND
     assert counts() == before == (0, 0, 0)
@@ -1186,8 +1186,8 @@ async def test_views_never_read_private_role_instructions(
     service: Any, server: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, view: str
 ) -> None:
     """Guards the critical view privacy grid that must never read private role instructions."""
-    from omnigent.db import envelope
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db import envelope
 
     factory, owner = service
     cipher = _BatchCipher()
@@ -1481,9 +1481,9 @@ def test_failed_seals_leave_no_partial_writes(
     store: Any, project: str, monkeypatch: pytest.MonkeyPatch, operation: str
 ) -> None:
     """Guards critical rollback of all fields, events and batch members when the cipher fails."""
-    from omnigent.db import envelope
-    from omnigent.db.compression import decode
     from tests.db.test_envelope import _BatchCipher
+    from zof_neutral.db import envelope
+    from zof_neutral.db.compression import decode
 
     class FaultCipher(_BatchCipher):
         armed = False
@@ -1560,7 +1560,7 @@ def test_failed_seals_leave_no_partial_writes(
 @pytest.mark.parametrize("removed", [False, True], ids=["activity", "removal"])
 async def test_unsent_watch_frames_are_retried(service: Any, removed: bool) -> None:
     """Unsent activity and removal frames survive retry on the same watcher."""
-    from omnigent.factory.ticket_updates import SocketTickets
+    from zof_neutral.factory.ticket_updates import SocketTickets
 
     factory, caller = service
     filed = _create(factory.tickets, caller.project.id)
@@ -1598,7 +1598,7 @@ async def test_unsent_watch_frames_are_retried(service: Any, removed: bool) -> N
 )
 def test_card_wait_interpretation(reason, waiting, kind, until):
     """Guard timestamp validity and ask precedence without repeating route setup."""
-    from omnigent.factory.ticket_card_status import _wait
+    from zof_neutral.factory.ticket_card_status import _wait
 
     row = {"labels": [] if waiting is None else [{"key": "waiting", "value": waiting}]}
     ask = (
@@ -1651,9 +1651,11 @@ def test_card_agent_interpretation(
     status, age, pending, blocked, error, archived, background, expected, respond
 ):
     """Guard approval, archive, heartbeat and error precedence below the live-access HTTP grid."""
-    from omnigent.entities import Conversation
-    from omnigent.factory.ticket_card_status import _agent
-    from omnigent.stores.conversation_store.activity_error import LATEST_ACTIVITY_ERROR_LABEL_KEY
+    from zof_neutral.entities import Conversation
+    from zof_neutral.factory.ticket_card_status import _agent
+    from zof_neutral.stores.conversation_store.activity_error import (
+        LATEST_ACTIVITY_ERROR_LABEL_KEY,
+    )
 
     now = 2000000000
     session = Conversation(

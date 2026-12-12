@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { getIdentityStatus, resolveIdentity, subscribeIdentity } from "@/lib/identity";
-import { getOmnigentServerIdentity, getOmnigentHostGeneration } from "@/lib/host";
+import { getZofNeutralServerIdentity, getZofNeutralHostGeneration } from "@/lib/host";
 import { notifyZofConnectionChanged } from "@/lib/zofConnectionEvents";
 import {
   disconnectZofWorkspace,
@@ -58,7 +58,7 @@ export function ZofWorkspaceConnection({ configured = true }: { configured?: boo
   useEffect(() => {
     if (configured) void resolveIdentity();
   }, [configured]);
-  const server = getOmnigentServerIdentity() ?? getOmnigentHostGeneration();
+  const server = getZofNeutralServerIdentity() ?? getZofNeutralHostGeneration();
   return (
     <SettingsItem entry={entry} className="flex flex-col items-start gap-3">
       <SettingsEntryLabel entry={entry} labelClassName="text-sm" />

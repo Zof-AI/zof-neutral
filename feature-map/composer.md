@@ -15,7 +15,7 @@ apply only to that side chat. See the [side-chat settings recipe](sessions.md).
 ## Sub-features
 
 - `codemirror-input`: behind the `chat_composer_codemirror` release flag (off by
-  default; enable it with `OMNIGENT_FEATURES=chat_composer_codemirror` on the
+  default; enable it with `ZOF_NEUTRAL_FEATURES=chat_composer_codemirror` on the
   server), the main chat's message box is a CodeMirror editor. It takes plain
   text, scrolls inside the box when the draft is taller than the cap, and keeps
   the same send, history, and completion keys. Side chats and New Chat follow
@@ -245,7 +245,7 @@ apply only to that side chat. See the [side-chat settings recipe](sessions.md).
   existing host/workspace binding and refresh. Repeating refresh against the
   same older runner cannot resolve this ambiguity. With older servers, an
   unavailable session can also appear to have no goal. See the
-  [Goal API compatibility notes](../omnigent/server/codex-API.md) for version
+  [Goal API compatibility notes](../zof_neutral/server/codex-API.md) for version
   requirements. In Claude Code native sessions, **+ → Goal** and `/goal`
   send Claude Code's built-in `/goal <condition>`; the composer shows no goal
   indicator, and progress appears as ordinary agent work in the conversation.
@@ -282,7 +282,7 @@ apply only to that side chat. See the [side-chat settings recipe](sessions.md).
   cancelled, reported on the row with Sign in available again. A host-native
   server, including one pinned by an organization's managed Claude config,
   shows connected or sign-in required when the host's sign-in manager
-  reports it (via `~/.omnigent/mcp-auth-status.json`, see
+  reports it (via `~/.zof-neutral/mcp-auth-status.json`, see
   `docs/MCP_AUTH_STATUS.md`); its **Sign
   in** opens the reported URL in a new tab and the panel re-reads the host
   inventory every few seconds until the row is connected. In a claude-sdk
@@ -299,7 +299,7 @@ apply only to that side chat. See the [side-chat settings recipe](sessions.md).
   selected even when it is a sandbox host the host picker otherwise hides.
   While the host has an enterprise `managed-mcp.json`, Claude rows are only the
   servers that file pins (no user or plugin rows), and Claude sessions reach
-  Omnigent's tools only through the file's `omnigent` relay entry
+  Zof Neutral's tools only through the file's `zof-neutral` relay entry
   (`docs/CLAUDE_MANAGED_MCP.md`).
 - `codex-plugin-skills`: typing `$` lists enabled Codex plugin skills in both
   composers, including cached plugins whose marketplace inventory is unavailable.
@@ -592,7 +592,7 @@ apply only to that side chat. See the [side-chat settings recipe](sessions.md).
 - In a claude-sdk session, type `/cl` and click **/clear**, or type the whole
   `/clear` and press Enter; either opens a new, empty chat on the same machine.
 - In a Claude Code native, claude-sdk, Codex native or codex session on a
-  server with saved timers (`OMNIGENT_FEATURES=automations_v2,session_timers,session_loops`),
+  server with saved timers (`ZOF_NEUTRAL_FEATURES=automations_v2,session_timers,session_loops`),
   type `/lo` and click **/loop**, complete `/loop 2m Say tick`, and press
   Enter: "Loop armed: every 2m" shows under the composer and `Say tick` is sent
   as a user bubble with a "Loop" label beside it; two minutes later the same
@@ -643,7 +643,7 @@ apply only to that side chat. See the [side-chat settings recipe](sessions.md).
   deployment stays under its mount path. Browser proof:
   `tests/browser_ui/chat/test_prompt_url.py`; router and draft edge cases:
   `web/src/shell/NewChatDialog.test.tsx` (`prompt URL handoff`).
-- From the Inbox, expand an Omni Advisor suggestion and click one of its action
+- From the Inbox, expand a Zof Neutral Advisor suggestion and click one of its action
   buttons. The New Chat composer opens with the action's prompt as an editable
   draft, through the same one-time handoff token; nothing is sent until Send.
   Component proof: `web/src/pages/InboxPage.test.tsx` (`takes an agent action
@@ -829,7 +829,7 @@ Other connection providers alone do not enable the managed MCP picker.
   uses the built SPA with mocked APIs (no server required), comparing touch and
   mouse input at phone, tablet, and desktop widths.
 
-- **`prompt-link`, Inbox action handoff:** with an Omni Advisor suggestion in
+- **`prompt-link`, Inbox action handoff:** with a Zof Neutral Advisor suggestion in
   the Inbox, expand it and click an action. The New Chat composer should open
   with the action's prompt filled in and editable, the handoff token gone from
   the URL, and no session created until Send. Component coverage:
@@ -1055,9 +1055,9 @@ composer with its prompt`).
   At the process boundary, with a real Claude login, Claude Code native
   `/rewind` is covered by
   `tests/e2e/test_host_claude_native_fork_e2e.py::test_rewind_claude_native_resumes_only_the_earlier_history`
-  (opt in with `OMNIGENT_E2E_CLAUDE_NATIVE=1`) and claude-sdk `/rewind` by
+  (opt in with `ZOF_NEUTRAL_E2E_CLAUDE_NATIVE=1`) and claude-sdk `/rewind` by
   `tests/e2e/test_host_claude_sdk_e2e.py::test_rewind_claude_sdk_keeps_only_the_earlier_turns`
-  (opt in with `OMNIGENT_E2E_CLAUDE_SDK=1`). The typed
+  (opt in with `ZOF_NEUTRAL_E2E_CLAUDE_SDK=1`). The typed
   full command, the fallback to text or a custom command, and a prompt that
   arrives after the redirect are component-covered in
   `web/src/pages/ChatPage.composer.test.tsx`; the picker's older-prompt
@@ -1124,7 +1124,7 @@ composer with its prompt`).
   **Go to Settings** and confirm the session’s harness and host are selected
   (Claude’s page for a claude-sdk session). For the post-sign-in journey, start
   a claude-sdk session while a Claude server needs sign-in, finish the sign-in
-  outside Omnigent, then send another message and expect the agent to use that
+  outside Zof Neutral, then send another message and expect the agent to use that
   server's tool. Covered by
   `tests/e2e_ui/chat/test_claude_sdk_host_mcp_servers.py::test_claude_sdk_session_reaches_mcp_server_signed_in_mid_session`
   and, for a reconnect that hangs, `tests/e2e/test_claude_sdk_mcp_reconnect_timeout_e2e.py`.
@@ -1135,16 +1135,16 @@ composer with its prompt`).
   `test_claude_sdk_host_mcp_servers.py::test_claude_sdk_mcp_panel_shows_live_state_and_reconnects`,
   with the row and merge cases in `SlashCommandMenu.test.tsx` and
   `ChatPage.composer.test.tsx`.
-  Under an enterprise `managed-mcp.json` carrying the `omnigent` relay entry,
-  `tests/e2e_ui/chat/test_claude_sdk_host_mcp_servers.py::test_claude_sdk_session_under_managed_mcp_config_keeps_omnigent_tools`
+  Under an enterprise `managed-mcp.json` carrying the `zof-neutral` relay entry,
+  `tests/e2e_ui/chat/test_claude_sdk_host_mcp_servers.py::test_claude_sdk_session_under_managed_mcp_config_keeps_zof_neutral_tools`
   starts a claude-sdk session, expects only the managed row in `/mcp`, flips it
   to **Connected** and expects the next turn to use the server. It writes the
   platform's real managed file, so it runs only with
-  `OMNIGENT_TEST_CLAUDE_MANAGED_MCP=1` on a disposable machine or container
+  `ZOF_NEUTRAL_TEST_CLAUDE_MANAGED_MCP=1` on a disposable machine or container
   where that directory is writable. Its `bwrap` variant gives the agent a
   `linux_bwrap` sandbox and also needs Bubblewrap on Linux; in a container, run
   it privileged so bwrap can mount `/proc`. Without the entry, expect the
-  session to start without Omnigent tools and the runner log to name the
+  session to start without Zof Neutral tools and the runner log to name the
   missing entry.
   Registry states: `web/src/components/SlashCommandMenu.test.tsx` covers the
   row labels, the Sign in / Signing in… / error renderings and the Settings
@@ -1179,7 +1179,7 @@ composer with its prompt`).
   uv run --no-sync pytest tests/harnesses/codex_native/test_skill_discovery.py --reruns 0
   ```
 
-  Repeat with `OMNIGENT_CODEX_PATH` pointing to the CI-pinned CLI and the
+  Repeat with `ZOF_NEUTRAL_CODEX_PATH` pointing to the CI-pinned CLI and the
   installed CLI. This covers the loaded catalog, numeric prereleases, preferred
   `local`, disable/re-enable, and uninstall with stale cache. Manually refresh
   both composers after disabling the plugin and confirm its skill disappears.
@@ -1205,18 +1205,18 @@ composer with its prompt`).
 - **`dictation`, desktop:**
   `web/electron/e2e/desktop_dictation_availability.e2e.js` (new-session
   composer only), run from `web/electron` after building the SPA
-  (`OMNIGENT_PW_NO_SANDBOX=1 OMNIGENT_PYTHON=../../.venv/bin/python xvfb-run -a
+  (`ZOF_NEUTRAL_PW_NO_SANDBOX=1 ZOF_NEUTRAL_PYTHON=../../.venv/bin/python xvfb-run -a
 node --test e2e/desktop_dictation_availability.e2e.js`): no mic against a
   server without dictation (on macOS, the macOS Dictation mic instead), then
   the mic dictating through a fake-engine server. Manually, for the in-session,
   new-session and side-chat composers: connect the desktop app to a default
-  `omnigent server` (`/v1/info` reports `dictation_available: false`) and
+  `zof-neutral server` (`/v1/info` reports `dictation_available: false`) and
   expect no mic and ⌘/Ctrl+Alt+V to do nothing on Windows or Linux. On a Mac
   expect the mic in each composer; clicking it (or, in the in-session and
   new-session composers, pressing ⌘⌥V; side chat has no shortcut) opens macOS
   Dictation with that message box focused, and the spoken text stays in it.
   Restart the server with
-  `OMNIGENT_DICTATION_ENGINE=fake`, reconnect, and expect the mic, the listening
+  `ZOF_NEUTRAL_DICTATION_ENGINE=fake`, reconnect, and expect the mic, the listening
   state on click, and the fake transcript in the message box.
 - **`reply-quote-cards`:** component coverage, run with vitest from `web/`:
   `web/src/lib/replyDraftDocument.test.ts`,
@@ -1388,7 +1388,7 @@ node --test e2e/desktop_dictation_availability.e2e.js`): no mic against a
   (Other then reads ~0) and do not track the harness's own trimming.
 
 - The launch action banner appears only on deployments whose launch code
-  reports it; Omnigent's own sandbox providers never do. Its text comes from the
+  reports it; Zof Neutral's own sandbox providers never do. Its text comes from the
   deployment, so check the wording there rather than in the web UI.
 - Session choices and server-stored project defaults are separate from local
   YAML and the shared-preference foundation; see

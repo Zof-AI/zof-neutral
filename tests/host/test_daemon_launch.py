@@ -1,11 +1,11 @@
 """Tests for the CLI-side daemon-launch polling helpers.
 
-Covers ``omnigent.host.daemon_launch``: the online-wait loops must poll
+Covers ``zof_neutral.host.daemon_launch``: the online-wait loops must poll
 through *transient* transport errors (connection refused while the local
 server is still binding, a dropped keepalive) instead of crashing on the
 first one, and must surface the last transport error when the deadline
 expires. A regression here reproduces the CI failure where a single
-refused status poll killed ``omnigent run`` with a bare
+refused status poll killed ``zof-neutral run`` with a bare
 ``httpx.ConnectError`` even though the deadline had 50+ seconds left.
 """
 
@@ -15,10 +15,10 @@ import click
 import httpx
 import pytest
 
-from omnigent._platform import IS_WINDOWS
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-from omnigent.host import daemon_launch
-from omnigent.host.daemon_launch import (
+from zof_neutral._platform import IS_WINDOWS
+from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
+from zof_neutral.host import daemon_launch
+from zof_neutral.host.daemon_launch import (
     launch_or_reuse_daemon_runner,
     open_daemon_client,
     runner_is_online,
@@ -34,12 +34,12 @@ async def test_attachment_probes_owner_and_preserves_offline_recovery(
     """Reuse checks reach the owner; offline recovery keeps the existing wire contract."""
     import json
 
-    from omnigent.chat import _DatabricksTokenAuth
-    from omnigent.session_host import get_session_host, set_session_host
+    from zof_neutral.chat import _DatabricksTokenAuth
+    from zof_neutral.session_host import get_session_host, set_session_host
 
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "caller")
-    monkeypatch.setenv("OMNIGENT_REMOTE_AUTH_TOKEN", "test")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", "caller")
+    monkeypatch.setenv("ZOF_NEUTRAL_REMOTE_AUTH_TOKEN", "test")
     seen = []
     launch_ids: set[str] = set()
     selected_host = "owner" if online else "caller"
@@ -48,18 +48,18 @@ async def test_attachment_probes_owner_and_preserves_offline_recovery(
         seen.append((request.method, request.url.path))
         assert request.headers["Authorization"] == "Bearer test"
         if not request.url.path.endswith("/resources"):
-            launch_ids.add(request.headers["X-Omnigent-Launch-Id"])
-            assert request.headers["X-Omnigent-Caller-Host-Id"] == "caller"
-            assert request.headers["X-Omnigent-Launch-Mode"] == "ensure_existing"
+            launch_ids.add(request.headers["X-Zof-Neutral-Launch-Id"])
+            assert request.headers["X-Zof-Neutral-Caller-Host-Id"] == "caller"
+            assert request.headers["X-Zof-Neutral-Launch-Mode"] == "ensure_existing"
         if request.method == "GET" and request.url.path == "/v1/sessions/attached":
-            assert request.headers[OMNIGENT_SLICE_KEY_HEADER] == "caller"
+            assert request.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == "caller"
             return httpx.Response(
                 200, json={"runner_id": "original", "host_id": "owner", "workspace": "/owner/work"}
             )
         if request.url.path == "/v1/runners/original/status":
-            assert request.headers[OMNIGENT_SLICE_KEY_HEADER] == "owner"
+            assert request.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == "owner"
             return httpx.Response(200, json={"online": online})
-        assert request.headers[OMNIGENT_SLICE_KEY_HEADER] == selected_host
+        assert request.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == selected_host
         if request.method == "PATCH":
             assert not online
             assert request.url.path == "/v1/sessions/attached"
@@ -102,14 +102,14 @@ def _no_ambient_host(monkeypatch: pytest.MonkeyPatch) -> None:
 
     ``databricks_request_headers`` (reached via ``open_daemon_client`` with no
     explicit host) falls back to the CLI's own host_id, so on a machine that IS
-    a host (a persisted ``~/.omnigent/config.yaml`` ``host:`` section) the
+    a host (a persisted ``~/.zof-neutral/config.yaml`` ``host:`` section) the
     "no slice key" assertions would pick up that ambient identity.
     """
     monkeypatch.setattr(
-        "omnigent.host.identity.load_host_identity_if_present",
+        "zof_neutral.host.identity.load_host_identity_if_present",
         lambda *a, **k: None,
     )
-    monkeypatch.delenv("OMNIGENT_RUNNER_SLICE_KEY", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", raising=False)
 
 
 class _FlakyThenOnline:
@@ -188,7 +188,7 @@ class _HtmlThenOnline:
         if self.requests_seen <= self.html_polls:
             return httpx.Response(
                 200,
-                text="<!doctype html><title>omnigent</title>",
+                text="<!doctype html><title>zof-neutral</title>",
                 headers={"content-type": "text/html"},
             )
         return httpx.Response(200, json=self.body)
@@ -210,7 +210,7 @@ class _AlwaysHtml:
         self.requests_seen += 1
         return httpx.Response(
             200,
-            text="<!doctype html><title>omnigent</title>",
+            text="<!doctype html><title>zof-neutral</title>",
             headers={"content-type": "text/html"},
         )
 
@@ -452,38 +452,38 @@ async def test_open_daemon_client_pins_slice_key_on_workspace_mount() -> None:
         {"Authorization": "Bearer t"},
         "host_abc123",
     ) as client:
-        assert client.headers.get(OMNIGENT_SLICE_KEY_HEADER) == "host_abc123"
+        assert client.headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER) == "host_abc123"
         assert client.headers.get("Authorization") == "Bearer t"
 
 
 async def test_open_daemon_client_no_slice_key_off_workspace() -> None:
     """An unsharded server has no sharding layer, so no key is baked."""
     async with open_daemon_client("http://test", {}, "host_abc123") as client:
-        assert OMNIGENT_SLICE_KEY_HEADER not in client.headers
+        assert ZOF_NEUTRAL_SLICE_KEY_HEADER not in client.headers
 
 
 async def test_open_daemon_client_uses_machine_key_without_host(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A hostless (local) session carries this machine's own routing key."""
-    monkeypatch.setattr("omnigent.host.identity.load_host_identity_if_present", lambda: None)
-    monkeypatch.setattr("omnigent.routing_key.client_routing_key", lambda: "client_key")
+    monkeypatch.setattr("zof_neutral.host.identity.load_host_identity_if_present", lambda: None)
+    monkeypatch.setattr("zof_neutral.routing_key.client_routing_key", lambda: "client_key")
     async with open_daemon_client("https://ws.example.com/api/2.0/omnigent", {}, None) as client:
-        assert client.headers[OMNIGENT_SLICE_KEY_HEADER] == "client_key"
+        assert client.headers[ZOF_NEUTRAL_SLICE_KEY_HEADER] == "client_key"
 
 
 async def test_open_daemon_client_keeps_an_unkeyed_resend_unkeyed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The host pin doesn't restore the key on the auth's resend after wrong_replica."""
-    from omnigent.chat import _DatabricksTokenAuth
+    from zof_neutral.chat import _DatabricksTokenAuth
 
-    monkeypatch.setenv("OMNIGENT_REMOTE_AUTH_TOKEN", "test-token")
+    monkeypatch.setenv("ZOF_NEUTRAL_REMOTE_AUTH_TOKEN", "test-token")
     mount = "https://ws.example.com/api/2.0/omnigent"
     keys: list[str | None] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        keys.append(request.headers.get(OMNIGENT_SLICE_KEY_HEADER))
+        keys.append(request.headers.get(ZOF_NEUTRAL_SLICE_KEY_HEADER))
         if len(keys) == 1:
             return httpx.Response(400, json={"error": {"code": "wrong_replica"}})
         return httpx.Response(200, json={})
@@ -521,23 +521,23 @@ def test_daemon_poll_intervals_open_tight_then_hold_at_the_cadence() -> None:
 
 def test_launch_audit_context_is_bounded_and_contains_no_arguments() -> None:
     """Only diagnostic hints survive; separate invocations have distinct ids."""
-    from omnigent.host.launch_audit import launch_audit_headers, request_client_audit_attributes
+    from zof_neutral.host.launch_audit import launch_audit_headers, request_client_audit_attributes
 
     with click.Context(click.Command("claude")) as context:
         context.params = {"prompt": "private prompt", "token": "secret-token"}
         first = launch_audit_headers(host_id="host_b", fresh=False)
         second = launch_audit_headers(host_id="host_b", fresh=True)
-    assert first["X-Omnigent-Launch-Id"] != second["X-Omnigent-Launch-Id"]
-    assert first["X-Omnigent-Launch-Command"] == "claude"
-    assert first["X-Omnigent-Launch-Mode"] == "ensure_existing"
-    assert second["X-Omnigent-Launch-Mode"] == "fresh"
+    assert first["X-Zof-Neutral-Launch-Id"] != second["X-Zof-Neutral-Launch-Id"]
+    assert first["X-Zof-Neutral-Launch-Command"] == "claude"
+    assert first["X-Zof-Neutral-Launch-Mode"] == "ensure_existing"
+    assert second["X-Zof-Neutral-Launch-Mode"] == "fresh"
     attrs = request_client_audit_attributes(
         {
             **first,
             "Authorization": "Bearer secret-token",
             "Cookie": "private-cookie",
             "User-Agent": "python-httpx/test",
-            OMNIGENT_SLICE_KEY_HEADER: "host:host_b",
+            ZOF_NEUTRAL_SLICE_KEY_HEADER: "host:host_b",
         }
     )
     assert attrs["client_host_id"] == "host_b"
@@ -546,14 +546,18 @@ def test_launch_audit_context_is_bounded_and_contains_no_arguments() -> None:
     assert "private" not in str(attrs) and "secret" not in str(attrs)
     assert (
         request_client_audit_attributes(
-            {"User-Agent": "a" * 257, "X-Omnigent-Launch-Command": "claude\nforged", "Cookie": "x"}
+            {
+                "User-Agent": "a" * 257,
+                "X-Zof-Neutral-Launch-Command": "claude\nforged",
+                "Cookie": "x",
+            }
         )
         == {}
     )
 
     with click.Context(click.Command("invalid\ncommand")):
         assert (
-            launch_audit_headers(host_id="host_b", fresh=False)["X-Omnigent-Launch-Command"]
+            launch_audit_headers(host_id="host_b", fresh=False)["X-Zof-Neutral-Launch-Command"]
             == "unknown"
         )
 
@@ -562,7 +566,7 @@ def test_launch_audit_context_is_bounded_and_contains_no_arguments() -> None:
 async def test_launch_warns_when_an_older_peer_leaves_forwarded_values_unconsumed(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
+    monkeypatch.setenv("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
     monkeypatch.setenv("ARCATERM_CAPABILITY", "capability-for-pane-1")
 
     def older_server(request: httpx.Request) -> httpx.Response:
@@ -577,7 +581,7 @@ async def test_launch_warns_when_an_older_peer_leaves_forwarded_values_unconsume
 
     assert runner_id == "runner_from_older_server"
     stderr = capsys.readouterr().err
-    assert "did not receive the OMNIGENT_SESSION_ENV_PASSTHROUGH variables" in stderr
+    assert "did not receive the ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH variables" in stderr
     assert "capability-for-pane-1" not in stderr
 
 
@@ -589,10 +593,10 @@ async def test_overlapping_launches_of_one_session_each_offer_only_their_own_val
     import asyncio
     import json
 
-    from omnigent.host.session_env import consume_session_env_handoff
+    from zof_neutral.host.session_env import consume_session_env_handoff
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
     handoff_ids: list[str] = []
     both_in_flight = asyncio.Event()
     consumed: dict[str, dict[str, str]] = {}
@@ -640,10 +644,10 @@ async def test_launch_frame_the_server_gave_up_on_cannot_take_the_retrys_values(
     """A timed-out launch's frame reaching the daemon late gets none of the retry's values."""
     import json
 
-    from omnigent.host.session_env import consume_session_env_handoff
+    from zof_neutral.host.session_env import consume_session_env_handoff
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
+    monkeypatch.setenv("ZOF_NEUTRAL_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_SESSION_ENV_PASSTHROUGH", "ARCATERM_CAPABILITY")
     handoff_ids: list[str] = []
     consumed: dict[str, dict[str, str]] = {}
 

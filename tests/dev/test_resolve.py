@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 import dev.resolve as resolve
-import omnigent.host.git_worktree as git_worktree
+import zof_neutral.host.git_worktree as git_worktree
 from dev.resolve import (
     _unique_branch,
     branch_slug,
@@ -33,7 +33,7 @@ from dev.resolve import (
     ("ref", "expected"),
     [
         ("http://localhost:6767/c/dc59e331-abc", "dc59e331-abc"),
-        ("https://omni.example.com/c/dc59e331-abc/", "dc59e331-abc"),
+        ("https://zof-neutral.example.com/c/dc59e331-abc/", "dc59e331-abc"),
         ("http://host:6767/sessions/dc59e331-abc", "dc59e331-abc"),
         ("dc59e331-abc", "dc59e331-abc"),
         ("http://localhost:6767/c/abc?foo=1#frag", "abc"),
@@ -52,8 +52,8 @@ def test_parse_session_ref_rejects_empty() -> None:
     ("url", "expected"),
     [
         (
-            "https://github.com/omnigent-ai/omnigent-internal/actions/runs/30974269184",
-            {"org": "omnigent-ai", "repo": "omnigent-internal", "run_id": "30974269184"},
+            "https://github.com/Zof-AI/zof-neutral-internal/actions/runs/30974269184",
+            {"org": "zof-ai", "repo": "zof-neutral-internal", "run_id": "30974269184"},
         ),
         (
             "https://github.com/o/r/actions/runs/123/job/456",
@@ -72,8 +72,8 @@ def test_parse_ci_run_url(url: str, expected: dict[str, str]) -> None:
 @pytest.mark.parametrize(
     "url",
     [
-        "https://github.com/omnigent-ai/omnigent/pull/4099",
-        "https://github.com/omnigent-ai/omnigent/actions",
+        "https://github.com/Zof-AI/zof-neutral/pull/4099",
+        "https://github.com/Zof-AI/zof-neutral/actions",
         "not a url",
         "",
         # A different host that merely contains the run path — the old
@@ -151,13 +151,13 @@ def test_build_payload_ticket_only_and_target_repo() -> None:
         build_payload(
             session=None,
             ci_link=None,
-            bug_url="https://linear.app/omnigent/issue/OMNI-6145/x",
-            target_repo="omnigent-ai/omnigent-internal",
+            bug_url="https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/x",
+            target_repo="Zof-AI/zof-neutral-internal",
         )
     )
     assert payload == {
-        "bug_url": "https://linear.app/omnigent/issue/OMNI-6145/x",
-        "target_repo": "omnigent-ai/omnigent-internal",
+        "bug_url": "https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/x",
+        "target_repo": "Zof-AI/zof-neutral-internal",
     }
     assert "target_repo" not in json.loads(
         build_payload(session="abc", ci_link=None, target_repo="")
@@ -172,20 +172,25 @@ def test_build_payload_rejects_both_pointers_and_no_pointer() -> None:
 
 
 def test_branch_slug_ticket_only() -> None:
-    assert ticket_slug("https://linear.app/omnigent/issue/OMNI-6145/slug") == "omni-6145"
-    assert ticket_slug("https://github.com/omnigent-ai/omnigent/issues/1234") == "issue-1234"
+    assert (
+        ticket_slug("https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/slug")
+        == "zof-neutral-6145"
+    )
+    assert ticket_slug("https://github.com/Zof-AI/zof-neutral/issues/1234") == "issue-1234"
     assert ticket_slug("https://example.com/") == "bug"
     assert (
         branch_slug(
-            session=None, ci_link=None, bug_url="https://linear.app/omnigent/issue/OMNI-6145/x"
+            session=None,
+            ci_link=None,
+            bug_url="https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-6145/x",
         )
-        == "omni-6145"
+        == "zof-neutral-6145"
     )
     assert (
         branch_slug(
             session="dc59e331-abcd",
             ci_link=None,
-            bug_url="https://linear.app/omnigent/issue/OMNI-1/x",
+            bug_url="https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-1/x",
         )
         == "dc59e331"
     )
@@ -207,12 +212,12 @@ def test_unique_branch_skips_local_branches_under_each_prefix(tmp_path: Path) ->
         "-m",
         "base",
     )
-    for branch in ("fix/omni-1", "feat/omni-1", "feat/omni-1-2"):
+    for branch in ("fix/zof-neutral-1", "feat/zof-neutral-1", "feat/zof-neutral-1-2"):
         git("branch", branch)
 
-    assert _unique_branch("omni-1", tmp_path) == "fix/omni-1-2"
-    assert _unique_branch("omni-1", tmp_path, prefix="feat") == "feat/omni-1-3"
-    assert _unique_branch("omni-2", tmp_path, prefix="feat") == "feat/omni-2"
+    assert _unique_branch("zof-neutral-1", tmp_path) == "fix/zof-neutral-1-2"
+    assert _unique_branch("zof-neutral-1", tmp_path, prefix="feat") == "feat/zof-neutral-1-3"
+    assert _unique_branch("zof-neutral-2", tmp_path, prefix="feat") == "feat/zof-neutral-2"
 
 
 def test_ticket_only_launch_forwards_the_linear_key_to_the_runner(
@@ -241,7 +246,7 @@ def test_ticket_only_launch_forwards_the_linear_key_to_the_runner(
         [
             "dev/resolve.py",
             "--bug-url",
-            "https://linear.app/omnigent/issue/OMNI-7",
+            "https://linear.app/zof_neutral/issue/ZOF_NEUTRAL-7",
             "--server",
             "s",
         ],
@@ -249,7 +254,7 @@ def test_ticket_only_launch_forwards_the_linear_key_to_the_runner(
     monkeypatch.setenv("LINEAR_API_KEY", "lin-key")
     monkeypatch.delenv("DATABRICKS_LINEAR_API_KEY", raising=False)
     monkeypatch.delenv("DATABRICKS_REPRO_LINEAR_TOKEN", raising=False)
-    monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
+    monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH", raising=False)
 
     with pytest.raises(SystemExit):
         resolve.main()
@@ -257,4 +262,4 @@ def test_ticket_only_launch_forwards_the_linear_key_to_the_runner(
     # The daemon drops LINEAR_API_KEY and the runner drops unnamed DATABRICKS_ vars.
     env = launched["env"]
     assert env["DATABRICKS_LINEAR_API_KEY"] == "lin-key"
-    assert env["OMNIGENT_RUNNER_ENV_PASSTHROUGH"] == "DATABRICKS_LINEAR_API_KEY"
+    assert env["ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH"] == "DATABRICKS_LINEAR_API_KEY"

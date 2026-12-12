@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.spec.skill_sources import (
+from zof_neutral.spec.skill_sources import (
     SkillSourceContext,
     _harness_family,
     framework_skills,
     resolve_harness_skills,
 )
-from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+from zof_neutral.spec.types import AgentSpec, ToolGroupsConfig
 
 
 def _write_skill(skills_dir: Path, name: str, *, user_invocable: bool | None = None) -> None:
@@ -110,7 +110,7 @@ def test_devin_provider_lists_the_cli_reported_skills(
         calls.append({"cmd": cmd, "cwd": kwargs.get("cwd")})
         return _Result()
 
-    monkeypatch.setattr("omnigent.spec.skill_sources.subprocess.run", _run)
+    monkeypatch.setattr("zof_neutral.spec.skill_sources.subprocess.run", _run)
     out = resolve_harness_skills(_ctx(tmp_path, tmp_path), "devin-native")
     assert {s.name for s in out} == {"code-review", "deploy"}
     review = next(s for s in out if s.name == "code-review")
@@ -129,7 +129,7 @@ def test_devin_provider_fails_soft_when_cli_missing(
     def _run(cmd: list[str], **kwargs: object) -> object:
         raise FileNotFoundError("devin not on PATH")
 
-    monkeypatch.setattr("omnigent.spec.skill_sources.subprocess.run", _run)
+    monkeypatch.setattr("zof_neutral.spec.skill_sources.subprocess.run", _run)
     assert resolve_harness_skills(_ctx(tmp_path, tmp_path), "devin-native") == []
 
 
@@ -719,7 +719,7 @@ def test_pi_provider_is_bundle_only_noop(tmp_path: Path) -> None:
     """
     Pi loads skills from the bundle (already carried by ``spec.skills``,
     the base layer) and auto-discovers host skills internally — but
-    omnigent can't enumerate Pi's host-skill layout to name/resolve them,
+    zof-neutral can't enumerate Pi's host-skill layout to name/resolve them,
     so the provider surfaces nothing extra (under-report rather than list
     a command that won't resolve).
     """
@@ -809,7 +809,7 @@ def test_codex_menu_set_matches_executor_linked_set(
     linked — except workspace ``.agents`` skills, which Codex loads from its cwd
     unlinked.
     """
-    from omnigent.inner.codex_executor import populate_codex_skills_from_bundle
+    from zof_neutral.inner.codex_executor import populate_codex_skills_from_bundle
 
     home = tmp_path / "home"
     host = home / ".codex" / "skills"
@@ -1069,7 +1069,7 @@ def test_claude_provider_symlinked_cache_does_not_trust_its_siblings(
     escape: str,
 ) -> None:
     """Only the cache target is trusted: neither its siblings nor a link escaping it."""
-    caplog.set_level(logging.WARNING, logger="omnigent.spec.skill_sources")
+    caplog.set_level(logging.WARNING, logger="zof_neutral.spec.skill_sources")
     home = tmp_path / "home"
     monkeypatch.setattr("pathlib.Path.home", lambda: home)
     outside = tmp_path / "evil"
@@ -1103,7 +1103,7 @@ def test_claude_provider_survives_broken_plugin_cache_link(
     cache_link: str,
 ) -> None:
     """A looping or dangling ``plugins/cache`` link skips only the entries behind it."""
-    caplog.set_level(logging.WARNING, logger="omnigent.spec.skill_sources")
+    caplog.set_level(logging.WARNING, logger="zof_neutral.spec.skill_sources")
     home = tmp_path / "home"
     monkeypatch.setattr("pathlib.Path.home", lambda: home)
     cfg = tmp_path / "profile"
@@ -1271,7 +1271,7 @@ def test_antigravity_sdk_harness_keeps_the_generic_walk(
     """The in-process Gemini SDK harness is NOT agy and keeps the generic fallback.
 
     It never launches the agy CLI, so ~/.gemini plugins are not its skills; its
-    skills are the omnigent-injected generic ones.
+    skills are the zof-neutral-injected generic ones.
     """
     home = tmp_path / "home"
     _write_skill(home / ".claude" / "skills", "claude-only-skill")
@@ -1675,7 +1675,7 @@ def test_plugin_without_usable_commands_root_still_lists_skills(
         (install / "commands").symlink_to("commands")
     monkeypatch.setattr("pathlib.Path.home", lambda: home)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.skill_sources"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.spec.skill_sources"):
         names = [
             s.name for s in resolve_harness_skills(_ctx(tmp_path / "ws", home), "claude-native")
         ]
@@ -1771,7 +1771,7 @@ def test_plugin_manifest_command_path_outside_plugin_is_skipped(
     )
     monkeypatch.setattr("pathlib.Path.home", lambda: home)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.skill_sources"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.spec.skill_sources"):
         names = [
             s.name for s in resolve_harness_skills(_ctx(tmp_path / "ws", home), "claude-native")
         ]
@@ -1810,7 +1810,7 @@ def test_plugin_manifest_malformed_commands_field_is_logged(
     _write_plugin_manifest(install, commands={"path": "./commands/"})
     monkeypatch.setattr("pathlib.Path.home", lambda: home)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.skill_sources"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.spec.skill_sources"):
         names = [
             s.name for s in resolve_harness_skills(_ctx(tmp_path / "ws", home), "claude-native")
         ]

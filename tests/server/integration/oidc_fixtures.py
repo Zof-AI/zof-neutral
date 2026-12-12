@@ -11,11 +11,11 @@ import httpx
 import jwt
 from fastapi import FastAPI
 
-from omnigent.server.admin_list import AdminList
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.device_grant_store import DeviceGrantStore
-from omnigent.server.oidc import OIDCConfig, derive_code_challenge
-from omnigent.server.routes.auth import create_auth_router
+from zof_neutral.server.admin_list import AdminList
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.device_grant_store import DeviceGrantStore
+from zof_neutral.server.oidc import OIDCConfig, derive_code_challenge
+from zof_neutral.server.routes.auth import create_auth_router
 
 # 32-byte HMAC key the tests sign and verify session JWTs with.
 TEST_SIGNING_KEY = b"a" * 32

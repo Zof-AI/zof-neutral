@@ -7,17 +7,17 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.factory import identities, tickets
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.factory import identities, tickets
+from zof_neutral.factory.access import FactoryCaller
+from zof_neutral.factory.identity_store import SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.runtime import FactoryRuntime
+from zof_neutral.factory.share_provider import SqlProjectShareProvider
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 OWNER, EDITOR, MANAGER = "owner@example.com", "editor@example.com", "manager@example.com"
 
@@ -92,7 +92,7 @@ def test_reviewer_handover_journey(board: tuple[FactoryRuntime, str], db_uri: st
     for session, sha in zip(sessions, ("a" * 40, "b" * 40), strict=True):
         approve(session, sha)
     replacement = _working_as(db_uri, project, first)
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         approve(sessions[0], "c" * 40)
     approve(replacement, "d" * 40)
     identities.delete_identity(factory, _caller(board, OWNER), first)
@@ -103,7 +103,7 @@ def test_reviewer_handover_journey(board: tuple[FactoryRuntime, str], db_uri: st
 
 def test_routed_ask_journey(board: tuple[FactoryRuntime, str]) -> None:
     """A routed question persists its audience and clears only through its recipient's reply."""
-    from omnigent.factory.work_rules import default_work_rules
+    from zof_neutral.factory.work_rules import default_work_rules
 
     factory, _project = board
     factory.settings.update(
@@ -145,7 +145,7 @@ def test_routed_ask_journey(board: tuple[FactoryRuntime, str]) -> None:
     )
     assert signed["ask"] is None
 
-    from omnigent.factory.work_rules import default_work_rules
+    from zof_neutral.factory.work_rules import default_work_rules
 
     rules = default_work_rules().document()
     rules["kinds"].append(
@@ -180,11 +180,11 @@ def test_configured_kind_policy_grid(board: tuple[FactoryRuntime, str]) -> None:
     # Real policy storage plus requester/overlay grids guard mismatched consumers and name aliases.
     import itertools
 
-    from omnigent.factory.asks import route_ask
-    from omnigent.factory.project_settings import factory_settings
-    from omnigent.factory.signoffs import land_gate, pending_sign_offs
-    from omnigent.factory.stages import default_stages
-    from omnigent.factory.work_rules import default_work_rules
+    from zof_neutral.factory.asks import route_ask
+    from zof_neutral.factory.project_settings import factory_settings
+    from zof_neutral.factory.signoffs import land_gate, pending_sign_offs
+    from zof_neutral.factory.stages import default_stages
+    from zof_neutral.factory.work_rules import default_work_rules
 
     factory, project_id = board
     document = default_work_rules().document()

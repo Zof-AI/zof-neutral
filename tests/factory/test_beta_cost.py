@@ -7,15 +7,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.factory.beta import cost, hooks
-from omnigent.factory.beta.cost import spend, total_key
-from omnigent.factory.beta.store import (
+from tests._helpers.statements import recorded_statements
+from tests.factory.conftest import FakeClock
+from zof_neutral.factory.beta import cost, hooks
+from zof_neutral.factory.beta.cost import spend, total_key
+from zof_neutral.factory.beta.store import (
     BetaStoreError,
     SqlAlchemyBetaFactoryStore,
     day_of,
 )
-from tests._helpers.statements import recorded_statements
-from tests.factory.conftest import FakeClock
 
 
 @pytest.fixture(autouse=True)

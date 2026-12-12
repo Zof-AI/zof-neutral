@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import asyncio
 
-from omnigent.runtime.harnesses._scaffold import HeartbeatEvent, TurnContext
-from omnigent.server.schemas import (
+from zof_neutral.runtime.harnesses._scaffold import HeartbeatEvent, TurnContext
+from zof_neutral.server.schemas import (
     ElicitationRequestParams,
     ElicitationResult,
     OutputTextDeltaEvent,

@@ -71,12 +71,12 @@ describe("LandingStep", () => {
     renderLanding({
       managedServers: ["https://team.example.com/"],
       recentServers: [
-        "https://omni.example/",
+        "https://zof-neutral.example/",
         "https://plain.example/",
         "https://team.example.com/",
       ],
       serverNames: {
-        "https://omni.example": "Acme Engineering",
+        "https://zof-neutral.example": "Acme Engineering",
         "https://team.example.com": "Not shown",
       },
     });
@@ -85,13 +85,13 @@ describe("LandingStep", () => {
     openDropdown();
     expect(screen.getAllByRole("menuitemradio").map((i) => i.textContent)).toEqual([
       "Not shown (team.example.com)",
-      "Acme Engineering (omni.example)",
+      "Acme Engineering (zof-neutral.example)",
       "https://plain.example/",
     ]);
     const heading = screen.getByText("Recent servers");
     expect(heading).toHaveClass("text-muted-foreground");
-    expect(heading.nextElementSibling).toHaveAccessibleName("Acme Engineering (omni.example)");
-    expect(screen.getByText("(omni.example)")).toHaveClass("text-muted-foreground");
+    expect(heading.nextElementSibling).toHaveAccessibleName("Acme Engineering (zof-neutral.example)");
+    expect(screen.getByText("(zof-neutral.example)")).toHaveClass("text-muted-foreground");
     expect(screen.getByText("https://plain.example/")).not.toHaveClass("text-muted-foreground");
   });
 

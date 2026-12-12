@@ -305,7 +305,7 @@ def _expect_button_above(button: Locator, selected: Locator) -> None:
 
 def _hold_for_recording(page: Page) -> None:
     """Leave each zoom step on screen long enough to follow in a recorded run."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("ZOF_NEUTRAL_E2E_RECORD_DIR"):
         page.wait_for_timeout(1_200)
 
 
@@ -349,7 +349,9 @@ def test_html_preview_zoom_shortcuts_scale_only_the_preview(
         file_viewer.locator('iframe[title="HTML preview"]').element_handle().content_frame()
     )
     assert preview_frame is not None
-    preview_frame.wait_for_function("() => CSS.highlights.has('omni-comment')", timeout=10_000)
+    preview_frame.wait_for_function(
+        "() => CSS.highlights.has('zof-neutral-comment')", timeout=10_000
+    )
     badge = file_viewer.get_by_test_id("html-preview-zoom")
     base_height = _box(heading)["height"]
     host_before = _host_scale(page)

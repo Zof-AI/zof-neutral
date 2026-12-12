@@ -47,7 +47,7 @@ function declarationsOf(css: string, selector: string): [string, string][] {
 
 /** The selector the generated palette CSS uses for one palette and scheme. */
 function paletteSelector(palette: ThemePalette, mode: Mode): string {
-  if (palette === "omni") {
+  if (palette === "zof-neutral") {
     return mode === "light" ? ":root:not(.dark):not([data-theme])" : ".dark:not([data-theme])";
   }
   return mode === "light"
@@ -120,40 +120,40 @@ function fakeSource(options: {
  * own colours unchanged, so these stay below until the palette changes. The default palette has none.
  */
 const KNOWN_BELOW_MINIMUM: Record<string, string[]> = {
-  "catppuccin light": ["--omni-text-muted on --omni-bg"],
-  "catppuccin dark": ["--omni-danger on --omni-surface"],
+  "catppuccin light": ["--zof-neutral-text-muted on --zof-neutral-bg"],
+  "catppuccin dark": ["--zof-neutral-danger on --zof-neutral-surface"],
   "dracula dark": [
-    "--omni-danger on --omni-bg",
-    "--omni-danger on --omni-surface",
-    "--omni-on-danger on --omni-danger",
+    "--zof-neutral-danger on --zof-neutral-bg",
+    "--zof-neutral-danger on --zof-neutral-surface",
+    "--zof-neutral-on-danger on --zof-neutral-danger",
   ],
-  "gruvbox light": ["--omni-text-muted on --omni-bg"],
+  "gruvbox light": ["--zof-neutral-text-muted on --zof-neutral-bg"],
   "gruvbox dark": [
-    "--omni-danger on --omni-bg",
-    "--omni-danger on --omni-surface",
-    "--omni-on-danger on --omni-danger",
+    "--zof-neutral-danger on --zof-neutral-bg",
+    "--zof-neutral-danger on --zof-neutral-surface",
+    "--zof-neutral-on-danger on --zof-neutral-danger",
   ],
   "solarized light": [
-    "--omni-danger on --omni-surface",
-    "--omni-text on --omni-bg",
-    "--omni-text on --omni-hover",
-    "--omni-text on --omni-surface",
-    "--omni-text on --omni-surface-inset",
-    "--omni-text-muted on --omni-surface",
+    "--zof-neutral-danger on --zof-neutral-surface",
+    "--zof-neutral-text on --zof-neutral-bg",
+    "--zof-neutral-text on --zof-neutral-hover",
+    "--zof-neutral-text on --zof-neutral-surface",
+    "--zof-neutral-text on --zof-neutral-surface-inset",
+    "--zof-neutral-text-muted on --zof-neutral-surface",
   ],
   "solarized dark": [
-    "--omni-danger on --omni-bg",
-    "--omni-danger on --omni-surface",
-    "--omni-on-danger on --omni-danger",
-    "--omni-text on --omni-hover",
-    "--omni-text on --omni-surface",
-    "--omni-text on --omni-surface-inset",
+    "--zof-neutral-danger on --zof-neutral-bg",
+    "--zof-neutral-danger on --zof-neutral-surface",
+    "--zof-neutral-on-danger on --zof-neutral-danger",
+    "--zof-neutral-text on --zof-neutral-hover",
+    "--zof-neutral-text on --zof-neutral-surface",
+    "--zof-neutral-text on --zof-neutral-surface-inset",
   ],
-  "nord light": ["--omni-danger on --omni-surface"],
+  "nord light": ["--zof-neutral-danger on --zof-neutral-surface"],
   "nord dark": [
-    "--omni-danger on --omni-bg",
-    "--omni-danger on --omni-surface",
-    "--omni-on-danger on --omni-danger",
+    "--zof-neutral-danger on --zof-neutral-bg",
+    "--zof-neutral-danger on --zof-neutral-surface",
+    "--zof-neutral-on-danger on --zof-neutral-danger",
   ],
 };
 
@@ -175,12 +175,12 @@ describe("readSpaceTheme", () => {
     expect(theme).toEqual({
       colorScheme: "dark",
       tokens: {
-        "--omni-bg": "#0e0b19",
-        "--omni-on-danger": "#0e0b19",
-        "--omni-action": "#e8ecf0",
-        "--omni-radius": "0.5rem",
-        "--omni-font": "Inter, sans-serif",
-        "--omni-ui-font-size": "14px",
+        "--zof-neutral-bg": "#0e0b19",
+        "--zof-neutral-on-danger": "#0e0b19",
+        "--zof-neutral-action": "#e8ecf0",
+        "--zof-neutral-radius": "0.5rem",
+        "--zof-neutral-font": "Inter, sans-serif",
+        "--zof-neutral-ui-font-size": "14px",
       },
     });
   });
@@ -188,8 +188,8 @@ describe("readSpaceTheme", () => {
   it("leaves out a token whose app variable is empty, so the kit's fallback applies", () => {
     const theme = readSpaceTheme(fakeSource({ dark: false }));
     expect(theme.colorScheme).toBe("light");
-    expect(theme.tokens).not.toHaveProperty("--omni-bg");
-    expect(theme.tokens).toHaveProperty("--omni-font");
+    expect(theme.tokens).not.toHaveProperty("--zof-neutral-bg");
+    expect(theme.tokens).toHaveProperty("--zof-neutral-font");
   });
 });
 
@@ -242,9 +242,9 @@ describe("design kit", () => {
     const hoverFills = [...SPACE_DESIGN_KIT_CSS.matchAll(/([^{}]+)\{([^}]*)\}/g)]
       .filter(([, selector, body]) => selector.includes(":hover") && /background\s*:/.test(body))
       .map(([, selector]) => selector.trim());
-    expect(hoverFills).toContain(".omni-row:not(.omni-working):hover");
+    expect(hoverFills).toContain(".zof-neutral-row:not(.zof-neutral-working):hover");
     for (const selector of hoverFills) {
-      if (selector.includes(".omni-row")) expect(selector).toContain(":not(.omni-working)");
+      if (selector.includes(".zof-neutral-row")) expect(selector).toContain(":not(.zof-neutral-working)");
     }
   });
 
@@ -252,11 +252,11 @@ describe("design kit", () => {
   it.each(["light", "dark"] as const)(
     "keeps filled-control text readable on its hover fill in the default palette, %s",
     (mode) => {
-      const variables = appVariables("omni", mode);
+      const variables = appVariables("zof-neutral", mode);
       const text = resolveVariable(variables, "--foreground").rgb;
       for (const [fillToken, onToken] of [
-        ["--omni-action", "--omni-on-action"],
-        ["--omni-danger", "--omni-on-danger"],
+        ["--zof-neutral-action", "--zof-neutral-on-action"],
+        ["--zof-neutral-danger", "--zof-neutral-on-danger"],
       ] as const) {
         const fill = resolveVariable(variables, SPACE_THEME_TOKEN_SOURCES[fillToken]).rgb;
         const on = resolveVariable(variables, SPACE_THEME_TOKEN_SOURCES[onToken]).rgb;

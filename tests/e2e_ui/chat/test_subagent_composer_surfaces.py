@@ -40,7 +40,7 @@ def test_subagent_composer_masks_overlap(
     if width < 1181:
         expect(bar).to_have_count(0)
         card = page.locator("[data-composer-card]")
-        expect(card.locator(".omni-glass-surface")).to_be_visible()
+        expect(card.locator(".zof-neutral-glass-surface")).to_be_visible()
         tray_box, card_box = tray.bounding_box(), card.bounding_box()
         label_box = tray.locator("span").bounding_box()
         assert tray_box is not None and card_box is not None and label_box is not None

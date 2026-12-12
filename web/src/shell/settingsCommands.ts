@@ -197,7 +197,7 @@ export function paneCornersSetting(
 
 const PULL_REQUEST_OPEN_DESCRIPTIONS: Record<PullRequestOpenIntent, string> = {
   automatic: "Follows this server's default for pull request links.",
-  omnigent: "Show it in its own tab of the chat's workspace sidebar.",
+  "zof-neutral": "Show it in its own tab of the chat's workspace sidebar.",
   github: "Open it on its code host, such as GitHub.",
 };
 
@@ -215,7 +215,7 @@ export function pullRequestOpenDestinationSetting(
     id: PULL_REQUEST_OPEN_DESTINATION_ENTRY.id,
     owner: "app",
     label: PULL_REQUEST_OPEN_DESTINATION_ENTRY.label,
-    icon: chosen === "omnigent" ? PanelRightIcon : ExternalLinkIcon,
+    icon: chosen === "zof-neutral" ? PanelRightIcon : ExternalLinkIcon,
     keywords: PULL_REQUEST_OPEN_DESTINATION_ENTRY.keywords,
     current: intent,
     availability: available ? undefined : HIDDEN,

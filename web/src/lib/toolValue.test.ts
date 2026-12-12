@@ -51,11 +51,11 @@ describe("parseToolOutput", () => {
   it("unwraps an MCP content-block result to the JSON its text carries", () => {
     // WHY: Claude-native stores MCP results as content blocks, so the server's
     // JSON arrives as an escaped string inside `text`.
-    const output = JSON.stringify([{ type: "text", text: '{"id": "OMNI-1", "state": "Done"}' }]);
+    const output = JSON.stringify([{ type: "text", text: '{"id": "ZOF_NEUTRAL-1", "state": "Done"}' }]);
     expect(parseToolOutput(output)).toEqual({
       kind: "json",
-      value: { id: "OMNI-1", state: "Done" },
-      text: '{"id": "OMNI-1", "state": "Done"}',
+      value: { id: "ZOF_NEUTRAL-1", state: "Done" },
+      text: '{"id": "ZOF_NEUTRAL-1", "state": "Done"}',
     });
   });
 
@@ -68,15 +68,15 @@ describe("parseToolOutput", () => {
     expect(parseToolOutput(output)).toEqual({ kind: "text", text: "First part.\n\nSecond part." });
   });
 
-  it("unwraps Omnigent's result wrapper around a harness's non-JSON output", () => {
+  it("unwraps Zof Neutral's result wrapper around a harness's non-JSON output", () => {
     // WHY: a dispatched claude-sdk MCP failure is stored as `{"result": "Error: ..."}`.
     expect(parseToolOutput('{"result": "Error: 422 Validation Failed"}')).toEqual({
       kind: "text",
       text: "Error: 422 Validation Failed",
     });
-    expect(parseToolOutput(JSON.stringify({ result: '{"id": "OMNI-1"}' }))).toMatchObject({
+    expect(parseToolOutput(JSON.stringify({ result: '{"id": "ZOF_NEUTRAL-1"}' }))).toMatchObject({
       kind: "json",
-      value: { id: "OMNI-1" },
+      value: { id: "ZOF_NEUTRAL-1" },
     });
     // A policy verdict carries more than the result, so it stays a record.
     expect(parseToolOutput('{"result": "DENY", "reason": "Blocked."}')).toMatchObject({

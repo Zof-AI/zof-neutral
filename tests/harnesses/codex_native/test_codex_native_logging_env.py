@@ -9,12 +9,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.harnesses.codex_native import app_server
-from omnigent.harnesses.codex_native.stderr_diagnostics import (
+from zof_neutral.harnesses.codex_native import app_server
+from zof_neutral.harnesses.codex_native.stderr_diagnostics import (
     CODEX_DIAGNOSTIC_RUST_LOG,
     codex_app_server_diagnostic_env,
 )
-from omnigent.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
+from zof_neutral.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
 
 
 def test_default_filter_supports_both_http_clients_without_legacy_payload_tracing() -> None:
@@ -89,7 +89,7 @@ async def test_app_server_start_respects_logging_opt_in_and_operator_passthrough
 ) -> None:
     monkeypatch.setenv(HARNESS_STDERR_ENABLED_ENV_VAR, "1" if enabled else "0")
     monkeypatch.setenv(
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH", "RUST_LOG" if operator_passthrough else ""
+        "ZOF_NEUTRAL_RUNNER_ENV_PASSTHROUGH", "RUST_LOG" if operator_passthrough else ""
     )
     if host_filter is None:
         monkeypatch.delenv("RUST_LOG", raising=False)

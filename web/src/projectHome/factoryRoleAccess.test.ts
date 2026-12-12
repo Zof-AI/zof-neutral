@@ -8,7 +8,7 @@ import {
 } from "@/lib/factoryApi";
 import { factoryRoleAccessRefused, subscribeFactoryRoleAccess } from "@/lib/factoryRoleAccess";
 import { spendKeys } from "@/lib/factorySpendApi";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getZofNeutralHostGeneration, getZofNeutralServerIdentity } from "@/lib/host";
 import { authenticatedFetch, getCurrentUserId } from "@/lib/identity";
 import { currentWorkspaceAuthGeneration } from "@/lib/workspaceDraftOwner";
 
@@ -19,8 +19,8 @@ vi.mock(import("@/lib/identity"), async (importOriginal) => ({
 }));
 vi.mock(import("@/lib/host"), async (importOriginal) => ({
   ...(await importOriginal()),
-  getOmnigentServerIdentity: vi.fn(),
-  getOmnigentHostGeneration: vi.fn(),
+  getZofNeutralServerIdentity: vi.fn(),
+  getZofNeutralHostGeneration: vi.fn(),
 }));
 vi.mock(import("@/lib/workspaceDraftOwner"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -31,8 +31,8 @@ let generation = 0;
 beforeEach(() => {
   vi.mocked(authenticatedFetch).mockReset();
   vi.mocked(getCurrentUserId).mockReturnValue(`viewer-${generation}@example.com`);
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-one");
-  vi.mocked(getOmnigentHostGeneration).mockReturnValue(1);
+  vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-one");
+  vi.mocked(getZofNeutralHostGeneration).mockReturnValue(1);
   vi.mocked(currentWorkspaceAuthGeneration).mockReturnValue(++generation);
 });
 
@@ -265,13 +265,13 @@ describe("Factory alternate reader role access", () => {
     vi.mocked(authenticatedFetch).mockResolvedValueOnce(Response.json({}, { status: 403 }));
     await expect(getFactorySettings(projectId)).rejects.toMatchObject({ status: 403 });
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-two");
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-two");
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(false);
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-one");
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-one");
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
-    window.__OMNIGENT_API_BASE_PATH__ = "/another-api";
+    window.__ZOF_NEUTRAL_API_BASE_PATH__ = "/another-api";
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(false);
-    delete window.__OMNIGENT_API_BASE_PATH__;
+    delete window.__ZOF_NEUTRAL_API_BASE_PATH__;
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
     vi.mocked(getCurrentUserId).mockReturnValue(previousViewer);
     vi.mocked(currentWorkspaceAuthGeneration).mockReturnValue(++generation);
@@ -331,10 +331,10 @@ describe("Factory alternate reader role access", () => {
 
   it("keeps refusals across unidentified host remounts without accepting an old host's success", async () => {
     const projectId = "unidentified-server";
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue(null);
     vi.mocked(authenticatedFetch).mockResolvedValueOnce(Response.json({}, { status: 403 }));
     await expect(getFactorySettings(projectId)).rejects.toMatchObject({ status: 403 });
-    vi.mocked(getOmnigentHostGeneration).mockReturnValue(2);
+    vi.mocked(getZofNeutralHostGeneration).mockReturnValue(2);
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
     let resolveResponse!: (response: Response) => void;
     vi.mocked(authenticatedFetch).mockReturnValueOnce(
@@ -343,7 +343,7 @@ describe("Factory alternate reader role access", () => {
       }),
     );
     const earlierRead = getFactorySettings(projectId);
-    vi.mocked(getOmnigentHostGeneration).mockReturnValue(3);
+    vi.mocked(getZofNeutralHostGeneration).mockReturnValue(3);
     resolveResponse(Response.json(snapshots.settings));
     await earlierRead;
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);

@@ -94,7 +94,7 @@ export function SessionTitleInstructionsControl() {
         aria-describedby={`${settingsDescriptionId(SESSION_TITLE_INSTRUCTIONS_ENTRY)} ${counterId}`}
         aria-invalid={tooLong || undefined}
         data-testid="session-title-instructions-input"
-        placeholder="e.g. Start every title with the ticket id, like OMNI-123."
+        placeholder="e.g. Start every title with the ticket id, like ZOF_NEUTRAL-123."
         rows={4}
         className="min-h-24 max-h-64"
         value={draft}

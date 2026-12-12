@@ -161,7 +161,7 @@ def test_message_font_size_survives_rotation_and_reload(
     if saved_size is not None:
         # Seed once, so reload cannot repair an accidentally changed preference.
         page.evaluate(
-            "size => localStorage.setItem('omnigent:ui-font-size', String(size))", saved_size
+            "size => localStorage.setItem('zof-neutral:ui-font-size', String(size))", saved_size
         )
         page.reload()
 
@@ -186,7 +186,7 @@ def test_message_font_size_survives_rotation_and_reload(
             expect(page.get_by_role("textbox", name="Message the agent", exact=True)).to_have_css(
                 "font-size", f"{interface_px}px"
             )
-            assert page.evaluate("localStorage.getItem('omnigent:ui-font-size')") == (
+            assert page.evaluate("localStorage.getItem('zof-neutral:ui-font-size')") == (
                 None if saved_size is None else str(saved_size)
             )
 
@@ -250,7 +250,7 @@ def test_custom_browser_font_default_matches_rendered_sizes_and_settings(
         page.goto(f"{chat.contract.base_url}/settings/appearance")
         expect(page.get_by_test_id("ui-font-size-input")).to_have_value("15")
         expect(page.get_by_test_id("ui-font-size-input")).to_have_css("font-size", "15px")
-        assert page.evaluate("localStorage.getItem('omnigent:ui-font-size')") is None
+        assert page.evaluate("localStorage.getItem('zof-neutral:ui-font-size')") is None
     finally:
         try:
             cdp.send("Page.setFontSizes", {"fontSizes": {"standard": initial_size}})
@@ -884,7 +884,7 @@ _ISSUE_TITLE = "Claude mod replaces tmux paste for native turns"
 _PR_ERROR = "Error: 422 Validation Failed: A pull request already exists"
 _ISSUE_DESCRIPTION = (
     "## Context\n\n"
-    "Follow-up to [#11607](<https://github.com/omnigent-ai/omnigent/pull/11607>).\n\n"
+    "Follow-up to [#11607](<https://github.com/Zof-AI/zof-neutral/pull/11607>).\n\n"
     "1. Show added and removed line counts.\n2. Show display names for MCP servers."
 )
 
@@ -895,7 +895,7 @@ def _seed_tool_calls(chat: ChatSessionContract) -> None:
     """One settled turn with a plan, MCP outcomes, a long read and a counted edit."""
     response_id = "tool-rows-response"
     issue = {
-        "id": "OMNI-12243",
+        "id": "ZOF_NEUTRAL-12243",
         "title": _ISSUE_TITLE,
         "state": "In Review",
         "description": _ISSUE_DESCRIPTION,
@@ -918,7 +918,7 @@ def _seed_tool_calls(chat: ChatSessionContract) -> None:
             "call-issue",
             "mcp__linear__get_issue",
             {
-                "id": "OMNI-12243",
+                "id": "ZOF_NEUTRAL-12243",
                 "includeComments": False,
                 "fields": ["id", "title", "description", "state", "labels"],
             },
@@ -928,7 +928,7 @@ def _seed_tool_calls(chat: ChatSessionContract) -> None:
         *tool_call_items(
             "call-pr",
             "mcp__github__create_pull_request",
-            {"owner": "omnigent-ai", "repo": "omnigent", "draft": True},
+            {"owner": "zof-ai", "repo": "zof-neutral", "draft": True},
             _PR_ERROR,
             response_id=response_id,
         ),
@@ -991,7 +991,7 @@ def test_tool_rows_read_as_actions_with_their_outcome(
         chat.contract.json(f"{environment_api}/{resource}", list_payload([]))
     chat.contract.json(f"/v1/sessions/{chat.session_id}/comments", [])
     if app_kind:
-        page.add_init_script(f"window.omnigentNative = {json.dumps({'kind': app_kind})}")
+        page.add_init_script(f"window.zofNeutralNative = {json.dumps({'kind': app_kind})}")
     page.set_viewport_size({"width": width, "height": 844})
     page.goto(chat.url)
 
@@ -1344,7 +1344,7 @@ def test_failed_edit_rows_show_their_error(
 def test_automation_context_is_hidden_from_transcript(
     page: Page, chat_session_contract: ChatSessionContract
 ) -> None:
-    from omnigent.server.scheduled.fire import unattended_run_note
+    from zof_neutral.server.scheduled.fire import unattended_run_note
 
     chat = chat_session_contract
     chat.set_items(
@@ -1361,7 +1361,7 @@ def test_automation_context_is_hidden_from_transcript(
     user = page.locator('[data-role="user"]')
     expect(user).to_contain_text("Summarize today's changes.")
     expect(user).not_to_contain_text("no one is watching")
-    expect(user).not_to_contain_text("omnigent-automation-context")
+    expect(user).not_to_contain_text("zof-neutral-automation-context")
     expect(user).not_to_contain_text("Run time:")
 
 

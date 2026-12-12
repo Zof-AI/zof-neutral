@@ -148,7 +148,7 @@ importers:
 
   examples/extensions/hello-page/web:
     dependencies:
-      '@omnigent/extension-sdk':
+      '@zof-neutral/extension-sdk':
         specifier: workspace:*
         version: link:../../../../sdks/web-extension
     devDependencies:

@@ -15,26 +15,6 @@ import pytest
 from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient, Response
 
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.host.frames import HostHelloFrame
-from omnigent.onboarding.sandboxes.profiles import (
-    SandboxProfileAccessDenied,
-    SandboxProfileContext,
-)
-from omnigent.server.managed_hosts import is_move_claim
-from omnigent.server.routes import sessions as sessions_routes
-from omnigent.server.routes._sessions.orchestration import _run_managed_launch
-from omnigent.server.routes._workspace_validation import WorkspaceValidationError
-from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-from omnigent.server.scheduled.fire import (
-    _STAGED_LAUNCH_ERRORS,
-    FireDeps,
-    _continued_host_binding,
-    _make_managed_sandbox_start,
-    _session_labels,
-)
-from omnigent.server.scheduled.schedule import continued_sandbox_host_id
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.polling import poll_until_async
 from tests.server.helpers import (
     HostStartInvocation,
@@ -50,6 +30,26 @@ from tests.server.integration._sandbox_profile_support import (
     _ProviderLauncher,
 )
 from tests.server.integration._sandbox_profile_support import env as env
+from zof_neutral.entities import MessageData, NewConversationItem
+from zof_neutral.host.frames import HostHelloFrame
+from zof_neutral.onboarding.sandboxes.profiles import (
+    SandboxProfileAccessDenied,
+    SandboxProfileContext,
+)
+from zof_neutral.server.managed_hosts import is_move_claim
+from zof_neutral.server.routes import sessions as sessions_routes
+from zof_neutral.server.routes._sessions.orchestration import _run_managed_launch
+from zof_neutral.server.routes._workspace_validation import WorkspaceValidationError
+from zof_neutral.server.sandbox_profiles import SandboxProfileCatalog
+from zof_neutral.server.scheduled.fire import (
+    _STAGED_LAUNCH_ERRORS,
+    FireDeps,
+    _continued_host_binding,
+    _make_managed_sandbox_start,
+    _session_labels,
+)
+from zof_neutral.server.scheduled.schedule import continued_sandbox_host_id
+from zof_neutral.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -57,9 +57,9 @@ pytestmark = pytest.mark.asyncio
 @pytest.mark.parametrize("controller", [False, True])
 @pytest.mark.parametrize("operation", ["wake", "relaunch", "replace-missing"])
 async def test_unprofiled_session_survives_provider_opt_in(env, controller, operation):
-    from omnigent.onboarding.sandboxes.base import SandboxGoneError
-    from omnigent.server.feature_flags import Feature, FeatureFlags
-    from omnigent.server.managed_hosts import ManagedSandboxDeployment
+    from zof_neutral.onboarding.sandboxes.base import SandboxGoneError
+    from zof_neutral.server.feature_flags import Feature, FeatureFlags
+    from zof_neutral.server.managed_hosts import ManagedSandboxDeployment
 
     class LegacyLauncher(_Launcher):
         provider = env.provider
@@ -139,7 +139,7 @@ async def test_unprofiled_session_survives_provider_opt_in(env, controller, oper
 
 @pytest.mark.parametrize("operation", ["wake", "relaunch", "replace-missing"])
 async def test_profiled_session_survives_provider_opt_out(env, operation):
-    from omnigent.server.managed_hosts import ManagedSandboxDeployment
+    from zof_neutral.server.managed_hosts import ManagedSandboxDeployment
 
     class OptedOutLauncher(_Launcher):
         provider = env.provider
@@ -203,7 +203,7 @@ async def test_profiled_session_survives_provider_opt_out(env, operation):
 
 
 def _with_default_profile(env: _Env, profile_id: str) -> None:
-    from omnigent.server.managed_hosts import ManagedSandboxDeployment
+    from zof_neutral.server.managed_hosts import ManagedSandboxDeployment
 
     deployment = ManagedSandboxDeployment.single(
         dataclasses.replace(env.app.state.sandbox_config.default, default_profile_id=profile_id)
@@ -309,7 +309,7 @@ async def test_attach_refuses_a_provider_other_than_the_saved_profile_s(env):
 
 async def test_profiled_bind_honors_the_launch_claim(env):
     """The profiled bind refuses a session whose runner is no longer the launch's claim."""
-    from omnigent.server.managed_hosts import new_move_claim
+    from zof_neutral.server.managed_hosts import new_move_claim
 
     session_id = await _hostless_session(env)
     claim = new_move_claim()
@@ -333,7 +333,7 @@ async def test_profiled_bind_honors_the_launch_claim(env):
 
 async def test_profiled_bind_keeps_a_host_the_session_already_has(env):
     """A launch's claim never replaces another host's binding, even a missing one."""
-    from omnigent.server.managed_hosts import new_move_claim
+    from zof_neutral.server.managed_hosts import new_move_claim
 
     session_id = await _hostless_session(env)
     missing_host = "fedcba9876543210fedcba9876543210"
@@ -496,7 +496,7 @@ async def test_scheduled_reset_after_its_sessions_are_deleted_takes_the_default(
 async def test_daemon_clear_then_launch_recovers_offline_runner(
     env, monkeypatch, mode, launch_fails
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame
+    from zof_neutral.host.frames import HostLaunchRunnerFrame, decode_host_frame
 
     if mode == "profile":
         session_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
@@ -550,7 +550,7 @@ async def test_daemon_clear_then_launch_recovers_offline_runner(
         )
 
     monkeypatch.setattr(
-        "omnigent.server.routes._workspace_validation.validate_workspace", valid_workspace
+        "zof_neutral.server.routes._workspace_validation.validate_workspace", valid_workspace
     )
     monkeypatch.setattr(registry, "send_text", launch)
     cleared = await env.client.patch(f"/v1/sessions/{session_id}", json={"runner_id": ""})
@@ -586,7 +586,7 @@ async def test_daemon_clear_then_launch_recovers_offline_runner(
 
 @pytest.mark.parametrize("race", ["local-live", "fresh-heartbeat", "new-binding"])
 async def test_profile_runner_replacement_rejects_live_or_changed_binding(env, monkeypatch, race):
-    from omnigent.db.utils import now_epoch
+    from zof_neutral.db.utils import now_epoch
 
     session_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     env.conversations.replace_runner_id(session_id, "old-runner")
@@ -618,7 +618,7 @@ async def test_profile_runner_replacement_rejects_live_or_changed_binding(env, m
         return kwargs["workspace"]
 
     monkeypatch.setattr(
-        "omnigent.server.routes._workspace_validation.validate_workspace", valid_workspace
+        "zof_neutral.server.routes._workspace_validation.validate_workspace", valid_workspace
     )
     send = Mock(side_effect=AssertionError("No launch after stale/live binding rejection"))
     monkeypatch.setattr(registry, "send_text", send)
@@ -642,7 +642,7 @@ async def test_ordinary_runner_replacement_with_large_history_in_mixed_deploymen
 ):
     from sqlalchemy import insert
 
-    from omnigent.db.db_models import SqlConversationMetadata
+    from zof_neutral.db.db_models import SqlConversationMetadata
 
     host_id = uuid.uuid4().hex
     env.hosts.upsert_on_connect(host_id, "ordinary-host", _OWNER)
@@ -682,7 +682,7 @@ async def test_ordinary_runner_replacement_with_large_history_in_mixed_deploymen
 async def test_missing_sandbox_uses_bound_reference_with_large_host_history(env, monkeypatch):
     from sqlalchemy import insert
 
-    from omnigent.db.db_models import SqlConversationMetadata
+    from zof_neutral.db.db_models import SqlConversationMetadata
 
     source_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     host_id = env.conversations.get_conversation(source_id).host_id
@@ -724,7 +724,7 @@ async def test_explicit_managed_child_inherits_profile_and_parent_binding(
     parent = env.conversations.get_conversation(parent_id)
     assert child.parent_conversation_id == parent_id
     assert child.runner_id == parent.runner_id
-    from omnigent.runner.routing import routing_host_id
+    from zof_neutral.runner.routing import routing_host_id
 
     assert routing_host_id(child, env.conversations) == parent.host_id
     assert env.catalog.get_session_snapshot(child.id) == env.profile
@@ -738,7 +738,7 @@ async def test_cancelled_child_is_undone_after_its_profile_binds(env, monkeypatc
     The binding's thread outlives the cancelled await; deleting first would leave its
     profile labels behind on a database that doesn't serialize the two.
     """
-    from omnigent.db.db_models import SqlConversationLabel
+    from zof_neutral.db.db_models import SqlConversationLabel
 
     parent_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     env.app.state.tunnel_registry = env.app.state.profile_test_tunnels
@@ -791,8 +791,8 @@ async def test_cancelled_child_is_undone_after_its_profile_binds(env, monkeypatc
 async def test_foreign_saved_identity_is_rejected_before_credentials_or_provider(
     env, monkeypatch, wake
 ):
-    from omnigent.db.db_models import SqlConversationLabel, current_workspace_id
-    from omnigent.server import sandbox_profiles
+    from zof_neutral.db.db_models import SqlConversationLabel, current_workspace_id
+    from zof_neutral.server import sandbox_profiles
 
     session_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     with env.conversations._conv_session_immediate("seed_legacy_foreign_identity") as transaction:
@@ -828,7 +828,7 @@ async def test_foreign_saved_identity_is_rejected_before_credentials_or_provider
 @pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("legacy_key", ["sandbox_profile:team", "sandbox_profile:id"])
 async def test_malformed_legacy_profile_labels_remain_readable(env, enabled, legacy_key):
-    from omnigent.db.db_models import SqlConversationLabel
+    from zof_neutral.db.db_models import SqlConversationLabel
 
     response = await env.client.post("/v1/sessions", json={"agent_id": env.agent_id})
     assert response.status_code == 201, response.text
@@ -873,7 +873,7 @@ async def test_caller_host_create_clears_runner_when_post_bind_profile_check_fai
         return kwargs["workspace"]
 
     monkeypatch.setattr(
-        "omnigent.server.routes._workspace_validation.validate_workspace", valid_workspace
+        "zof_neutral.server.routes._workspace_validation.validate_workspace", valid_workspace
     )
     require_host = env.catalog.require_session_host
     failed_sessions = []
@@ -965,7 +965,7 @@ async def test_implicit_fork_can_launch_locally_without_provider_access(
         future.set_result({"status": "started"})
 
     monkeypatch.setattr(
-        "omnigent.server.routes._workspace_validation.validate_workspace", valid_workspace
+        "zof_neutral.server.routes._workspace_validation.validate_workspace", valid_workspace
     )
     monkeypatch.setattr(registry, "send_text", successful_launch)
     response = await env.client.post(
@@ -1026,10 +1026,10 @@ async def test_failed_host_launch_restores_profile_binding(
             )
 
     monkeypatch.setattr(registry, "send_text", send_launch)
-    monkeypatch.setattr("omnigent.server.routes.hosts.resolve_launch_timeout_s", lambda: 0.01)
+    monkeypatch.setattr("zof_neutral.server.routes.hosts.resolve_launch_timeout_s", lambda: 0.01)
 
     monkeypatch.setattr(
-        "omnigent.server.routes._workspace_validation.validate_workspace", invalid_workspace
+        "zof_neutral.server.routes._workspace_validation.validate_workspace", invalid_workspace
     )
     bind = env.conversations.bind_profiled_host
 
@@ -1080,7 +1080,7 @@ async def test_failed_host_launch_restores_profile_binding(
         future.set_result({"status": "started"})
 
     monkeypatch.setattr(
-        "omnigent.server.routes._workspace_validation.validate_workspace", valid_workspace
+        "zof_neutral.server.routes._workspace_validation.validate_workspace", valid_workspace
     )
     monkeypatch.setattr(registry, "send_text", successful_launch)
     response = await env.client.post(
@@ -1099,7 +1099,7 @@ async def test_scheduler_profile_database_failure_preserves_owned_session(
     attempted_sessions: list[str] = []
     announce = Mock()
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_core._announce_session_added", announce
+        "zof_neutral.server.routes.sessions.routes_core._announce_session_added", announce
     )
 
     def unavailable_database(session_id):
@@ -2004,7 +2004,7 @@ async def test_revocation_after_acceptance_preserves_owned_failed_session(
     monkeypatch.setattr(env.catalog, "bind_session", revoke_after_acceptance)
     announce = Mock()
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_core._announce_session_added", announce
+        "zof_neutral.server.routes.sessions.routes_core._announce_session_added", announce
     )
     response = (
         await env.client.post(
@@ -2050,7 +2050,7 @@ async def test_rejected_fork_cleans_private_copy_and_preserves_source(
     rejected_agents = []
     announce = Mock()
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_core._announce_session_added", announce
+        "zof_neutral.server.routes.sessions.routes_core._announce_session_added", announce
     )
 
     def revoked_during_fork(session_id, snapshot):
@@ -2090,7 +2090,7 @@ async def test_profiled_rotation_init_failure_preserves_last_host_association(
     monkeypatch: pytest.MonkeyPatch,
     detach_source: bool,
 ) -> None:
-    from omnigent.server.routes.sessions import routes_core
+    from zof_neutral.server.routes.sessions import routes_core
 
     source_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     source = env.conversations.get_conversation(source_id)
@@ -2150,7 +2150,10 @@ async def test_profiled_rotation_init_failure_preserves_last_host_association(
 async def test_profiled_side_chat_init_failure_restores_runner(
     env: _Env, monkeypatch: pytest.MonkeyPatch, previous_runner: str | None
 ) -> None:
-    from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from zof_neutral.stores.conversation_store import (
+        SIDE_CHAT_LABEL_KEY,
+        SIDE_CHAT_SOURCE_LABEL_KEY,
+    )
 
     source_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     env.app.state.tunnel_registry = env.app.state.profile_test_tunnels
@@ -2185,7 +2188,10 @@ async def test_runner_rotation_init_failure_preserves_newer_binding(
     race_window: str,
     profiled_rotation: bool,
 ) -> None:
-    from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from zof_neutral.stores.conversation_store import (
+        SIDE_CHAT_LABEL_KEY,
+        SIDE_CHAT_SOURCE_LABEL_KEY,
+    )
 
     source_id = await env.settled(await env.create("json", sandbox_profile_id="build"))
     source = env.conversations.get_conversation(source_id)

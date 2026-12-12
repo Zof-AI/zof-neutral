@@ -90,7 +90,7 @@ beforeEach(() => {
   loads.commands = {};
 });
 afterEach(() => {
-  delete (window as unknown as { omnigentNative?: unknown }).omnigentNative;
+  delete (window as unknown as { zofNeutralNative?: unknown }).zofNeutralNative;
   vi.restoreAllMocks();
 });
 
@@ -114,7 +114,7 @@ describe("useFeaturePaletteCommands", () => {
     loads.info = info;
     setViewport(width, pointer);
     if (shell) {
-      (window as unknown as { omnigentNative?: { kind: string } }).omnigentNative = {
+      (window as unknown as { zofNeutralNative?: { kind: string } }).zofNeutralNative = {
         kind: shell,
       };
     }

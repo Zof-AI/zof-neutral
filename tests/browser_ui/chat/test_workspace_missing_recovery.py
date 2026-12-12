@@ -106,8 +106,8 @@ def test_continue_missing_workspace_in_another_directory(
         install_chat_session_routes(parent)
         chat.update_session(
             labels={
-                "omnigent.side_chat": "1",
-                "omnigent.side_chat.source_id": parent.session_id,
+                "zof_neutral.side_chat": "1",
+                "zof_neutral.side_chat.source_id": parent.session_id,
             }
         )
     source_snapshot = chat._session()
@@ -130,8 +130,8 @@ def test_continue_missing_workspace_in_another_directory(
         host_online=False,
         created_at=1_704_070_800,
         labels={
-            "omnigent.fork.source_id": chat.session_id,
-            "omnigent.fork.carry_history": "1",
+            "zof_neutral.fork.source_id": chat.session_id,
+            "zof_neutral.fork.carry_history": "1",
         },
     )
     fork.set_items(
@@ -252,9 +252,9 @@ def test_continue_missing_workspace_in_another_directory(
             },
         }
         page.add_init_script(
-            "localStorage.setItem('omnigent:session-workspace-state', "
+            "localStorage.setItem('zof-neutral:session-workspace-state', "
             f"JSON.stringify([{json.dumps(state)}]));"
-            f"localStorage.setItem('omnigent.sideChatInherited:{chat.session_id}', '[]');"
+            f"localStorage.setItem('zof_neutral.sideChatInherited:{chat.session_id}', '[]');"
         )
         page.goto(parent.url)
         if width < 1181:

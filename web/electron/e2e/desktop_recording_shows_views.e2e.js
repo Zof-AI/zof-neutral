@@ -13,7 +13,7 @@
 // the recording claims to show.
 //
 // Run from web/electron after building the SPA:
-//   OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_recording_shows_views.e2e.js
+//   ZOF_NEUTRAL_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_recording_shows_views.e2e.js
 
 "use strict";
 
@@ -103,7 +103,7 @@ async function openView(window, conversationId, url) {
 }
 
 async function setActive(window, conversationId) {
-  return window.evaluate((cid) => window.omnigentDesktop.browserSetActive(cid), conversationId);
+  return window.evaluate((cid) => window.zofNeutralDesktop.browserSetActive(cid), conversationId);
 }
 
 // Poll until the view has actually LANDED on the target origin, racing each
@@ -138,7 +138,7 @@ describe(
     let server;
 
     before(async () => {
-      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-desktop-e2e-"));
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "zof-neutral-desktop-e2e-"));
       server = await spawnServer(tmpDir);
     });
 
@@ -167,8 +167,8 @@ describe(
             .waitFor({ state: "visible", timeout: 20_000 });
           await window.waitForFunction(
             () =>
-              !!window.omnigentDesktop &&
-              typeof window.omnigentDesktop.browserOpenOrNavigate === "function",
+              !!window.zofNeutralDesktop &&
+              typeof window.zofNeutralDesktop.browserOpenOrNavigate === "function",
             null,
             { timeout: 20_000 },
           );

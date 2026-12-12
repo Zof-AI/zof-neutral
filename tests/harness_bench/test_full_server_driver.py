@@ -9,12 +9,12 @@ from typing import Any
 import pytest
 import yaml
 
-from omnigent.spec import load
-from omnigent.tools.manager import ToolManager
 from tests.harness_bench.driver import TurnResult
 from tests.harness_bench.full_server import _TOOL_NAME, _build_bench_agent_config
 from tests.harness_bench.full_server_driver import FullServerDriver
 from tests.harness_bench.profile import BenchProfile
+from zof_neutral.spec import load
+from zof_neutral.tools.manager import ToolManager
 
 _PROFILE = BenchProfile(harness="fake", model="m", env_prefix="HARNESS_FAKE_", marker="MARK")
 

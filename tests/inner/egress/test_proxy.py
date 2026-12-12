@@ -1,4 +1,4 @@
-"""Tests for omnigent.inner.egress.proxy — MITM proxy with rule enforcement."""
+"""Tests for zof_neutral.inner.egress.proxy — MITM proxy with rule enforcement."""
 
 from __future__ import annotations
 
@@ -17,27 +17,27 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.inner.claude_gateway_shim import gateway_body_transform
-from omnigent.inner.claude_model_access import ClaudeModelAccess
-from omnigent.inner.credential_proxy import (
+from zof_neutral.inner.claude_gateway_shim import gateway_body_transform
+from zof_neutral.inner.claude_model_access import ClaudeModelAccess
+from zof_neutral.inner.credential_proxy import (
     CODEX_GATEWAY_TOKEN_ENV,
     SYNTHETIC_CREDENTIAL_PREFIX,
     CredentialRewriteRule,
     RefreshingSecretProvider,
     prepare_credential_proxy_runtime,
 )
-from omnigent.inner.datamodel import (
+from zof_neutral.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
 )
-from omnigent.inner.egress import controller
-from omnigent.inner.egress.ca import ensure_ca, ensure_ca_bundle
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.egress.proxy import EgressProxy, RequestBodyTransform
-from omnigent.inner.egress.rules import parse_rules
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.spec.parser import _parse_credential_proxy
+from zof_neutral.inner.egress import controller
+from zof_neutral.inner.egress.ca import ensure_ca, ensure_ca_bundle
+from zof_neutral.inner.egress.certs import HostCertCache
+from zof_neutral.inner.egress.proxy import EgressProxy, RequestBodyTransform
+from zof_neutral.inner.egress.rules import parse_rules
+from zof_neutral.inner.sandbox import SandboxPolicy
+from zof_neutral.spec.parser import _parse_credential_proxy
 
 
 @pytest.fixture()
@@ -853,11 +853,11 @@ async def test_s2_dns_rebinding_fail_then_loopback_is_blocked_e2e(
 
 def _basic_auth_header_bytes(token: str) -> bytes:
     """Construct the header bytes a well-behaved HTTP client emits
-    when the proxy URL is ``http://omnigent:<token>@host:port``.
+    when the proxy URL is ``http://zof-neutral:<token>@host:port``.
     """
     import base64
 
-    return b"Basic " + base64.b64encode(f"omnigent:{token}".encode())
+    return b"Basic " + base64.b64encode(f"zof-neutral:{token}".encode())
 
 
 @pytest.mark.asyncio
@@ -893,7 +893,7 @@ async def test_s4_proxy_returns_407_without_proxy_authorization(
             f"request. Got: {response[:200]!r}. Regression: a "
             f"same-UID attacker can now use the proxy."
         )
-        assert b'Proxy-Authenticate: Basic realm="omnigent"' in response
+        assert b'Proxy-Authenticate: Basic realm="zof-neutral"' in response
     finally:
         await proxy.stop()
 
@@ -1039,9 +1039,9 @@ def test_s4_check_proxy_auth_is_case_insensitive_on_header_name() -> None:
     proxy._auth_token = "tok"
     import base64
 
-    proxy._expected_auth_value = b"Basic " + base64.b64encode(b"omnigent:tok")
+    proxy._expected_auth_value = b"Basic " + base64.b64encode(b"zof-neutral:tok")
 
-    expected = b"Basic " + base64.b64encode(b"omnigent:tok")
+    expected = b"Basic " + base64.b64encode(b"zof-neutral:tok")
     lower = b"proxy-authorization: " + expected + b"\r\n\r\n"
     mixed = b"Proxy-Authorization: " + expected + b"\r\n\r\n"
     upper = b"PROXY-AUTHORIZATION: " + expected + b"\r\n\r\n"
@@ -1840,7 +1840,7 @@ async def test_connect_blocks_http2_when_host_has_credential_rewrite(
 async def test_connect_blocks_http2_when_relay_requires_http1(
     ca_paths: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch, model_relay: bool
 ) -> None:
-    from omnigent.inner.claude_model_access import ClaudeModelAccess
+    from zof_neutral.inner.claude_model_access import ClaudeModelAccess
 
     cert_path, key_path, bundle_path = ca_paths
     host = "model.example.com"
@@ -1923,7 +1923,7 @@ async def test_claude_relay_scopes_strict_connect_parsing_to_model_host(
     forwarded_headers: bytes | None,
 ) -> None:
     """Ordinary HTTPS remains compatible while signed framing stays strict."""
-    from omnigent.inner.claude_model_access import ClaudeModelAccess
+    from zof_neutral.inner.claude_model_access import ClaudeModelAccess
 
     cert_path, key_path, bundle_path = ca_paths
     host = "model.example.com" if model_host else "ordinary.example.com"
@@ -2010,9 +2010,9 @@ def test_tunnel_parser_defaults_preserve_frozen_signer_framing(
     ca_paths: tuple[Path, Path, Path],
 ) -> None:
     """Signers without a host override retain their frozen route and strict headers."""
-    from omnigent.inner.model_egress import FrozenModelRoute
-    from omnigent.inner.model_signer_service import _SignerRelay
-    from omnigent.inner.model_signing import SigningRejected
+    from zof_neutral.inner.model_egress import FrozenModelRoute
+    from zof_neutral.inner.model_signer_service import _SignerRelay
+    from zof_neutral.inner.model_signing import SigningRejected
 
     cert_path, key_path, bundle_path = ca_paths
     host = "model.example.com"
@@ -2664,7 +2664,7 @@ async def test_running_proxy_refreshes_after_idle_and_recovers_from_source_failu
     token_file.write_text("startup-token")
     clock = Mock(return_value=0.0)
     monkeypatch.setattr(
-        "omnigent.inner.credential_proxy.RefreshingSecretProvider",
+        "zof_neutral.inner.credential_proxy.RefreshingSecretProvider",
         partial(RefreshingSecretProvider, clock=clock),
     )
     binding = (
@@ -3682,7 +3682,7 @@ async def test_http_request_with_upstream_proxy(
 
     server = await asyncio.start_server(upstream_proxy, "127.0.0.1", 0)
     monkeypatch.setenv("http_proxy", proxy_url.format(port=server.sockets[0].getsockname()[1]))
-    caplog.set_level("DEBUG", logger="omnigent.inner.egress.proxy")
+    caplog.set_level("DEBUG", logger="zof_neutral.inner.egress.proxy")
     monkeypatch.setattr(
         asyncio.get_event_loop(),
         "getaddrinfo",

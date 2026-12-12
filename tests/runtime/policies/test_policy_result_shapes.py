@@ -12,8 +12,8 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.spec.types import (
+from zof_neutral.policies.types import EvaluationContext, PolicyResult
+from zof_neutral.spec.types import (
     Phase,
     PolicyAction,
 )

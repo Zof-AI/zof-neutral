@@ -22,21 +22,21 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import claude_launch_permission_mode
-from omnigent.harnesses.claude_native.main import (
+from zof_neutral.harnesses.claude_native.bridge import claude_launch_permission_mode
+from zof_neutral.harnesses.claude_native.main import (
     ClaudeNativeUcodeConfig,
     build_native_claude_terminal_env,
 )
-from omnigent.runner.app import _build_claude_native_base_args, _claude_terminal_env_unset
-from omnigent.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
-from omnigent.runner.native.orchestration import (
+from zof_neutral.runner.app import _build_claude_native_base_args, _claude_terminal_env_unset
+from zof_neutral.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
+from zof_neutral.runner.native.orchestration import (
     _ROUTED_SPAWN_ALLOWED_TOOLS,
     _claude_launch_metadata_from_envelope,
     _load_claude_launch_metadata,
     _load_legacy_claude_launch_metadata,
     _routed_spawn_launch_args,
 )
-from omnigent.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY
+from zof_neutral.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY
 
 
 @pytest.mark.parametrize(
@@ -331,7 +331,7 @@ async def test_claude_legacy_prompt_consumed(
     """Only a stored prompt already recorded as a user turn is omitted."""
     import httpx
 
-    from omnigent.runner.native.orchestration import _claude_legacy_prompt_consumed
+    from zof_neutral.runner.native.orchestration import _claude_legacy_prompt_consumed
 
     requested_cursors: list[str | None] = []
 
@@ -378,7 +378,7 @@ async def test_claude_prompt_in_history_stops_on_a_stalled_cursor(
     """A page that claims more items without a new cursor makes history unknown."""
     import httpx
 
-    from omnigent.runner.native.orchestration import _claude_prompt_in_history
+    from zof_neutral.runner.native.orchestration import _claude_prompt_in_history
 
     requested_cursors: list[str | None] = []
 
@@ -490,8 +490,8 @@ def test_routed_launch_model_reaches_the_terminal_env_as_the_custom_slot() -> No
     slot, which is the only spelling ``/model`` accepts for an id no family
     alias points at (``opus`` here resolves to the newer generation).
     """
-    from omnigent.harnesses.claude_native.main import claude_config_with_launch_model_pinned
-    from omnigent.models.claude_model_vocabulary import claude_model_command_arg
+    from zof_neutral.harnesses.claude_native.main import claude_config_with_launch_model_pinned
+    from zof_neutral.models.claude_model_vocabulary import claude_model_command_arg
 
     config = ClaudeNativeUcodeConfig(
         env={
@@ -561,7 +561,7 @@ def test_claude_terminal_env_disables_refusal_fallback_for_effective_gateway(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The effective Anthropic endpoint decides whether canonical fallback is safe."""
-    from omnigent.harnesses.claude_native import main as claude_native
+    from zof_neutral.harnesses.claude_native import main as claude_native
 
     managed_settings = tmp_path / "managed-settings.json"
     managed_settings.write_text(
@@ -655,7 +655,7 @@ def bridge_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     Yield a bridge dir the claude-native bridge accepts.
 
     ``augment_claude_args`` validates the bridge dir against the real
-    ``$TMPDIR/omnigent-<uid>/claude-native`` root, so a raw ``tmp_path`` is
+    ``$TMPDIR/zof-neutral-<uid>/claude-native`` root, so a raw ``tmp_path`` is
     rejected. Point the bridge root and its trusted parent at the test's temp
     dir the way ``tests/harnesses/claude_native/test_claude_native_bridge.py`` does.
 
@@ -663,14 +663,14 @@ def bridge_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     :param tmp_path: Per-test temp directory.
     :returns: Bridge dir under the patched bridge root.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
     return tmp_path
 
 
 def _augmented(bridge_dir: Path, *, auto_harness: bool) -> list[str]:
     """Run the runner's own claude-native argv composition for one session shape."""
-    from omnigent.harnesses.claude_native.bridge import augment_claude_args
+    from zof_neutral.harnesses.claude_native.bridge import augment_claude_args
 
     note, allowed = _routed_spawn_launch_args(auto_harness)
     return augment_claude_args(
@@ -688,22 +688,22 @@ def test_auto_harness_launch_names_the_routed_spawn_tool_and_preapproves_it(
     """An auto-harness Claude launch carries the note AND the tool allowlist.
 
     Both halves of the live failure: the model reported
-    ``mcp__omnigent__sys_session_create`` as nonexistent (no note, and the
+    ``mcp__zof-neutral__sys_session_create`` as nonexistent (no note, and the
     schema is deferred behind tool search), and Claude Code's don't-ask mode
-    denied the Omnigent MCP call outright (no ``--allowedTools``).
+    denied the Zof Neutral MCP call outright (no ``--allowedTools``).
     """
     args = _augmented(bridge_dir, auto_harness=True)
 
     note = args[args.index("--append-system-prompt") + 1]
-    assert "mcp__omnigent__sys_session_create" in note
-    assert "mcp__omnigent__sys_agent_list" in note
+    assert "mcp__zof-neutral__sys_session_create" in note
+    assert "mcp__zof-neutral__sys_agent_list" in note
     # Bare spellings would send the model looking for a tool Claude does not
     # advertise, which is the bug.
     assert "`sys_session_create`" not in note
     allowed = args[args.index("--allowedTools") + 1].split(",")
-    assert "mcp__omnigent__sys_session_create" in allowed
-    assert "mcp__omnigent__sys_agent_list" in allowed
-    assert "mcp__omnigent__sys_session_send" in allowed
+    assert "mcp__zof-neutral__sys_session_create" in allowed
+    assert "mcp__zof-neutral__sys_agent_list" in allowed
+    assert "mcp__zof-neutral__sys_session_send" in allowed
     assert set(_ROUTED_SPAWN_ALLOWED_TOOLS) <= set(allowed)
 
 
@@ -714,7 +714,7 @@ def test_pinned_harness_launch_argv_is_unchanged(bridge_dir: Path) -> None:
     sessions only; leaking either into a pinned launch would change every
     non-routed native session's command line.
     """
-    from omnigent.harnesses.claude_native.bridge import augment_claude_args
+    from zof_neutral.harnesses.claude_native.bridge import augment_claude_args
 
     baseline = augment_claude_args(
         ("--model", "databricks-claude-sonnet-5"),
@@ -768,11 +768,11 @@ async def test_claude_launch_metadata_log_includes_permission_mode(
 
     import httpx
 
-    from omnigent.runner.session_init_protocol import (
+    from zof_neutral.runner.session_init_protocol import (
         SESSION_INIT_PROTOCOL_VERSION,
         RunnerSessionInitEnvelope,
     )
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     mode = "plan" if role else "auto"
     requests: list[httpx.Request] = []
@@ -794,7 +794,7 @@ async def test_claude_launch_metadata_log_includes_permission_mode(
         },
     )
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.runner.app"):
         async with httpx.AsyncClient(
             transport=httpx.MockTransport(handler), base_url="http://runner"
         ) as client:
@@ -821,7 +821,7 @@ async def test_claude_launch_metadata_log_excludes_unknown_permission_mode(
 ) -> None:
     import logging
 
-    from omnigent.runner.session_init_protocol import (
+    from zof_neutral.runner.session_init_protocol import (
         SESSION_INIT_PROTOCOL_VERSION,
         RunnerSessionInitEnvelope,
     )
@@ -839,7 +839,7 @@ async def test_claude_launch_metadata_log_excludes_unknown_permission_mode(
         },
     )
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.runner.app"):
         await _load_claude_launch_metadata(
             server_client=None,  # type: ignore[arg-type]
             session_id="conv_unknown",
@@ -869,7 +869,7 @@ async def test_legacy_claude_launch_metadata_log_includes_permission_mode(
             json={"terminal_launch_args": ["--permission-mode=plan"]},
         )
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.INFO, logger="zof_neutral.runner.app"):
         async with httpx.AsyncClient(
             transport=httpx.MockTransport(handler), base_url="http://runner"
         ) as client:
@@ -888,7 +888,7 @@ async def test_legacy_claude_launch_metadata_log_includes_permission_mode(
 async def test_legacy_claude_metadata_keeps_one_request_and_defaults(result: int | str) -> None:
     import httpx
 
-    from omnigent.runner.native import orchestration
+    from zof_neutral.runner.native import orchestration
 
     requests: list[httpx.Request] = []
 
@@ -934,12 +934,12 @@ def test_ordinary_launch_args_do_not_import_factory(
 ) -> None:
     import builtins
 
-    from omnigent.runner.native.orchestration import _factory_launch_args
+    from zof_neutral.runner.native.orchestration import _factory_launch_args
 
     original_import = builtins.__import__
 
     def guarded_import(name: str, *args: object, **kwargs: object) -> object:
-        assert name != "omnigent.factory" and not name.startswith("omnigent.factory.")
+        assert name != "zof_neutral.factory" and not name.startswith("zof_neutral.factory.")
         return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", guarded_import)
@@ -970,7 +970,7 @@ def test_envelope_metadata_reads_the_auto_harness_flag(
     harness_override: str | None,
     expected: bool,
 ) -> None:
-    from omnigent.runner.session_init_protocol import (
+    from zof_neutral.runner.session_init_protocol import (
         SESSION_INIT_PROTOCOL_VERSION,
         RunnerSessionInitEnvelope,
     )
@@ -1041,16 +1041,16 @@ async def test_runner_launch_error_is_logged_before_cancellable_diagnostic_drain
 
     import httpx
 
-    from omnigent.harnesses.claude_native import diagnostics
-    from omnigent.runner.native import orchestration
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.harnesses.claude_native import diagnostics
+    from zof_neutral.runner.native import orchestration
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.ensure_claude_workspace_trusted",
+        "zof_neutral.harnesses.claude_native.bridge.ensure_claude_workspace_trusted",
         lambda *_args, **_kwargs: None,
     )
-    monkeypatch.setattr("omnigent.inference_config.load_runtime_inference_config", dict)
-    monkeypatch.setattr("omnigent.config.load_effective_config", dict)
+    monkeypatch.setattr("zof_neutral.inference_config.load_runtime_inference_config", dict)
+    monkeypatch.setattr("zof_neutral.config.load_effective_config", dict)
     monkeypatch.setattr(orchestration, "resolve_cli_binary", lambda _: None)
     # Keep application traceback renderers out of this synchronization test.
     logger = logging.getLogger(f"{__name__}.launch_failure")
@@ -1061,7 +1061,7 @@ async def test_runner_launch_error_is_logged_before_cancellable_diagnostic_drain
     session_id = "conv_launch_cancelled_during_drain"
     original_error = httpx.ConnectError("original launch transport failure")
     registry = Mock(spec=SessionResourceRegistry)
-    registry.client_surface_env.return_value = {"OMNIGENT_CLIENT_SURFACE": "desktop"}
+    registry.client_surface_env.return_value = {"ZOF_NEUTRAL_CLIENT_SURFACE": "desktop"}
     registry.launch_required_terminal.side_effect = original_error
     session_init = _claude_auto_create_session_init(session_id, bridge_dir)
     loop = asyncio.get_running_loop()
@@ -1195,8 +1195,8 @@ def test_claude_terminal_launch_env_matches_pane_environment(
     :param expected_home: Expected ``HOME`` in the launch env.
     :param expected_config_dir: Expected ``CLAUDE_CONFIG_DIR``, or ``None`` when unset.
     """
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     monkeypatch.setenv("HOME", "/home/runner")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", "/runner/claude")
@@ -1220,8 +1220,8 @@ def test_claude_terminal_launch_env_expands_the_pane_locale_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``env -S`` sees the UTF-8 locale the pane adds when the runner sets none."""
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     monkeypatch.delenv("LANG", raising=False)
     monkeypatch.delenv("LC_ALL", raising=False)
@@ -1244,9 +1244,9 @@ def test_claude_trust_seeding_never_expands_runner_auth_secrets(
 
     :param secret_name: A runner-auth secret variable name.
     """
-    from omnigent.harnesses.claude_native.bridge import ensure_claude_workspace_trusted
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.harnesses.claude_native.bridge import ensure_claude_workspace_trusted
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     token = "dummy-binding-token"
     workspace = tmp_path / "workspace"
@@ -1277,8 +1277,8 @@ def test_claude_terminal_launch_cwd_uses_terminal_os_env_resolution(tmp_path: Pa
     An explicit ``os_env`` cwd wins, and ``inherit`` takes the parent os_env's
     cwd, both resolved through symlinks like the launched pane's cwd.
     """
-    from omnigent.inner.datamodel import OSEnvSpec, TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.inner.datamodel import OSEnvSpec, TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -1294,8 +1294,8 @@ def test_claude_terminal_launch_cwd_uses_terminal_os_env_resolution(tmp_path: Pa
 
 def test_claude_terminal_launch_cwd_applies_env_chdir(tmp_path: Path) -> None:
     """An ``env --chdir`` wrapper moves the seeded cwd to Claude's real cwd."""
-    from omnigent.inner.datamodel import OSEnvSpec, TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.inner.datamodel import OSEnvSpec, TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     workspace = tmp_path / "workspace"
     (workspace / "sub").mkdir(parents=True)
@@ -1312,9 +1312,9 @@ def test_claude_terminal_launch_cwd_rejects_an_unsearchable_env_chdir_target(
     tmp_path: Path,
 ) -> None:
     """``env -C`` cannot enter a directory without search permission, so seeding stops."""
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.inner.datamodel import OSEnvSpec, TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
+    from zof_neutral.inner.datamodel import OSEnvSpec, TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     locked = tmp_path / "locked"
     locked.mkdir()
@@ -1325,7 +1325,7 @@ def test_claude_terminal_launch_cwd_rejects_an_unsearchable_env_chdir_target(
         os_env=OSEnvSpec(type="caller_process", cwd=str(tmp_path)),
     )
     try:
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(ZofNeutralError) as excinfo:
             orchestration._claude_terminal_launch_cwd(spec, None)
     finally:
         locked.chmod(0o700)
@@ -1364,8 +1364,8 @@ def test_claude_terminal_launch_env_keeps_pre_wrapper_env_for_unparsed_env_forms
 
     :param args: Wrapper args the parser cannot model.
     """
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     runner_config = tmp_path / "runner-claude"
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
@@ -1384,7 +1384,7 @@ def test_claude_terminal_launch_env_keeps_pre_wrapper_env_for_unparsed_env_forms
     ]
     assert values and all(value not in caplog.text for value in values)
 
-    from omnigent.mcp_disabled_servers import McpStrictModeError
+    from zof_neutral.mcp_disabled_servers import McpStrictModeError
 
     with pytest.raises(McpStrictModeError, match="configured env wrapper") as refused:
         orchestration._claude_terminal_launch_env(
@@ -1403,9 +1403,9 @@ def test_unparsed_env_wrapper_seeds_the_runner_config_not_a_literal_path(
     The unexpanded ``$HOME`` text must not become a literal directory in the
     workspace.
     """
-    from omnigent.harnesses.claude_native.bridge import ensure_claude_workspace_trusted
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runner.native import orchestration
+    from zof_neutral.harnesses.claude_native.bridge import ensure_claude_workspace_trusted
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.runner.native import orchestration
 
     runner_config = tmp_path / "runner-claude"
     workspace = tmp_path / "workspace"
@@ -1429,7 +1429,7 @@ def _claude_auto_create_session_init(session_id: str, workspace: Path):
     :param workspace: Session workspace, e.g. the ``bridge_dir`` fixture.
     :returns: A :class:`RunnerSessionInitEnvelope` rooted at *workspace*.
     """
-    from omnigent.runner.session_init_protocol import (
+    from zof_neutral.runner.session_init_protocol import (
         SESSION_INIT_PROTOCOL_VERSION,
         RunnerSessionInitEnvelope,
         RunnerSessionInitSnapshot,
@@ -1466,11 +1466,11 @@ async def _auto_create_claude_terminal_for_test(
 
     import httpx
 
-    from omnigent.harnesses.claude_native import diagnostics
-    from omnigent.runner.native import orchestration
+    from zof_neutral.harnesses.claude_native import diagnostics
+    from zof_neutral.runner.native import orchestration
 
-    monkeypatch.setattr("omnigent.inference_config.load_runtime_inference_config", dict)
-    monkeypatch.setattr("omnigent.config.load_effective_config", dict)
+    monkeypatch.setattr("zof_neutral.inference_config.load_runtime_inference_config", dict)
+    monkeypatch.setattr("zof_neutral.config.load_effective_config", dict)
     monkeypatch.setattr(orchestration, "resolve_cli_binary", lambda _: None)
     monkeypatch.setattr(diagnostics, "ClaudeDebugLogFollower", lambda _: Mock())
     await orchestration._auto_create_claude_terminal(
@@ -1492,15 +1492,15 @@ async def test_auto_launch_prepares_configured_caller_settings(
 ) -> None:
     from unittest.mock import AsyncMock, Mock
 
-    from omnigent.harnesses.claude_native import settings_validation
-    from omnigent.inner.terminal import TerminalInstance
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.harnesses.claude_native import settings_validation
+    from zof_neutral.inner.terminal import TerminalInstance
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     registry = Mock(spec=SessionResourceRegistry)
     validator = AsyncMock()
     monkeypatch.setattr(settings_validation, "validate_caller_settings", validator)
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_args",
+        "zof_neutral.harness_startup_config.resolve_harness_args",
         lambda _harness, args, cfg=None: [
             "--settings",
             '{"env":{"CALLER_VALUE":"configured"}}',
@@ -1508,7 +1508,7 @@ async def test_auto_launch_prepares_configured_caller_settings(
         ],
     )
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_command", lambda *_a, **_k: command
+        "zof_neutral.harness_startup_config.resolve_harness_command", lambda *_a, **_k: command
     )
     observed = []
 
@@ -1563,11 +1563,11 @@ async def test_auto_create_claude_terminal_seeds_trust_with_launch_env(
     """
     from unittest.mock import Mock
 
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     seeded: list[tuple[Path, dict[str, str] | None, tuple[Path, ...]]] = []
     registry = Mock(spec=SessionResourceRegistry)
-    registry.client_surface_env.return_value = {"OMNIGENT_CLIENT_SURFACE": "desktop"}
+    registry.client_surface_env.return_value = {"ZOF_NEUTRAL_CLIENT_SURFACE": "desktop"}
     registry.launch_required_terminal.side_effect = RuntimeError("stop after seeding")
 
     def record_seed(
@@ -1586,13 +1586,13 @@ async def test_auto_create_claude_terminal_seeds_trust_with_launch_env(
     monkeypatch.setenv("HOME", str(bridge_dir / "home"))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", "/runner/claude")
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.ensure_claude_workspace_trusted", record_seed
+        "zof_neutral.harnesses.claude_native.bridge.ensure_claude_workspace_trusted", record_seed
     )
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_command", lambda *_a, **_k: "env"
+        "zof_neutral.harness_startup_config.resolve_harness_command", lambda *_a, **_k: "env"
     )
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_args",
+        "zof_neutral.harness_startup_config.resolve_harness_args",
         lambda _harness, cli_args, cfg=None: [
             "CLAUDE_CONFIG_DIR=/launch/claude",
             "claude",
@@ -1629,8 +1629,8 @@ async def test_auto_create_claude_terminal_logs_stage_timings(
     import logging
     from unittest.mock import Mock
 
-    from omnigent.entities.session_resources import SessionResourceView
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.entities.session_resources import SessionResourceView
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     registry = Mock(spec=SessionResourceRegistry)
     registry.launch_required_terminal.return_value = SessionResourceView(
@@ -1644,12 +1644,12 @@ async def test_auto_create_claude_terminal_logs_stage_timings(
     publish_event = Mock(side_effect=RuntimeError("stop after launch"))
     # Keep the real trust seeder away from the developer's ~/.claude.json.
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.ensure_claude_workspace_trusted",
+        "zof_neutral.harnesses.claude_native.bridge.ensure_claude_workspace_trusted",
         lambda *_args, **_kwargs: None,
     )
 
     with (
-        caplog.at_level(logging.INFO, logger="omnigent.runner.app"),
+        caplog.at_level(logging.INFO, logger="zof_neutral.runner.app"),
         pytest.raises(RuntimeError, match="stop after launch"),
     ):
         await _auto_create_claude_terminal_for_test(
@@ -1706,8 +1706,8 @@ async def test_auto_create_claude_terminal_cleans_routers_when_trust_seeding_fai
     """
     from unittest.mock import Mock
 
-    from omnigent.runner.native import orchestration
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.runner.native import orchestration
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     subagent_router = object() if subagent_started else None
     turn_router = object() if turn_started else None
@@ -1733,10 +1733,10 @@ async def test_auto_create_claude_terminal_cleans_routers_when_trust_seeding_fai
     monkeypatch.setattr(orchestration, "_shutdown_session_router_async", record_subagent_shutdown)
     monkeypatch.setattr(orchestration, "_shutdown_session_turn_router_async", record_turn_shutdown)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.ensure_claude_workspace_trusted", failing_seed
+        "zof_neutral.harnesses.claude_native.bridge.ensure_claude_workspace_trusted", failing_seed
     )
     registry = Mock(spec=SessionResourceRegistry)
-    registry.client_surface_env.return_value = {"OMNIGENT_CLIENT_SURFACE": "desktop"}
+    registry.client_surface_env.return_value = {"ZOF_NEUTRAL_CLIENT_SURFACE": "desktop"}
 
     with pytest.raises(ValueError, match="config is not a JSON object"):
         await _auto_create_claude_terminal_for_test(
@@ -1780,8 +1780,8 @@ async def test_auto_create_claude_terminal_seed_cleanup_attempts_both_shutdowns(
     """
     from unittest.mock import Mock
 
-    from omnigent.runner.native import orchestration
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.runner.native import orchestration
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     subagent_router = object()
     turn_router = object()
@@ -1808,10 +1808,10 @@ async def test_auto_create_claude_terminal_seed_cleanup_attempts_both_shutdowns(
     monkeypatch.setattr(orchestration, "_shutdown_session_router_async", failing_subagent_shutdown)
     monkeypatch.setattr(orchestration, "_shutdown_session_turn_router_async", record_turn_shutdown)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.ensure_claude_workspace_trusted", failing_seed
+        "zof_neutral.harnesses.claude_native.bridge.ensure_claude_workspace_trusted", failing_seed
     )
     registry = Mock(spec=SessionResourceRegistry)
-    registry.client_surface_env.return_value = {"OMNIGENT_CLIENT_SURFACE": "desktop"}
+    registry.client_surface_env.return_value = {"ZOF_NEUTRAL_CLIENT_SURFACE": "desktop"}
 
     with pytest.raises(propagated):
         await _auto_create_claude_terminal_for_test(
@@ -1856,11 +1856,11 @@ async def test_auto_create_claude_terminal_seeds_env_chdir_with_relative_config_
     import json
     from unittest.mock import Mock
 
-    from omnigent.runner.resource_registry import SessionResourceRegistry
     from tests._helpers.mcp_disabled_servers import (
         isolate_claude_settings,
         write_mcp_inheritance,
     )
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     workspace = isolate_claude_settings(monkeypatch, tmp_path / "workspace")
     (workspace / "sub").mkdir(parents=True)
@@ -1871,7 +1871,7 @@ async def test_auto_create_claude_terminal_seeds_env_chdir_with_relative_config_
         monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     else:
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", config_dir)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "omnigent-config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "zof-neutral-config"))
     write_mcp_inheritance({"inherit": False})
     inherited = {
         workspace / "sub/.claude/settings.json": "launch_project",
@@ -1889,7 +1889,7 @@ async def test_auto_create_claude_terminal_seeds_env_chdir_with_relative_config_
         )
     monkeypatch.delenv("CLAUDE_CODE_CUSTOM_OAUTH_URL", raising=False)
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_command",
+        "zof_neutral.harness_startup_config.resolve_harness_command",
         lambda *_a, **_k: "env" if wrapped else "claude",
     )
 
@@ -1908,11 +1908,11 @@ async def test_auto_create_claude_terminal_seeds_env_chdir_with_relative_config_
         ]
 
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_args",
+        "zof_neutral.harness_startup_config.resolve_harness_args",
         launch_args,
     )
     registry = Mock(spec=SessionResourceRegistry)
-    registry.client_surface_env.return_value = {"OMNIGENT_CLIENT_SURFACE": "desktop"}
+    registry.client_surface_env.return_value = {"ZOF_NEUTRAL_CLIENT_SURFACE": "desktop"}
     registry.launch_required_terminal.side_effect = RuntimeError("stop after seeding")
 
     with pytest.raises(RuntimeError, match="stop after seeding"):
@@ -1939,17 +1939,17 @@ async def test_auto_create_claude_terminal_refuses_unresolved_strict_mcp_wrapper
     """Strict discovery refuses an unresolved wrapper before seeding or launching."""
     from unittest.mock import Mock
 
-    from omnigent.mcp_disabled_servers import McpStrictModeError
-    from omnigent.runner.resource_registry import SessionResourceRegistry
     from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
+    from zof_neutral.mcp_disabled_servers import McpStrictModeError
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "config"))
     write_mcp_inheritance({"inherit": False})
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_command", lambda *_a, **_k: "env"
+        "zof_neutral.harness_startup_config.resolve_harness_command", lambda *_a, **_k: "env"
     )
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_args",
+        "zof_neutral.harness_startup_config.resolve_harness_args",
         lambda _harness, cli_args, cfg=None: ["-v", "claude", *cli_args],
     )
     registry = Mock(spec=SessionResourceRegistry)
@@ -1985,8 +1985,8 @@ async def test_auto_create_claude_terminal_preaccepts_bypass_only_for_resolved_w
     """
     from unittest.mock import Mock
 
-    from omnigent.runner.resource_registry import SessionResourceRegistry
     from tests._helpers.mcp_disabled_servers import isolate_claude_settings
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     resolved = form in {"default", "env"}
     workspace = isolate_claude_settings(monkeypatch, tmp_path / "workspace")
@@ -2002,7 +2002,7 @@ async def test_auto_create_claude_terminal_preaccepts_bypass_only_for_resolved_w
     (wrapper_config / "settings.json").write_text(bypass if reads_wrapper else "{}")
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(runner_config))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "omnigent-config"))
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path / "zof-neutral-config"))
     monkeypatch.delenv("CLAUDE_CODE_CUSTOM_OAUTH_URL", raising=False)
     command = {"default": "claude", "sh": "sh"}.get(form, "env")
     assignment = f"CLAUDE_CONFIG_DIR={wrapper_config}"
@@ -2017,11 +2017,11 @@ async def test_auto_create_claude_terminal_preaccepts_bypass_only_for_resolved_w
         }[form]
 
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_command", lambda *_a, **_k: command
+        "zof_neutral.harness_startup_config.resolve_harness_command", lambda *_a, **_k: command
     )
-    monkeypatch.setattr("omnigent.harness_startup_config.resolve_harness_args", launch_args)
+    monkeypatch.setattr("zof_neutral.harness_startup_config.resolve_harness_args", launch_args)
     registry = Mock(spec=SessionResourceRegistry)
-    registry.client_surface_env.return_value = {"OMNIGENT_CLIENT_SURFACE": "desktop"}
+    registry.client_surface_env.return_value = {"ZOF_NEUTRAL_CLIENT_SURFACE": "desktop"}
     registry.launch_required_terminal.side_effect = RuntimeError("stop after seeding")
 
     with pytest.raises(RuntimeError, match="stop after seeding"):
@@ -2056,8 +2056,8 @@ async def test_auto_create_claude_terminal_rejects_missing_env_chdir_target(
     """
     from unittest.mock import Mock
 
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -2066,10 +2066,10 @@ async def test_auto_create_claude_terminal_rejects_missing_env_chdir_target(
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_command", lambda *_a, **_k: "env"
+        "zof_neutral.harness_startup_config.resolve_harness_command", lambda *_a, **_k: "env"
     )
     monkeypatch.setattr(
-        "omnigent.harness_startup_config.resolve_harness_args",
+        "zof_neutral.harness_startup_config.resolve_harness_args",
         lambda _harness, cli_args, cfg=None: [
             *chdir_args,
             f"CLAUDE_CONFIG_DIR={config_dir}",
@@ -2078,9 +2078,9 @@ async def test_auto_create_claude_terminal_rejects_missing_env_chdir_target(
         ],
     )
     registry = Mock(spec=SessionResourceRegistry)
-    registry.client_surface_env.return_value = {"OMNIGENT_CLIENT_SURFACE": "desktop"}
+    registry.client_surface_env.return_value = {"ZOF_NEUTRAL_CLIENT_SURFACE": "desktop"}
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         await _auto_create_claude_terminal_for_test(
             monkeypatch, session_id="conv_missing_chdir", workspace=workspace, registry=registry
         )
@@ -2103,7 +2103,7 @@ def test_claude_terminal_env_unsets_tmux_for_bash_tool_commands(
         ["bash", "-c", f'. {shlex.quote(env_file)}; echo "${{TMUX-unset}} ${{TMUX_PANE-unset}}"'],
         env={
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-            "TMUX": "/tmp/omnigent-terminal-ab12/tmux.sock,4242,0",
+            "TMUX": "/tmp/zof-neutral-terminal-ab12/tmux.sock,4242,0",
             "TMUX_PANE": "%0",
         },
         capture_output=True,

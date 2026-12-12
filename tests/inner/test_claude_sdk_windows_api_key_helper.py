@@ -19,9 +19,9 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from claude_agent_sdk import ClaudeAgentOptions
 
-from omnigent.inner import claude_sdk_executor as ex
-from omnigent.inner import claude_sdk_key_file as key_files
-from omnigent.inner.claude_sdk_key_file import PrivateStaticKeyFile
+from zof_neutral.inner import claude_sdk_executor as ex
+from zof_neutral.inner import claude_sdk_key_file as key_files
+from zof_neutral.inner.claude_sdk_key_file import PrivateStaticKeyFile
 
 _FAKE_WIN_PYTHON = r"C:\Program Files\Python312\python.exe"
 
@@ -43,7 +43,7 @@ DUMMY_TOKENS = [
 
 
 def _static_cmd(token: str) -> str:
-    """Build the command exactly as Omnigent's producers do."""
+    """Build the command exactly as Zof Neutral's producers do."""
     return f"printf %s {shlex.quote(token)}"
 
 
@@ -52,8 +52,8 @@ def _static_cmd(token: str) -> str:
 
 @pytest.mark.parametrize("token", DUMMY_TOKENS)
 def test_static_printf_secret_matches_provider_producer(token: str) -> None:
-    from omnigent.onboarding.provider_config import FamilyConfig
-    from omnigent.runtime.workflow import _provider_auth_command
+    from zof_neutral.onboarding.provider_config import FamilyConfig
+    from zof_neutral.runtime.workflow import _provider_auth_command
 
     family = FamilyConfig(base_url="https://gateway.invalid/anthropic", api_key=token)
     assert ex._static_printf_secret(_provider_auth_command(family)) == token
@@ -281,7 +281,7 @@ async def test_failed_client_creation_removes_its_static_key_file(
             assert "dummy-lifecycle-key" not in caplog.text
     key_files_created[0].close()
     assert paths and not paths[0].parent.exists()
-    assert not list(tmp_path.glob("omnigent-claude-key-*"))
+    assert not list(tmp_path.glob("zof-neutral-claude-key-*"))
 
 
 @pytest.mark.asyncio
@@ -318,7 +318,7 @@ async def test_static_key_file_lives_until_its_cached_client_closes(
         )
         assert reused is first and constructed == [first]
         assert key_file.path.read_bytes() == b"dummy-cached-key"
-        assert len(list(tmp_path.glob("omnigent-claude-key-*"))) == 1
+        assert len(list(tmp_path.glob("zof-neutral-claude-key-*"))) == 1
 
         async def force_close(_client: Client) -> None:
             assert key_file.path.exists()
@@ -419,7 +419,7 @@ def test_windows_key_file_has_a_protected_current_user_acl() -> None:
     script = """
 $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $sidType = [System.Security.Principal.SecurityIdentifier]
-foreach ($path in @($env:OMNI_TEST_KEY_DIRECTORY, $env:OMNI_TEST_KEY_PATH)) {
+foreach ($path in @($env:ZOF_NEUTRAL_TEST_KEY_DIRECTORY, $env:ZOF_NEUTRAL_TEST_KEY_PATH)) {
     $acl = Get-Acl -LiteralPath $path
     $rules = @($acl.Access)
     if (!$acl.AreAccessRulesProtected -or $rules.Count -ne 1) { throw 'ACL is not private' }
@@ -431,7 +431,7 @@ foreach ($path in @($env:OMNI_TEST_KEY_DIRECTORY, $env:OMNI_TEST_KEY_PATH)) {
         $rules[0].FileSystemRights -ne 'FullControl') { throw 'Wrong rights' }
 }
 Write-Output 'owner-only ACL verified'
-$directory = $env:OMNI_TEST_KEY_DIRECTORY
+$directory = $env:ZOF_NEUTRAL_TEST_KEY_DIRECTORY
 $acl = Get-Acl -LiteralPath $directory
 $world = [System.Security.Principal.SecurityIdentifier]::new('S-1-1-0')
 $rule = [System.Security.AccessControl.FileSystemAccessRule]::new($world, 'Read', 'Allow')
@@ -449,8 +449,8 @@ Set-Acl -LiteralPath $directory -AclObject $acl
             ],
             env={
                 **os.environ,
-                "OMNI_TEST_KEY_DIRECTORY": str(key_file.directory),
-                "OMNI_TEST_KEY_PATH": str(key_file.path),
+                "ZOF_NEUTRAL_TEST_KEY_DIRECTORY": str(key_file.directory),
+                "ZOF_NEUTRAL_TEST_KEY_PATH": str(key_file.path),
             },
             capture_output=True,
             timeout=30,
@@ -486,4 +486,4 @@ def test_windows_key_file_cleans_up_when_permissions_cannot_be_verified(
     with pytest.raises(RuntimeError, match="Could not create a private"):
         PrivateStaticKeyFile("dummy-unwritten-key")
     assert checked
-    assert not list(tmp_path.glob("omnigent-claude-key-*"))
+    assert not list(tmp_path.glob("zof-neutral-claude-key-*"))

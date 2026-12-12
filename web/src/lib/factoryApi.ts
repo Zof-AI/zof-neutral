@@ -3,7 +3,7 @@
 import { authenticatedFetch } from "./identity";
 import { managerSetupFetch } from "./managerRouting";
 import { getApiBasePath } from "./basePath";
-import { getOmnigentServerIdentity } from "./host";
+import { getZofNeutralServerIdentity } from "./host";
 import { formatSessionCostUsd } from "./formatCost";
 import { LEVEL_EDIT, LEVEL_MANAGE } from "./permissionsApi";
 import { ApiError, apiErrorFromResponse } from "./sessionsApi";
@@ -544,7 +544,7 @@ export const factoryKeys = {
       projectId,
       "board",
       "view",
-      getOmnigentServerIdentity(),
+      getZofNeutralServerIdentity(),
       getApiBasePath(),
       viewer,
       actions.needs ?? null,
@@ -556,7 +556,7 @@ export const factoryKeys = {
       projectId,
       "board",
       "read-state",
-      getOmnigentServerIdentity(),
+      getZofNeutralServerIdentity(),
       getApiBasePath(),
       viewer,
     ] as const,

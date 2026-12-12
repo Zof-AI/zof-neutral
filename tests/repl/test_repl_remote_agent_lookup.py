@@ -11,15 +11,15 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from omnigent_client import OmnigentError, RegisteredAgent
-from omnigent_client._sessions import Session
-from omnigent_ui_sdk import TerminalHost
+from zof_neutral_client import RegisteredAgent, ZofNeutralError
+from zof_neutral_client._sessions import Session
+from zof_neutral_ui_sdk import TerminalHost
 
-import omnigent.host.identity as identity
-from omnigent import session_host
-from omnigent.chat import _server_headers
-from omnigent.cli_auth import open_sdk_client
-from omnigent.repl._repl import _SessionsChatReplAdapter
+import zof_neutral.host.identity as identity
+from zof_neutral import session_host
+from zof_neutral.chat import _server_headers
+from zof_neutral.cli_auth import open_sdk_client
+from zof_neutral.repl._repl import _SessionsChatReplAdapter
 
 FIRST_SESSION = "a1" * 16
 NEXT_SESSION = "b2" * 16
@@ -193,7 +193,7 @@ async def test_remote_repl_runner_startup_uses_sdk_host_policy(
             assert requests == ["GET /v1/runners", "GET /v1/hosts"]
             assert adapter.session_id is None
         elif scenario == "launch-error":
-            with pytest.raises(OmnigentError, match="Host launch refused"):
+            with pytest.raises(ZofNeutralError, match="Host launch refused"):
                 await adapter._ensure_session()
             assert adapter.session_id is None
         else:
@@ -275,8 +275,8 @@ async def test_new_session_does_not_inherit_previous_launch_routing(
     monkeypatch.setattr(
         identity, "load_host_identity_if_present", lambda: SimpleNamespace(host_id="host_local")
     )
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "host_unrelated")
+    monkeypatch.setenv("ZOF_NEUTRAL_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_SLICE_KEY", "host_unrelated")
     first = {
         "id": FIRST_SESSION,
         "agent_id": "ag_selected",

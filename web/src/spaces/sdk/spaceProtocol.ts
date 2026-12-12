@@ -1,4 +1,4 @@
-// Wire protocol between an uploaded space frame and the Omnigent web app.
+// Wire protocol between an uploaded space frame and the Zof Neutral web app.
 // Framework-independent: no React or app imports, so the frame runtime, the
 // host bridge and their tests share one definition of the envelope and its budgets.
 
@@ -6,12 +6,12 @@ export const SPACE_PROTOCOL_VERSION = 1;
 export const SPACE_SDK_VERSION = 1;
 
 /** Window messages exchanged before the per-mount MessagePort exists. */
-export const SPACE_HELLO_MESSAGE_TYPE = "omnigentSpace:hello";
-export const SPACE_CONNECT_MESSAGE_TYPE = "omnigentSpace:connect";
+export const SPACE_HELLO_MESSAGE_TYPE = "zofNeutralSpace:hello";
+export const SPACE_CONNECT_MESSAGE_TYPE = "zofNeutralSpace:connect";
 /** Sent by the frame as its document is about to leave the page; the host stops the frame. */
-export const SPACE_LEAVING_MESSAGE_TYPE = "omnigentSpace:leaving";
+export const SPACE_LEAVING_MESSAGE_TYPE = "zofNeutralSpace:leaving";
 /** Sent by the frame to report an error in its own document; carries enumerated values only. */
-export const SPACE_REPORT_MESSAGE_TYPE = "omnigentSpace:report";
+export const SPACE_REPORT_MESSAGE_TYPE = "zofNeutralSpace:report";
 
 /**
  * Budgets enforced by both sides. The server is the authorization boundary; these only
@@ -60,8 +60,8 @@ export const SPACE_DATA_METHODS = [
 /**
  * `sessions.v1.pendingInput` says which of the viewer's sessions wait for their answer (a question
  * or a permission approval), and with `subscribe` keeps telling the frame as that changes.
- * `sessions.v1.showPendingInput` asks Omnigent to show a session's own answer UI beside an element,
- * after a click in the space. Omnigent draws that UI and takes the answer itself: space code never
+ * `sessions.v1.showPendingInput` asks Zof Neutral to show a session's own answer UI beside an element,
+ * after a click in the space. Zof Neutral draws that UI and takes the answer itself: space code never
  * sees the question, its options or the answer, and has no way to answer.
  */
 export const SPACE_SESSION_METHODS = [
@@ -70,7 +70,7 @@ export const SPACE_SESSION_METHODS = [
   "sessions.v1.showPendingInput",
 ] as const;
 /**
- * Open an Omnigent page. They need no capability: the page is one the viewer could open by
+ * Open a Zof Neutral page. They need no capability: the page is one the viewer could open by
  * URL, nothing starts until the viewer acts on it, and the host opens it only right after a
  * click inside the app.
  */
@@ -100,7 +100,7 @@ export const SPACE_AGENT_METHODS = ["agent.v1.request", "agent.v1.progress"] as 
 
 /**
  * `ui.v1.selection` reports what the viewer selected in the space (or `null` once cleared), so
- * Omnigent can offer Reply and Ask in side chat for it, as in a session. The SDK sends it by
+ * Zof Neutral can offer Reply and Ask in side chat for it, as in a session. The SDK sends it by
  * itself; spaces do not call it.
  */
 export const SPACE_UI_METHODS = ["ui.v1.selection"] as const;
@@ -188,7 +188,7 @@ export const SPACE_ERROR_CODES: ReadonlySet<string> = new Set<SpaceErrorCode>([
 /**
  * In-frame errors a frame or its host reports to the server. Each category lists the details it
  * may carry; a category with none takes no detail. The server accepts exactly these values, so
- * a report never carries content. Keep `server` in `omnigent/spaces/frame_errors.py` in step.
+ * a report never carries content. Keep `server` in `zof_neutral/spaces/frame_errors.py` in step.
  */
 export const SPACE_FRAME_ERROR_DETAILS = {
   /** An uncaught error or rejected promise in the frame's script, by its error name. */
@@ -272,7 +272,7 @@ export interface SpaceInitContext {
   theme?: SpaceTheme;
 }
 
-/** The app's look as a frame applies it: its scheme and the values of the design tokens (`--omni-*`). */
+/** The app's look as a frame applies it: its scheme and the values of the design tokens (`--zof-neutral-*`). */
 export interface SpaceTheme {
   colorScheme: "light" | "dark";
   tokens: Record<string, string>;

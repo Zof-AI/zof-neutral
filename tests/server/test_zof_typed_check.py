@@ -2,7 +2,7 @@
 
 import pytest
 
-from omnigent.server.zof_speaker import typed_check_notice
+from zof_neutral.server.zof_speaker import typed_check_notice
 
 SHA = "c16fda4566e0573085302756564145045d842924"
 

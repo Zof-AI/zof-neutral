@@ -59,7 +59,7 @@ import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { SHARING_OFF_REASON } from "@/lib/capabilities";
 import { copyText } from "@/lib/clipboard";
 import { updateSession } from "@/lib/sessionsApi";
-import { getOmnigentUserSearch, type UserSuggestion } from "@/lib/host";
+import { getZofNeutralUserSearch, type UserSuggestion } from "@/lib/host";
 import { getSessionSharePath, getShareableSessionLink } from "@/lib/shareLink";
 import { workspaceSharingBlocked } from "@/lib/permissionsApi";
 import { useRebasePath } from "@/lib/routing";
@@ -740,7 +740,7 @@ export const PermissionsModal = memo(function PermissionsModal(props: Permission
         {workspaceBlocked && (
           <p id={blockedNoticeId} className="text-sm text-destructive">
             This session&apos;s working directory (a home or root directory) cannot be shared on
-            this Omnigent server.
+            this Zof Neutral server.
           </p>
         )}
 
@@ -932,7 +932,7 @@ interface AddUserFieldProps {
 export function AddUserField({ value, onChange, disabled, id = "perm-user" }: AddUserFieldProps) {
   // Read once: the host installs config eagerly before first render, so the
   // branch is stable for the lifetime of the modal.
-  const searchUsers = getOmnigentUserSearch();
+  const searchUsers = getZofNeutralUserSearch();
   if (!searchUsers) {
     return (
       <Input
@@ -1177,7 +1177,7 @@ export function UserSuggestionCombobox({
 }
 
 /**
- * The `omnigent://<host>/c/<session_id>` deep link encoded into the share QR
+ * The `zof-neutral://<host>/c/<session_id>` deep link encoded into the share QR
  * code. The host (with port when non-default) is parsed from the same shareable
  * URL `getShareableSessionLink` resolves — so standalone and embedded (host-transformed)
  * origins agree on the same server the desktop shell's deep-link handler keys
@@ -1194,10 +1194,10 @@ function getDeepLink(
   const path = getSessionSharePath(sessionId, filePath);
   try {
     const { host } = new URL(url);
-    return `omnigent://${host}${path}`;
+    return `zof-neutral://${host}${path}`;
   } catch {
     // Unparseable transform output: fall back to the current origin's host.
-    return `omnigent://${window.location.host}${path}`;
+    return `zof-neutral://${window.location.host}${path}`;
   }
 }
 
@@ -1318,8 +1318,8 @@ function CopyLinkButton({
 
 /**
  * A separate modal showing a QR code encoding the session's
- * `omnigent://<host>/c/<id>` deep link so a user can scan it with their phone
- * to open the session in the Omnigent app. The code is rendered on a fixed
+ * `zof-neutral://<host>/c/<id>` deep link so a user can scan it with their phone
+ * to open the session in the Zof Neutral app. The code is rendered on a fixed
  * white tile so it stays scannable regardless of the app's dark/light theme
  * (a dark-on-dark QR won't read). Error correction is bumped to M for
  * resilience against partial occlusion.
@@ -1348,8 +1348,8 @@ function QrCodeDialog({
           </DialogTitle>
           <DialogDescription>
             {filePath
-              ? "Scan with your phone's camera to open this file in the Omnigent app."
-              : "Scan with your phone's camera to open this session in the Omnigent app."}
+              ? "Scan with your phone's camera to open this file in the Zof Neutral app."
+              : "Scan with your phone's camera to open this session in the Zof Neutral app."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex justify-center">
@@ -1362,7 +1362,7 @@ function QrCodeDialog({
               // mode; the padding also serves as the QR quiet zone.
               bgColor="#ffffff"
               fgColor="#000000"
-              aria-label={`QR code to open this ${filePath ? "file" : "session"} in the Omnigent app`}
+              aria-label={`QR code to open this ${filePath ? "file" : "session"} in the Zof Neutral app`}
             />
           </div>
         </div>

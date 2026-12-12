@@ -55,7 +55,7 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => "https://server-a.example.com",
+  getZofNeutralServerIdentity: () => "https://server-a.example.com",
 }));
 
 import {

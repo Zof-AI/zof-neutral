@@ -16,10 +16,6 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native.bridge import (
-    CODEX_NATIVE_CONFIGURED_COMMAND_STARTUP_TIMEOUT_SECONDS,
-)
-from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 from tests._helpers.async_thread import run_in_fresh_loop
 from tests.e2e_ui.start_session.test_managed_first_message_routing import (
     ManagedReplicas,
@@ -27,6 +23,10 @@ from tests.e2e_ui.start_session.test_managed_first_message_routing import (
     _poll,
     managed_replicas,  # noqa: F401 — shared real-process fixture
 )
+from zof_neutral.harnesses.codex_native.bridge import (
+    CODEX_NATIVE_CONFIGURED_COMMAND_STARTUP_TIMEOUT_SECONDS,
+)
+from zof_neutral.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
 HOLD_PROMPT = "Can you get all of the Jira tickets assigned to me?"
 HOLD_NOTICE = "Codex is still starting in this session's terminal."

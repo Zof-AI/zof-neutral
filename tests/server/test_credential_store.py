@@ -10,10 +10,10 @@ from unittest.mock import Mock
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.stores.credential_store.secret_cipher import SecretTooLargeError
-from omnigent.stores.credential_store.sqlalchemy_store import CredentialStore
+from zof_neutral.db.db_models import workspace_scope
+from zof_neutral.db.utils import get_or_create_engine
+from zof_neutral.stores.credential_store.secret_cipher import SecretTooLargeError
+from zof_neutral.stores.credential_store.sqlalchemy_store import CredentialStore
 
 
 class _FakeCipher:
@@ -21,7 +21,7 @@ class _FakeCipher:
 
     Binds ciphertext to ``(key, context)`` so a wrong key or a mismatched
     identity decrypts to ``None`` — the same observable contract as
-    :class:`~omnigent.stores.credential_store.secret_cipher.KmsSecretCipher`, without AWS. The
+    :class:`~zof_neutral.stores.credential_store.secret_cipher.KmsSecretCipher`, without AWS. The
     plaintext is base64-wrapped (not stored in the clear), so the at-rest test
     is still meaningful.
     """
@@ -186,6 +186,6 @@ def test_non_empty_account_id(db_uri: str) -> None:
 
 @pytest.mark.parametrize("dialect", ["sqlite", "postgresql"])
 def test_other_databases_keep_their_existing_credential_capacity(dialect):
-    from omnigent.stores.credential_store.sqlalchemy_store import _check_encrypted_size
+    from zof_neutral.stores.credential_store.sqlalchemy_store import _check_encrypted_size
 
     _check_encrypted_size("x" * 65_536, dialect)

@@ -76,7 +76,7 @@ import { useHostWorktrees } from "@/hooks/useHostWorktrees";
 import type { HostWorktree } from "@/hooks/useHostWorktrees";
 import { NewChatLandingScreen, resetLandingDraft } from "./NewChatDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setZofNeutralHostConfig } from "@/lib/host";
 
 // A project-driven visit (`?project=` resolved to a first-class project id)
 // creates the session WITH `project_id`: the server files it atomically and
@@ -85,7 +85,7 @@ import { setOmnigentHostConfig } from "@/lib/host";
 // move, the legacy paths (label-only, plain visits), and the saved start.
 const navigateMock = vi.fn();
 
-const RECENT_KEY = "omnigent:recent-workspaces";
+const RECENT_KEY = "zof-neutral:recent-workspaces";
 const RECENT_WORKSPACE = "/Users/corey/universe/src/foo";
 const REPO = "/Users/corey/projects/alpha";
 const EXISTING_WORKTREE = "/Users/corey/worktrees/alpha-feature";
@@ -351,7 +351,7 @@ async function submitAndReadBody(
 }
 
 beforeEach(() => {
-  setOmnigentHostConfig({});
+  setZofNeutralHostConfig({});
   vi.clearAllMocks();
   navigateMock.mockReset();
   vi.mocked(authenticatedFetch).mockReset();
@@ -399,8 +399,8 @@ describe("NewChatLandingScreen project-aware create (first-class project_id)", (
     expect("workspace" in body).toBe(false);
     // The host is not part of the omission contract — still sent explicitly.
     expect(body.host_id).toBe("host_1");
-    // Born filed via first-class project_id — no legacy omni_project label.
-    expect((body.labels as Record<string, string> | undefined)?.omni_project).toBeUndefined();
+    // Born filed via first-class project_id — no legacy zof_neutral_project label.
+    expect((body.labels as Record<string, string> | undefined)?.zof_neutral_project).toBeUndefined();
   });
 
   it("sends an explicit agent_id alongside project_id when the user picks a different agent", async () => {
@@ -443,7 +443,7 @@ describe("NewChatLandingScreen project-aware create (first-class project_id)", (
 
   it("keeps a non-project visit explicit and adds only the create token label", async () => {
     searchParams = new URLSearchParams("");
-    localStorage.setItem("omnigent:last-agent-id", "ag_hello");
+    localStorage.setItem("zof-neutral:last-agent-id", "ag_hello");
     renderLanding();
     await waitFor(() =>
       expect(screen.getByTestId("new-chat-landing-workspace-chip").textContent).toContain("foo"),
@@ -455,7 +455,7 @@ describe("NewChatLandingScreen project-aware create (first-class project_id)", (
     expect(body.host_id).toBe("host_1");
     expect(body.workspace).toBe(RECENT_WORKSPACE);
     expect(body.labels).toEqual({
-      "omnigent.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
+      "zof_neutral.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
       ...composerContextToLabels({
         workingDirectory: { kind: "selected", path: RECENT_WORKSPACE },
         worktree: { kind: "none" },
@@ -489,7 +489,7 @@ describe("NewChatLandingScreen project-aware create (first-class project_id)", (
 
     const body = await submitAndReadBody();
     expect("project_id" in body).toBe(false);
-    expect((body.labels as Record<string, string>).omni_project).toBe("Alpha");
+    expect((body.labels as Record<string, string>).zof_neutral_project).toBe("Alpha");
     expect(vi.mocked(moveConversationToProject)).toHaveBeenCalledWith("conv_new", "Alpha");
     // The start is remembered under the project row the move created.
     expect(readProjectLaunchDefaults("proj_new", {})).toEqual({
@@ -932,7 +932,7 @@ describe("NewChatLandingScreen Add Agent destinations", () => {
   ] as const)(
     "%s controls connected-host and new-sandbox choices",
     async (policy, showsOtherHost, showsSandbox) => {
-      setOmnigentHostConfig({ docsLinks: { newSandbox: "Set up managed sandboxes" } });
+      setZofNeutralHostConfig({ docsLinks: { newSandbox: "Set up managed sandboxes" } });
       searchParams = new URLSearchParams("sibling=source");
       vi.mocked(useHosts).mockReturnValue({
         data: [host(), host({ host_id: "host_2", name: "build-server" })],

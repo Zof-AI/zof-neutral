@@ -13,13 +13,13 @@ const browserSetActive = vi.fn(async (_viewId: string | null, _options?: { focus
 const calls = () => browserSetActive.mock.calls.map((call) => call[0]);
 
 beforeEach(() => {
-  Object.assign(window, { omnigentDesktop: { browserSetActive } });
+  Object.assign(window, { zofNeutralDesktop: { browserSetActive } });
 });
 
 afterEach(() => {
   resetBrowserViewAttachmentForTests();
   browserSetActive.mockClear();
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "zofNeutralDesktop");
 });
 
 describe("browser view attachment", () => {
@@ -87,7 +87,7 @@ describe("browser view attachment", () => {
   });
 
   it("asks nothing of a shell without the embedded browser", async () => {
-    Reflect.deleteProperty(window, "omnigentDesktop");
+    Reflect.deleteProperty(window, "zofNeutralDesktop");
     await attachBrowserView("a");
     await detachBrowserView("a");
     expect(browserSetActive).not.toHaveBeenCalled();

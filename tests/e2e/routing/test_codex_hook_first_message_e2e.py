@@ -20,7 +20,7 @@ The prompt is typed, never POSTed — see CUJ 3's module docstring for why.
 
 A 5x repeat variant burns in the block-and-replay handshake, whose failure mode
 is a timing race. It multiplies an already slow suite, so it is gated behind
-``OMNIGENT_E2E_RELIABILITY=1`` on top of the suite's own opt-in.
+``ZOF_NEUTRAL_E2E_RELIABILITY=1`` on top of the suite's own opt-in.
 """
 
 from __future__ import annotations
@@ -33,9 +33,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.models.codex_model_vocabulary import codex_spawn_model
-from omnigent.runner.subagent_routing import ROUTING_DECISION_LABEL_KEY
-from omnigent.runner.turn_routing import MARKER_FILE
 from tests.e2e.routing._helpers import (
     capture_pane,
     codex_bridge_dir,
@@ -59,6 +56,9 @@ from tests.e2e.routing.conftest import (
     trusted_workspace,
     unique_trivial_prompt,
 )
+from zof_neutral.models.codex_model_vocabulary import codex_spawn_model
+from zof_neutral.runner.subagent_routing import ROUTING_DECISION_LABEL_KEY
+from zof_neutral.runner.turn_routing import MARKER_FILE
 
 # The suite's default per-test cap is 300s; this CUJ's own waits (launch, a real
 # turn, the spawn or the replay) can legitimately exceed it end to end. The budget

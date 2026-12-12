@@ -24,9 +24,9 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.db.utils import _engine_cache, _engine_lock, get_or_create_engine
-from omnigent.debug_logging import record_to_row
-from omnigent.llms.types import (
+from zof_neutral.db.utils import _engine_cache, _engine_lock, get_or_create_engine
+from zof_neutral.debug_logging import record_to_row
+from zof_neutral.llms.types import (
     FunctionCallOutput,
     MessageOutput,
     OutputText,
@@ -35,22 +35,22 @@ from omnigent.llms.types import (
     ResponseStreamEvent,
     ResponseTextDeltaEvent,
 )
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.runtime import init as init_runtime
-from omnigent.runtime import pending_elicitations
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import _elicitation_registry, presence
-from omnigent.server.app import create_app
-from omnigent.server.routes import sessions as sessions_routes
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
+from zof_neutral.runtime import init as init_runtime
+from zof_neutral.runtime import pending_elicitations
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server import _elicitation_registry, presence
+from zof_neutral.server.app import create_app
+from zof_neutral.server.routes import sessions as sessions_routes
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from zof_neutral.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
 # ── Controllable mock LLM ─────────────────────────────
 
@@ -403,7 +403,7 @@ def debug_log_rows() -> Iterator[list[dict[str, Any]]]:
     variables at emit time, so rows are built inside ``emit`` instead of from
     ``caplog`` records after the fact.
 
-    :yields: Rows appended in emit order for ``omnigent.*`` INFO+ records.
+    :yields: Rows appended in emit order for ``zof-neutral.*`` INFO+ records.
     """
     rows: list[dict[str, Any]] = []
 
@@ -412,15 +412,15 @@ def debug_log_rows() -> Iterator[list[dict[str, Any]]]:
             rows.append(record_to_row(record, "server"))
 
     handler = _RowCapture(level=logging.INFO)
-    omnigent_logger = logging.getLogger("omnigent")
-    previous_level = omnigent_logger.level
-    omnigent_logger.addHandler(handler)
-    omnigent_logger.setLevel(logging.INFO)
+    zof_neutral_logger = logging.getLogger("zof_neutral")
+    previous_level = zof_neutral_logger.level
+    zof_neutral_logger.addHandler(handler)
+    zof_neutral_logger.setLevel(logging.INFO)
     try:
         yield rows
     finally:
-        omnigent_logger.removeHandler(handler)
-        omnigent_logger.setLevel(previous_level)
+        zof_neutral_logger.removeHandler(handler)
+        zof_neutral_logger.setLevel(previous_level)
 
 
 @pytest.fixture()
@@ -508,7 +508,7 @@ def pytest_runtest_teardown(item: pytest.Item) -> None:
     for name in leaked:
         setattr(sessions_routes, name, _GUARDED_SESSIONS_GLOBALS[name])
     raise RuntimeError(
-        f"omnigent.server.routes.sessions.{', '.join(leaked)} left monkeypatched "
+        f"zof_neutral.server.routes.sessions.{', '.join(leaked)} left monkeypatched "
         f"after {item.nodeid}: a fixture finalizer (monkeypatch undo) did not run. "
         "The original has been restored for subsequent tests. If no test in this "
         "file patches it, suspect rerun/fixture-teardown plugin breakage "
@@ -585,7 +585,7 @@ def runtime_init(
     )
     # Patch the LLM client so the mock is used everywhere.
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._get_llm_client",
+        "zof_neutral.runtime.workflow._get_llm_client",
         lambda: mock_llm,
     )
     yield
@@ -626,7 +626,7 @@ def _first_party_origin_on_asgi(monkeypatch: pytest.MonkeyPatch) -> None:
         :returns: The app's response.
         """
         if "origin" not in request.headers:
-            request.headers["origin"] = OMNIGENT_INTERNAL_WS_ORIGIN
+            request.headers["origin"] = ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
         return await original(self, request)
 
     monkeypatch.setattr(httpx.ASGITransport, "handle_async_request", _with_origin)
@@ -673,8 +673,8 @@ async def _app_client(
     """Serve a real app and drain its harness/relay work before the loop closes."""
     # Initialize the HarnessProcessManager for tests that hit the
     # fallback executor path (when _runner_client is not set).
-    from omnigent.runtime import set_harness_process_manager
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from zof_neutral.runtime import set_harness_process_manager
+    from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
 
     pm = HarnessProcessManager(tmp_parent=tmp_path / "harness_pm")
     await pm.start()
@@ -737,7 +737,7 @@ async def policy_client(
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """Serve policy routes and expose their database to runtime policy evaluation."""
-    from omnigent.runtime import _globals
+    from zof_neutral.runtime import _globals
 
     async with _app_client(policy_app, mock_llm, tmp_path) as client:
         monkeypatch.setattr(_globals, "_policy_store", SqlAlchemyPolicyStore(db_uri))
@@ -747,7 +747,7 @@ async def policy_client(
 @pytest.fixture()
 def auth_app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
     """App fixture with a permission store + auth provider enabled."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(

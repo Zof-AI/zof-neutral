@@ -23,9 +23,9 @@ def deploy_mod() -> ModuleType:
 
 def test_core_wheels_are_selected_from_dist(deploy_mod: ModuleType, tmp_path: Path) -> None:
     wheels = [
-        tmp_path / "omnigent-0.13.0-py3-none-any.whl",
-        tmp_path / "omnigent_client-0.13.0-py3-none-any.whl",
-        tmp_path / "omnigent_ui_sdk-0.13.0-py3-none-any.whl",
+        tmp_path / "zof-neutral-0.13.0-py3-none-any.whl",
+        tmp_path / "zof_neutral_client-0.13.0-py3-none-any.whl",
+        tmp_path / "zof_neutral_ui_sdk-0.13.0-py3-none-any.whl",
     ]
 
     assert deploy_mod._core_release_wheels(wheels) == wheels
@@ -51,10 +51,10 @@ def test_explicit_extension_may_be_reused_from_dist(
 def test_extension_wheel_is_locked_as_an_app_dependency(
     deploy_mod: ModuleType, tmp_path: Path
 ) -> None:
-    main = tmp_path / "omnigent-0.13.0-py3-none-any.whl"
-    client = tmp_path / "omnigent_client-0.13.0-py3-none-any.whl"
-    ui_sdk = tmp_path / "omnigent_ui_sdk-0.13.0-py3-none-any.whl"
-    extension = tmp_path / "omnigent_hello_extension-0.1.0-py3-none-any.whl"
+    main = tmp_path / "zof-neutral-0.13.0-py3-none-any.whl"
+    client = tmp_path / "zof_neutral_client-0.13.0-py3-none-any.whl"
+    ui_sdk = tmp_path / "zof_neutral_ui_sdk-0.13.0-py3-none-any.whl"
+    extension = tmp_path / "zof_neutral_hello_extension-0.1.0-py3-none-any.whl"
     for wheel in (main, client, ui_sdk, extension):
         wheel.write_bytes(b"wheel")
 
@@ -66,7 +66,8 @@ def test_extension_wheel_is_locked_as_an_app_dependency(
         [extension],
     )
 
-    assert '"omnigent-hello-extension==0.1.0"' in pyproject
+    assert '"zof-neutral-hello-extension==0.1.0"' in pyproject
     assert (
-        'omnigent-hello-extension = { path = "./omnigent_hello_extension-0.1.0-py3-none-any.whl" }'
+        "zof-neutral-hello-extension = { path = "
+        '"./zof_neutral_hello_extension-0.1.0-py3-none-any.whl" }'
     ) in pyproject

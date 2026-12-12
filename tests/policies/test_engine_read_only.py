@@ -19,11 +19,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import ConversationItem, PagedList
-from omnigent.policies.base import Policy
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import (
+from zof_neutral.entities import ConversationItem, PagedList
+from zof_neutral.policies.base import Policy
+from zof_neutral.policies.types import EvaluationContext, PolicyResult
+from zof_neutral.runtime.policies.engine import PolicyEngine
+from zof_neutral.spec.types import (
     FunctionPolicySpec,
     Phase,
     PolicyAction,

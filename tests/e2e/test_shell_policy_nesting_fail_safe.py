@@ -18,10 +18,10 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.builtins._shell import MAX_SHELL_NESTING
-from omnigent.policies.builtins.github import github_policy
-from omnigent.policies.builtins.working_dir import block_working_dir_changes
-from omnigent.policies.schema import PolicyEvent, PolicyResponse
+from zof_neutral.policies.builtins._shell import MAX_SHELL_NESTING
+from zof_neutral.policies.builtins.github import github_policy
+from zof_neutral.policies.builtins.working_dir import block_working_dir_changes
+from zof_neutral.policies.schema import PolicyEvent, PolicyResponse
 
 # At the bound the parser still reaches the inner command; one and several
 # layers past it are where the abstain regression bites.

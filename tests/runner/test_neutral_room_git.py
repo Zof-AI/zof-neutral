@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner.neutral_room_git import (
+from zof_neutral.runner.neutral_room_git import (
     RoomGitError,
     changed_paths,
     combine,
@@ -408,7 +408,7 @@ def test_the_runner_serves_share_trial_merge_and_paths_for_its_session(repo):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from omnigent.runner.neutral_room_git import register_neutral_room_routes
+    from zof_neutral.runner.neutral_room_git import register_neutral_room_routes
 
     claude = _worktree(repo, "claude")
     base = _git(claude, "rev-parse", "HEAD")

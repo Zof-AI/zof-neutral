@@ -49,7 +49,7 @@ const CONV: Conversation = {
   title: "My Session",
   created_at: 1_700_000_000,
   updated_at: 1_700_000_000,
-  labels: { "omnigent.wrapper": "claude-code-native-ui" },
+  labels: { "zof_neutral.wrapper": "claude-code-native-ui" },
   permission_level: null,
   status: "idle",
 };
@@ -181,7 +181,7 @@ describe("archive flow", () => {
 
 describe("archive worktree prompt", () => {
   const WORKTREE_CONV: Conversation = { ...CONV, git_branch: "feature/x" };
-  const PREF_KEY = "omnigent:delete-worktrees-on-archive";
+  const PREF_KEY = "zof-neutral:delete-worktrees-on-archive";
 
   it("archives a non-worktree session without prompting", () => {
     mockConversations([CONV]);
@@ -460,7 +460,7 @@ describe("archiving the open session", () => {
   it("starts New session in the project of the archived parent the open sub-agent leaves with", () => {
     const inProject = (session: Conversation, project: string) => ({
       ...session,
-      labels: { ...session.labels, omni_project: project },
+      labels: { ...session.labels, zof_neutral_project: project },
     });
     const [alpha, bravo] = SESSIONS;
     mockConversations([inProject(alpha, "Ops"), inProject(bravo, "Payments")]);
@@ -512,7 +512,7 @@ describe("archiving the open session", () => {
 
 describe("session row quick actions setting", () => {
   it("keeps Pin and Archive in the row menu only when the quick buttons are turned off", () => {
-    localStorage.setItem("omnigent:session-row-quick-actions", "false");
+    localStorage.setItem("zof-neutral:session-row-quick-actions", "false");
     mockConversations([CONV]);
     renderSidebar();
 

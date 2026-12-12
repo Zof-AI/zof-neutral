@@ -16,8 +16,8 @@ import {
 
 function installShell(bridge: Record<string, unknown> | undefined) {
   const target = window as unknown as Record<string, unknown>;
-  if (bridge) target.omnigentDesktop = { kind: "electron", ...bridge };
-  else delete target.omnigentDesktop;
+  if (bridge) target.zofNeutralDesktop = { kind: "electron", ...bridge };
+  else delete target.zofNeutralDesktop;
 }
 
 afterEach(() => installShell(undefined));

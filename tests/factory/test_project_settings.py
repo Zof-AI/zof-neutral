@@ -11,22 +11,22 @@ from typing import Any
 import pytest
 from sqlalchemy.orm import Session
 
-from omnigent.db.account_authority import account_checks_scope
-from omnigent.db.db_models import (
+from zof_neutral.db.account_authority import account_checks_scope
+from zof_neutral.db.db_models import (
     SqlProject,
     SqlProjectIdentity,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import identity_store, project_settings, redaction, ticket_store
-from omnigent.factory.helper_limit import (
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import identity_store, project_settings, redaction, ticket_store
+from zof_neutral.factory.helper_limit import (
     MAX_CONCURRENT_HELPERS_CEILING,
     MAX_CONCURRENT_HELPERS_SETTING,
     max_concurrent_helpers,
 )
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import (
+from zof_neutral.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from zof_neutral.factory.project_settings import (
     MAX_BOARD_READERS,
     NON_OWNER_SETTINGS,
     PROJECT_MANDATE_MAX_BYTES,
@@ -35,15 +35,15 @@ from omnigent.factory.project_settings import (
     factory_settings,
     factory_turned_on,
 )
-from omnigent.factory.stages import default_stages, project_stages
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.stores.project_store.access import (
+from zof_neutral.factory.stages import default_stages, project_stages
+from zof_neutral.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from zof_neutral.stores.project_store.access import (
     GRANTABLE_LEVELS,
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_READ,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore, encode_config
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore, encode_config
 
 OWNER = "owner@example.com"
 MANAGER = "manager@example.com"
@@ -138,9 +138,9 @@ def test_generic_config_writes_keep_the_factory_namespace(
     import sqlalchemy as sa
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlProject
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.project_store.sqlalchemy_store import encode_config
+    from zof_neutral.db.db_models import SqlProject
+    from zof_neutral.db.utils import get_or_create_engine
+    from zof_neutral.stores.project_store.sqlalchemy_store import encode_config
 
     engine = get_or_create_engine(db_uri)
     if engine.dialect.name == "postgresql":
@@ -200,7 +200,7 @@ def test_identity_settings_name_the_projects_identities_and_stay_bounded(
     retired = {"retired_at": 1, "reason": "Done"}
 
     def refused(code: str, **changes: object) -> None:
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(ZofNeutralError) as caught:
             settings.update(project_id, actor_user_id=OWNER, changes=changes)
         assert caught.value.code == code, changes
 
@@ -219,13 +219,13 @@ def test_identity_settings_name_the_projects_identities_and_stay_bounded(
         (MANAGER, LEVEL_EDIT),
         (None, LEVEL_MANAGE),
     ):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(ZofNeutralError) as caught:
             settings.set_retired(
                 project_id, role.id, actor_user_id=actor, retirement=retired, actor_level=level
             )
         assert caught.value.code == ErrorCode.FORBIDDEN
     settings.update(project_id, actor_user_id=OWNER, changes={"router_identity": role.id})
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(ZofNeutralError) as caught:
         settings.set_retired(project_id, role.id, actor_user_id=OWNER, retirement=retired)
     assert caught.value.code == ErrorCode.CONFLICT
     settings.update(project_id, actor_user_id=OWNER, changes={"router_identity": None})
@@ -269,7 +269,7 @@ def test_a_retired_identity_keeps_its_name_and_slot_and_needs_room_to_be_recorde
         lambda: identities.create_identity(project_id, actor_user_id=OWNER, name="docs"),
         lambda: identities.update_identity(project_id, ops.id, actor_user_id=OWNER, name="DOCS"),
     ):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(ZofNeutralError) as caught:
             call()
         assert caught.value.code == ErrorCode.ALREADY_EXISTS
     identities.update_identity(project_id, docs.id, actor_user_id=OWNER, name="Old docs")
@@ -277,7 +277,7 @@ def test_a_retired_identity_keeps_its_name_and_slot_and_needs_room_to_be_recorde
 
     # It holds its slot, and the refusal says how to free one.
     monkeypatch.setattr(identity_store, "IDENTITY_MAX_COUNT", 3)
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(ZofNeutralError) as caught:
         identities.create_identity(project_id, actor_user_id=OWNER, name="Fourth")
     assert caught.value.code == ErrorCode.INVALID_INPUT
     assert "retired ones included" in caught.value.message
@@ -293,7 +293,7 @@ def test_a_retired_identity_keeps_its_name_and_slot_and_needs_room_to_be_recorde
     room = 40
     filler += 64 * 1024 - room - len(json.dumps(stored.config, separators=(",", ":")))
     projects.update(project_id, user_id=OWNER, config={"notes": "x" * filler})
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(ZofNeutralError) as caught:
         settings.set_retired(project_id, fourth.id, actor_user_id=OWNER, retirement=retired)
     assert caught.value.code == ErrorCode.INVALID_INPUT
     assert caught.value.message.startswith("Not enough room to record this retirement")
@@ -334,7 +334,7 @@ def test_a_full_config_refuses_a_mandate_or_stage_edit_and_names_what_to_shorten
             "them or the mandate",
         ),
     ):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(ZofNeutralError) as caught:
             edit()
         assert caught.value.code == ErrorCode.INVALID_INPUT
         assert caught.value.message == (
@@ -410,7 +410,7 @@ def test_concurrent_generic_config_save_keeps_the_owners_factory_setting(
 
 def test_mandate_escaped_storage_budget() -> None:
     """A mandate within its byte limit must also fit the escaped JSON storage budget."""
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(ZofNeutralError) as refused:
         project_settings.validate_mandate(
             "漢" * (project_settings.PROJECT_MANDATE_MAX_STORED // 6 + 1)
         )
@@ -485,7 +485,7 @@ def test_older_scalar_writes_do_not_restore_stale_extra_reviewers(
         return
     if legacy_first in {"retired_extra", "deleted_extra"}:
         # Explicitly submitting an invalid reviewer is still refused.
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             settings.update(
                 project_id,
                 actor_user_id=OWNER,
@@ -592,7 +592,7 @@ def test_stage_text_and_moved_ticket_activity_use_the_scanned_values(
         else:
             caplog.clear()
             for field, value in (("name", "token=x " * 7), ("instructions", "token=x " * 60)):
-                with pytest.raises(OmnigentError) as refused:
+                with pytest.raises(ZofNeutralError) as refused:
                     settings.update_stages(
                         project_id,
                         actor=actor,
@@ -643,11 +643,11 @@ def test_the_owner_turns_factory_on_and_that_creates_the_lead(
         {"board_readers": [uuid.uuid4().hex]},
         {"mandate": "x"},
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             settings.update(project_id, actor_user_id=MANAGER, changes=changes)
         assert refused.value.code == ErrorCode.FORBIDDEN
     assert identities.get_identity(project_id, LEAD_IDENTITY_UUID) is None
-    with pytest.raises(OmnigentError) as invalid:
+    with pytest.raises(ZofNeutralError) as invalid:
         settings.update(project_id, actor_user_id=OWNER, changes={"enabled": "yes"})
     assert invalid.value.code == ErrorCode.INVALID_INPUT
 
@@ -657,7 +657,7 @@ def test_the_owner_turns_factory_on_and_that_creates_the_lead(
     lead = identities.get_identity(project_id, LEAD_IDENTITY_UUID)
     assert lead is not None and lead.is_lead
     # The Lead remains the owner opt-in witness across disable and enable.
-    with pytest.raises(OmnigentError) as conflict:
+    with pytest.raises(ZofNeutralError) as conflict:
         identities.delete_identity(project_id, LEAD_IDENTITY_UUID, actor_user_id=OWNER)
     assert conflict.value.code == ErrorCode.CONFLICT
     assert factory_turned_on(settings.snapshot(project))
@@ -667,7 +667,7 @@ def test_the_owner_turns_factory_on_and_that_creates_the_lead(
     assert identities.get_identity(project_id, LEAD_IDENTITY_UUID) is not None
     assert settings.update(uuid.uuid4().hex, actor_user_id=OWNER, changes={}) is None
     assert settings.update("not-an-id", actor_user_id=OWNER, changes={}) is None
-    with pytest.raises(OmnigentError) as refused_cleanup:
+    with pytest.raises(ZofNeutralError) as refused_cleanup:
         settings.disable_for_cleanup(project_id, actor_user_id=MANAGER)
     assert refused_cleanup.value.code == ErrorCode.FORBIDDEN
     cleaned = settings.disable_for_cleanup(project_id, actor_user_id=OWNER)
@@ -687,7 +687,7 @@ def test_factory_enable_rejects_a_stale_config_snapshot(
     snapshot = projects.create(project_id, "Board", OWNER, config={"host_type": "managed"})
     projects.update(project_id, user_id=OWNER, config={})
 
-    with pytest.raises(OmnigentError) as conflict:
+    with pytest.raises(ZofNeutralError) as conflict:
         settings.update(
             project_id,
             actor_user_id=OWNER,
@@ -708,14 +708,14 @@ def test_writes_change_only_the_keys_they_name(
     settings.update(
         project_id, actor_user_id=OWNER, changes={"enabled": True, "mandate": "Ship it."}
     )
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(ZofNeutralError) as refused:
         settings.update(project_id, actor_user_id=OWNER, changes={"unknown_setting": True})
     assert refused.value.code == ErrorCode.INVALID_INPUT
     cleared = settings.update(project_id, actor_user_id=OWNER, changes={"mandate": None})
     assert cleared is not None and factory_settings(cleared.config) == {"enabled": True}
     # A key only another server knows can't be written here, by anyone.
     for actor in (OWNER, MANAGER):
-        with pytest.raises(OmnigentError) as unknown:
+        with pytest.raises(ZofNeutralError) as unknown:
             settings.update(
                 project_id,
                 actor_user_id=actor,
@@ -733,7 +733,7 @@ def test_writes_change_only_the_keys_they_name(
     )
     monkeypatch.undo()
     # A listed key is open to others at its level; one unlisted key refuses the whole write.
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(ZofNeutralError) as refused:
         settings.update(
             project_id,
             actor_user_id=MANAGER,
@@ -793,7 +793,7 @@ def test_mandate_and_router_settings_need_manage_from_anyone_but_the_owner(
                 project_id, actor_user_id=MANAGER, actor_level=level, changes=change
             )
         else:
-            with pytest.raises(OmnigentError) as refused:
+            with pytest.raises(ZofNeutralError) as refused:
                 settings.update(
                     project_id, actor_user_id=MANAGER, actor_level=level, changes=change
                 )
@@ -812,7 +812,7 @@ def test_mandate_and_router_settings_need_manage_from_anyone_but_the_owner(
             moves={},
         ),
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             anonymous()
         assert refused.value.code == ErrorCode.FORBIDDEN
     # The owner needs no level, and a level never opens an owner-only key: a Manager
@@ -824,7 +824,7 @@ def test_mandate_and_router_settings_need_manage_from_anyone_but_the_owner(
         {"review_stage": "review"},
         {"home_space_id": "overview_1"},
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             settings.update(
                 project_id, actor_user_id=MANAGER, actor_level=LEVEL_MANAGE, changes=owner_only
             )
@@ -875,7 +875,7 @@ def test_known_settings_are_checked_before_they_are_stored(
         {MAX_CONCURRENT_HELPERS_SETTING: True},
         {MAX_CONCURRENT_HELPERS_SETTING: "5"},
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             settings.update(project_id, actor_user_id=OWNER, changes=changes)
         assert refused.value.code == ErrorCode.INVALID_INPUT, changes
     current = projects.get(project_id, user_id=OWNER)
@@ -934,7 +934,7 @@ def test_reviewers_keep_the_first_scalar_and_bind_extras_to_it(
         assert identity_store.reviewer_identities(stored) == tuple(ids)
     # A person-created role keeps the older server's agent-edit protection even
     # when that server ignores the extra-reviewer setting.
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(ZofNeutralError) as refused:
         identities.update_identity(
             project_id, second, actor_user_id=OWNER, by_agent=True, instructions="Changed"
         )
@@ -962,7 +962,7 @@ def test_work_rules_settings_validation_grid(
     # Guards atomic, fail-closed policy validation across schema, limits and owner authority.
     from copy import deepcopy
 
-    from omnigent.factory.work_rules import (
+    from zof_neutral.factory.work_rules import (
         check_work_rules_change,
         default_work_rules,
         project_work_rules,
@@ -974,7 +974,7 @@ def test_work_rules_settings_validation_grid(
     original = settings.update(project_id, actor_user_id=OWNER, changes={"enabled": True})
     assert original is not None
     rules = default_work_rules()
-    with pytest.raises(OmnigentError, match="Unknown work_rules kind"):
+    with pytest.raises(ZofNeutralError, match="Unknown work_rules kind"):
         rules.kind("not_configured")
     document = rules.document()
     boundary = document["kinds"] + [{"id": f"custom_{n}", "name": "Custom"} for n in range(24)]
@@ -1020,19 +1020,19 @@ def test_work_rules_settings_validation_grid(
     ]
     for path, value in invalid:
         changed = changed_at(document, path, value)
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             settings.update(project_id, actor_user_id=OWNER, changes={"work_rules": changed})
         assert refused.value.code == ErrorCode.INVALID_INPUT, (path, value)
         assert "work_rules" in str(refused.value)
         if path == ("kinds", 0, "land", "non_owner") and value is None:
             # Generic rejection does not protect the field-specific repair instructions.
             assert "kind feature" in str(refused.value) and "land.non_owner" in str(refused.value)
-    with pytest.raises(OmnigentError, match="shorten") as too_large:
+    with pytest.raises(ZofNeutralError, match="shorten") as too_large:
         settings.update(project_id, actor_user_id=OWNER, changes={"work_rules": oversized})
     assert too_large.value.code == ErrorCode.INVALID_INPUT
     assert projects.get(project_id, user_id=OWNER) == original
     for level in (LEVEL_READ, LEVEL_EDIT, LEVEL_MANAGE):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(ZofNeutralError) as refused:
             settings.update(
                 project_id,
                 actor_user_id=MANAGER,
@@ -1072,16 +1072,16 @@ def test_work_rules_settings_validation_grid(
         for path, value in relaxations:
             replacement = changed_at(strict, path, value)
             validate_work_rules(replacement)
-            with pytest.raises(OmnigentError) as refused:
+            with pytest.raises(ZofNeutralError) as refused:
                 check_work_rules_change(before, replacement)
             assert refused.value.code == ErrorCode.CONFLICT, (path, value)
 
 
 def test_absent_work_rules_preserve_the_legacy_kind_and_landing_contract() -> None:
     # Guards the nine-index/four-landing distinction, requester gates and legacy label spelling.
-    from omnigent.factory.signoffs import land_gate, pending_sign_offs
-    from omnigent.factory.ticket_kinds import project_kinds
-    from omnigent.factory.work_rules import project_work_rules
+    from zof_neutral.factory.signoffs import land_gate, pending_sign_offs
+    from zof_neutral.factory.ticket_kinds import project_kinds
+    from zof_neutral.factory.work_rules import project_work_rules
 
     expected = {
         "feature": (True, True),
@@ -1138,8 +1138,8 @@ def test_absent_work_rules_preserve_the_legacy_kind_and_landing_contract() -> No
     import hashlib
     import itertools
 
-    from omnigent.factory import asks, role_guidance
-    from omnigent.factory.ticket_kinds import DEFAULT_KINDS
+    from zof_neutral.factory import asks, role_guidance
+    from zof_neutral.factory.ticket_kinds import DEFAULT_KINDS
 
     def read(labels: Any, options: Any, question: Any, settings: Any) -> list[Any]:
         return [

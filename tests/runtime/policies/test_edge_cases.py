@@ -18,17 +18,17 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import (
+from tests.runtime.policies.conftest import make_fixed_policy
+from zof_neutral.policies.types import EvaluationContext
+from zof_neutral.runtime.policies.engine import PolicyEngine
+from zof_neutral.spec.types import (
     Phase,
     PhaseSelector,
     PolicyAction,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from tests.runtime.policies.conftest import make_fixed_policy
 
 
 def _build(

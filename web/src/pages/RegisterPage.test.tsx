@@ -176,7 +176,7 @@ describe.each([
     }
     if (branding) {
       expect(logo).toHaveAttribute("src", branding.logos.main);
-      expect(screen.queryByAltText("Omnigent")).toBeNull();
+      expect(screen.queryByAltText("Zof Neutral")).toBeNull();
     }
     expect(document.querySelector("img[src*='starfish']")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));

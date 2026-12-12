@@ -441,7 +441,7 @@ export function ForkRunConfig({
     const bypassed = remembered
       ? remembered.codexBypassSandbox === true
       : sameAgentAsSource &&
-        sourceSession?.labels?.["omnigent.codex_native.bypass_sandbox"] === "1";
+        sourceSession?.labels?.["zof_neutral.codex_native.bypass_sandbox"] === "1";
     if (isCodex && bypassed) {
       return CODEX_NATIVE_BYPASS_APPROVAL_VALUE;
     }
@@ -1101,7 +1101,7 @@ function SupportedForkSessionForm({
   //      fork-suffix-stripped name), since a UI session may bind the
   //      built-in directly, a same-named clone, or a "(fork …)" clone.
   //   2. targets that wouldn't preserve history: SDK targets replay the
-  //      Omnigent transcript and native targets rebuild their on-disk
+  //      Zof Neutral transcript and native targets rebuild their on-disk
   //      transcript from the copied items (any source) — see
   //      forkTargetCarriesHistory. Unclassifiable harnesses
   //      (harness=null) are hidden.

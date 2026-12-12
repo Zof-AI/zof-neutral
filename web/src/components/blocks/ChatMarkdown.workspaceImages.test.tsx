@@ -46,7 +46,7 @@ function imageResponse(
 ) {
   const scope = acknowledged === true ? "workspace" : acknowledged;
   return new Response(JSON.stringify({ ...PNG, ...data }), {
-    headers: scope ? { "X-Omnigent-File-Scope": scope } : {},
+    headers: scope ? { "X-Zof-Neutral-File-Scope": scope } : {},
   });
 }
 
@@ -446,8 +446,8 @@ describe("assistant workspace markdown images", () => {
   it("drops srcset and forged workspace-image markers before rendering", async () => {
     renderMarkdown(
       '<img src="shot.png" alt="Screenshot" srcset="https://example.com/remote.png 1x">' +
-        '<omnigent-workspace-image data-omnigent-image="outside.png"></omnigent-workspace-image>' +
-        '<img src="https://example.com/remote.png" data-omnigent-image="forged.png" alt="Remote">',
+        '<zof-neutral-workspace-image data-zof-neutral-image="outside.png"></zof-neutral-workspace-image>' +
+        '<img src="https://example.com/remote.png" data-zof-neutral-image="forged.png" alt="Remote">',
     );
     await screen.findByRole("button", { name: "Zoom image: Screenshot" });
     expect(fetchMock).toHaveBeenCalledTimes(1);

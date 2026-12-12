@@ -4,7 +4,7 @@ Opening Devin's config submenu in the New Chat picker must surface:
 
 * Devin's model **families** (from the host's ``devin-native`` catalog probe) —
   not Claude's or Pi's list; and
-* an Effort ladder, because Devin has no ``--effort`` flag and Omnigent composes
+* an Effort ladder, because Devin has no ``--effort`` flag and Zof Neutral composes
   the (model, effort) pair into one variant id at launch
   (``resolve_devin_launch_model``). Without the ladder rendered there is no way
   to express effort when starting a chat.
@@ -214,11 +214,11 @@ async def _drive(base_url: str, session_id: str, *, initially_ready: bool) -> No
             # A host workspace exercises readiness-aware catalog discovery.
             await page.add_init_script(
                 f"""window.localStorage.setItem(
-                    "omnigent:recent-workspaces",
+                    "zof-neutral:recent-workspaces",
                     JSON.stringify({{ {_HOST_ID}: ["/work/repo"] }})
                 );
                 window.localStorage.setItem(
-                    "omnigent:last-mode-by-harness",
+                    "zof-neutral:last-mode-by-harness",
                     JSON.stringify({{ "devin-native": {{ model: "swe-2" }} }})
                 );"""
             )
@@ -246,7 +246,7 @@ async def _drive(base_url: str, session_id: str, *, initially_ready: bool) -> No
                 await expect(
                     page.get_by_test_id(f"new-chat-landing-agent-tooltip-{_DEVIN_AGENT_ID}")
                 ).to_contain_text(
-                    "Devin isn't configured on e2e-host — run omni setup on that machine."
+                    "Devin isn't configured on e2e-host — run zof-neutral setup on that machine."
                 )
                 assert not devin_requests
                 return
@@ -357,7 +357,7 @@ async def _drive_fusion(base_url: str, session_id: str) -> None:
             await page.route(re.compile(r"/v1/sessions\?.*kind=any"), handle_agent_scan)
             await page.add_init_script(
                 f"""window.localStorage.setItem(
-                    "omnigent:recent-workspaces",
+                    "zof-neutral:recent-workspaces",
                     JSON.stringify({{ {_HOST_ID}: ["/work/repo"] }})
                 );"""
             )

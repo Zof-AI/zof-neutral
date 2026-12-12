@@ -51,7 +51,7 @@ def _serve_workspace_screenshots(chat: ChatSessionContract) -> None:
         route.fulfill(
             status=200,
             content_type="application/json",
-            headers={"X-Omnigent-File-Scope": "workspace"},
+            headers={"X-Zof-Neutral-File-Scope": "workspace"},
             body=json.dumps(
                 {
                     "object": "session.environment.filesystem.file_content",
@@ -153,7 +153,7 @@ def test_phone_glass_composer_draft_stays_readable_over_white_content(
     page.emulate_media(color_scheme="dark")
     open_live(page, chat, PHONE)
     assert page.evaluate("() => document.documentElement.classList.contains('dark')")
-    expect(page.locator("[data-composer-card] .omni-glass-surface")).to_be_visible()
+    expect(page.locator("[data-composer-card] .zof-neutral-glass-surface")).to_be_visible()
     tag_scroller(page)
 
     composer = page.get_by_label("Message the agent")

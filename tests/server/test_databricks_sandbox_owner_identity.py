@@ -19,22 +19,22 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import FastAPI
 
-from omnigent.connections.databricks import DatabricksConnectionStore
-from omnigent.db.utils import now_epoch
-from omnigent.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
-from omnigent.onboarding.sandboxes.profiles import ProviderSandboxProfile
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.connections_registry import blocking_owner_resolver, connection_providers
-from omnigent.server.databricks_app import DatabricksConfig, DatabricksTokenSet
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import build_owner_launcher, parse_sandbox_config
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from zof_neutral.connections.databricks import DatabricksConnectionStore
+from zof_neutral.db.utils import now_epoch
+from zof_neutral.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
+from zof_neutral.onboarding.sandboxes.profiles import ProviderSandboxProfile
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.connections_registry import blocking_owner_resolver, connection_providers
+from zof_neutral.server.databricks_app import DatabricksConfig, DatabricksTokenSet
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.managed_hosts import build_owner_launcher, parse_sandbox_config
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
 
 _WS = "https://ws.cloud.databricks.com"
 
@@ -154,7 +154,11 @@ async def test_create_app_binds_owner_launchers_to_databricks_connect(
         ),
         databricks_store=store,
         feature_flags=resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "sandbox_profiles" if profiles_enabled else "-sandbox_profiles"}
+            {
+                "ZOF_NEUTRAL_FEATURES": "sandbox_profiles"
+                if profiles_enabled
+                else "-sandbox_profiles"
+            }
         ),
     )
     deployment = app.state.sandbox_config
@@ -185,7 +189,7 @@ async def test_create_app_without_databricks_connect_binds_nothing(
 
 
 async def test_owner_resolver_keeps_the_callers_workspace_scope() -> None:
-    from omnigent.db.db_models import current_workspace_id, workspace_scope
+    from zof_neutral.db.db_models import current_workspace_id, workspace_scope
 
     seen: list[int] = []
 

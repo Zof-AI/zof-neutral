@@ -1,19 +1,19 @@
-# Omnigent server on Cloudflare Containers, backed by D1 (database) and R2
-# (artifact store via omnigent's native S3 backend). Derived from the official
+# Zof Neutral server on Cloudflare Containers, backed by D1 (database) and R2
+# (artifact store via zof-neutral's native S3 backend). Derived from the official
 # server image; adds the Cloudflare D1 SQLAlchemy dialect + a behavior shim, and
 # boto3 for the S3/R2 artifact store.
 #
 # No FUSE mount: the server writes artifacts straight to R2 over the S3 API,
-# selected with ``OMNIGENT_ARTIFACT_URI=s3://<bucket>`` (set by the Worker).
+# selected with ``ZOF_NEUTRAL_ARTIFACT_URI=s3://<bucket>`` (set by the Worker).
 #
-# Requires an omnigent-server image that includes the S3 artifact backend —
+# Requires a zof-neutral-server image that includes the S3 artifact backend —
 # i.e. the ``deploy/docker/entrypoint.py`` change that ships alongside this
 # directory. (Until that lands in the published image, build a server image
 # from this branch.)
-FROM ghcr.io/omnigent-ai/omnigent-server:latest
+FROM ghcr.io/zof-ai/zof-neutral-server:latest
 
 # D1 cannot provide the transactions required by persistent scheduling.
-ENV OMNIGENT_FEATURES=-automations_v2
+ENV ZOF_NEUTRAL_FEATURES=-automations_v2
 
 ARG SITE=/opt/venv/lib/python3.12/site-packages
 USER root

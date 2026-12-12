@@ -16,45 +16,6 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
-from omnigent.db.db_models import SqlProjectIdentity, current_workspace_id
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import notifications, project_settings
-from omnigent.factory.access import LEVEL_NAMES, FactoryCaller
-from omnigent.factory.identity_store import (
-    EXTRA_REVIEWERS_SETTING,
-    LEAD_IDENTITY_UUID,
-    OWNER_ONLY_OVERRIDE_KEYS,
-    REVIEWER_IDENTITY_MAX,
-    REVIEWER_SETTING,
-    SESSION_OVERRIDE_KEYS,
-    SqlAlchemyProjectIdentityStore,
-)
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.ticket_store import (
-    NOTIFICATION_DIGEST_PENDING,
-    NOTIFICATION_PENDING,
-    NOTIFICATION_QUEUED,
-)
-from omnigent.host.frames import (
-    HOST_CAPABILITIES,
-    HostCreateWorktreeFrame,
-    HostHelloFrame,
-    HostLaunchRunnerFrame,
-    HostRemoveWorktreeFrame,
-    HostStatFrame,
-    HostStopRunnerFrame,
-    decode_host_frame,
-)
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.routes._session_create_validation import resolve_project_session_create
-from omnigent.server.schemas import ProjectSessionCreateRequest
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.session import bundle_files
 from tests.server.helpers import create_test_agent
@@ -71,6 +32,45 @@ from tests.server.routes.test_factory_routes import (
 )
 from tests.server.test_factory_access import _app
 from tests.server.test_factory_tools import _as, _call, _with_tools
+from zof_neutral.db.db_models import SqlProjectIdentity, current_workspace_id
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.factory import notifications, project_settings
+from zof_neutral.factory.access import LEVEL_NAMES, FactoryCaller
+from zof_neutral.factory.identity_store import (
+    EXTRA_REVIEWERS_SETTING,
+    LEAD_IDENTITY_UUID,
+    OWNER_ONLY_OVERRIDE_KEYS,
+    REVIEWER_IDENTITY_MAX,
+    REVIEWER_SETTING,
+    SESSION_OVERRIDE_KEYS,
+    SqlAlchemyProjectIdentityStore,
+)
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.factory.ticket_store import (
+    NOTIFICATION_DIGEST_PENDING,
+    NOTIFICATION_PENDING,
+    NOTIFICATION_QUEUED,
+)
+from zof_neutral.host.frames import (
+    HOST_CAPABILITIES,
+    HostCreateWorktreeFrame,
+    HostHelloFrame,
+    HostLaunchRunnerFrame,
+    HostRemoveWorktreeFrame,
+    HostStatFrame,
+    HostStopRunnerFrame,
+    decode_host_frame,
+)
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from zof_neutral.server.routes._session_create_validation import resolve_project_session_create
+from zof_neutral.server.schemas import ProjectSessionCreateRequest
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 pytestmark = pytest.mark.asyncio
 LEAD = "orchestrator"
@@ -407,7 +407,7 @@ async def test_retired_identities_start_no_sessions_and_the_router_has_a_default
     assert to_retired.status_code == 400
     project = SqlAlchemyProjectStore(db_uri).get(project_id, user_id=ALICE)
     assert project is not None
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(ZofNeutralError) as caught:
         app.state.factory.identity_session_fields(project, pm, explicit=())
     assert caught.value.code == ErrorCode.INVALID_INPUT
     restored = await client.post(_url(project_id, f"/{pm}/restore"), headers=AS_ALICE)
@@ -680,7 +680,7 @@ async def test_the_owner_lists_up_to_five_current_identities_as_reviewers(
         {REVIEWER_SETTING: second},
         {EXTRA_REVIEWERS_SETTING: {"first": first, "ids": [ids[2]]}},
     ):
-        with pytest.raises(OmnigentError) as forbidden:
+        with pytest.raises(ZofNeutralError) as forbidden:
             SqlAlchemyFactorySettingsStore(db_uri).update(
                 project_id,
                 actor_user_id=BOB,
@@ -781,7 +781,7 @@ async def test_identity_start_inherits_project_launch_defaults(
             source_session_id=kwargs.get("identity_source"),
         )
         resolved.append(result.body)
-        from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+        from zof_neutral.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
         return SqlAlchemyConversationStore(db_uri).create_conversation(
             agent_id=result.body.agent_id,
@@ -840,7 +840,7 @@ async def test_identity_start_inherits_project_launch_defaults(
 async def test_the_service_rechecks_levels_for_callers_that_skip_the_routes(
     board: Any, db_uri: str
 ) -> None:
-    from omnigent.factory import identities
+    from zof_neutral.factory import identities
 
     _client, app, project_id = board
     factory = app.state.factory
@@ -858,7 +858,7 @@ async def test_the_service_rechecks_levels_for_callers_that_skip_the_routes(
     ):
         argument = {"name": "X"} if call is identities.create_identity else {}
         positional = () if argument else (LEAD,)
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(ZofNeutralError) as caught:
             call(factory, caller, *positional, **argument)
         assert caught.value.code == ErrorCode.FORBIDDEN, (caller, call)
 
@@ -867,7 +867,7 @@ async def test_a_manager_in_person_takes_identity_lifecycle_actions(
     board: Any, db_uri: str
 ) -> None:
     """Managers can manage lifecycle and routing, without changing the Lead witness."""
-    from omnigent.factory import identities
+    from zof_neutral.factory import identities
 
     _client, app, project_id = board
     factory = app.state.factory
@@ -1064,7 +1064,7 @@ async def test_agent_reference_patch_preserves_omitted_and_clears_explicit_null(
         client,
         user=ALICE,
         executor={
-            "type": "omnigent",
+            "type": "zof-neutral",
             "config": {"harness": "claude-sdk", "permission_mode": "bypassPermissions"},
         },
     )
@@ -1251,7 +1251,7 @@ async def _save_launch_defaults(
         name=f"agent-{uuid.uuid4().hex[:8]}",
         # Identities run only agents that keep approval.
         executor={
-            "type": "omnigent",
+            "type": "zof-neutral",
             "config": {"harness": "claude-sdk", "permission_mode": "default"},
         },
         user=ALICE,
@@ -1315,13 +1315,13 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
         builder = await _create(client, project_id, "Builder", session_overrides=overrides)
         if starts <= 0:
             # Owner input and post-launch failures cross lifecycle boundaries a diff can miss.
-            from omnigent.db.query_context import current_query_name
-            from omnigent.server.routes import sessions as sessions_facade
-            from omnigent.stores.conversation_store import (
+            from tests.server.helpers import install_recording_runner
+            from zof_neutral.db.query_context import current_query_name
+            from zof_neutral.server.routes import sessions as sessions_facade
+            from zof_neutral.stores.conversation_store import (
                 PROJECT_IDENTITY_LABEL_KEY,
                 PROJECT_IDENTITY_PENDING_LABEL_KEY,
             )
-            from tests.server.helpers import install_recording_runner
 
             monkeypatch.setattr(sessions_facade, "_ARCHIVE_STOP_UNDO_GRACE_S", 0.0)
             created: set[str] = set()
@@ -1353,7 +1353,7 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
 
                 reader = InMemoryMetricReader()
                 metrics_provider = MeterProvider(metric_readers=[reader])
-                monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "1")
+                monkeypatch.setenv("ZOF_NEUTRAL_TELEMETRY_ENABLED", "1")
                 monkeypatch.setattr(metrics, "get_meter", metrics_provider.get_meter)
             runner = install_recording_runner(monkeypatch, runner_answer)
             store = SqlAlchemyConversationStore(db_uri)
@@ -1404,7 +1404,7 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
 
             from sqlalchemy.exc import SQLAlchemyError
 
-            from omnigent.db.utils import get_or_create_engine
+            from zof_neutral.db.utils import get_or_create_engine
 
             archive_failed = False
 
@@ -1474,7 +1474,7 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
                             for resource in data.resource_metrics
                             for scope in resource.scope_metrics
                             for metric in scope.metrics
-                            if metric.name == "omnigent.planes.role_sessions.kept"
+                            if metric.name == "zof_neutral.planes.role_sessions.kept"
                             for point in metric.data.data_points
                         )
                         assert kept_count == 1

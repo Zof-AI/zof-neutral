@@ -14,8 +14,10 @@ import pytest
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from tests.budgets import budget
+from tests.server.helpers import build_agent_bundle
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.host.frames import (
     CAP_MEMORY_IMPORT_SKILL,
     CAP_WORKFLOWS,
     HostHelloFrame,
@@ -23,24 +25,22 @@ from omnigent.host.frames import (
     HostSkillsResultFrame,
     decode_host_frame,
 )
-from omnigent.host.identity import MANAGED_HOST_TOKEN_HEADER
-from omnigent.host.skills import HostSkillDiscovery
-from omnigent.memory_availability import without_memory_tools
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes.sessions.routes_agent import register_agent_routes
-from omnigent.server.routes.skills import create_skills_router
-from omnigent.spec.skill_sources import resolve_session_skills
-from omnigent.spec.types import SkillSpec
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from tests.budgets import budget
-from tests.server.helpers import build_agent_bundle
+from zof_neutral.host.identity import MANAGED_HOST_TOKEN_HEADER
+from zof_neutral.host.skills import HostSkillDiscovery
+from zof_neutral.memory_availability import without_memory_tools
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
+from zof_neutral.server.feature_flags import resolve_feature_flags
+from zof_neutral.server.host_registry import HostRegistry
+from zof_neutral.server.routes.sessions.routes_agent import register_agent_routes
+from zof_neutral.server.routes.skills import create_skills_router
+from zof_neutral.spec.skill_sources import resolve_session_skills
+from zof_neutral.spec.types import SkillSpec
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 
 class _Auth:
@@ -106,8 +106,8 @@ def skills_app(db_uri: str, tmp_path: Path):
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def handle_error(request: Request, exc: ZofNeutralError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"detail": exc.message})
 
     return app, registry, conn, conv, agent, hosts
@@ -135,7 +135,7 @@ async def test_session_catalog_needs_no_runner_and_allows_shared_editors(
     app, _, conn, conv, agent, _ = skills_app
     conn.hello.capabilities = [CAP_WORKFLOWS] if host_supports_workflows else []
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "workflows" if workflows_enabled else "-workflows"}
+        {"ZOF_NEUTRAL_FEATURES": "workflows" if workflows_enabled else "-workflows"}
     )
     assert conv.runner_id is None
     async with httpx.AsyncClient(
@@ -243,7 +243,7 @@ async def test_presession_catalog_matches_filtered_invocations(
     ]
     memory_listed = memory_on and host_ships_memory_skill
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "workflows" if workflows_enabled else "-workflows"}
+        {"ZOF_NEUTRAL_FEATURES": "workflows" if workflows_enabled else "-workflows"}
     )
     app.state.memory_available = lambda: memory_on
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
@@ -266,8 +266,8 @@ async def test_presession_catalog_matches_filtered_invocations(
         ],
     )
     monkeypatch.setattr(app.state.agent_cache, "load", lambda *a, **kw: SimpleNamespace(spec=spec))
-    from omnigent.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
-    from omnigent.server.routes.sessions.routes_permissions import (
+    from zof_neutral.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
+    from zof_neutral.server.routes.sessions.routes_permissions import (
         _to_agent_object as session_agent_object,
     )
 
@@ -289,7 +289,7 @@ async def test_presession_catalog_matches_filtered_invocations(
                 params={
                     "host_id": conn.host_id,
                     "path": str(tmp_path),
-                    "harness": "omnigent",
+                    "harness": "zof-neutral",
                     "agent_id": agent.id,
                 },
                 headers={"x-test-user": "owner"},
@@ -338,8 +338,8 @@ async def test_agent_object_without_loadable_bundle_keeps_user_settings(
         raise RuntimeError("bundle unavailable")
 
     monkeypatch.setattr(app.state.agent_cache, "load", fail_load)
-    from omnigent.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
-    from omnigent.server.routes.sessions.routes_permissions import (
+    from zof_neutral.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
+    from zof_neutral.server.routes.sessions.routes_permissions import (
         _to_agent_object as session_agent_object,
     )
 

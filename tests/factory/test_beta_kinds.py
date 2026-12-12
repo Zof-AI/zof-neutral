@@ -6,8 +6,8 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.factory.beta import kinds
-from omnigent.factory.beta.kinds import DocKind, HeldBy, Scope
+from zof_neutral.factory.beta import kinds
+from zof_neutral.factory.beta.kinds import DocKind, HeldBy, Scope
 
 
 @pytest.fixture(autouse=True)

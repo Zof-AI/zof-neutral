@@ -251,7 +251,7 @@ afterEach(() => {
   floatingPanesMock.mockReturnValue(false);
   canEditMock.mockReturnValue(true);
   isSessionOwnerMock.mockReturnValue(true);
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "zofNeutralDesktop");
   useTerminalsMock.mockReturnValue({ terminals: [], isLoading: false, error: null });
   useCreateTerminalMock.mockReturnValue({
     mutate: vi.fn(),
@@ -1608,7 +1608,7 @@ describe('WorkspacePanel "+" new-tab menu', () => {
   it("shows the desktop menu's New Browser Tab chord when the shell owns it", async () => {
     declaresShell();
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         kind: "electron",
         onDesktopCommand: () => () => {},
         setDesktopCommandState: () => {},
@@ -1788,7 +1788,7 @@ describe('WorkspacePanel "+" new-tab menu', () => {
   });
 
   it("lists only the OTHER types in the flyout and remembers a pick as the new default (persisted)", async () => {
-    window.localStorage.removeItem("omnigent:preferred-shell");
+    window.localStorage.removeItem("zof-neutral:preferred-shell");
     useSessionAgentMock.mockReturnValue({
       data: { terminals: ["zsh", "bash", "fish"] },
     } as unknown as ReturnType<typeof useSessionAgent>);
@@ -1817,7 +1817,7 @@ describe('WorkspacePanel "+" new-tab menu', () => {
     // Pick "bash": launches it and persists as the preferred type (app-global).
     fireEvent.click(screen.getByRole("menuitem", { name: /^bash$/i }));
     expect(launch).toHaveBeenCalledWith("bash", expect.any(Object));
-    expect(window.localStorage.getItem("omnigent:preferred-shell")).toBe("bash");
+    expect(window.localStorage.getItem("zof-neutral:preferred-shell")).toBe("bash");
 
     // A fresh menu seeds its default from the persisted pick — the row now reads
     // "Shell (bash)" and launches bash on click.
@@ -1831,7 +1831,7 @@ describe('WorkspacePanel "+" new-tab menu', () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: /shell \(bash\)/i }));
     expect(launch).toHaveBeenCalledWith("bash", expect.any(Object));
 
-    window.localStorage.removeItem("omnigent:preferred-shell");
+    window.localStorage.removeItem("zof-neutral:preferred-shell");
   });
 
   it("keeps Shell enabled on a wakeable session — the server reconnects on create", async () => {
@@ -2025,7 +2025,7 @@ describe("WorkspacePanel browser tab", () => {
     const firstView = browserViewId("conv_ws", "docs");
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         browserClose,
         browserHasView: vi.fn(async (viewId: string) => ({
           exists: true,
@@ -2134,7 +2134,7 @@ describe("WorkspacePanel browser tab", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Browser" }));
 
     Object.assign(window, {
-      omnigentDesktop: { browserClose: vi.fn().mockRejectedValue(new Error("disconnected")) },
+      zofNeutralDesktop: { browserClose: vi.fn().mockRejectedValue(new Error("disconnected")) },
     });
     fireEvent.click(screen.getByRole("button", { name: "Close Browser 1" }));
     await waitFor(() =>
@@ -2155,7 +2155,7 @@ describe("WorkspacePanel bulk close with browser tabs", () => {
     expect(screen.getByRole("tab", { name: "Browser 1" })).toBeInTheDocument();
 
     const browserClose = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign(window, { omnigentDesktop: { browserClose } });
+    Object.assign(window, { zofNeutralDesktop: { browserClose } });
     fireEvent.contextMenu(screen.getByTitle("README.md"));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Close other tabs" }));
     await waitFor(() => expect(screen.queryByRole("tab", { name: "Browser 1" })).toBeNull());
@@ -2176,7 +2176,7 @@ describe("WorkspacePanel bulk close with browser tabs", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Browser" }));
 
     Object.assign(window, {
-      omnigentDesktop: { browserClose: vi.fn().mockRejectedValue(new Error("disconnected")) },
+      zofNeutralDesktop: { browserClose: vi.fn().mockRejectedValue(new Error("disconnected")) },
     });
     fireEvent.pointerDown(screen.getByRole("button", { name: "Select panel" }), { button: 0 });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Close all tabs" }));
@@ -2688,10 +2688,10 @@ describe("WorkspacePanel sub-agent tabs", () => {
   it.each([
     [
       "a Claude Code sub-agent",
-      { "omnigent.wrapper": "claude-code-native-ui-subagent" },
+      { "zof_neutral.wrapper": "claude-code-native-ui-subagent" },
       "Claude Code sub-agents are read-only",
     ],
-    ["a closed sub-agent", { "omnigent.closed": "true" }, "This sub-agent session is closed"],
+    ["a closed sub-agent", { "zof_neutral.closed": "true" }, "This sub-agent session is closed"],
   ])("keeps %s read-only, as its full-screen chat is", (_name, labels, reason) => {
     writeSessionWorkspaceState("conv_ws", {
       openSubagentTabs: [SUBAGENT_TAB],
@@ -2714,10 +2714,10 @@ describe("WorkspacePanel sub-agent tabs", () => {
     renderWorkspace({
       rightRailTab: "sidechat",
       queryClient: clientWithSubagent("Side chat", {
-        "omnigent.closed": "true",
-        "omnigent.wrapper": "codex-native-ui-subagent",
-        "omnigent.codex_native.agent_nickname": "Side chat",
-        "omnigent.codex_native.side_chat_resume": "true",
+        "zof_neutral.closed": "true",
+        "zof_neutral.wrapper": "codex-native-ui-subagent",
+        "zof_neutral.codex_native.agent_nickname": "Side chat",
+        "zof_neutral.codex_native.side_chat_resume": "true",
       }),
     });
 
@@ -2935,7 +2935,7 @@ describe("WorkspacePanel desktop menu commands", () => {
     browserHasView.mockResolvedValue({ exists: false });
     browserOpenOrNavigate.mockResolvedValue({ ok: true });
     Object.assign(window, {
-      omnigentDesktop: {
+      zofNeutralDesktop: {
         kind: "electron",
         onDesktopCommand: (callback: CommandListener) => {
           sendCommand = callback;
@@ -3192,7 +3192,7 @@ describe("WorkspacePanel desktop menu commands", () => {
               answer = resolve;
             }),
         );
-        Object.assign((window as unknown as { omnigentDesktop: object }).omnigentDesktop, {
+        Object.assign((window as unknown as { zofNeutralDesktop: object }).zofNeutralDesktop, {
           browserFocusedView,
         });
         renderWorkspace({ showBrowserTab: true, rightRailTab: "browser" });
@@ -3219,7 +3219,7 @@ describe("WorkspacePanel desktop menu commands", () => {
       "opens nothing when the session changes before the shell answers the + menu (%s)",
       async (switching) => {
         let answer: (viewId: string | null) => void = () => {};
-        Object.assign((window as unknown as { omnigentDesktop: object }).omnigentDesktop, {
+        Object.assign((window as unknown as { zofNeutralDesktop: object }).zofNeutralDesktop, {
           browserFocusedView: () =>
             new Promise<string | null>((resolve) => {
               answer = resolve;

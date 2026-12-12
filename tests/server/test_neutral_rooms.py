@@ -6,9 +6,9 @@ from typing import cast
 
 import pytest
 
-from omnigent.entities.conversation import MessageData
-from omnigent.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
-from omnigent.server.neutral_rooms import (
+from zof_neutral.entities.conversation import MessageData
+from zof_neutral.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
+from zof_neutral.server.neutral_rooms import (
     MEMBER_KEY_LABEL,
     MEMBER_ROOM_LABEL,
     RoomAgent,
@@ -24,11 +24,11 @@ from omnigent.server.neutral_rooms import (
     typed_message,
     unseen_context,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.zof_speaker import absent_agent_notice
-from omnigent.stores.conversation_store import STARTUP_LABEL
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store import FileStore
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.server.zof_speaker import absent_agent_notice
+from zof_neutral.stores.conversation_store import STARTUP_LABEL
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store import FileStore
 
 CODEX = RoomAgent("codex", "codex-native", "leila", "room", default=True)
 CLAUDE = RoomAgent("claude", "claude-native", "theo", None)
@@ -148,7 +148,7 @@ def _say(store, room, role, text, *, by=None, agent=None, response="resp_1"):
     }
     if agent:
         data["agent"] = agent
-    from omnigent.server.routes._sessions.helpers import _build_new_item
+    from zof_neutral.server.routes._sessions.helpers import _build_new_item
 
     item = _build_new_item(SessionEventInput(type="message", data=data), response, created_by=by)
     return store.append(room, [item])[0]
@@ -293,18 +293,20 @@ def _room_texts(store, room):
 
 
 def _bind(monkeypatch, repo="example/payments-demo"):
-    from omnigent.server import zof_room_binding
+    from zof_neutral.server import zof_room_binding
 
     async def binding(room_id, lookup=None, *, fresh=False):
         return zof_room_binding.Bound(repo, None) if repo else zof_room_binding.Unbound()
 
-    monkeypatch.setattr("omnigent.server.zof_verification.verification_configured", lambda: True)
+    monkeypatch.setattr(
+        "zof_neutral.server.zof_verification.verification_configured", lambda: True
+    )
     monkeypatch.setattr(zof_room_binding, "room_binding", binding)
 
 
 def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monkeypatch):
     _bind(monkeypatch)
-    monkeypatch.setattr("omnigent.server.neutral_rooms._CHECK_POLL_S", 0)
+    monkeypatch.setattr("zof_neutral.server.neutral_rooms._CHECK_POLL_S", 0)
     room = store.create_conversation(title="Payment retries").id
     combined = "c" * 40
 
@@ -326,7 +328,7 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
     member = RoomAgent("claude", "claude-native", "theo", "member-session")
     asyncio.run(service.combined_check(None, room, [default, member]))
 
-    from omnigent.server.neutral_rooms import COMBINED_LABEL
+    from zof_neutral.server.neutral_rooms import COMBINED_LABEL
 
     assert store.get_labels(room, (COMBINED_LABEL,)) == {COMBINED_LABEL: combined}
 
@@ -339,7 +341,7 @@ def test_combined_check_merges_every_agent_and_verifies_that_commit(store, monke
 
 
 def test_combined_check_leases_the_last_combined_push_and_says_when_it_moved(store, monkeypatch):
-    from omnigent.server.neutral_rooms import COMBINED_LABEL
+    from zof_neutral.server.neutral_rooms import COMBINED_LABEL
 
     _bind(monkeypatch)
     room = store.create_conversation(title="Payment retries").id
@@ -440,16 +442,16 @@ def test_changes_chip_is_posted_under_the_reply(store):
 
 
 def test_reserved_room_agent_prefix_is_rejected():
-    from omnigent.errors import OmnigentError
-    from omnigent.zof import reject_direct_response_id
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.zof import reject_direct_response_id
 
-    with pytest.raises(OmnigentError):
+    with pytest.raises(ZofNeutralError):
         reject_direct_response_id("room_agent_" + "0" * 32)
     reject_direct_response_id("resp_ordinary")
 
 
 def test_combined_check_names_a_room_with_no_repository(store, monkeypatch):
-    from omnigent.server.zof_room_binding import NO_REPOSITORY
+    from zof_neutral.server.zof_room_binding import NO_REPOSITORY
 
     _bind(monkeypatch, repo=None)
     room = store.create_conversation(title="Payment retries").id
@@ -473,13 +475,13 @@ def test_a_room_without_members_keeps_todays_path_for_several_tags():
 
 
 def test_clients_cannot_write_room_labels():
-    from omnigent.errors import OmnigentError
-    from omnigent.server.routes._sessions.helpers import _reject_server_reserved_label_seed
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.server.routes._sessions.helpers import _reject_server_reserved_label_seed
 
     for label in (MEMBER_ROOM_LABEL, MEMBER_KEY_LABEL, member_label("x"), "neutral.seen.x"):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             _reject_server_reserved_label_seed({label: "v"})
-        with pytest.raises(OmnigentError):
+        with pytest.raises(ZofNeutralError):
             _reject_server_reserved_label_seed({label: "v"}, at_creation=True)
 
 
@@ -507,9 +509,9 @@ def test_a_forged_member_entry_never_reaches_someone_elses_session(store):
 def test_room_events_are_valid_stream_events():
     from pydantic import TypeAdapter
 
-    from omnigent.runtime import session_stream
-    from omnigent.server.neutral_rooms import _publish_agent_status, publish_members_changed
-    from omnigent.server.schemas import ServerStreamEvent
+    from zof_neutral.runtime import session_stream
+    from zof_neutral.server.neutral_rooms import _publish_agent_status, publish_members_changed
+    from zof_neutral.server.schemas import ServerStreamEvent
 
     sent = []
     adapter = TypeAdapter(ServerStreamEvent)
@@ -567,7 +569,7 @@ def _snapshots(*commits, files=()):
 def test_a_turn_that_changes_nothing_posts_no_chip_over_older_edits(store, monkeypatch):
     # The tree already differs from HEAD before the turn (an earlier edit nobody
     # committed). "@Codex hi" changes nothing, so no chip may show that old edit.
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    monkeypatch.setattr("zof_neutral.server.startup_inputs.session_inputs", lambda app: _Startup())
     room = store.create_conversation(title="Payment retries").id
     old_edit = "c" * 40
     service = _TurnRoom(store, _snapshots(old_edit, old_edit, files=[{"path": "fixture.py"}]))
@@ -578,7 +580,7 @@ def test_a_turn_that_changes_nothing_posts_no_chip_over_older_edits(store, monke
 
 
 def test_a_chip_shows_only_what_the_turn_changed(store, monkeypatch):
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    monkeypatch.setattr("zof_neutral.server.startup_inputs.session_inputs", lambda app: _Startup())
     room = store.create_conversation(title="Payment retries").id
     files = [{"path": "README.md", "status": "modified", "added": 1, "removed": 0}]
     service = _TurnRoom(store, _snapshots("c" * 40, "d" * 40, files=files))
@@ -591,9 +593,9 @@ def test_a_chip_shows_only_what_the_turn_changed(store, monkeypatch):
 
 
 def test_a_failed_turn_says_the_later_steps_did_not_run(store, monkeypatch):
-    from omnigent.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
+    from zof_neutral.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
 
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    monkeypatch.setattr("zof_neutral.server.startup_inputs.session_inputs", lambda app: _Startup())
     room = store.create_conversation(title="Payment retries").id
     member = store.create_conversation(title="Claude").id
     store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
@@ -617,9 +619,9 @@ def test_a_failed_turn_says_the_later_steps_did_not_run(store, monkeypatch):
 
 
 def test_a_turn_that_succeeds_after_an_old_failure_lets_zof_check(store, monkeypatch):
-    from omnigent.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
+    from zof_neutral.server.routes._sessions.common import _LAST_TASK_ERROR_AT_LABEL_KEY
 
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    monkeypatch.setattr("zof_neutral.server.startup_inputs.session_inputs", lambda app: _Startup())
     room = store.create_conversation(title="Payment retries").id
     member = store.create_conversation(title="Claude").id
     store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
@@ -638,7 +640,7 @@ def test_a_plain_message_to_the_default_agent_chips_only_its_own_changes(store):
     room = store.create_conversation(title="Payment retries").id
     store.set_labels(
         room,
-        {"omnigent.wrapper": "codex-native-ui", member_label("claude"): encode_member(CLAUDE)},
+        {"zof_neutral.wrapper": "codex-native-ui", member_label("claude"): encode_member(CLAUDE)},
     )
     conv = store.get_conversation(room)
     assert conv is not None
@@ -658,8 +660,8 @@ def test_an_agent_that_never_starts_names_the_skipped_steps(store, monkeypatch):
     class _Offline(_Startup):
         ready = False
 
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Offline())
-    monkeypatch.setattr("omnigent.server.neutral_rooms._LAUNCH_TIMEOUT_S", 0)
+    monkeypatch.setattr("zof_neutral.server.startup_inputs.session_inputs", lambda app: _Offline())
+    monkeypatch.setattr("zof_neutral.server.neutral_rooms._LAUNCH_TIMEOUT_S", 0)
     room = store.create_conversation(title="Payment retries").id
     member = store.create_conversation(title="Claude").id
     store.set_labels(member, {MEMBER_ROOM_LABEL: room, MEMBER_KEY_LABEL: "claude"})
@@ -688,7 +690,7 @@ def test_an_agent_that_never_starts_names_the_skipped_steps(store, monkeypatch):
 def test_a_stopped_member_is_relaunched_on_its_host(
     store, monkeypatch, last_seen, startup, tunnel, launches
 ):
-    from omnigent.server.routes._sessions import helpers
+    from zof_neutral.server.routes._sessions import helpers
 
     conv = SimpleNamespace(
         archived=False,
@@ -716,7 +718,7 @@ def test_a_stopped_member_is_relaunched_on_its_host(
 
 
 def test_a_relaunch_the_host_refuses_says_why(store, monkeypatch):
-    from omnigent.server.routes._sessions import helpers
+    from zof_neutral.server.routes._sessions import helpers
 
     conv = SimpleNamespace(
         archived=False, host_id="host", runner_id="r", runner_last_seen=1, labels={}
@@ -765,7 +767,9 @@ def test_a_member_turn_gets_the_message_files_in_its_own_session(store, monkeypa
             sent.append((session, event.data["content"]))
             return SimpleNamespace(id="sent")
 
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Recording())
+    monkeypatch.setattr(
+        "zof_neutral.server.startup_inputs.session_inputs", lambda app: _Recording()
+    )
     room = store.create_conversation(title="Payment retries").id
     member = store.create_conversation(title="Codex").id
     service = _TurnRoom(store, _snapshots("a" * 40))
@@ -804,7 +808,7 @@ def test_typed_message_reads_the_text_and_its_uploads():
 
 def _stopped_member(store, monkeypatch, room, hosts):
     """A member whose runner stopped (its host restarted); a relaunch reconnects it."""
-    from omnigent.server.routes._sessions import helpers
+    from zof_neutral.server.routes._sessions import helpers
 
     # As after a host restart: the runner's tunnel closed and cleared its stamp.
     stopped = SimpleNamespace(
@@ -839,7 +843,7 @@ def _stopped_member(store, monkeypatch, room, hosts):
 
 def test_zof_retest_wakes_a_stopped_member_once(store, monkeypatch):
     _bind(monkeypatch)
-    monkeypatch.setattr("omnigent.server.neutral_rooms._CHECK_POLL_S", 0)
+    monkeypatch.setattr("zof_neutral.server.neutral_rooms._CHECK_POLL_S", 0)
     room = store.create_conversation(title="Payment retries").id
     app, runner, launched = _stopped_member(store, monkeypatch, room, {"host": object()})
     service = _CheckRoom(store, runner, ["passed", "passed"])
@@ -883,7 +887,7 @@ def test_zof_retest_says_a_really_offline_host_isnt_connected(store, monkeypatch
 
 
 def test_room_settings_keep_sharing_off_unless_turned_on():
-    from omnigent.server.neutral_rooms import (
+    from zof_neutral.server.neutral_rooms import (
         SETTINGS_LABEL,
         RoomSettings,
         encode_settings,
@@ -899,14 +903,14 @@ def test_room_settings_keep_sharing_off_unless_turned_on():
 
 
 def test_each_agent_shares_into_its_own_branch_of_the_room():
-    from omnigent.server.neutral_rooms import share_space, share_target
+    from zof_neutral.server.neutral_rooms import share_space, share_target
 
     assert share_space("r1") == "neutral-wip/r1/"
     assert share_target("r1", CLAUDE, {"commit": "c" * 40}) == ("c" * 40, "neutral-wip/r1/claude")
 
 
 def _room_with_members(store, *, push):
-    from omnigent.server.neutral_rooms import SETTINGS_LABEL, RoomSettings, encode_settings
+    from zof_neutral.server.neutral_rooms import SETTINGS_LABEL, RoomSettings, encode_settings
 
     room = store.create_conversation(title="Payment retries").id
     session = store.create_conversation(title="Claude Code in Payment retries").id
@@ -969,7 +973,7 @@ def test_nothing_is_pushed_while_sharing_is_off(store):
 
 
 def test_a_turn_is_shared_then_every_agent_is_trial_merged(store):
-    from omnigent.server.neutral_rooms import PUSHED_LABEL
+    from zof_neutral.server.neutral_rooms import PUSHED_LABEL
 
     assert PUSHED_LABEL == "neutral.pushed"
 
@@ -996,7 +1000,7 @@ def test_a_turn_is_shared_then_every_agent_is_trial_merged(store):
 
 
 def test_a_branch_someone_else_moved_is_said_and_not_overwritten(store):
-    from omnigent.server.neutral_rooms import PUSHED_LABEL
+    from zof_neutral.server.neutral_rooms import PUSHED_LABEL
 
     room, member = _room_with_members(store, push=True)
     store.set_labels(member.session_id, {PUSHED_LABEL: "c" * 40})
@@ -1011,7 +1015,7 @@ def test_a_branch_someone_else_moved_is_said_and_not_overwritten(store):
 
 
 def test_an_already_shared_turn_is_not_pushed_again(store):
-    from omnigent.server.neutral_rooms import PUSHED_LABEL
+    from zof_neutral.server.neutral_rooms import PUSHED_LABEL
 
     room, member = _room_with_members(store, push=True)
     store.set_labels(member.session_id, {PUSHED_LABEL: "c" * 40})
@@ -1037,7 +1041,7 @@ def test_a_conflict_is_announced_once_and_again_when_it_clears(store):
 
 
 def test_a_conflict_without_line_numbers_names_the_file():
-    from omnigent.server.neutral_rooms import conflict_notice
+    from zof_neutral.server.neutral_rooms import conflict_notice
 
     names = {"codex": "Codex", "claude": "Claude Code", "claude-2": "Claude Code 2"}
     pairs = [
@@ -1091,7 +1095,7 @@ def test_a_folder_without_a_remote_is_said_once(store):
 
 
 def test_an_agent_turn_shares_its_snapshot_after_the_turn(store, monkeypatch):
-    monkeypatch.setattr("omnigent.server.startup_inputs.session_inputs", lambda app: _Startup())
+    monkeypatch.setattr("zof_neutral.server.startup_inputs.session_inputs", lambda app: _Startup())
     room = store.create_conversation(title="Payment retries").id
     shared = []
     service = _TurnRoom(store, _snapshots("c" * 40, "d" * 40))
@@ -1106,7 +1110,7 @@ def test_an_agent_turn_shares_its_snapshot_after_the_turn(store, monkeypatch):
 
 
 def test_a_member_branches_from_the_rooms_base_branch(store):
-    from omnigent.server.neutral_rooms import SETTINGS_LABEL, RoomSettings, encode_settings
+    from zof_neutral.server.neutral_rooms import SETTINGS_LABEL, RoomSettings, encode_settings
 
     room = store.create_conversation(title="Payment retries")
     service = RoomService(store, None)
@@ -1138,7 +1142,7 @@ def test_the_same_files_in_conflict_are_said_once_as_lines_move(store):
 
 
 def test_a_conflict_pair_without_files_adds_no_empty_sentence():
-    from omnigent.server.neutral_rooms import conflict_notice
+    from zof_neutral.server.neutral_rooms import conflict_notice
 
     pairs = [
         {"a": "codex", "b": "claude", "paths": []},
@@ -1151,7 +1155,7 @@ def test_a_conflict_pair_without_files_adds_no_empty_sentence():
 
 
 def _conflict_events(store, room):
-    from omnigent.entities.conversation import ResourceEventData
+    from zof_neutral.entities.conversation import ResourceEventData
 
     return [
         item.data
@@ -1162,8 +1166,8 @@ def _conflict_events(store, room):
 
 
 def test_conflicts_are_recorded_as_an_event_and_streamed(store, monkeypatch):
-    from omnigent.runtime import session_stream
-    from omnigent.server.neutral_rooms import (
+    from zof_neutral.runtime import session_stream
+    from zof_neutral.server.neutral_rooms import (
         CONFLICTS_EVENT,
         CONFLICTS_LABEL,
         CONFLICTS_STREAM,

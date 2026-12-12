@@ -1,7 +1,7 @@
 import json
 
-from omnigent.zof.copilot_client import ADVISORY_NOTICE, GENERIC_NOTICE
-from omnigent.zof.history import ROOM_RULES, message_with_history
+from zof_neutral.zof.copilot_client import ADVISORY_NOTICE, GENERIC_NOTICE
+from zof_neutral.zof.history import ROOM_RULES, message_with_history
 
 SHA = "c16fda4566e0573085302756564145045d842924"
 ALONE = ROOM_RULES + "\nCurrent user message:\n"

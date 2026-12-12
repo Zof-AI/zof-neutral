@@ -30,7 +30,7 @@ def pilot_env():
 
 @pytest.mark.parametrize("cipher", ["", "vault", "kms"])
 def test_workspace_release_profile(pilot_env, cipher):
-    env = dict(pilot_env, OMNIGENT_CREDENTIAL_CIPHER=cipher)
+    env = dict(pilot_env, ZOF_NEUTRAL_CREDENTIAL_CIPHER=cipher)
     if cipher:
         env["ZOF_CONSOLE_ORIGIN"] = "https://console.example.test"
     result = subprocess.run(
@@ -42,20 +42,20 @@ def test_workspace_release_profile(pilot_env, cipher):
     settings = {item["name"]: item for item in server["env"]}
     if not cipher:
         assert "ZOF_CONSOLE_ORIGIN" not in settings
-        assert "OMNIGENT_CREDENTIAL_CIPHER" not in settings
+        assert "ZOF_NEUTRAL_CREDENTIAL_CIPHER" not in settings
         return
     assert settings["ZOF_CONSOLE_ORIGIN"]["value"] == env["ZOF_CONSOLE_ORIGIN"]
-    assert settings["OMNIGENT_CREDENTIAL_CIPHER"]["value"] == cipher
-    assert f"OMNIGENT_EXTRAS={cipher}" in result.stderr
+    assert settings["ZOF_NEUTRAL_CREDENTIAL_CIPHER"]["value"] == cipher
+    assert f"ZOF_NEUTRAL_EXTRAS={cipher}" in result.stderr
     protected = {
         item["name"] for item in app["configuration"]["secrets"] if item.get("keyVaultUrl")
     }
     if cipher == "vault":
-        for key in ("VAULT_ADDR", "VAULT_TOKEN", "OMNIGENT_CREDENTIAL_VAULT_KEY"):
+        for key in ("VAULT_ADDR", "VAULT_TOKEN", "ZOF_NEUTRAL_CREDENTIAL_VAULT_KEY"):
             assert settings[key]["secretRef"] in protected
         assert "AWS_SHARED_CREDENTIALS_FILE" not in settings
     else:
-        assert settings["OMNIGENT_CREDENTIAL_KMS_KEY_ID"]["secretRef"] in protected
+        assert settings["ZOF_NEUTRAL_CREDENTIAL_KMS_KEY_ID"]["secretRef"] in protected
         assert settings["AWS_DEFAULT_REGION"]["secretRef"] in protected
         path = Path(settings["AWS_SHARED_CREDENTIALS_FILE"]["value"])
         mount = next(m for m in server["volumeMounts"] if m["mountPath"] == str(path.parent))
@@ -80,7 +80,7 @@ def test_workspace_release_profile(pilot_env, cipher):
 def test_invalid_workspace_settings_refused_before_build(pilot_env, origin, cipher):
     result = subprocess.run(
         ["bash", str(SCRIPT), "--dry-run"],
-        env=dict(pilot_env, OMNIGENT_CREDENTIAL_CIPHER=cipher, ZOF_CONSOLE_ORIGIN=origin),
+        env=dict(pilot_env, ZOF_NEUTRAL_CREDENTIAL_CIPHER=cipher, ZOF_CONSOLE_ORIGIN=origin),
         capture_output=True,
         text=True,
     )

@@ -24,12 +24,13 @@ from alembic.ddl.sqlite import SQLiteImpl
 from sqlalchemy.dialects import registry
 from sqlalchemy.dialects.sqlite.pysqlite import SQLiteDialect_pysqlite
 
-from omnigent.db.db_models import OmnigentBase, SqlConversationMetadata
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from tests.db._pre_rename import PRE_RENAME_METADATA_TABLE, metadata_table_in
+from zof_neutral.db.db_models import SqlConversationMetadata, ZofNeutralBase
+from zof_neutral.db.utils import _build_alembic_config, clear_engine_cache
 
 _PREVIOUS = "e5b2c8d4f1a7"
 _REVISION = "c7cd88f24c1c"
-_TABLE = "omnigent_conversation_metadata"
+_TABLE = PRE_RENAME_METADATA_TABLE
 _SESSION_ID = bytes.fromhex("0123456789abcdef0123456789abcdef")
 
 
@@ -57,14 +58,18 @@ def _migrate(uri: str, engine: sa.Engine, step: str, revision: str) -> None:
 
 
 def _columns(engine: sa.Engine) -> dict[str, dict[str, object]]:
-    return {column["name"]: column for column in sa.inspect(engine).get_columns(_TABLE)}
+    return {
+        column["name"]: column
+        for column in sa.inspect(engine).get_columns(metadata_table_in(engine))
+    }
 
 
 def _insert(engine: sa.Engine, row_id: int, column: str, value: object) -> None:
     with engine.begin() as conn:
+        table = metadata_table_in(conn)
         conn.execute(
             sa.text(
-                f"INSERT INTO {_TABLE} (workspace_id, id, kind, git_branch, {column}) "
+                f"INSERT INTO {table} (workspace_id, id, kind, git_branch, {column}) "
                 "VALUES (0, :id, 1, 'main', :value)"
             ),
             {"id": row_id.to_bytes(16, "big"), "value": value},
@@ -164,8 +169,8 @@ def test_upgrade_adds_the_columns_and_keeps_rows(database: tuple[str, sa.Engine]
 def test_model_built_schema_bounds_the_new_columns(database: tuple[str, sa.Engine]) -> None:
     _, engine = database
     with engine.begin() as conn:
-        conn.execute(sa.text(f"DROP TABLE {_TABLE}"))
-    OmnigentBase.metadata.create_all(engine, tables=[SqlConversationMetadata.__table__])
+        conn.execute(sa.text(f"DROP TABLE {metadata_table_in(conn)}"))
+    ZofNeutralBase.metadata.create_all(engine, tables=[SqlConversationMetadata.__table__])
 
     _assert_blocked_on_bytes_are_bounded(engine)
     _assert_flag_and_report_time_are_typed(engine)

@@ -31,8 +31,6 @@ from typing import Any
 
 import httpx
 
-# Load the coder tool set for client-side tool execution.
-from omnigent.client_tools import get_tool_set as _get_tool_set
 from tests._helpers.messages import all_message_text as _extract_all_text
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -41,6 +39,9 @@ from tests.e2e.conftest import (
     reset_mock_llm,
     send_user_message_to_session,
 )
+
+# Load the coder tool set for client-side tool execution.
+from zof_neutral.client_tools import get_tool_set as _get_tool_set
 
 _tool_mod = _get_tool_set("coding")
 TOOLS: list[dict[str, Any]] = _tool_mod.TOOLS
@@ -415,7 +416,7 @@ def test_openai_coder_writes_and_reads_file(
     uid = uuid.uuid4().hex[:6]
     model = f"mock-coder-write-{uid}"
     target_file = tmp_path / "agent_test_output.txt"
-    sentinel = "OMNIGENT_E2E_CANARY_2026"
+    sentinel = "ZOF_NEUTRAL_E2E_CANARY_2026"
 
     reset_mock_llm(mock_llm_server_url)
     agent_name = register_inline_agent(

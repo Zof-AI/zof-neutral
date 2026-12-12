@@ -191,7 +191,7 @@ describe("useIdleNotifications turn-end transitions", () => {
       expect(showMock.mock.calls[0][0]).toMatchObject({
         title: "a",
         body: "Agent finished and is ready for your input.",
-        tag: "omnigent:session:a",
+        tag: "zof-neutral:session:a",
       });
     },
   );
@@ -229,7 +229,7 @@ describe("useIdleNotifications turn-end transitions", () => {
       await settle();
       expect(fetchPreviewMock).toHaveBeenCalledWith("a");
 
-      setConversations([{ ...conv("a", "idle"), labels: { "omnigent.muted": "1" } }]);
+      setConversations([{ ...conv("a", "idle"), labels: { "zof_neutral.muted": "1" } }]);
       rerender();
       // Archiving (or any other removal) must not lose the observed mute.
       if (removed) {
@@ -493,7 +493,7 @@ describe("useIdleNotifications elicitation transitions", () => {
     expect(showMock.mock.calls[0][0]).toMatchObject({
       title: "a",
       body: "Agent is asking for your input.",
-      tag: "omnigent:session:a",
+      tag: "zof-neutral:session:a",
     });
   });
 
@@ -562,7 +562,7 @@ describe("useIdleNotifications background-work hold", () => {
     rerender();
     await settle();
     expect(showMock).toHaveBeenCalledOnce();
-    expect(showMock.mock.calls[0][0]).toMatchObject({ title: "a", tag: "omnigent:session:a" });
+    expect(showMock.mock.calls[0][0]).toMatchObject({ title: "a", tag: "zof-neutral:session:a" });
 
     setConversations([withBackground(conv("a", "idle"), false)]);
     rerender();

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_INFO_OFFLINE_FALLBACK } from "./bootCapabilities";
 import { isFeatureEnabled } from "./capabilities";
-import { getOmnigentServerIdentity } from "./host";
+import { getZofNeutralServerIdentity } from "./host";
 import {
   activeUiFeatureOverrides,
   canBootstrapQuickPick,
@@ -13,15 +13,15 @@ import {
   writeUiFeatureOverride,
 } from "./uiFeatureOverrides";
 
-vi.mock("./host", () => ({ getOmnigentServerIdentity: vi.fn(), hostFetch: vi.fn() }));
+vi.mock("./host", () => ({ getZofNeutralServerIdentity: vi.fn(), hostFetch: vi.fn() }));
 
-const key = 'omnigent:ui-feature-overrides:v1:"server-a"';
+const key = 'zof-neutral:ui-feature-overrides:v1:"server-a"';
 const info = (features: Record<string, boolean>) => ({ ...SERVER_INFO_OFFLINE_FALLBACK, features });
 
 beforeEach(() => {
   localStorage.clear();
   resetUiFeatureOverridesForTests();
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-a");
 });
 
 afterEach(() => {
@@ -34,13 +34,13 @@ describe("UI feature overrides", () => {
   it("scopes, writes, and removes decisions for each server", () => {
     expect(writeUiFeatureOverride("canvas", true)).toBe(true);
     expect(localStorage.getItem(key)).toBe('{"canvas":true}');
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-b");
     expect(readUiFeatureOverrides()).toEqual({});
     expect(writeUiFeatureOverride("canvas", false)).toBe(true);
-    expect(localStorage.getItem('omnigent:ui-feature-overrides:v1:"server-b"')).toBe(
+    expect(localStorage.getItem('zof-neutral:ui-feature-overrides:v1:"server-b"')).toBe(
       '{"canvas":false}',
     );
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue("server-a");
     expect(readUiFeatureOverrides()).toEqual({ canvas: true });
     expect(writeUiFeatureOverride("session_overview", false)).toBe(true);
     expect(writeUiFeatureOverride("canvas", null)).toBe(true);
@@ -50,7 +50,7 @@ describe("UI feature overrides", () => {
   });
 
   it("clears this server's entire entry and cached choices", () => {
-    const otherKey = 'omnigent:ui-feature-overrides:v1:"server-b"';
+    const otherKey = 'zof-neutral:ui-feature-overrides:v1:"server-b"';
     localStorage.setItem(
       key,
       JSON.stringify({ quick_pick_palette: true, canvas: false, unknown: true }),
@@ -193,17 +193,17 @@ describe("UI feature overrides", () => {
     },
   );
 
-  it("opens pull requests in Omnigent with a browser's Pull Requests v2, as the server would", () => {
+  it("opens pull requests in Zof Neutral with a browser's Pull Requests v2, as the server would", () => {
     // The server's v2 is off and its click policy follows it.
     const reported = info({
       quick_pick_palette: true,
       pull_requests_v2: false,
-      pull_request_open_in_omnigent: false,
+      pull_request_open_in_zof_neutral: false,
     });
     expect(writeUiFeatureOverride("pull_requests_v2", true)).toBe(true);
-    expect(isFeatureEnabled(reported, "pull_request_open_in_omnigent")).toBe(true);
+    expect(isFeatureEnabled(reported, "pull_request_open_in_zof_neutral")).toBe(true);
     expect(writeUiFeatureOverride("pull_requests_v2", null)).toBe(true);
-    expect(isFeatureEnabled(reported, "pull_request_open_in_omnigent")).toBe(false);
+    expect(isFeatureEnabled(reported, "pull_request_open_in_zof_neutral")).toBe(false);
   });
 
   it.each([
@@ -252,7 +252,7 @@ describe("UI feature overrides", () => {
 
   it("does not read or write without a server identity", () => {
     localStorage.setItem(key, '{"canvas":true}');
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue(null);
     expect(canOverrideUiFeatures()).toBe(false);
     expect(readUiFeatureOverrides()).toEqual({});
     expect(writeUiFeatureOverride("canvas", false)).toBe(false);
@@ -297,7 +297,7 @@ describe("UI feature overrides", () => {
     expect(canBootstrapQuickPick(off)).toBe(false);
     expect(writeUiFeatureOverride("quick_pick_palette", false)).toBe(true);
     expect(canBootstrapQuickPick(on)).toBe(true);
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getZofNeutralServerIdentity).mockReturnValue(null);
     expect(canBootstrapQuickPick(off)).toBe(false);
   });
 

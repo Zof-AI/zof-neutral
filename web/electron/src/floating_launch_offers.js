@@ -5,7 +5,7 @@
 /** How long a routed page has to take and confirm an offer before the panel delivers instead. */
 const FLOATING_LAUNCH_OFFER_TIMEOUT_MS = 2000;
 /** Sent to a taker's page with `{ offerId, sessionId }`; the message itself stays in main. */
-const FLOATING_LAUNCH_OFFER_CHANNEL = "omnigent:floating-composer:launch-offer";
+const FLOATING_LAUNCH_OFFER_CHANNEL = "zof-neutral:floating-composer:launch-offer";
 
 /**
  * @param {{ timeoutMs?: number }} [options]

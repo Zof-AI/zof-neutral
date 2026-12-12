@@ -11,7 +11,7 @@ import {
 import { PALETTES } from "./themePalette";
 import { setEmbedRoot, setEmbedScopeRoot } from "./host";
 
-const STORAGE_KEY = "omnigent:custom-theme";
+const STORAGE_KEY = "zof-neutral:custom-theme";
 
 afterEach(() => {
   localStorage.clear();
@@ -191,7 +191,7 @@ describe("customTheme", () => {
   });
 
   it("shows explicitly customized accents in the preview", () => {
-    const palette = PALETTES.find((candidate) => candidate.id === "omni")!;
+    const palette = PALETTES.find((candidate) => candidate.id === "zof-neutral")!;
     const theme = createCustomThemeFromPalette(palette);
     const swatches = customThemeSwatches({
       ...theme,
@@ -205,7 +205,7 @@ describe("customTheme", () => {
 
   it("derives readable light and dark variants from the same configuration", () => {
     const variants = deriveCustomTheme({
-      basePalette: "omni",
+      basePalette: "zof-neutral",
       accent: "#2563eb",
       darkAccent: "#2563eb",
       tint: "#dbeafe",
@@ -281,7 +281,7 @@ describe("customTheme", () => {
 
   it("applies both mode variants as document-level custom properties", () => {
     applyCustomTheme({
-      basePalette: "omni",
+      basePalette: "zof-neutral",
       accent: "#2563eb",
       darkAccent: "#2563eb",
       tint: "#dbeafe",
@@ -307,7 +307,7 @@ describe("customTheme", () => {
     setEmbedScopeRoot(scope);
     setEmbedRoot(inner);
     applyCustomTheme({
-      basePalette: "omni",
+      basePalette: "zof-neutral",
       accent: "#2563eb",
       darkAccent: "#2563eb",
       tint: "#dbeafe",

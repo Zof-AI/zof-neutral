@@ -23,7 +23,7 @@ describe("injectCommentBridge", () => {
   it("injects the bridge script before </body> when present", () => {
     const html = "<html><head></head><body><p>hi</p></body></html>";
     const out = injectCommentBridge(html, NONCE, LOADER_URL);
-    const scriptAt = out.indexOf(`data-omni-nonce="${NONCE}"`);
+    const scriptAt = out.indexOf(`data-zof-neutral-nonce="${NONCE}"`);
     const bodyCloseAt = out.indexOf("</body>");
     expect(scriptAt).toBeGreaterThan(-1);
     expect(scriptAt).toBeLessThan(bodyCloseAt);
@@ -32,7 +32,7 @@ describe("injectCommentBridge", () => {
   it("falls back to before </html> when there is no body", () => {
     const html = "<html><head></head><p>hi</p></html>";
     const out = injectCommentBridge(html, NONCE, LOADER_URL);
-    const scriptAt = out.indexOf(`data-omni-nonce="${NONCE}"`);
+    const scriptAt = out.indexOf(`data-zof-neutral-nonce="${NONCE}"`);
     expect(scriptAt).toBeGreaterThan(-1);
     expect(scriptAt).toBeLessThan(out.indexOf("</html>"));
   });
@@ -44,7 +44,7 @@ describe("injectCommentBridge", () => {
     // inject before.
     expect(out).toContain("<p>just a fragment</p>");
     const fragAt = out.indexOf("<p>just a fragment</p>");
-    expect(out.indexOf(`data-omni-nonce="${NONCE}"`)).toBeGreaterThan(fragAt);
+    expect(out.indexOf(`data-zof-neutral-nonce="${NONCE}"`)).toBeGreaterThan(fragAt);
   });
 
   it("preserves the prepared <base target=_blank> link behavior", () => {
@@ -54,20 +54,20 @@ describe("injectCommentBridge", () => {
 
   it("includes the highlight style for the Custom Highlight ranges", () => {
     const out = injectCommentBridge("<body></body>", NONCE, LOADER_URL);
-    expect(out).toContain("::highlight(omni-comment)");
-    expect(out).toContain("::highlight(omni-comment-active)");
+    expect(out).toContain("::highlight(zof-neutral-comment)");
+    expect(out).toContain("::highlight(zof-neutral-comment-active)");
   });
 
   it("loads the static runtime externally for a no-inline CSP", () => {
     const out = injectCommentBridge("<body></body>", NONCE, LOADER_URL);
     expect(out).toContain(`src="${LOADER_URL}"`);
-    expect(out).toContain(`data-omni-nonce="${NONCE}"`);
+    expect(out).toContain(`data-zof-neutral-nonce="${NONCE}"`);
     expect(out).not.toContain(HTML_COMMENT_BRIDGE_RUNTIME);
   });
 
   it("injects the same runtime inline without a network dependency", () => {
     const out = injectCommentBridge("<body></body>", NONCE);
-    expect(out).toContain(`<script data-omni-nonce="${NONCE}" data-omni-protocol=`);
+    expect(out).toContain(`<script data-zof-neutral-nonce="${NONCE}" data-zof-neutral-protocol=`);
     expect(out).toContain(HTML_COMMENT_BRIDGE_RUNTIME);
     expect(out).not.toContain("<script src=");
   });
@@ -83,14 +83,14 @@ describe("injectCommentBridge", () => {
       'https://app.example/a?x=1&y="2"\'<>',
     );
     expect(out).toContain('src="https://app.example/a?x=1&amp;y=&quot;2&quot;&#39;&lt;&gt;"');
-    expect(out).toContain('data-omni-nonce="nonce&amp;&quot;&#39;&lt;&gt;value"');
+    expect(out).toContain('data-zof-neutral-nonce="nonce&amp;&quot;&#39;&lt;&gt;value"');
   });
 
   it("passes protocol constants to the runtime as data", () => {
     const out = injectCommentBridge("<body></body>", NONCE, LOADER_URL);
     const doc = new DOMParser().parseFromString(out, "text/html");
-    const script = doc.querySelector(`script[data-omni-nonce="${NONCE}"]`);
-    expect(JSON.parse(script?.getAttribute("data-omni-protocol") ?? "")).toEqual({
+    const script = doc.querySelector(`script[data-zof-neutral-nonce="${NONCE}"]`);
+    expect(JSON.parse(script?.getAttribute("data-zof-neutral-protocol") ?? "")).toEqual({
       source: BRIDGE_SOURCE,
       types: BRIDGE_MSG,
     });
@@ -105,8 +105,8 @@ describe("injectCommentBridge", () => {
   it("hands a saved scroll offset and the restore budget to the runtime", () => {
     const out = injectCommentBridge("<body></body>", NONCE, LOADER_URL, 640);
     const doc = new DOMParser().parseFromString(out, "text/html");
-    const script = doc.querySelector(`script[data-omni-nonce="${NONCE}"]`);
-    expect(JSON.parse(script?.getAttribute("data-omni-restore-scroll") ?? "")).toEqual({
+    const script = doc.querySelector(`script[data-zof-neutral-nonce="${NONCE}"]`);
+    expect(JSON.parse(script?.getAttribute("data-zof-neutral-restore-scroll") ?? "")).toEqual({
       top: 640,
       budgetMs: SCROLL_RESTORE_BUDGET_MS,
     });
@@ -116,8 +116,8 @@ describe("injectCommentBridge", () => {
     "asks for no restore when the saved offset is %s",
     (top) => {
       const out = injectCommentBridge("<body></body>", NONCE, LOADER_URL, top);
-      expect(out).not.toContain("data-omni-restore-scroll");
-      expect(out).not.toContain("data-omni-restore-hide");
+      expect(out).not.toContain("data-zof-neutral-restore-scroll");
+      expect(out).not.toContain("data-zof-neutral-restore-hide");
     },
   );
 
@@ -129,10 +129,10 @@ describe("injectCommentBridge", () => {
     const out = injectCommentBridge(html, NONCE, LOADER_URL, 640);
     if (html.startsWith("<!DOCTYPE html>")) expect(out.startsWith("<!DOCTYPE html>")).toBe(true);
     const hide = new DOMParser().parseFromString(out, "text/html").head.firstElementChild;
-    expect(hide?.getAttribute("data-omni-restore-hide")).toBe(NONCE);
+    expect(hide?.getAttribute("data-zof-neutral-restore-hide")).toBe(NONCE);
     expect(hide?.textContent).toBe(
-      `html{animation:omni-restore-hide ${2 * SCROLL_RESTORE_BUDGET_MS}ms!important}` +
-        "@keyframes omni-restore-hide{from,to{opacity:0;pointer-events:none}}",
+      `html{animation:zof-neutral-restore-hide ${2 * SCROLL_RESTORE_BUDGET_MS}ms!important}` +
+        "@keyframes zof-neutral-restore-hide{from,to{opacity:0;pointer-events:none}}",
     );
   });
 });
@@ -159,7 +159,7 @@ function startRuntime({
 }: {
   connect?: boolean;
   beforeConnect?: () => void;
-  /** Value of the script's `data-omni-restore-scroll` attribute. */
+  /** Value of the script's `data-zof-neutral-restore-scroll` attribute. */
   restoreScroll?: string;
 } = {}) {
   for (const target of [window, document]) {
@@ -170,12 +170,12 @@ function startRuntime({
     });
   }
   const script = document.createElement("script");
-  script.setAttribute("data-omni-nonce", RUNTIME_NONCE);
+  script.setAttribute("data-zof-neutral-nonce", RUNTIME_NONCE);
   script.setAttribute(
-    "data-omni-protocol",
+    "data-zof-neutral-protocol",
     JSON.stringify({ source: BRIDGE_SOURCE, types: BRIDGE_MSG }),
   );
-  if (restoreScroll !== undefined) script.setAttribute("data-omni-restore-scroll", restoreScroll);
+  if (restoreScroll !== undefined) script.setAttribute("data-zof-neutral-restore-scroll", restoreScroll);
   vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
   new Function(HTML_COMMENT_BRIDGE_RUNTIME)();
   beforeConnect?.();
@@ -315,14 +315,14 @@ describe("bridge runtime scroll position", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    document.head.querySelectorAll("style[data-omni-restore-hide]").forEach((el) => el.remove());
+    document.head.querySelectorAll("style[data-zof-neutral-restore-hide]").forEach((el) => el.remove());
     document.documentElement.style.removeProperty("overflow-anchor");
   });
 
   /** The style injected with a saved offset to hide the page, as the runtime finds it. */
   function addRestoreHide(nonce = RUNTIME_NONCE) {
     const style = document.createElement("style");
-    style.setAttribute("data-omni-restore-hide", nonce);
+    style.setAttribute("data-zof-neutral-restore-hide", nonce);
     document.head.append(style);
     return style;
   }
@@ -948,7 +948,7 @@ describe("parseBridgeMessage", () => {
   });
 
   it("rejects an unknown type, a malformed selection, and non-objects", () => {
-    expect(parseBridgeMessage({ ...base, type: "omni:bogus" }, NONCE)).toBeNull();
+    expect(parseBridgeMessage({ ...base, type: "zof-neutral:bogus" }, NONCE)).toBeNull();
     // Empty text / missing rect must not produce a selection.
     expect(
       parseBridgeMessage({ ...base, type: BRIDGE_MSG.selection, text: "   " }, NONCE),

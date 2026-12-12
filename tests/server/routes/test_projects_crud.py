@@ -27,22 +27,22 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.runtime import user_session_stream
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.factory.project_settings import SqlAlchemyFactorySettingsStore
+from zof_neutral.runtime import user_session_stream
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import create_app
+from zof_neutral.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.stores.host_store import HostStore
+from zof_neutral.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"
@@ -428,10 +428,10 @@ async def test_session_projects_unions_first_class_and_labels(
     # A name that exists BOTH as first-class and as a label — one entry, fc id.
     both = (await project_client.post("/v1/projects", json={"name": "Both"})).json()
     conv_both = conv_store.create_conversation()
-    conv_store.set_labels(conv_both.id, {"omni_project": "Both"})
+    conv_store.set_labels(conv_both.id, {"zof_neutral_project": "Both"})
     # A label-only project — no first-class row, id=None.
     conv_label = conv_store.create_conversation()
-    conv_store.set_labels(conv_label.id, {"omni_project": "Label Only"})
+    conv_store.set_labels(conv_label.id, {"zof_neutral_project": "Label Only"})
 
     resp = await project_client.get("/v1/sessions/projects")
     assert resp.status_code == 200
@@ -722,7 +722,7 @@ async def test_project_order_round_trip(project_client: httpx.AsyncClient, db_ur
     # A fresh store reads the persisted preference without a users-table column.
     from sqlalchemy import inspect
 
-    from omnigent.db.utils import get_or_create_engine
+    from zof_neutral.db.utils import get_or_create_engine
 
     assert "project_order" not in {
         column["name"] for column in inspect(get_or_create_engine(db_uri)).get_columns("users")
@@ -770,8 +770,8 @@ async def test_corrupt_order_does_not_break_project_discovery(
 ) -> None:
     from sqlalchemy import LargeBinary, bindparam, update
 
-    from omnigent.db.db_models import SqlPreference
-    from omnigent.db.utils import get_or_create_engine
+    from zof_neutral.db.db_models import SqlPreference
+    from zof_neutral.db.utils import get_or_create_engine
 
     for name in ("Z", "A"):
         (await project_client.post("/v1/projects", json={"name": name})).raise_for_status()

@@ -20,13 +20,13 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import _ensure_extra_builtin_agents
-from omnigent.server.routes.builtin_agents import create_builtin_agents_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
 from tests.server.helpers import build_agent_bundle
+from zof_neutral.db.utils import builtin_agent_id
+from zof_neutral.runtime.agent_cache import AgentCache
+from zof_neutral.server.app import _ensure_extra_builtin_agents
+from zof_neutral.server.routes.builtin_agents import create_builtin_agents_router
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.artifact_store.local import LocalArtifactStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -150,7 +150,7 @@ async def test_zof_pilot_agent_discovery_tracks_service_on_same_store(
 ) -> None:
     # Seed the actual pilot bundle while off, then toggle the live catalog.
     source = Path(__file__).resolve().parents[3] / "deploy/azure/agents/zof"
-    monkeypatch.setenv("OMNIGENT_BUILTIN_AGENT_DIRS", str(source))
+    monkeypatch.setenv("ZOF_NEUTRAL_BUILTIN_AGENT_DIRS", str(source))
     monkeypatch.setenv("ZOF_TENANT_ID", "test-tenant")
     monkeypatch.delenv("ZOF_COPILOT_URL", raising=False)
     assert _ensure_extra_builtin_agents(agent_store, artifact_store, agent_cache) == {"zof"}
@@ -198,7 +198,7 @@ async def test_list_builtin_agents_exposes_harness_from_spec(
     """
     bundle = build_agent_bundle(
         name="custom-reviewer",
-        executor={"type": "omnigent", "config": {"harness": harness}},
+        executor={"type": "zof-neutral", "config": {"harness": harness}},
     )
     _register_builtin_agent(
         agent_store,
@@ -334,7 +334,7 @@ async def test_catalog_keeps_custom_agent_distinct_from_builtin_claude_and_codex
         name="claude-native-ui",
         bundle=build_agent_bundle(
             name="claude-native-ui",
-            executor={"type": "omnigent", "config": {"harness": "claude-sdk"}},
+            executor={"type": "zof-neutral", "config": {"harness": "claude-sdk"}},
         ),
     )
     _register_builtin_agent(
@@ -344,7 +344,7 @@ async def test_catalog_keeps_custom_agent_distinct_from_builtin_claude_and_codex
         name="codex-native-ui",
         bundle=build_agent_bundle(
             name="codex-native-ui",
-            executor={"type": "omnigent", "config": {"harness": "codex"}},
+            executor={"type": "zof-neutral", "config": {"harness": "codex"}},
         ),
     )
     _register_builtin_agent(
@@ -355,7 +355,7 @@ async def test_catalog_keeps_custom_agent_distinct_from_builtin_claude_and_codex
         description="Custom coding agent",
         bundle=build_agent_bundle(
             name="databricks-coding-agent",
-            executor={"type": "omnigent", "config": {"harness": "openai-agents"}},
+            executor={"type": "zof-neutral", "config": {"harness": "openai-agents"}},
         ),
     )
 

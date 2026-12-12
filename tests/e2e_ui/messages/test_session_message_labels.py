@@ -24,12 +24,12 @@ import pytest
 import yaml
 from playwright.sync_api import Locator, Page, expect
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e.conftest import isolated_mock_llm_server_url as isolated_mock_llm_server_url
 from tests.e2e_ui.conftest import configure_mock_llm, set_fallback_mock_llm
+from zof_neutral.runner.identity import ZOF_NEUTRAL_INTERNAL_WS_ORIGIN
 
 _REPO = Path(__file__).resolve().parents[3]
 _TURN_TIMEOUT_MS = 120_000
@@ -89,15 +89,21 @@ def _hosted_stack(tmp_path: Path) -> Iterator[_HostedStack]:
     }
     env = {
         "PYTHONPATH": str(_REPO),
-        "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "ZOF_NEUTRAL_CONFIG_HOME": str(tmp_path / "config"),
+        "ZOF_NEUTRAL_SKIP_ONBOARD": "1",
+        "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
     }
-    web_ui = os.environ.get("OMNIGENT_WEB_UI_DIST") or str(_REPO / "omnigent/server/static/web-ui")
-    server_env = {**env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": None, "OMNIGENT_WEB_UI_DIST": web_ui}
+    web_ui = os.environ.get("ZOF_NEUTRAL_WEB_UI_DIST") or str(
+        _REPO / "zof_neutral/server/static/web-ui"
+    )
+    server_env = {
+        **env,
+        "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": None,
+        "ZOF_NEUTRAL_WEB_UI_DIST": web_ui,
+    }
     headers = {
-        "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-        "x-omnigent-background-session-titles": "off",
+        "Origin": ZOF_NEUTRAL_INTERNAL_WS_ORIGIN,
+        "x-zof-neutral-background-session-titles": "off",
     }
     with (
         server_runner(
@@ -247,7 +253,7 @@ def _created_session(client: httpx.Client, title: str, creator: str) -> str:
     sessions = client.get("/v1/sessions", params={"visibility": "mine"}).json()["data"]
     session_id = next(row["id"] for row in sessions if row["title"] == title)
     labels = client.get(f"/v1/sessions/{session_id}").json()["labels"]
-    assert labels["omnigent.created_by_session_id"] == creator
+    assert labels["zof_neutral.created_by_session_id"] == creator
     return session_id
 
 
@@ -259,7 +265,7 @@ def test_sent_messages_read_to_and_arrive_from(
     tmp_path: Path,
 ) -> None:
     """A real send and a real create's first task read "To…" here and "From…" there."""
-    if os.environ.get("OMNIGENT_REPRO_SERVER_URL"):
+    if os.environ.get("ZOF_NEUTRAL_REPRO_SERVER_URL"):
         pytest.fail("This test owns its host and runners; run it outside verify-env run.")
     mock_url = isolated_mock_llm_server_url
     tasks = _Tasks(uuid.uuid4().hex[:8])

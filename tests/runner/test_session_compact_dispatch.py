@@ -8,13 +8,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.runner.tool_dispatch import (
+from zof_neutral.runner.tool_dispatch import (
     build_native_relay_tool_schemas,
     execute_tool,
 )
-from omnigent.spec.types import AgentSpec
-from omnigent.tools.builtins.session_compact import SysSessionCompactTool
-from omnigent.tools.manager import ToolManager
+from zof_neutral.spec.types import AgentSpec
+from zof_neutral.tools.builtins.session_compact import SysSessionCompactTool
+from zof_neutral.tools.manager import ToolManager
 
 
 @pytest.mark.parametrize("spec", [AgentSpec(spec_version=1), None])

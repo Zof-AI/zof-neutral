@@ -14,9 +14,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from omnigent.inner import _seccomp, bwrap_sandbox
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.sandbox import copy_on_write
+from zof_neutral.inner import _seccomp, bwrap_sandbox
+from zof_neutral.inner.sandbox import SandboxPolicy
+from zof_neutral.sandbox import copy_on_write
 
 pytestmark = pytest.mark.posix_only
 

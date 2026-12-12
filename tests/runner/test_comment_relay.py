@@ -32,26 +32,6 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities.session_resources import (
-    SessionResourceView,
-    terminal_resource_id,
-    terminal_resource_view,
-)
-from omnigent.harnesses.claude_native import bridge
-from omnigent.harnesses.claude_native.bridge import (
-    BRIDGE_ID_LABEL_KEY,
-    bridge_dir_for_bridge_id,
-    prepare_bridge_dir,
-)
-from omnigent.inner.datamodel import TerminalEnvSpec
-from omnigent.runner import create_runner_app, native_file_observer
-from omnigent.runner.native import ResolvedSpec
-from omnigent.runner.native import orchestration as native_runtime
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.scheduled_context import SCHEDULED_RUN_HEADER
-from omnigent.spec.types import AgentSpec, ExecutorSpec, MCPServerConfig, ToolsConfig
-from omnigent.terminals import TerminalListEntry, TerminalRegistry
-from omnigent.terminals.pane_reaper import PaneRef
 from tests.debug_log_helpers import capture_debug_rows
 from tests.runner.conftest import (
     _BlockingHarnessClient,
@@ -60,8 +40,28 @@ from tests.runner.conftest import (
     _sse,
 )
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
+from zof_neutral.entities.session_resources import (
+    SessionResourceView,
+    terminal_resource_id,
+    terminal_resource_view,
+)
+from zof_neutral.harnesses.claude_native import bridge
+from zof_neutral.harnesses.claude_native.bridge import (
+    BRIDGE_ID_LABEL_KEY,
+    bridge_dir_for_bridge_id,
+    prepare_bridge_dir,
+)
+from zof_neutral.inner.datamodel import TerminalEnvSpec
+from zof_neutral.runner import create_runner_app, native_file_observer
+from zof_neutral.runner.native import ResolvedSpec
+from zof_neutral.runner.native import orchestration as native_runtime
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec, MCPServerConfig, ToolsConfig
+from zof_neutral.terminals import TerminalListEntry, TerminalRegistry
+from zof_neutral.terminals.pane_reaper import PaneRef
 
-# Matches ``_TOOL_RELAY_FILE`` in ``omnigent.harnesses.claude_native.bridge``.
+# Matches ``_TOOL_RELAY_FILE`` in ``zof_neutral.harnesses.claude_native.bridge``.
 _TOOL_RELAY_FILE = "tool_relay.json"
 
 
@@ -324,7 +324,7 @@ def _skip_tools_changed_notification(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # The runner imports the name from this module at call time, so patching
     # the module attribute is picked up by _ensure_comment_relay_started.
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge.post_tools_changed", _noop)
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge.post_tools_changed", _noop)
 
 
 @pytest.fixture
@@ -361,7 +361,7 @@ async def relay_env(tmp_path: Path, client: httpx.AsyncClient) -> AsyncIterator[
     Prepare a bridge directory for a unique session and clean it up.
 
     ``start_tool_relay`` writes ``tool_relay.json`` into the bridge dir but
-    does not create it, so this mirrors what ``omnigent claude`` does on
+    does not create it, so this mirrors what ``zof-neutral claude`` does on
     the client (``prepare_bridge_dir``) before the terminal launches. On
     teardown it deletes the session (closing any relay and unbinding its
     localhost socket) and removes the bridge dir so tests do not leak.
@@ -388,7 +388,7 @@ async def _launch_terminal(
     bridge_inject_dir: bool,
 ) -> httpx.Response:
     """
-    POST the claude terminal-launch request used by ``omnigent claude``.
+    POST the claude terminal-launch request used by ``zof-neutral claude``.
 
     :param client: HTTP client bound to the runner app.
     :param session_id: Session/conversation identifier.
@@ -415,10 +415,10 @@ async def test_cli_caller_settings_reach_terminal_preparation(
     rejected: bool,
     command: str,
 ) -> None:
-    from omnigent.harnesses.claude_native import main as cli
-    from omnigent.harnesses.claude_native import settings_validation as validation
-    from omnigent.host.harness_startup import env_wrapper_launch
-    from omnigent.inner.terminal import TerminalInstance
+    from zof_neutral.harnesses.claude_native import main as cli
+    from zof_neutral.harnesses.claude_native import settings_validation as validation
+    from zof_neutral.host.harness_startup import env_wrapper_launch
+    from zof_neutral.inner.terminal import TerminalInstance
 
     monkeypatch.chdir(tmp_path)
     validator = AsyncMock()
@@ -512,11 +512,11 @@ async def test_terminal_launch_with_bridge_inject_advertises_comment_tools(
     notified = threading.Event()
 
     def start(**kwargs):
-        logging.getLogger("omnigent.runner.test").info("session relay started")
+        logging.getLogger("zof_neutral.runner.test").info("session relay started")
         return started(**kwargs)
 
     def notify(*args, **kwargs):
-        logging.getLogger("omnigent.runner.test").info("session relay notified")
+        logging.getLogger("zof_neutral.runner.test").info("session relay notified")
         notified.set()
 
     monkeypatch.setattr(bridge, "start_tool_relay", start)
@@ -929,28 +929,28 @@ async def test_claude_launch_starts_the_comment_relay(
 
 
 @pytest.mark.asyncio
-async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
+async def test_relay_executor_routes_through_zof_neutral_in_zof_neutral_mode(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Route relay tool execution through Omnigent ``/mcp`` for policy enforcement.
+    """Route relay tool execution through Zof Neutral ``/mcp`` for policy enforcement.
 
     Verifies that when the runner is configured with a server_client (AP mode),
     the ``_relay_tool_executor`` closure routes calls through
-    :class:`~omnigent.runner.proxy_mcp_manager.ProxyMcpManager` instead of
+    :class:`~zof_neutral.runner.proxy_mcp_manager.ProxyMcpManager` instead of
     dispatching directly to comment/session-query handlers.  Policy enforcement
     on these relay tools was previously bypassed; this test pins the fix.
     """
-    import omnigent.harnesses.claude_native.bridge as _bridge_mod
+    import zof_neutral.harnesses.claude_native.bridge as _bridge_mod
 
-    # Records every POST sent to the fake Omnigent server.
+    # Records every POST sent to the fake Zof Neutral server.
     ap_mcp_posts: list[dict[str, Any]] = []
 
     class _FakeApClient:
-        """Fake Omnigent server client that captures /mcp calls and returns a fixed result.
+        """Fake Zof Neutral server client that captures /mcp calls and returns a fixed result.
 
         Appends each POST request body to the outer ``ap_mcp_posts`` list via
-        closure so the test can assert on what was sent to the Omnigent server.
+        closure so the test can assert on what was sent to the Zof Neutral server.
         """
 
         async def get(
@@ -1045,8 +1045,8 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
         # Call the relay executor directly (simulates Claude Code invoking list_comments).
         result = await executor("list_comments", {"status": "pending"})
 
-        # In Omnigent mode the executor must have POSTed a tools/call JSON-RPC to the
-        # Omnigent server's /mcp endpoint, not called the direct comment handler.
+        # In Zof Neutral mode the executor must have POSTed a tools/call JSON-RPC to the
+        # Zof Neutral server's /mcp endpoint, not called the direct comment handler.
         mcp_call = next(
             (
                 r
@@ -1056,7 +1056,7 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
             None,
         )
         assert mcp_call is not None, (
-            "No tools/call request reached the Omnigent /mcp endpoint. "
+            "No tools/call request reached the Zof Neutral /mcp endpoint. "
             "The relay executor is bypassing ProxyMcpManager and policy enforcement."
         )
         # Tool name and arguments must be forwarded verbatim.
@@ -1064,14 +1064,16 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
             "Wrong tool name forwarded; policy would be evaluated against the wrong tool."
         )
         assert mcp_call["json"]["params"]["arguments"] == {"status": "pending"}, (
-            "Arguments were not forwarded correctly to Omnigent /mcp."
+            "Arguments were not forwarded correctly to Zof Neutral /mcp."
         )
         # The request URL must be scoped to this session's /mcp endpoint.
         assert session_id in mcp_call["url"], (
             f"AP /mcp request URL {mcp_call['url']!r} does not contain session_id {session_id!r}."
         )
-        # The Omnigent response's text content must be parsed back to a dict.
-        assert result == {"items": []}, f"Expected parsed Omnigent response dict, got {result!r}."
+        # The Zof Neutral response's text content must be parsed back to a dict.
+        assert result == {"items": []}, (
+            f"Expected parsed Zof Neutral response dict, got {result!r}."
+        )
 
         # A native request retains its cancellation generation through policy approval.
         entered, finish_policy = asyncio.Event(), asyncio.Event()
@@ -1085,11 +1087,11 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
                 await finish_policy.wait()
                 return json.dumps({"origin_valid": self.guard()})
 
-        monkeypatch.setattr("omnigent.runner.app.ProxyMcpManager", PausedPolicyProxy)
+        monkeypatch.setattr("zof_neutral.runner.app.ProxyMcpManager", PausedPolicyProxy)
         from fastapi.responses import Response
 
         monkeypatch.setattr(
-            "omnigent.runner.app.NativeInterruptRunner.interrupt",
+            "zof_neutral.runner.app.NativeInterruptRunner.interrupt",
             AsyncMock(return_value=Response(status_code=204)),
         )
         old_call = asyncio.create_task(executor("sys_session_compact", {}))
@@ -1156,11 +1158,13 @@ async def test_relay_policy_evaluate_proxies_to_server_client(
     """Relay POST /policies/evaluate forwards body to server_client and returns verdict."""
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from zof_neutral.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-test", workspace=tmp_path)
     session_id = "conv_relay_test"
@@ -1223,11 +1227,13 @@ async def test_relay_policy_evaluate_rejects_wrong_token(
     """Relay /policies/evaluate returns 401 for wrong bearer token."""
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from zof_neutral.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-auth-test", workspace=tmp_path)
 
@@ -1274,11 +1280,13 @@ async def test_relay_policy_evaluate_surfaces_upstream_error_in_502_body(
     """
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from zof_neutral.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-error-test", workspace=tmp_path)
 
@@ -1332,11 +1340,13 @@ async def test_relay_policy_evaluate_truncates_long_upstream_error(
     """
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from zof_neutral.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from zof_neutral.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("zof_neutral.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr(
+        "zof_neutral.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root"
+    )
 
     bridge_dir = _prep("relay-policy-trunc-test", workspace=tmp_path)
 
@@ -1387,7 +1397,7 @@ async def test_relay_policy_evaluate_truncates_long_upstream_error(
         body = resp.text
         # The actionable prefix + leading cause survive; the tail is elided.
         assert body.startswith(
-            "omnigent policy-eval proxy could not reach the Omnigent server: RequestError: "
+            "zof-neutral policy-eval proxy could not reach the Zof Neutral server: RequestError: "
         )
         assert body.endswith("...")
         # Bounded well under the raw 5000-char reason.
@@ -1511,7 +1521,7 @@ def terminal_registry_singleton(monkeypatch: pytest.MonkeyPatch) -> None:
 
     ``ToolManager`` registers ``sys_terminal_*`` for a spec that declares
     ``terminals:``, and looks the registry up via
-    :func:`omnigent.runtime.get_terminal_registry`, which raises unless the
+    :func:`zof_neutral.runtime.get_terminal_registry`, which raises unless the
     runtime was initialized. These tests never run a real runtime, so they
     install the singleton directly — the same approach
     ``tests/runner/test_runner_dispatch.py`` uses for the relay schema
@@ -1520,8 +1530,8 @@ def terminal_registry_singleton(monkeypatch: pytest.MonkeyPatch) -> None:
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runtime import _globals as rt_globals
-    from omnigent.terminals.registry import TerminalRegistry
+    from zof_neutral.runtime import _globals as rt_globals
+    from zof_neutral.terminals.registry import TerminalRegistry
 
     monkeypatch.setattr(rt_globals, "_terminal_registry", TerminalRegistry())
 
@@ -1686,7 +1696,7 @@ async def test_native_relay_discovers_session_mcp_tools_through_gateway(
     server_client = GatewayClient("with-mcp")
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"}),
         mcp_servers=[
             MCPServerConfig(
                 name="github",
@@ -1768,8 +1778,8 @@ async def test_native_relay_discovers_session_mcp_tools_through_gateway(
                             json={
                                 "hook_event_name": "PreToolUse",
                                 "permission_mode": "dontAsk",
-                                "tool_name": "mcp__omnigent__memory_get",
-                                "mcp_server": {"name": "omnigent", "source": "dynamic"},
+                                "tool_name": "mcp__zof-neutral__memory_get",
+                                "mcp_server": {"name": "zof-neutral", "source": "dynamic"},
                             },
                         )
                         permission.raise_for_status()
@@ -1811,7 +1821,7 @@ async def test_native_relay_offers_no_os_tools(tmp_path: Path, harness_name: str
     """
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness_name}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": harness_name}),
     )
     app = _switch_app(
         tmp_path,
@@ -1842,17 +1852,17 @@ async def test_native_relay_offers_no_os_tools(tmp_path: Path, harness_name: str
 async def test_ask_zof_cold_claude_native_relay_requires_a_causal_input_receipt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.entities import Conversation
-    from omnigent.runner.session_init_protocol import build_runner_session_init_payload
-    from omnigent.server.zof_turn import ZOF_TURNS_LABEL
     from tests._helpers.native_bridge import isolate_native_bridge_roots
     from tests._helpers.polling import poll_until_async
     from tests.runner.conftest import _build_app_for_spec
+    from zof_neutral.entities import Conversation
+    from zof_neutral.runner.session_init_protocol import build_runner_session_init_payload
+    from zof_neutral.server.zof_turn import ZOF_TURNS_LABEL
 
     isolate_native_bridge_roots(tmp_path, monkeypatch)
     monkeypatch.setattr(bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(
-        "omnigent.runner.app._launch_native_terminal", AsyncMock(return_value=True)
+        "zof_neutral.runner.app._launch_native_terminal", AsyncMock(return_value=True)
     )
     sid = "conv_zof_init"
     bridge_dir = prepare_bridge_dir(sid, workspace=tmp_path)
@@ -1877,7 +1887,8 @@ async def test_ask_zof_cold_claude_native_relay_requires_a_causal_input_receipt(
     assert envelope["snapshot"]["labels"] == {"example": "shared"}
     assert enabled == {**disabled, "session_init": {**envelope, "ask_zof_available": True}}
     spec = AgentSpec(
-        spec_version=1, executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"})
+        spec_version=1,
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"}),
     )
     app, _ = await _build_app_for_spec(spec)
     async with httpx.AsyncClient(
@@ -1900,8 +1911,8 @@ async def test_ask_zof_cold_claude_native_relay_requires_a_causal_input_receipt(
 async def test_ask_zof_native_bridge_binds_calls_to_the_active_turn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, harness_name: str
 ) -> None:
-    from omnigent.harnesses.codex_native import bridge as codex_bridge
     from tests._helpers.native_bridge import isolate_native_bridge_roots
+    from zof_neutral.harnesses.codex_native import bridge as codex_bridge
 
     isolate_native_bridge_roots(tmp_path, monkeypatch)
     monkeypatch.setattr(bridge, "_TRUSTED_PARENT", tmp_path)
@@ -1921,7 +1932,7 @@ async def test_ask_zof_native_bridge_binds_calls_to_the_active_turn(
     )
     manager = _FakeProcessManager(harness)
     spec = AgentSpec(
-        spec_version=1, executor=ExecutorSpec(type="omnigent", config={"harness": harness_name})
+        spec_version=1, executor=ExecutorSpec(type="zof-neutral", config={"harness": harness_name})
     )
     server_client = _SwitchableServerClient(agent_id)
     post = AsyncMock(
@@ -1954,8 +1965,8 @@ async def test_ask_zof_native_bridge_binds_calls_to_the_active_turn(
         assert call["params"]["name"] == "ask_zof"
         assert call["params"]["arguments"] == arguments
         headers = post.call_args.kwargs["headers"]
-        assert headers["X-Omnigent-Input-Item-Id"] == pending_id
-        assert headers["X-Omnigent-Zof-Delivery-Attempt"] == attempt
+        assert headers["X-Zof-Neutral-Input-Item-Id"] == pending_id
+        assert headers["X-Zof-Neutral-Zof-Delivery-Attempt"] == attempt
 
     previous_relay = None
     async with httpx.AsyncClient(
@@ -2059,7 +2070,7 @@ async def test_native_revision_refreshes_relay_before_turn_without_reset(
     manager = _FakeProcessManager(harness)
     base_spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness_name}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": harness_name}),
     )
     specs: dict[str, AgentSpec | ResolvedSpec] = {
         "same-agent": ResolvedSpec(spec=base_spec, workdir=tmp_path)
@@ -2127,7 +2138,7 @@ async def test_native_revision_refreshes_relay_before_turn_without_reset(
 async def test_native_relay_updates_workflow_tools_after_server_reconnect(
     tmp_path: Path,
 ) -> None:
-    from omnigent.runner.journal_tools import JOURNAL_TOOL_NAMES
+    from zof_neutral.runner.journal_tools import JOURNAL_TOOL_NAMES
 
     agent_id = "ag_workflows"
     server_client = _SwitchableServerClient(agent_id)
@@ -2164,8 +2175,8 @@ async def test_native_relay_follows_a_routing_flip_in_both_directions(
     routing answer it was built under. Each relaunch must advertise the advisor
     exactly while the server routes, in both directions.
     """
-    from omnigent.runtime import _globals, set_remote_routing_available
-    from omnigent.runtime.caps import RuntimeCaps
+    from zof_neutral.runtime import _globals, set_remote_routing_available
+    from zof_neutral.runtime.caps import RuntimeCaps
 
     monkeypatch.setattr(_globals, "_caps", RuntimeCaps())
     agent_id = "ag_routing_relay"
@@ -2246,8 +2257,8 @@ async def test_agent_switch_replaces_relay_in_same_bridge_dir(
                         json={
                             "hook_event_name": "PreToolUse",
                             "permission_mode": "dontAsk",
-                            "tool_name": "mcp__omnigent__memory_write",
-                            "mcp_server": {"name": "omnigent", "source": "dynamic"},
+                            "tool_name": "mcp__zof-neutral__memory_write",
+                            "mcp_server": {"name": "zof-neutral", "source": "dynamic"},
                         },
                     )
                     response.raise_for_status()

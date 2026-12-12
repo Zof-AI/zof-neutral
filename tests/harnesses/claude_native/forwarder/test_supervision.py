@@ -12,13 +12,13 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
-    record_hook_event,
-)
+import zof_neutral.harnesses.claude_native.forwarder as forwarder
 from tests.harnesses.claude_native.forwarder._support import (
     _get_recorded_item_request,
     _start_recording_server,
+)
+from zof_neutral.harnesses.claude_native.bridge import (
+    record_hook_event,
 )
 
 
@@ -85,7 +85,7 @@ async def test_forwarder_survives_unhandled_loop_exceptions(
         "_forward_available_items",
         _fail_once_forward_available_items,
     )
-    caplog.set_level(logging.ERROR, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.ERROR, logger="zof_neutral.harnesses.claude_native.forwarder")
 
     observer_entered = asyncio.Event()
     release_observer = threading.Event()
@@ -201,7 +201,7 @@ async def test_forwarder_logs_a_repeating_loop_failure_once_until_it_recovers(
         "_forward_available_items",
         _failing_forward_available_items,
     )
-    caplog.set_level(logging.INFO, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.INFO, logger="zof_neutral.harnesses.claude_native.forwarder")
 
     server, thread, base_url = _start_recording_server()
     task = asyncio.create_task(
@@ -396,7 +396,7 @@ async def test_supervise_forwarder_backoff_grows_on_repeated_crashes(
     """
     Consecutive crashes use exponentially growing backoff, capped at the max.
 
-    Prevents a fast-failing forwarder from POST-storming the Omnigent server
+    Prevents a fast-failing forwarder from POST-storming the Zof Neutral server
     or burning CPU on tight-loop restarts.
     """
     # 6 crashes is enough to walk past the cap: 1, 2, 4, 8, 16, 30
@@ -565,7 +565,7 @@ async def test_supervise_forwarder_propagates_process_shutdown_signals(
 
 def _http_status_error(status_code: int, body: object) -> httpx.HTTPStatusError:
     """Build an httpx.HTTPStatusError whose response.json() returns `body`."""
-    request = httpx.Request("POST", "http://omnigent/v1/sessions/conv_x/events")
+    request = httpx.Request("POST", "http://zof-neutral/v1/sessions/conv_x/events")
     content = json.dumps(body).encode() if body is not None else b""
     response = httpx.Response(status_code, request=request, content=content)
     return httpx.HTTPStatusError("rejected", request=request, response=response)
@@ -695,7 +695,7 @@ async def test_forward_loop_deadline_unsticks_a_stalled_iteration(
     monkeypatch.setattr(forwarder._logger, "handlers", [caplog.handler])
     monkeypatch.setattr(forwarder._logger, "propagate", False)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.harnesses.claude_native.forwarder"):
         task = asyncio.create_task(
             forwarder.forward_claude_transcript_to_session(
                 base_url="http://127.0.0.1:9",

@@ -16,18 +16,18 @@ import httpx
 import jwt
 import pytest
 
-from omnigent.server.admin_list import AdminList
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.oidc import OIDCConfig, derive_code_challenge
-from omnigent.server.routes import auth as auth_routes
-from omnigent.server.routes.auth import create_auth_router
+from zof_neutral.server.admin_list import AdminList
+from zof_neutral.server.auth import UnifiedAuthProvider
+from zof_neutral.server.oidc import OIDCConfig, derive_code_challenge
+from zof_neutral.server.routes import auth as auth_routes
+from zof_neutral.server.routes.auth import create_auth_router
 
 pytestmark = pytest.mark.asyncio
 
 _TEST_SECRET = b"n" * 32
 _REDIRECT = "http://127.0.0.1:53682/callback"
-_IOS_REDIRECT = "ai.omnigent.ios:/oauth/callback"
-_ANDROID_REDIRECT = "ai.omnigent.android:/oauth/callback"
+_IOS_REDIRECT = "ai.zof.neutral.ios:/oauth/callback"
+_ANDROID_REDIRECT = "ai.zof.neutral.android:/oauth/callback"
 _APP_REDIRECTS = [_IOS_REDIRECT, _ANDROID_REDIRECT]
 _VERIFIER = "v" * 64
 _NATIVE_STATE = "desktop-state-123"
@@ -118,7 +118,9 @@ async def _callback(
 ) -> httpx.Response:
     client.cookies.clear()
     client.cookies.set("ap_auth_state", state_cookie)
-    with patch("omnigent.server.routes.auth.httpx.AsyncClient", return_value=idp or _idp_client()):
+    with patch(
+        "zof_neutral.server.routes.auth.httpx.AsyncClient", return_value=idp or _idp_client()
+    ):
         return await client.get(
             "/auth/callback",
             params=params if params is not None else {"code": "idp-code", "state": idp_state},
@@ -408,25 +410,25 @@ async def test_app_sign_in_delivers_code_to_app_scheme_and_exchanges(redirect: s
 @pytest.mark.parametrize(
     "redirect",
     [
-        "ai.omnigent.ios://oauth/callback",
-        "ai.omnigent.ios:/oauth/callback/",
-        "ai.omnigent.ios:/oauth/other",
-        "ai.omnigent.ios:/oauth/callback?x=1",
-        "ai.omnigent.ios:/oauth/callback#x",
-        "ai.omnigent.ios://user@localhost/oauth/callback",
-        "ai.omnigent.ios:/oauth/callback ",
-        "AI.OMNIGENT.IOS:/oauth/callback",
-        "ai.omnigent.ios:/OAuth/Callback",
-        "ai.omnigent.ios.evil:/oauth/callback",
-        "ai.omnigent.android://oauth/callback",
-        "ai.omnigent.android:/oauth/callback/",
-        "ai.omnigent.android:/oauth/callback?x=1",
-        "AI.OMNIGENT.ANDROID:/oauth/callback",
-        "ai.omnigent.android.evil:/oauth/callback",
-        "ai.omnigent.android://mobile-redirect",
+        "ai.zof.neutral.ios://oauth/callback",
+        "ai.zof.neutral.ios:/oauth/callback/",
+        "ai.zof.neutral.ios:/oauth/other",
+        "ai.zof.neutral.ios:/oauth/callback?x=1",
+        "ai.zof.neutral.ios:/oauth/callback#x",
+        "ai.zof.neutral.ios://user@localhost/oauth/callback",
+        "ai.zof.neutral.ios:/oauth/callback ",
+        "AI.ZOF_NEUTRAL.IOS:/oauth/callback",
+        "ai.zof.neutral.ios:/OAuth/Callback",
+        "ai.zof.neutral.ios.evil:/oauth/callback",
+        "ai.zof.neutral.android://oauth/callback",
+        "ai.zof.neutral.android:/oauth/callback/",
+        "ai.zof.neutral.android:/oauth/callback?x=1",
+        "AI.ZOF_NEUTRAL.ANDROID:/oauth/callback",
+        "ai.zof.neutral.android.evil:/oauth/callback",
+        "ai.zof.neutral.android://mobile-redirect",
         "com.example.evil:/oauth/callback",
-        "omnigent://oauth/callback",
-        "omnigent:/oauth/callback",
+        "zof-neutral://oauth/callback",
+        "zof-neutral:/oauth/callback",
     ],
 )
 async def test_login_rejects_near_miss_app_redirects(redirect: str) -> None:
@@ -456,7 +458,7 @@ async def test_app_callback_reports_admission_denial_to_app_scheme(redirect: str
     ("issued_to", "exchanged_with"),
     [
         (_IOS_REDIRECT, _REDIRECT),
-        (_IOS_REDIRECT, "ai.omnigent.ios://oauth/callback"),
+        (_IOS_REDIRECT, "ai.zof.neutral.ios://oauth/callback"),
         (_REDIRECT, _IOS_REDIRECT),
         (_ANDROID_REDIRECT, _IOS_REDIRECT),
         (_IOS_REDIRECT, _ANDROID_REDIRECT),

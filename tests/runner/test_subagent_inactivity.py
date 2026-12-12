@@ -16,20 +16,20 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.claude_native.forwarder import (
-    SubagentEntry,
-    SubagentForwardState,
-    _forward_available_subagents,
-    _PostRetryTracker,
-)
-from omnigent.runner import create_runner_app, subagent_work
-from omnigent.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
     _ScriptedHarnessClient,
 )
 from tests.runner.helpers import NullServerClient
+from zof_neutral.harnesses.claude_native.forwarder import (
+    SubagentEntry,
+    SubagentForwardState,
+    _forward_available_subagents,
+    _PostRetryTracker,
+)
+from zof_neutral.runner import create_runner_app, subagent_work
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
 
 PARENT_SESSION_ID = "conv_parent_idle"
 CHILD_SESSION_ID = "conv_child_idle"
@@ -63,7 +63,7 @@ def _clean_registry() -> Iterator[None]:
 
 
 class _CapturingForwarderClient:
-    """Fake Omnigent HTTP client recording the forwarder's status posts.
+    """Fake Zof Neutral HTTP client recording the forwarder's status posts.
 
     Stands in for the AP-server client the forwarder posts to; every
     status payload is captured so the test can distinguish idle observations
@@ -212,7 +212,7 @@ async def _post_status_to_runner(
         return AgentSpec(
             spec_version=1,
             name="general-purpose",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"}),
         )
 
     app = create_runner_app(

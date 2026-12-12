@@ -13,7 +13,7 @@ export const MAX_RECENT_LABELS = 8;
 const sameName = (left: string, right: string) => left.toLowerCase() === right.toLowerCase();
 
 const list = createDeviceRecentList<RepositoryLabel>({
-  storagePrefix: "omnigent:recent-labels",
+  storagePrefix: "zof-neutral:recent-labels",
   field: "labels",
   maxItems: MAX_RECENT_LABELS,
   maxScopes: 50,

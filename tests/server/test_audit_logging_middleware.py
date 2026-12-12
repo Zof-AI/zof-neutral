@@ -15,8 +15,8 @@ import pytest
 from fastapi import FastAPI
 from starlette.requests import Request
 
-from omnigent import debug_logging as dl
-from omnigent.server.app import _resolve_audit_route
+from zof_neutral import debug_logging as dl
+from zof_neutral.server.app import _resolve_audit_route
 
 
 def _app() -> FastAPI:
@@ -87,7 +87,7 @@ def test_resolve_audit_route_unmatched() -> None:
 def test_emit_audit_event_is_noop_when_sink_disabled() -> None:
     # Gated on the debug sink: with no sink, building/emitting is skipped
     # entirely, so nothing reaches the audit logger.
-    from omnigent.server.app import _emit_audit_event
+    from zof_neutral.server.app import _emit_audit_event
 
     captured: list[logging.LogRecord] = []
 
@@ -109,7 +109,7 @@ def test_emit_audit_event_is_noop_when_sink_disabled() -> None:
 
 
 def test_emit_audit_event_ships_operation_and_phase(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.server.app import _emit_audit_event
+    from zof_neutral.server.app import _emit_audit_event
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -154,7 +154,7 @@ def test_handler_audit_attrs_ride_the_envelope_end_event(
     # finally. This is the propagation the whole enrich mechanism relies on.
     from fastapi.testclient import TestClient
 
-    from omnigent.server.app import _emit_audit_event, _resolve_audit_route
+    from zof_neutral.server.app import _emit_audit_event, _resolve_audit_route
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -215,7 +215,7 @@ def test_suppressed_request_emits_no_row(monkeypatch: pytest.MonkeyPatch) -> Non
     # produces exactly one end row (no start row for post_event).
     from fastapi.testclient import TestClient
 
-    from omnigent.server.app import _emit_audit_event, _resolve_audit_route
+    from zof_neutral.server.app import _emit_audit_event, _resolve_audit_route
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -291,7 +291,7 @@ def test_reserved_attr_keys_never_crash_and_session_id_binds(
     # row carries it in the session_id column even on a route with no path id.
     from fastapi.testclient import TestClient
 
-    from omnigent.server.app import _emit_audit_event, _resolve_audit_route
+    from zof_neutral.server.app import _emit_audit_event, _resolve_audit_route
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -365,14 +365,14 @@ async def test_attachment_requests_correlate_with_binding_change(
     """Correlate status with clear/rebind requests and isolate subsequent requests."""
     from unittest.mock import AsyncMock
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.host.launch_audit import launch_audit_headers
-    from omnigent.server import app as app_module
-    from omnigent.server.auth import RESERVED_USER_LOCAL
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
     from tests.server.helpers import create_test_agent, register_test_runner
+    from zof_neutral.cli_auth import ZOF_NEUTRAL_SLICE_KEY_HEADER
+    from zof_neutral.host.launch_audit import launch_audit_headers
+    from zof_neutral.server import app as app_module
+    from zof_neutral.server.auth import RESERVED_USER_LOCAL
+    from zof_neutral.server.routes import sessions as sessions_module
+    from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from zof_neutral.stores.host_store import HostStore
 
     agent = await create_test_agent(client, "attachment-audit")
     created = await client.post("/v1/sessions", json={"agent_id": agent["id"]})
@@ -393,7 +393,7 @@ async def test_attachment_requests_correlate_with_binding_change(
 
     monkeypatch.setattr(app_module, "_emit_audit_event", capture)
     headers = launch_audit_headers(host_id="caller_b", fresh=False)
-    headers.update({"User-Agent": "test-launcher", OMNIGENT_SLICE_KEY_HEADER: "host:caller_b"})
+    headers.update({"User-Agent": "test-launcher", ZOF_NEUTRAL_SLICE_KEY_HEADER: "host:caller_b"})
     status = await client.get("/v1/runners/old_runner/status", headers=headers)
     assert status.status_code == 200, status.text
     with caplog.at_level(logging.INFO):
@@ -401,7 +401,7 @@ async def test_attachment_requests_correlate_with_binding_change(
             f"/v1/sessions/{session_id}", json={"runner_id": requested_runner}, headers=headers
         )
     assert changed.status_code == 200, changed.text
-    assert all(r["client_launch_id"] == headers["X-Omnigent-Launch-Id"] for r in rows)
+    assert all(r["client_launch_id"] == headers["X-Zof-Neutral-Launch-Id"] for r in rows)
     assert all(r["client_host_id"] == "caller_b" for r in rows)
     assert all(r["client_user_agent"] == "test-launcher" for r in rows)
     assert all(r["request_slice_key"] == "host:caller_b" for r in rows)
@@ -448,8 +448,8 @@ async def test_rejected_runner_id_audit_is_bounded(
     included: bool,
 ) -> None:
     """Rejected bindings retain action context without copying unbounded IDs."""
-    from omnigent.server import app as app_module
     from tests.server.helpers import create_test_agent
+    from zof_neutral.server import app as app_module
 
     agent = await create_test_agent(client, "rejected-binding-audit")
     created = await client.post("/v1/sessions", json={"agent_id": agent["id"]})

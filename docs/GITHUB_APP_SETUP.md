@@ -1,6 +1,6 @@
 # GitHub App setup (per-user GitHub connect)
 
-How to register and wire the **GitHub App** that powers Omnigent's per-user
+How to register and wire the **GitHub App** that powers Zof Neutral's per-user
 GitHub connect. Once configured, a signed-in user can **Settings → Sandbox
 Integrations → Connect GitHub**, and their managed sandboxes then authenticate
 `git` / `gh` as them (clone private repos, push branches, open PRs) using a
@@ -31,7 +31,7 @@ short-lived token minted from that user's authorization — never a shared PAT.
   the account/org that owns the repo — so access is auditable and revocable per
   install, and there is no long-lived personal secret to leak.
 
-> **The one gotcha:** user OAuth alone lets Omnigent *list* the repos a user can
+> **The one gotcha:** user OAuth alone lets Zof Neutral *list* the repos a user can
 > see, but **reading a private repo's contents/branches requires the App to be
 > installed on that repo's owner** (see [Step 6](#step-6--install-the-app)). A
 > connected-but-not-installed App returns `404` on private repo content.
@@ -42,10 +42,10 @@ short-lived token minted from that user's authorization — never a shared PAT.
 
 - Admin on the GitHub account or org that will **own** the App (personal
   account is fine for a dev instance; use the org for a shared deploy).
-- Your Omnigent server's public origin, e.g.
-  `https://omnigent.example.com`. The OAuth callback must be
+- Your Zof Neutral server's public origin, e.g.
+  `https://zof-neutral.example.com`. The OAuth callback must be
   reachable from a browser at `…/v1/connections/github/callback`.
-- The credential store configured (`OMNIGENT_CREDENTIAL_*` / KMS) so tokens can
+- The credential store configured (`ZOF_NEUTRAL_CREDENTIAL_*` / KMS) so tokens can
   be encrypted at rest — the connect store is only wired when it is present.
 
 ---
@@ -60,31 +60,31 @@ Fill in:
 
 | Field | Value |
 | --- | --- |
-| **GitHub App name** | Anything unique, e.g. `omnigent-connect` (the resolved slug becomes the install URL). |
-| **Homepage URL** | Your Omnigent origin, e.g. `https://omnigent.example.com`. |
+| **GitHub App name** | Anything unique, e.g. `zof-neutral-connect` (the resolved slug becomes the install URL). |
+| **Homepage URL** | Your Zof Neutral origin, e.g. `https://zof-neutral.example.com`. |
 | **Description** | Optional — shown on the authorize screen. |
 
 ![Register the GitHub App: name, description, homepage](images/github-app/01-register.png)
 
 ## Step 2 — Identifying and authorizing users (OAuth)
 
-This is the part Omnigent's connect flow depends on.
+This is the part Zof Neutral's connect flow depends on.
 
-- **Callback URL / Redirect URI**: `https://<your-omnigent-origin>/v1/connections/github/callback`
-  (for example: `https://omnigent.example.com/v1/connections/github/callback`).
-  This **must** equal `OMNIGENT_GITHUB_APP_REDIRECT_URI` (or the value Omnigent
-  derives from `OMNIGENT_DOMAIN`, which is exactly this shape).
-- **Expire user authorization tokens**: **checked** — Omnigent uses the
+- **Callback URL / Redirect URI**: `https://<your-zof-neutral-origin>/v1/connections/github/callback`
+  (for example: `https://zof-neutral.example.com/v1/connections/github/callback`).
+  This **must** equal `ZOF_NEUTRAL_GITHUB_APP_REDIRECT_URI` (or the value Zof Neutral
+  derives from `ZOF_NEUTRAL_DOMAIN`, which is exactly this shape).
+- **Expire user authorization tokens**: **checked** — Zof Neutral uses the
   `refresh_token` to keep long sessions alive.
 - **Request user authorization (OAuth) during installation**: leave **unchecked** —
-  Omnigent runs connect as a separate, explicit step.
+  Zof Neutral runs connect as a separate, explicit step.
 - **Enable Device Flow**: leave **unchecked**.
 
 ![Identifying and authorizing users: callback URL + expire tokens](images/github-app/02-oauth.png)
 
 ## Step 3 — Webhook
 
-Omnigent's connect flow does **not** consume webhooks. **Uncheck "Active"** under
+Zof Neutral's connect flow does **not** consume webhooks. **Uncheck "Active"** under
 Webhook (leaving the URL blank). This avoids GitHub retrying deliveries to a
 non-existent endpoint.
 
@@ -120,22 +120,22 @@ You land on the new App's **General** settings page.
 
 On the App's **General** page:
 
-- **App ID** — the numeric id near the top (maps to `OMNIGENT_GITHUB_APP_ID`,
+- **App ID** — the numeric id near the top (maps to `ZOF_NEUTRAL_GITHUB_APP_ID`,
   optional; only needed for app-level JWT calls, not for the user connect flow).
 - **Client ID** — under *"Client secrets"* (non-secret; maps to
-  `OMNIGENT_GITHUB_APP_CLIENT_ID`).
+  `ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID`).
 - **Client secret** — click **Generate a new client secret**, copy it **once**
   (GitHub only shows it once), store it in your secret manager. Maps to
-  `OMNIGENT_GITHUB_APP_CLIENT_SECRET`.
+  `ZOF_NEUTRAL_GITHUB_APP_CLIENT_SECRET`.
 - **Private key** *(optional)* — under *"Private keys" → Generate a private key*
   downloads a `.pem`. Only needed for app-level (installation-token) calls; the
   per-user connect flow does not require it. Maps to
-  `OMNIGENT_GITHUB_APP_PRIVATE_KEY` (PEM contents) or
-  `OMNIGENT_GITHUB_APP_PRIVATE_KEY_PATH` (a file path).
+  `ZOF_NEUTRAL_GITHUB_APP_PRIVATE_KEY` (PEM contents) or
+  `ZOF_NEUTRAL_GITHUB_APP_PRIVATE_KEY_PATH` (a file path).
 
 > Treat the client secret and private key like passwords — never commit them.
-> Put them in the same secret store Omnigent already reads (e.g. the
-> `omnigent-github-app` ExternalSecret on the Kubernetes deploys).
+> Put them in the same secret store Zof Neutral already reads (e.g. the
+> `zof-neutral-github-app` ExternalSecret on the Kubernetes deploys).
 
 ![Generate client secret and private key](images/github-app/06-secrets.png)
 
@@ -149,50 +149,50 @@ and install it on the account/org whose repositories users will access. Choose
 the repo's owner, cloning or listing branches of a private repo returns `404`
 even for a correctly *connected* user.
 
-Set `OMNIGENT_GITHUB_APP_SLUG` to the App's slug (from its URL,
-`github.com/apps/<slug>`) so Omnigent can render the in-product "Install" link
+Set `ZOF_NEUTRAL_GITHUB_APP_SLUG` to the App's slug (from its URL,
+`github.com/apps/<slug>`) so Zof Neutral can render the in-product "Install" link
 (`https://github.com/apps/<slug>/installations/new`).
 
 ![Install the App on an org, all repositories](images/github-app/07-install.png)
 
 ---
 
-## Wire it into Omnigent
+## Wire it into Zof Neutral
 
 Set these on the **server** (the feature enables itself once client id + secret +
 a resolvable redirect URI are present):
 
 ```bash
 # Required — from Steps 2 and 6.
-OMNIGENT_GITHUB_APP_CLIENT_ID=Iv23li...           # App "Client ID"
-OMNIGENT_GITHUB_APP_CLIENT_SECRET=<generated>     # from "Generate a new client secret"
+ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID=Iv23li...           # App "Client ID"
+ZOF_NEUTRAL_GITHUB_APP_CLIENT_SECRET=<generated>     # from "Generate a new client secret"
 
-# Redirect URI — set explicitly, OR let Omnigent derive it from OMNIGENT_DOMAIN
-# as https://$OMNIGENT_DOMAIN/v1/connections/github/callback (same shape).
-OMNIGENT_GITHUB_APP_REDIRECT_URI=https://<your-origin>/v1/connections/github/callback
+# Redirect URI — set explicitly, OR let Zof Neutral derive it from ZOF_NEUTRAL_DOMAIN
+# as https://$ZOF_NEUTRAL_DOMAIN/v1/connections/github/callback (same shape).
+ZOF_NEUTRAL_GITHUB_APP_REDIRECT_URI=https://<your-origin>/v1/connections/github/callback
 
 # Optional.
-OMNIGENT_GITHUB_APP_SLUG=omnigent-connect          # for the in-product Install link
-OMNIGENT_GITHUB_APP_ID=1234567                      # only for app-level JWT calls
-OMNIGENT_GITHUB_APP_PRIVATE_KEY_PATH=/etc/omnigent/github-app.pem   # or _PRIVATE_KEY=<PEM>
+ZOF_NEUTRAL_GITHUB_APP_SLUG=zof-neutral-connect          # for the in-product Install link
+ZOF_NEUTRAL_GITHUB_APP_ID=1234567                      # only for app-level JWT calls
+ZOF_NEUTRAL_GITHUB_APP_PRIVATE_KEY_PATH=/etc/zof_neutral/github-app.pem   # or _PRIVATE_KEY=<PEM>
 ```
 
-Restart the server. If `OMNIGENT_GITHUB_APP_CLIENT_ID`/`_CLIENT_SECRET` are set
-but no redirect URI can be resolved (neither `OMNIGENT_GITHUB_APP_REDIRECT_URI`
-nor `OMNIGENT_DOMAIN`), the feature logs a warning and **stays disabled**.
+Restart the server. If `ZOF_NEUTRAL_GITHUB_APP_CLIENT_ID`/`_CLIENT_SECRET` are set
+but no redirect URI can be resolved (neither `ZOF_NEUTRAL_GITHUB_APP_REDIRECT_URI`
+nor `ZOF_NEUTRAL_DOMAIN`), the feature logs a warning and **stays disabled**.
 
 > The at-rest encryption of stored tokens is the credential store's concern
-> (`OMNIGENT_CREDENTIAL_*` / KMS), not GitHub's — see
+> (`ZOF_NEUTRAL_CREDENTIAL_*` / KMS), not GitHub's — see
 > [`designs/CREDENTIAL_STORE.md`](../designs/CREDENTIAL_STORE.md).
 
 ---
 
 ## Verify
 
-1. Sign in to Omnigent as a real user, open **Settings → Sandbox Integrations**.
+1. Sign in to Zof Neutral as a real user, open **Settings → Sandbox Integrations**.
    The **Connect GitHub** control appears (the nav link only shows when the App
    is configured — driven by `github_app_enabled` in `/v1/info`).
-2. Click **Connect GitHub** → GitHub's authorize screen → back to Omnigent with
+2. Click **Connect GitHub** → GitHub's authorize screen → back to Zof Neutral with
    `?github=connected`. The panel now shows **Connected as `<login>`**.
 3. Start a sandbox session on a **private** repo owned by an account where the
    App is **installed**; confirm the sandbox can `git clone`, push a branch, and

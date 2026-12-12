@@ -5,16 +5,16 @@ intend to exercise isolated fallback/config behavior, but two ambient host
 signals leak *past* their fixture boundary and shadow the test configuration:
 
 * A reachable local **Ollama** (``localhost:11434`` TCP-connectable) is picked
-  up by :func:`omnigent.onboarding.ambient._ollama_reachable` — an
+  up by :func:`zof_neutral.onboarding.ambient._ollama_reachable` — an
   openai-family provider that becomes the "first available" credential and
   shadows the configured-but-not-default openai key the codex tests set up.
 * A cached **Claude Code subscription login** (on macOS, read from the
-  Keychain by :func:`omnigent.onboarding.ambient._claude_login_detected` via
+  Keychain by :func:`zof_neutral.onboarding.ambient._claude_login_detected` via
   ``claude auth status``) is surfaced as an anthropic subscription and shadows
   the configured-but-not-default anthropic key the claude-sdk test sets up.
 
 Neither the ``config_home`` fixture (which only redirects
-``$OMNIGENT_CONFIG_HOME``) nor the per-test ``HOME`` isolation stops a live TCP
+``$ZOF_NEUTRAL_CONFIG_HOME``) nor the per-test ``HOME`` isolation stops a live TCP
 socket probe or a Keychain read, so the affected tests' PASS/FAIL outcome
 depends on developer-machine ambient services/credentials. That produces false
 CI/local failures and obscures real regressions.
@@ -75,7 +75,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Inline pytest plugin injected into the subprocess runs. It patches the same
 # ambient detection helpers a fully-isolated test suite must neutralize, driven
-# by the OMNI_REPRO_INJECT env var. For the Claude case it forces the macOS
+# by the ZOF_NEUTRAL_REPRO_INJECT env var. For the Claude case it forces the macOS
 # Keychain-fallback branch (``sys.platform == "darwin"`` + a logged-in claude
 # CLI) so the REAL ``_claude_login_detected`` code path runs, faithfully
 # reproducing the reported macOS condition on any host.
@@ -85,8 +85,8 @@ import sys
 
 
 def pytest_configure(config):
-    mode = os.environ.get("OMNI_REPRO_INJECT", "")
-    import omnigent.onboarding.ambient as amb
+    mode = os.environ.get("ZOF_NEUTRAL_REPRO_INJECT", "")
+    import zof_neutral.onboarding.ambient as amb
 
     if "ollama" in mode:
         amb._ollama_reachable = lambda: True
@@ -98,7 +98,7 @@ def pytest_configure(config):
         # (and its httpx/urllib chain) BEFORE flipping sys.platform so the
         # already-cached module is reused — importing it fresh under a faked
         # "darwin" would pull the macOS-only _scproxy C module and fail on Linux.
-        import omnigent.onboarding.harness_install as hi
+        import zof_neutral.onboarding.harness_install as hi
 
         hi.harness_cli_logged_in = lambda *a, **k: True
         sys.platform = "darwin"
@@ -109,12 +109,12 @@ def pytest_configure(config):
 # sys.platform for the same _scproxy reason as the plugin above.
 _CLAUDE_CONTROL_SNIPPET = (
     "import os, sys, tempfile;"
-    "import omnigent.onboarding.harness_install as hi;"
+    "import zof_neutral.onboarding.harness_install as hi;"
     "hi.harness_cli_logged_in=lambda *a, **k: True;"
     "sys.platform='darwin';"
     "os.environ['HOME']=tempfile.mkdtemp();"
     "os.environ.pop('ANTHROPIC_API_KEY', None);"
-    "import omnigent.onboarding.ambient as amb;"
+    "import zof_neutral.onboarding.ambient as amb;"
     "print('claude' in [d.name for d in amb.detect_providers()])"
 )
 
@@ -173,20 +173,20 @@ def _run_affected(tests: tuple[str, ...], *, inject: str) -> int:
     """Run the named affected tests in a subprocess; return the exit code.
 
     :param tests: Bare test function names within :data:`_AFFECTED_MODULE`.
-    :param inject: Value for ``OMNI_REPRO_INJECT`` ("" for a clean run). The
+    :param inject: Value for ``ZOF_NEUTRAL_REPRO_INJECT`` ("" for a clean run). The
         bundled plugin reads it and patches the corresponding ambient helper.
     """
     node_ids = [f"{_AFFECTED_MODULE}::{name}" for name in tests]
     env = os.environ.copy()
-    env["OMNI_REPRO_INJECT"] = inject
+    env["ZOF_NEUTRAL_REPRO_INJECT"] = inject
     # Neutralize ambient vendor keys so the ONLY variable across the two runs
     # is the injected signal under test, not a stray env credential.
     # (The subprocess's conftest.py fixture further clears these in-process.)
-    from omnigent.onboarding.providers import PROVIDER_ENV_VARS
+    from zof_neutral.onboarding.providers import PROVIDER_ENV_VARS
 
     for var in PROVIDER_ENV_VARS.values():
         env.pop(var, None)
-        env.pop(f"OMNIGENT_{var}", None)
+        env.pop(f"ZOF_NEUTRAL_{var}", None)
     proc = subprocess.run(
         [
             sys.executable,
@@ -197,7 +197,7 @@ def _run_affected(tests: tuple[str, ...], *, inject: str) -> int:
             "-p",
             "no:cacheprovider",
             "-p",
-            "_omni5574_inject",
+            "_zof_neutral5574_inject",
         ],
         cwd=str(_REPO_ROOT),
         env=env,
@@ -212,7 +212,7 @@ def inject_plugin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Write the inline injection plugin and put it on the subprocess PYTHONPATH."""
     plugin_dir = tmp_path / "inject_plugin"
     plugin_dir.mkdir()
-    (plugin_dir / "_omni5574_inject.py").write_text(_INJECT_PLUGIN_SOURCE)
+    (plugin_dir / "_zof_neutral5574_inject.py").write_text(_INJECT_PLUGIN_SOURCE)
     existing = os.environ.get("PYTHONPATH", "")
     joined = os.pathsep.join([str(plugin_dir), existing]) if existing else str(plugin_dir)
     monkeypatch.setenv("PYTHONPATH", joined)

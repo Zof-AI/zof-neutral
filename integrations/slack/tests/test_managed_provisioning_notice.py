@@ -11,8 +11,8 @@ sandbox is merely starting), not the generic "Something went wrong" failure —
 and the server's raw reason must never be echoed into the channel.
 
 Same vertical harness as ``test_integration.py``: the REAL
-``SlackOmnigentService`` and ``OmnigentClient`` (real ``httpx``) against
-:class:`FakeOmnigentServer` (the ``respx`` router that owns the API contract),
+``SlackZofNeutralService`` and ``ZofNeutralClient`` (real ``httpx``) against
+:class:`FakeZofNeutralServer` (the ``respx`` router that owns the API contract),
 with :class:`RecordingSlackClient` recording exactly what the user is shown.
 """
 
@@ -22,18 +22,18 @@ import asyncio
 from pathlib import Path
 
 import respx
-from fakes import FakeOmnigentServer, RecordingSlackClient, resolve_test_auth
-from omnigent_slack.models import UserConfig
-from omnigent_slack.omnigent import OmnigentClientPool
-from omnigent_slack.service import _MANAGED_SANDBOX_NOT_READY_TEXT, SlackOmnigentService
-from omnigent_slack.store import SQLiteStore
-from omnigent_slack.text import GENERIC_FAILURE_TEXT
+from fakes import FakeZofNeutralServer, RecordingSlackClient, resolve_test_auth
+from zof_neutral_slack.models import UserConfig
+from zof_neutral_slack.service import _MANAGED_SANDBOX_NOT_READY_TEXT, SlackZofNeutralService
+from zof_neutral_slack.store import SQLiteStore
+from zof_neutral_slack.text import GENERIC_FAILURE_TEXT
+from zof_neutral_slack.zof_neutral import ZofNeutralClientPool
 
-_SERVER = "http://omnigent.test"
+_SERVER = "http://zof-neutral.test"
 
 # The server's curated reason when a message POST outlives the managed-launch
 # rendezvous window (see ``_await_settled_managed_launch`` in
-# ``omnigent/server/routes/_sessions/helpers.py``).
+# ``zof_neutral/server/routes/_sessions/helpers.py``).
 _PROVISIONING_REASON = "The session's managed sandbox is still provisioning; try again shortly"
 
 # Generous ceiling for the turn wait below — event-driven, so a healthy run
@@ -56,7 +56,9 @@ async def _configure_managed_user(store: SQLiteStore, team_id: str, user_id: str
     )
 
 
-async def _wait_for_turns(service: SlackOmnigentService, timeout: float = _WAIT_TIMEOUT_S) -> None:
+async def _wait_for_turns(
+    service: SlackZofNeutralService, timeout: float = _WAIT_TIMEOUT_S
+) -> None:
     """Wait until the service's spawned turn tasks have finished (event-driven)."""
     tasks = list(service._turn_tasks)
     if not tasks:
@@ -78,7 +80,7 @@ class _NoopSetup:
 async def test_managed_still_provisioning_surfaces_curated_notice(tmp_path: Path) -> None:
     """The still-provisioning 503 must yield a recoverable notice, not the
     generic failure."""
-    server = FakeOmnigentServer(_SERVER)
+    server = FakeZofNeutralServer(_SERVER)
     server.managed_sandboxes_enabled = True
     server.sandbox_provider = "modal"
     # Every submit 503s runner_unavailable: the sandbox launch never settles
@@ -88,8 +90,10 @@ async def test_managed_still_provisioning_surfaces_curated_notice(tmp_path: Path
 
     store = await _store(tmp_path)
     await _configure_managed_user(store, "T1", "U1")
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
-    service = SlackOmnigentService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    pool = ZofNeutralClientPool(auth_resolver=resolve_test_auth)
+    service = SlackZofNeutralService(
+        store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER
+    )
     client = RecordingSlackClient()
 
     try:

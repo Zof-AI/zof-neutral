@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { sessionIdAtPath } from "./sessionRoutes";
 
 afterEach(() => {
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__ZOF_NEUTRAL_BASE_PATH__;
 });
 
 describe("sessionIdAtPath", () => {
@@ -20,7 +20,7 @@ describe("sessionIdAtPath", () => {
   });
 
   it("strips the server's base path first", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/omnigent";
+    window.__ZOF_NEUTRAL_BASE_PATH__ = "/omnigent";
     expect(sessionIdAtPath("/omnigent/c/abc")).toBe("abc");
     expect(sessionIdAtPath("/omnigent/c/abc/")).toBe("abc");
     expect(sessionIdAtPath("/omnigent/canvas/c/abc")).toBe("abc");

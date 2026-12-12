@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent import mcp_disabled_servers
-from omnigent.config import global_config_path
-from omnigent.host.connect import _build_runner_env
-from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame, encode_host_frame
-from omnigent.runner.identity import runner_mcp_disabled_servers_active_harnesses
+from zof_neutral import mcp_disabled_servers
+from zof_neutral.config import global_config_path
+from zof_neutral.host.connect import _build_runner_env
+from zof_neutral.host.frames import HostLaunchRunnerFrame, decode_host_frame, encode_host_frame
+from zof_neutral.runner.identity import runner_mcp_disabled_servers_active_harnesses
 
 
 def launch_activation(harnesses: list[str] | None) -> list[str] | None:
@@ -60,7 +60,7 @@ def isolate_claude_settings(monkeypatch: pytest.MonkeyPatch, root: Path) -> Path
     The returned directory is also the working directory, so launches without an
     explicit cwd read project settings from it rather than from this checkout.
     """
-    from omnigent.onboarding import ambient
+    from zof_neutral.onboarding import ambient
 
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(root / "claude-config"))
     monkeypatch.setattr(

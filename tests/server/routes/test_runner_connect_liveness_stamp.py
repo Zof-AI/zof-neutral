@@ -17,14 +17,14 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.server import session_live_state
-from omnigent.server.routes._sessions.helpers import (
+from zof_neutral.db.utils import generate_agent_id
+from zof_neutral.server import session_live_state
+from zof_neutral.server.routes._sessions.helpers import (
     _session_status_cache,
     reconcile_orphaned_running_status,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 

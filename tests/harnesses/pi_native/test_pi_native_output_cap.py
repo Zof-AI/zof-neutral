@@ -5,8 +5,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from omnigent.harnesses.pi_native import credentials as pnc
-from omnigent.models import model_catalog
+from zof_neutral.harnesses.pi_native import credentials as pnc
+from zof_neutral.models import model_catalog
 
 
 def _transport(status: int, text: str) -> httpx.MockTransport:

@@ -453,7 +453,7 @@ describe("useHosts", () => {
   });
 
   it("refetches on window focus so a missed readiness push recovers on tab return", async () => {
-    // The common `omni setup` flow is: open the setup dialog, alt-tab to a
+    // The common `zof-neutral setup` flow is: open the setup dialog, alt-tab to a
     // terminal to run the command, then tab back. If the hosts_changed WS push
     // is missed (reconnect gap, or the interval poll paused while the tab was
     // hidden), the badge would sit on a stale "needs setup" until a manual
@@ -685,7 +685,7 @@ describe("useHostModelOptions", () => {
   });
 
   it("isolates identical host and harness catalogs across servers in one QueryClient", async () => {
-    const server = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-a");
+    const server = vi.spyOn(host, "getZofNeutralServerIdentity").mockReturnValue("server-a");
     const models = [{ id: "model-a", displayName: "Model A" }];
     fetchMock.mockResolvedValueOnce(mockResponse({ models }));
     const { result, rerender } = renderHook(

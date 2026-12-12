@@ -4,7 +4,7 @@
 // long-lived connection: the client tells the server which session ids it's
 // displaying (the "watch-set"), and the server pushes a snapshot followed by
 // diffs whenever those sessions change. See the server endpoint docstring in
-// `omnigent/server/routes/sessions.py` for the wire protocol.
+// `zof_neutral/server/routes/sessions.py` for the wire protocol.
 //
 // This module owns only the transport (connect, reconnect, send watch-set,
 // dispatch frames). SessionUpdatesProvider wires the parsed frames into the
@@ -17,7 +17,7 @@
 // access-checks every watched id against the connection's user.
 
 import { getCachedServerInfo, isFeatureEnabled, resolveServerInfo } from "@/lib/capabilities";
-import { getOmnigentServerIdentity, isHostRoutingEnabled, resolveWebSocketUrl } from "@/lib/host";
+import { getZofNeutralServerIdentity, isHostRoutingEnabled, resolveWebSocketUrl } from "@/lib/host";
 import { getCurrentUserId } from "@/lib/identity";
 import { randomUUID } from "@/lib/randomUUID";
 import { isPageHidden, nextReconnectDelay } from "@/lib/reconnectBackoff";
@@ -74,7 +74,7 @@ export const HEALTHY_CONNECTION_MS = 5_000;
  *
  * Delegates to the host seam (`resolveWebSocketUrl`), exactly like the
  * terminal-attach socket: standalone builds the URL from the page origin
- * (whether served by the Omnigent server directly or through the Vite dev proxy),
+ * (whether served by the Zof Neutral server directly or through the Vite dev proxy),
  * and an embedding host rebases it onto its proxied WS surface.
  *
  * When host routing is enabled, append `?omnigent_slice_key=` (a browser
@@ -434,7 +434,7 @@ function sharedUpdatesEnvironment(path = "/v1/sessions/updates"): SharedUpdatesE
   // An embedding host can proxy several servers behind one origin, and one
   // browser can hold several users' tabs. Only tabs that would open the same
   // socket as the same user may share one.
-  const server = getOmnigentServerIdentity();
+  const server = getZofNeutralServerIdentity();
   const user = getCurrentUserId();
   if (server === null || user === null) return null;
   return {

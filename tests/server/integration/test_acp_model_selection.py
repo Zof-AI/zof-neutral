@@ -11,12 +11,12 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.app import _build_spawn_env_from_spec
-from omnigent.runtime import get_agent_cache, get_agent_store, get_conversation_store
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes._sessions.helpers import _load_agent_spec_for_session
 from tests._helpers.providers import isolate_provider_resolution
 from tests.server.helpers import build_agent_bundle, create_test_agent
+from zof_neutral.runner.app import _build_spawn_env_from_spec
+from zof_neutral.runtime import get_agent_cache, get_agent_store, get_conversation_store
+from zof_neutral.server.routes._sessions import orchestration
+from zof_neutral.server.routes._sessions.helpers import _load_agent_spec_for_session
 
 pytestmark = pytest.mark.asyncio
 
@@ -62,7 +62,7 @@ def _isolated_provider_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
 def _executor(provider: str | None = "curated") -> dict[str, Any]:
     """Build an ACP executor whose command is never started by these metadata-only tests."""
     executor: dict[str, Any] = {
-        "type": "omnigent",
+        "type": "zof-neutral",
         "config": {"harness": "acp:synthetic"},
     }
     if provider is not None:
@@ -101,7 +101,9 @@ def _break_provider_resolution(
     def fail_resolution(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("provider configuration unavailable")
 
-    monkeypatch.setattr("omnigent.runtime.workflow._resolve_provider_for_build", fail_resolution)
+    monkeypatch.setattr(
+        "zof_neutral.runtime.workflow._resolve_provider_for_build", fail_resolution
+    )
     return 500
 
 

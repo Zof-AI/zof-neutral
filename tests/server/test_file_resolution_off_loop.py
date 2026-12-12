@@ -14,18 +14,18 @@ from pathlib import Path
 
 import httpx
 
-from omnigent._wrapper_labels import CLAUDE_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-from omnigent.server.routes._sessions.orchestration import (
+from zof_neutral._wrapper_labels import CLAUDE_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+from zof_neutral.server.routes._sessions.orchestration import (
     _forward_event_to_runner,
     _forward_native_terminal_message,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.artifact_store import ArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from zof_neutral.server.schemas import SessionEventInput
+from zof_neutral.stores.artifact_store import ArtifactStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from zof_neutral.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
 _ORCHESTRATION = (
-    Path(__file__).resolve().parents[2] / "omnigent/server/routes/_sessions/orchestration.py"
+    Path(__file__).resolve().parents[2] / "zof_neutral/server/routes/_sessions/orchestration.py"
 )
 _IMAGE_BYTES = b"\x89PNG\r\n\x1a\npixel-data"
 

@@ -183,8 +183,8 @@ describe("browserViewRegistry — agent history navigation", () => {
     const result = await back.registry.agentNavigateHistory("conv_1", "go_back");
     assert.equal(result.ok, true);
     assert.equal(back.scripts.length, 1);
-    assert.match(back.scripts[0], /delete window\.__omni_refs__/);
-    assert.match(back.scripts[0], /delete window\.__omni_snapshot_id__/);
+    assert.match(back.scripts[0], /delete window\.__zof_neutral_refs__/);
+    assert.match(back.scripts[0], /delete window\.__zof_neutral_snapshot_id__/);
   });
 
   for (const newer of ["navigation", "in-page move"]) {

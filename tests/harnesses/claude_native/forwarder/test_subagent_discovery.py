@@ -15,15 +15,15 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
-    record_hook_event,
-)
+import zof_neutral.harnesses.claude_native.forwarder as forwarder
 from tests.harnesses.claude_native.forwarder._support import (
     _get_recorded_request,
     _seed_subagent_on_disk,
     _start_recording_server_with_responses,
     _wait_for_json_state,
+)
+from zof_neutral.harnesses.claude_native.bridge import (
+    record_hook_event,
 )
 
 
@@ -196,7 +196,7 @@ async def test_subagent_watcher_preserves_nested_parent_graph_across_restart(
     parent_spawn: str,
     server_requires_tool_id: bool,
 ) -> None:
-    """Nested Claude agents register under their immediate Omnigent parent."""
+    """Nested Claude agents register under their immediate Zof Neutral parent."""
     bridge_dir = tmp_path / "bridge"
     transcript_path = tmp_path / "session.jsonl"
     transcript_path.write_text("", encoding="utf-8")
@@ -386,7 +386,7 @@ async def test_subagent_watcher_parks_child_of_a_parked_parent(
     """A child whose parent was parked is parked too, not retried forever.
 
     When a parent's registration exhausts its retries it is parked with an empty
-    ``child_conversation_id`` — its Omnigent conversation will never exist. A
+    ``child_conversation_id`` — its Zof Neutral conversation will never exist. A
     child that resolves to that parent can therefore never attach; it must be
     parked (and logged) rather than silently re-resolved on every poll.
     """
@@ -429,7 +429,7 @@ async def test_subagent_watcher_parks_child_of_a_parked_parent(
             starts += 1
         return httpx.Response(202, json={})
 
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.WARNING, logger="zof_neutral.harnesses.claude_native.forwarder")
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
         base_url="http://ap",
@@ -510,7 +510,7 @@ async def test_subagent_watcher_defers_a_spawn_owned_by_two_transcripts(
             starts += 1
         return httpx.Response(202, json={})
 
-    caplog.set_level(logging.DEBUG, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.DEBUG, logger="zof_neutral.harnesses.claude_native.forwarder")
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
         base_url="http://ap",
@@ -568,7 +568,7 @@ async def test_subagent_watcher_defers_and_logs_when_no_transcript_owns_the_spaw
             starts += 1
         return httpx.Response(202, json={})
 
-    caplog.set_level(logging.DEBUG, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.DEBUG, logger="zof_neutral.harnesses.claude_native.forwarder")
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
         base_url="http://ap",
@@ -633,7 +633,7 @@ def _observe_subagent_scans(
             yield client
 
     monkeypatch.setattr(forwarder, "_forward_available_subagents", scan)
-    monkeypatch.setattr("omnigent.cli_auth.open_server_client", open_mock_client)
+    monkeypatch.setattr("zof_neutral.cli_auth.open_server_client", open_mock_client)
     return completed
 
 
@@ -869,7 +869,7 @@ async def test_fork_subagent_inheriting_its_own_spawn_record_registers(
 
     Before the fix the fork's inherited copy of its own spawn record made its
     spawn id ambiguous, so correlation dropped it and the fork never appeared
-    in the Agents rail — the OMNI-11924 symptom. A non-inheriting sub-agent
+    in the Agents rail — the ZOF_NEUTRAL-11924 symptom. A non-inheriting sub-agent
     (e.g. ``general-purpose``) was unaffected and is covered by the tests
     above.
     """

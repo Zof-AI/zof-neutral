@@ -17,19 +17,19 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.diagnostics import sign_in_next_step
-from omnigent.runner import app as runner_app
-from omnigent.runner import create_runner_app, sign_in_watch, subagent_work
-from omnigent.runtime import pending_inputs
-from omnigent.scheduled_context import SCHEDULED_RUN_HEADER
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.terminals import TerminalRegistry
 from tests.budgets import budget
 from tests.debug_log_helpers import capture_debug_rows
 from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient, _sse
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
+from zof_neutral.entities.scheduled_task import ScheduledRunLogContext
+from zof_neutral.harnesses.claude_native import bridge as claude_native_bridge
+from zof_neutral.harnesses.diagnostics import sign_in_next_step
+from zof_neutral.runner import app as runner_app
+from zof_neutral.runner import create_runner_app, sign_in_watch, subagent_work
+from zof_neutral.runtime import pending_inputs
+from zof_neutral.scheduled_context import SCHEDULED_RUN_HEADER
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec
+from zof_neutral.terminals import TerminalRegistry
 
 _SIGN_IN_STEP = sign_in_next_step("Claude Code")
 # The held notice keeps the sign-in step but not the resend: the message goes out on its own.
@@ -232,7 +232,7 @@ def _build_app(
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-native"}),
     )
 
     async def resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -332,7 +332,7 @@ async def test_sign_in_refusal_holds_the_message_and_sends_it_after_sign_in(
     async def read_pane(**kwargs):
         nonlocal pane_reads
         pane_reads += 1
-        logging.getLogger("omnigent.runner.test").info("sign-in watcher read")
+        logging.getLogger("zof_neutral.runner.test").info("sign-in watcher read")
         return {"screen": _READY_SCREEN if ready else _SIGN_IN_SCREEN}
 
     registry = _claude_pane(sid, tmp_path, read_pane)
@@ -341,7 +341,7 @@ async def test_sign_in_refusal_holds_the_message_and_sends_it_after_sign_in(
     stream = harness.stream
 
     def record_turn(*args, **kwargs):
-        logging.getLogger("omnigent.runner.test").info("sign-in turn dispatched")
+        logging.getLogger("zof_neutral.runner.test").info("sign-in turn dispatched")
         return stream(*args, **kwargs)
 
     monkeypatch.setattr(harness, "stream", record_turn)
@@ -819,7 +819,7 @@ async def test_held_message_is_sent_after_a_failed_bridge_lookup(
         return "label-owned-bridge"
 
     monkeypatch.setattr(runner_app, "_claude_native_bridge_id_for_session", flaky_bridge_id)
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
         async with _runner_client(app) as client:
             await _create_session(client, sid)
             await client.post(f"/v1/sessions/{sid}/events", json=_message("first"))
@@ -857,7 +857,7 @@ async def test_held_message_is_sent_when_the_queue_drains_prompt_check_fails(
         return False
 
     monkeypatch.setattr(claude_native_bridge, "has_pending_user_prompt", flaky_pending_prompt)
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
         async with _runner_client(app) as client:
             await _create_session(client, sid)
             await client.post(f"/v1/sessions/{sid}/events", json=_message("first"))

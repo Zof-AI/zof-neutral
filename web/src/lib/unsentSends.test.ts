@@ -7,7 +7,7 @@ import {
   rememberUnsentSend,
 } from "./unsentSends";
 
-const KEY = "omnigent.unsentSends";
+const KEY = "zof_neutral.unsentSends";
 
 beforeEach(() => {
   clearUnsentSends();

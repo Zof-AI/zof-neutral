@@ -14,7 +14,7 @@ import { clientRoutingKey, SLICE_KEY_HEADER, SLICE_KEY_PARAM } from "./routingKe
  * those calls are rebased onto the host's API surface and auth.
  *
  * Default (no config set) preserves the standalone behavior, so importing
- * this module is a no-op until `setOmnigentHostConfig` is called by the
+ * this module is a no-op until `setZofNeutralHostConfig` is called by the
  * embed entry (`embed.tsx`).
  */
 
@@ -33,7 +33,7 @@ export interface UserSuggestion {
  * intentionally host-agnostic — the host maps each value onto whatever its own
  * telemetry taxonomy uses. Omitted when the element doesn't fit any of these.
  */
-export type OmnigentComponentKind =
+export type ZofNeutralComponentKind =
   "button" | "link" | "input" | "textarea" | "checkbox" | "toggle" | "select" | "tabs";
 
 /**
@@ -49,7 +49,7 @@ export type OmnigentComponentKind =
  *     sandbox vs the user's computer host); host kind is baked into the kind so
  *     the host can name/segment the two without a queryable sub-dimension.
  */
-export type OmnigentInteractionKind =
+export type ZofNeutralInteractionKind =
   | "agent_run"
   | "tool_call"
   | "approval"
@@ -60,39 +60,39 @@ export type OmnigentInteractionKind =
   | "create_scheduled_task";
 
 /** Terminal outcome of an interaction, set on the `complete` phase. */
-export type OmnigentInteractionStatus = "success" | "failure" | "cancelled" | "timed_out";
+export type ZofNeutralInteractionStatus = "success" | "failure" | "cancelled" | "timed_out";
 
 /**
  * A product-analytics event forwarded to the host. Each carries a stable,
  * caller-chosen `componentId` / `pageId` so the host can attribute the action.
  *
  * PII: `value` on a value-change is only ever set when the emitting call site
- * explicitly declares the value PII-free (see `useOmnigentAnalytics` in
+ * explicitly declares the value PII-free (see `useZofNeutralAnalytics` in
  * `lib/analytics.ts`). Free-form field text is never forwarded. Likewise
  * `interaction_phase.name` must be a bounded, non-PII label (e.g. a tool name
  * from a fixed set), never user content.
  */
-export type OmnigentAnalyticsEvent =
-  | { type: "click"; componentId: string; componentKind?: OmnigentComponentKind }
+export type ZofNeutralAnalyticsEvent =
+  | { type: "click"; componentId: string; componentKind?: ZofNeutralComponentKind }
   | {
       type: "value_change";
       componentId: string;
-      componentKind?: OmnigentComponentKind;
+      componentKind?: ZofNeutralComponentKind;
       value?: string | number | boolean;
     }
   | { type: "page_view"; pageId: string }
   | {
       /**
        * Start or end of a timed interaction whose outcome or latency matters
-       * (see `OmnigentInteractionKind`). `interactionId` correlates the `start`
+       * (see `ZofNeutralInteractionKind`). `interactionId` correlates the `start`
        * and `complete` of one interaction; `status` and `durationMs` are set on
        * `complete`.
        */
       type: "interaction_phase";
       interactionId: string;
-      interactionKind: OmnigentInteractionKind;
+      interactionKind: ZofNeutralInteractionKind;
       phase: "start" | "complete";
-      status?: OmnigentInteractionStatus;
+      status?: ZofNeutralInteractionStatus;
       name?: string;
       durationMs?: number;
     };
@@ -109,7 +109,7 @@ export interface HtmlPreviewFrameProps {
   onLoad: () => void;
 }
 
-/** Props of a host-provided space frame (see `OmnigentHostConfig.spaceFrame`). */
+/** Props of a host-provided space frame (see `ZofNeutralHostConfig.spaceFrame`). */
 export interface SpaceFrameHostProps {
   /** The space's document: a CSP meta tag, the SDK bootstrap script, then the space's HTML. */
   htmlContent: string;
@@ -134,7 +134,7 @@ export interface SpaceFrameHostProps {
   onLoad: (frameWindow: Window) => void;
 }
 
-export interface OmnigentHostConfig {
+export interface ZofNeutralHostConfig {
   /**
    * Install before the app mounts and keep the component identity stable for that
    * mount. Omitted by older hosts, which retain the sandboxed srcdoc preview.
@@ -184,7 +184,7 @@ export interface OmnigentHostConfig {
    * host owns transport, batching, and any PII policy beyond the app's default
    * value redaction.
    */
-  analytics?: (event: OmnigentAnalyticsEvent) => void;
+  analytics?: (event: ZofNeutralAnalyticsEvent) => void;
   /**
    * Maps an web WS path (e.g.
    * `/v1/sessions/{id}/resources/terminals/{tid}/attach`) to a fully
@@ -210,7 +210,7 @@ export interface OmnigentHostConfig {
   /**
    * Path suffix appended to the origin in CLI `--server` instructions shown
    * in the UI (e.g. `"/api/2.0/omnigent"`). When the host proxies the
-   * Omnigent API behind a path prefix, CLI users need the full URL
+   * Zof Neutral API behind a path prefix, CLI users need the full URL
    * (`https://host/api/2.0/omnigent`) — this suffix supplies the
    * non-origin part.
    */
@@ -239,20 +239,20 @@ export interface OmnigentHostConfig {
   };
 }
 
-let hostConfig: OmnigentHostConfig = {};
+let hostConfig: ZofNeutralHostConfig = {};
 let hostConfigGeneration = 0;
 let embedRoot: HTMLElement | null = null;
 let embedScopeRoot: HTMLElement | null = null;
 
-export function getOmnigentHtmlPreviewFrame(): OmnigentHostConfig["htmlPreviewFrame"] {
+export function getZofNeutralHtmlPreviewFrame(): ZofNeutralHostConfig["htmlPreviewFrame"] {
   return hostConfig.htmlPreviewFrame;
 }
 
-export function getOmnigentSpaceFrame(): OmnigentHostConfig["spaceFrame"] {
+export function getZofNeutralSpaceFrame(): ZofNeutralHostConfig["spaceFrame"] {
   return hostConfig.spaceFrame;
 }
 
-export function getOmnigentServerIdentity(): string | null {
+export function getZofNeutralServerIdentity(): string | null {
   if (hostConfig.serverIdentity?.trim()) return hostConfig.serverIdentity.trim();
   // Standalone has one same-origin server. Embedded hosts can proxy many
   // backends behind one origin and must provide an explicit stable identity.
@@ -261,13 +261,13 @@ export function getOmnigentServerIdentity(): string | null {
 }
 
 /** Whether the session list may be saved in browser storage (see `persistSessionList`). */
-export function getOmnigentPersistSessionList(): boolean {
+export function getZofNeutralPersistSessionList(): boolean {
   return hostConfig.persistSessionList !== false;
 }
 
-export function setOmnigentHostConfig(config: OmnigentHostConfig): void {
+export function setZofNeutralHostConfig(config: ZofNeutralHostConfig): void {
   // Guard: never clobber an already-installed fetcher with an empty config.
-  // `OmnigentApp` installs config during render and React may re-invoke it with
+  // `ZofNeutralApp` installs config during render and React may re-invoke it with
   // default/empty props on concurrent or Suspense renders; without this guard
   // such a render would wipe the host transport and API calls would fall back
   // to bare same-origin paths.
@@ -276,11 +276,11 @@ export function setOmnigentHostConfig(config: OmnigentHostConfig): void {
   hostConfigGeneration += 1;
 }
 
-export function getOmnigentHostConfig(): OmnigentHostConfig {
+export function getZofNeutralHostConfig(): ZofNeutralHostConfig {
   return hostConfig;
 }
 
-export function getOmnigentHostGeneration(): number {
+export function getZofNeutralHostGeneration(): number {
   return hostConfigGeneration;
 }
 
@@ -298,14 +298,14 @@ export function isDatabricksWorkspace(): boolean {
 
 /** Whether the deployment routes host and runner traffic by host ID. */
 export function isHostRoutingEnabled(): boolean {
-  return isDatabricksWorkspace() || import.meta.env.VITE_OMNIGENT_HOST_ROUTING === "true";
+  return isDatabricksWorkspace() || import.meta.env.VITE_ZOF_NEUTRAL_HOST_ROUTING === "true";
 }
 
 /**
  * The host-provided user search function, or `undefined` when none is
  * configured. Consumers use the absence to stay inert (plain text input).
  */
-export function getOmnigentUserSearch(): OmnigentHostConfig["searchUsers"] {
+export function getZofNeutralUserSearch(): ZofNeutralHostConfig["searchUsers"] {
   return hostConfig.searchUsers;
 }
 
@@ -313,7 +313,7 @@ export function getOmnigentUserSearch(): OmnigentHostConfig["searchUsers"] {
  * The host-provided analytics sink, or `undefined` when none is configured.
  * Consumers use the absence to stay inert (emit nothing).
  */
-export function getOmnigentAnalytics(): OmnigentHostConfig["analytics"] {
+export function getZofNeutralAnalytics(): ZofNeutralHostConfig["analytics"] {
   return hostConfig.analytics;
 }
 
@@ -321,7 +321,7 @@ export function getOmnigentAnalytics(): OmnigentHostConfig["analytics"] {
  * The host-provided share-link transform, or `undefined` when none is
  * configured. Absence means the relative URL is used unchanged.
  */
-export function getOmnigentTransformShareLink(): OmnigentHostConfig["transformShareLink"] {
+export function getZofNeutralTransformShareLink(): ZofNeutralHostConfig["transformShareLink"] {
   return hostConfig.transformShareLink;
 }
 
@@ -329,14 +329,14 @@ export function getOmnigentTransformShareLink(): OmnigentHostConfig["transformSh
  * The host-provided URL to its own theme/appearance settings, or `undefined`
  * standalone. The settings screen links here when the host owns light/dark.
  */
-export function getOmnigentThemeSettingsUrl(): OmnigentHostConfig["themeSettingsUrl"] {
+export function getZofNeutralThemeSettingsUrl(): ZofNeutralHostConfig["themeSettingsUrl"] {
   return hostConfig.themeSettingsUrl;
 }
 
 /**
  * The DOM node the embed is mounted into. Used as the portal container for
  * Radix overlays so portaled content (dialogs, popovers, tooltips, menus)
- * lands inside the scoped `.omnigent-app` subtree and inherits its styles.
+ * lands inside the scoped `.zof-neutral-app` subtree and inherits its styles.
  * Returns null in standalone mode, where Radix falls back to `document.body`.
  */
 export function setEmbedRoot(el: HTMLElement | null): void {
@@ -348,11 +348,11 @@ export function getEmbedRoot(): HTMLElement | null {
 }
 
 /**
- * The embed's scope element (`.omnigent-app`) — the outer wrapper the scoped
+ * The embed's scope element (`.zof-neutral-app`) — the outer wrapper the scoped
  * stylesheet collapses `:root` / `html` / `body` onto. Per-device preference DOM
  * mutations (UI font size, `--custom-*` theme variables, the `data-theme`
  * palette attribute) must land here (or a descendant) rather than on
- * `document.documentElement`: the scoped `.omnigent-app` tokens shadow anything
+ * `document.documentElement`: the scoped `.zof-neutral-app` tokens shadow anything
  * set on the real document root. Null standalone (falls back to the document
  * root), where the scoped stylesheet isn't in play.
  */
@@ -388,7 +388,7 @@ export function getThemeRoots(): HTMLElement[] {
   return typeof document !== "undefined" ? [document.documentElement] : [];
 }
 
-/** Routing options for a request to the Omnigent server. */
+/** Routing options for a request to the Zof Neutral server. */
 export interface RoutingOptions {
   /** Send no slice key, to reach a host whose tunnels connected without one. */
   unkeyed?: boolean;
@@ -542,7 +542,7 @@ export function resolveMediaUrl(path: string): string | null {
 /**
  * Full server URL for CLI `--server` flags shown in in-product docs.
  * Returns `window.location.origin` plus the configured base path plus the
- * optional {@link OmnigentHostConfig.cliServerUrlSuffix}.
+ * optional {@link ZofNeutralHostConfig.cliServerUrlSuffix}.
  */
 export function getCliServerUrl(): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";

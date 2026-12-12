@@ -12,14 +12,14 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, RESERVED_USER_LOCAL
-from omnigent.server.routes._session_create_validation import validate_session_agent
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from zof_neutral.errors import ErrorCode, ZofNeutralError
+from zof_neutral.server.auth import LEVEL_EDIT, LEVEL_READ, RESERVED_USER_LOCAL
+from zof_neutral.server.routes._session_create_validation import validate_session_agent
+from zof_neutral.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from zof_neutral.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from zof_neutral.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
 
@@ -70,7 +70,7 @@ async def test_single_user_none_authorizes_session_scoped_agent(
     old 401.
     """
     monkeypatch.setattr(
-        "omnigent.server.routes._session_create_validation.local_single_user_enabled",
+        "zof_neutral.server.routes._session_create_validation.local_single_user_enabled",
         lambda: True,
     )
     agent_id = _mint_session_agent(conv_store)
@@ -104,12 +104,12 @@ async def test_multi_user_none_still_unauthorized_for_session_scoped_agent(
     guard must still reject — the local fallback must not leak into multi-user.
     """
     monkeypatch.setattr(
-        "omnigent.server.routes._session_create_validation.local_single_user_enabled",
+        "zof_neutral.server.routes._session_create_validation.local_single_user_enabled",
         lambda: False,
     )
     agent_id = _mint_session_agent(conv_store)
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         await validate_session_agent(
             user_id=None,
             agent_id=agent_id,
@@ -185,7 +185,7 @@ async def test_edit_on_any_session_sharing_an_agent_authorizes_it(
     assert result.id == agent_id
 
     perm_store.ensure_user("carol@example.com")
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         await validate_session_agent(
             user_id="carol@example.com",
             agent_id=agent_id,
@@ -208,7 +208,7 @@ async def test_read_on_sessions_sharing_an_agent_does_not_authorize_it(
     perm_store.grant("bob@example.com", source_id, LEVEL_READ)
     perm_store.grant("bob@example.com", fork_id, LEVEL_READ)
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(ZofNeutralError) as excinfo:
         await validate_session_agent(
             user_id="bob@example.com",
             agent_id=agent_id,
@@ -284,8 +284,8 @@ async def test_sandbox_preview_authorizes_a_shared_agent_like_binding(
     from fastapi import FastAPI, Request
     from fastapi.responses import JSONResponse
 
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.routes.sandbox_inference import create_sandbox_inference_router
+    from zof_neutral.server.auth import UnifiedAuthProvider
+    from zof_neutral.server.routes.sandbox_inference import create_sandbox_inference_router
 
     agent_id, source_id, fork_id = _owners_session_and_fork(conv_store)
     perm_store.ensure_user("bob@example.com")
@@ -293,7 +293,7 @@ async def test_sandbox_preview_authorizes_a_shared_agent_like_binding(
     agent_store._session_id_for_agent = lambda _agent_id: source_id  # type: ignore[method-assign]
     spec = SimpleNamespace(
         executor=SimpleNamespace(
-            config={"harness": "claude-sdk"}, type="omnigent", auth=None, profile=None
+            config={"harness": "claude-sdk"}, type="zof-neutral", auth=None, profile=None
         )
     )
     cache = SimpleNamespace(load=lambda *_args, **_kwargs: SimpleNamespace(spec=spec))
@@ -306,8 +306,8 @@ async def test_sandbox_preview_authorizes_a_shared_agent_like_binding(
     app = FastAPI()
     app.state.inference_catalog = _Service()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(ZofNeutralError)
+    async def _handle(_request: Request, exc: ZofNeutralError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"error": exc.message})
 
     app.include_router(

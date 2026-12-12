@@ -4,7 +4,7 @@ The load-bearing assertion: the runner FastAPI app, when given a
 real :class:`HarnessProcessManager`, accepts a
 POST /v1/sessions/{conversation_id}/events?stream=true,
 spawns a harness subprocess (using the existing
-``omnigent/runtime/harnesses/`` machinery — NOT a parallel impl),
+``zof_neutral/runtime/harnesses/`` machinery — NOT a parallel impl),
 forwards the request to the harness via UDS, and streams the
 harness's SSE response back through the runner's own SSE response.
 
@@ -57,56 +57,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse, Response
 from fastapi.responses import StreamingResponse as _StreamingResponse
 
-import omnigent.runtime.harnesses._executor_adapter as _adapter_mod_recovery
-from omnigent.errors import SESSION_AGENT_MISSING_MESSAGE
-from omnigent.inner._proc import process_alive
-from omnigent.inner.executor import (
-    Executor as _RecoveryExecutor,
-)
-from omnigent.inner.executor import (
-    ExecutorConfig as _RecoveryExecutorConfig,
-)
-from omnigent.inner.executor import (
-    ExecutorEvent as _RecoveryExecutorEvent,
-)
-from omnigent.inner.executor import (
-    Message as _RecoveryMessage,
-)
-from omnigent.inner.executor import NativeTurnAcceptance
-from omnigent.inner.executor import (
-    ToolSpec as _RecoveryToolSpec,
-)
-from omnigent.inner.executor import (
-    TurnComplete as _RecoveryTurnComplete,
-)
-from omnigent.runner import create_runner_app, sign_in_watch, subagent_work
-from omnigent.runner.app import (
-    _RUNNER_TURN_CONTEXT_DESYNC_CODE,
-    SessionAgentMissingError,
-    _build_spawn_env_from_spec,
-    _forward_harness_response,
-    _harness_error_response_error,
-    _normalize_turn_error,
-    _resolve_harness_config,
-)
-from omnigent.runner.policy_proxy import (
-    _evaluate_policy_via_omnigent,
-)
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runtime.harnesses import _HARNESS_MODULES
-from omnigent.runtime.harnesses._executor_adapter import (
-    _ORPHAN_RESYNC_THRESHOLD,
-    ExecutorAdapter,
-)
-from omnigent.runtime.harnesses._scaffold import ToolResultEvent as _ToolResultEvent
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.runtime.prompt import (
-    EMBEDDED_BROWSER_PRIORITY_INSTRUCTION,
-    WORKSPACE_IMAGE_INSTRUCTION,
-)
-from omnigent.server.schemas import CreateResponseRequest as _CreateResponseRequest
-from omnigent.spec.types import AgentSpec, ExecutorSpec, SharePolicy, ToolsConfig
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+import zof_neutral.runtime.harnesses._executor_adapter as _adapter_mod_recovery
 from tests._helpers.polling import poll_until_async
 from tests._helpers.providers import isolate_provider_resolution
 from tests.runner.conftest import (
@@ -122,6 +73,55 @@ from tests.runner.conftest import (
     _ScriptedHarnessClient as _RecoveryScriptedHarnessClient,
 )
 from tests.runner.helpers import NullServerClient, accept_subagent_turn
+from zof_neutral.errors import SESSION_AGENT_MISSING_MESSAGE
+from zof_neutral.inner._proc import process_alive
+from zof_neutral.inner.executor import (
+    Executor as _RecoveryExecutor,
+)
+from zof_neutral.inner.executor import (
+    ExecutorConfig as _RecoveryExecutorConfig,
+)
+from zof_neutral.inner.executor import (
+    ExecutorEvent as _RecoveryExecutorEvent,
+)
+from zof_neutral.inner.executor import (
+    Message as _RecoveryMessage,
+)
+from zof_neutral.inner.executor import NativeTurnAcceptance
+from zof_neutral.inner.executor import (
+    ToolSpec as _RecoveryToolSpec,
+)
+from zof_neutral.inner.executor import (
+    TurnComplete as _RecoveryTurnComplete,
+)
+from zof_neutral.runner import create_runner_app, sign_in_watch, subagent_work
+from zof_neutral.runner.app import (
+    _RUNNER_TURN_CONTEXT_DESYNC_CODE,
+    SessionAgentMissingError,
+    _build_spawn_env_from_spec,
+    _forward_harness_response,
+    _harness_error_response_error,
+    _normalize_turn_error,
+    _resolve_harness_config,
+)
+from zof_neutral.runner.policy_proxy import (
+    _evaluate_policy_via_zof_neutral,
+)
+from zof_neutral.runner.resource_registry import SessionResourceRegistry
+from zof_neutral.runtime.harnesses import _HARNESS_MODULES
+from zof_neutral.runtime.harnesses._executor_adapter import (
+    _ORPHAN_RESYNC_THRESHOLD,
+    ExecutorAdapter,
+)
+from zof_neutral.runtime.harnesses._scaffold import ToolResultEvent as _ToolResultEvent
+from zof_neutral.runtime.harnesses.process_manager import HarnessProcessManager
+from zof_neutral.runtime.prompt import (
+    EMBEDDED_BROWSER_PRIORITY_INSTRUCTION,
+    WORKSPACE_IMAGE_INSTRUCTION,
+)
+from zof_neutral.server.schemas import CreateResponseRequest as _CreateResponseRequest
+from zof_neutral.spec.types import AgentSpec, ExecutorSpec, SharePolicy, ToolsConfig
+from zof_neutral.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 
 _TEST_HARNESS_NAME = "runner-test-default"
 _TEST_HARNESS_MODULE = "tests._fixtures.runner_test_harness"
@@ -143,7 +143,7 @@ def _assume_harness_clis_installed(monkeypatch: pytest.MonkeyPatch) -> None:
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.missing_harness_cli",
+        "zof_neutral.onboarding.harness_install.missing_harness_cli",
         lambda harness: None,
     )
 
@@ -409,7 +409,7 @@ class _FakeProcessManager:
         """
         Return the configured fake harness client.
 
-        :param conversation_id: Omnigent conversation id.
+        :param conversation_id: Zof Neutral conversation id.
         :param harness_name: Harness name requested by the runner.
         :param env: Optional spawn environment.
         :returns: Configured fake harness client.
@@ -598,7 +598,7 @@ async def test_resolve_harness_config_raises_when_agent_id_missing_with_spec_res
         return AgentSpec(
             spec_version=1,
             name="x",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         )
 
     with pytest.raises(RuntimeError, match="agent_id is missing"):
@@ -691,7 +691,7 @@ class _RecordingProcessManager:
         """
         Record the harness name and return an empty fake harness client.
 
-        :param conversation_id: Omnigent conversation id.
+        :param conversation_id: Zof Neutral conversation id.
         :param harness_name: Harness name the runner resolved — the
             value under test.
         :param env: Optional spawn environment (ignored).
@@ -727,7 +727,7 @@ async def test_runner_resolves_agent_from_server_snapshot_when_msg_lacks_agent_i
 
     def _server_handler(request: httpx.Request) -> httpx.Response:
         """
-        Stub Omnigent server: the session snapshot carries the agent_id.
+        Stub Zof Neutral server: the session snapshot carries the agent_id.
 
         :param request: Outbound request from the runner.
         :returns: Snapshot with ``agent_id`` for the session GET; benign
@@ -770,7 +770,7 @@ async def test_runner_resolves_agent_from_server_snapshot_when_msg_lacks_agent_i
         return AgentSpec(
             spec_version=1,
             name="ondemand-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": resolved_harness}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": resolved_harness}),
         )
 
     captured: dict[str, str] = {}
@@ -787,7 +787,7 @@ async def test_runner_resolves_agent_from_server_snapshot_when_msg_lacks_agent_i
         async with _runner_test_client(app) as http:
             response = await http.post(
                 # No ``?stream=true`` → background turn, the production
-                # path the Omnigent server uses to forward session messages.
+                # path the Zof Neutral server uses to forward session messages.
                 f"/v1/sessions/{conv}/events",
                 json={
                     "type": "message",
@@ -844,7 +844,7 @@ class _ContentCapturingProcessManager:
         """
         Return a harness client that records the body it is sent.
 
-        :param conversation_id: Omnigent conversation id (unused).
+        :param conversation_id: Zof Neutral conversation id (unused).
         :param harness_name: Harness name the runner resolved (unused).
         :param env: Optional spawn environment (unused).
         :returns: A capturing harness client.
@@ -923,7 +923,7 @@ async def test_runner_reloads_full_history_on_cold_cache_after_restart() -> None
     ``persisted_item_id="item_3"`` — so the reload drops that exact item by
     id and appends the runner's copy, proving no duplication.
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     conv = "conv_restart_history_reload"
     prior_user = "what is the capital of France?"
@@ -932,7 +932,7 @@ async def test_runner_reloads_full_history_on_cold_cache_after_restart() -> None
 
     def _server_handler(request: httpx.Request) -> httpx.Response:
         """
-        Stub Omnigent server: snapshot + full persisted history on ``/items``.
+        Stub Zof Neutral server: snapshot + full persisted history on ``/items``.
 
         :param request: Outbound request from the runner.
         :returns: Snapshot for the session GET; the persisted history
@@ -993,7 +993,7 @@ async def test_runner_reloads_full_history_on_cold_cache_after_restart() -> None
             spec_version=1,
             name="restart-agent",
             executor=ExecutorSpec(
-                type="omnigent",
+                type="zof-neutral",
                 config={"harness": "runner-test-resolved"},
             ),
         )
@@ -1014,13 +1014,13 @@ async def test_runner_reloads_full_history_on_cold_cache_after_restart() -> None
         async with _runner_test_client(app) as http:
             response = await http.post(
                 # No ``?stream=true`` → background turn, the production path
-                # the Omnigent server uses to forward session messages.
+                # the Zof Neutral server uses to forward session messages.
                 f"/v1/sessions/{conv}/events",
                 json={
                     "type": "message",
                     "role": "user",
                     "model": "x",
-                    # The store id the Omnigent server persisted for this turn
+                    # The store id the Zof Neutral server persisted for this turn
                     # (matches ``item_3`` from the stub ``/items``), so the
                     # cold-cache reload drops that exact item and the dedup
                     # fires (no duplicate).
@@ -1067,7 +1067,7 @@ async def test_runner_cold_cache_appends_message_when_store_lacks_it() -> None:
     excludes the new message and asserts the harness still receives it,
     appended as the latest turn, with prior context preserved.
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     conv = "conv_cold_cache_append"
     prior_user = "first question"
@@ -1076,7 +1076,7 @@ async def test_runner_cold_cache_appends_message_when_store_lacks_it() -> None:
 
     def _server_handler(request: httpx.Request) -> httpx.Response:
         """
-        Stub Omnigent server: history reload that does NOT include the new message.
+        Stub Zof Neutral server: history reload that does NOT include the new message.
 
         :param request: Outbound request from the runner.
         :returns: Snapshot for the session GET; prior turns only (no
@@ -1131,7 +1131,7 @@ async def test_runner_cold_cache_appends_message_when_store_lacks_it() -> None:
             spec_version=1,
             name="cold-cache-agent",
             executor=ExecutorSpec(
-                type="omnigent",
+                type="zof-neutral",
                 config={"harness": "runner-test-resolved"},
             ),
         )
@@ -1197,7 +1197,7 @@ async def test_runner_cold_cache_keeps_trailing_user_when_no_persisted_id() -> N
     With id-based dedup, no ``persisted_item_id`` means nothing is dropped: the
     real trailing user message survives and the new message is appended.
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     conv = "conv_cold_cache_keep_user"
     # A prior user prompt whose assistant reply was never persisted (e.g. the
@@ -1207,7 +1207,7 @@ async def test_runner_cold_cache_keeps_trailing_user_when_no_persisted_id() -> N
 
     def _server_handler(request: httpx.Request) -> httpx.Response:
         """
-        Stub Omnigent server: history reload ending on a real prior user message.
+        Stub Zof Neutral server: history reload ending on a real prior user message.
 
         :param request: Outbound request from the runner.
         :returns: Snapshot for the session GET; a single prior user item
@@ -1254,7 +1254,7 @@ async def test_runner_cold_cache_keeps_trailing_user_when_no_persisted_id() -> N
             spec_version=1,
             name="keep-user-agent",
             executor=ExecutorSpec(
-                type="omnigent",
+                type="zof-neutral",
                 config={"harness": "runner-test-resolved"},
             ),
         )
@@ -1318,7 +1318,7 @@ async def test_runner_cold_cache_uses_resolved_message_not_stored_file_id() -> N
     the server) and appends the runner-resolved message, so the harness sees
     exactly one, fully resolved copy regardless of the content mismatch.
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     conv = "conv_cold_cache_media"
     prior_user = "earlier question"
@@ -1327,7 +1327,7 @@ async def test_runner_cold_cache_uses_resolved_message_not_stored_file_id() -> N
 
     def _server_handler(request: httpx.Request) -> httpx.Response:
         """
-        Stub Omnigent server: file resolution, snapshot, and a history reload
+        Stub Zof Neutral server: file resolution, snapshot, and a history reload
         whose tail is the UNRESOLVED (``file_id``) copy of this message.
 
         :param request: Outbound request from the runner.
@@ -1404,7 +1404,7 @@ async def test_runner_cold_cache_uses_resolved_message_not_stored_file_id() -> N
             spec_version=1,
             name="media-agent",
             executor=ExecutorSpec(
-                type="omnigent",
+                type="zof-neutral",
                 config={"harness": "runner-test-resolved"},
             ),
         )
@@ -1462,7 +1462,7 @@ async def test_runner_cold_cache_uses_resolved_message_not_stored_file_id() -> N
 @pytest.mark.asyncio
 async def test_runner_post_reports_a_removed_agent_with_fork_guidance() -> None:
     """A turn on a session whose agent no longer resolves (the server's agent read
-    404s, e.g. after ``omnigent agent remove``) reports ``session_agent_missing``."""
+    404s, e.g. after ``zof-neutral agent remove``) reports ``session_agent_missing``."""
 
     async def _resolver_for_removed_agent(
         agent_id: str, session_id: str | None = None
@@ -1510,7 +1510,7 @@ def test_spec_resolve_error_detail_names_structured_cause(
     exc: BaseException, cause: str, pinned_runner_log: Path
 ) -> None:
     """The client detail names the cause type and status, never the raw text."""
-    from omnigent.runner.app import _spec_resolve_error_detail
+    from zof_neutral.runner.app import _spec_resolve_error_detail
 
     detail = _spec_resolve_error_detail(exc)
 
@@ -1533,9 +1533,9 @@ def test_spec_resolve_error_detail_relays_credential_remedy(
     remedy: str, pinned_runner_log: Path
 ) -> None:
     """A credential failure's user-facing remedy reaches the client; the request path does not."""
-    from omnigent.inner.databricks_executor import DatabricksAuthError
-    from omnigent.runner._entry import AgentSpecFetchError
-    from omnigent.runner.app import _spec_resolve_error_detail
+    from zof_neutral.inner.databricks_executor import DatabricksAuthError
+    from zof_neutral.runner._entry import AgentSpecFetchError
+    from zof_neutral.runner.app import _spec_resolve_error_detail
 
     error = AgentSpecFetchError("spec_resolver: GET /v1/sessions/conv_x/agent/contents failed")
     error.__cause__ = DatabricksAuthError(remedy)
@@ -1575,18 +1575,18 @@ async def test_runner_post_releases_turn_when_spec_resolution_fails(
 
     from unittest.mock import AsyncMock
 
-    from omnigent.inner.databricks_executor import DatabricksAuthError
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import (
+    from zof_neutral.inner.databricks_executor import DatabricksAuthError
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.sandbox import (
         HarnessSandboxValidationError,
         UnsupportedHarnessSandboxError,
     )
-    from omnigent.runner._entry import (
+    from zof_neutral.runner._entry import (
         _AgentSpecCache,
         _resolve_agent_spec_from_server,
         _RunnerDatabricksAuth,
     )
-    from omnigent.runner.native.orchestration import ResolvedSpec
+    from zof_neutral.runner.native.orchestration import ResolvedSpec
 
     session_id = f"conv_spec_resolver_failed_{failure}"
     outage = failure in ("outage", "host-credential", "credential-after-turn-start")
@@ -1617,14 +1617,14 @@ async def test_runner_post_releases_turn_when_spec_resolution_fails(
             return AgentSpec(
                 spec_version=1,
                 name="restricted-agent",
-                executor=ExecutorSpec(type="omnigent", config={"harness": "codex"}),
+                executor=ExecutorSpec(type="zof-neutral", config={"harness": "codex"}),
                 os_env=OSEnvSpec(fork=not corrected, sandbox=OSEnvSandboxSpec(type="linux_bwrap")),
             )
         if failure == "unsupported-policy":
             return AgentSpec(
                 spec_version=1,
                 name="restricted-agent",
-                executor=ExecutorSpec(type="omnigent", config={"harness": "antigravity"}),
+                executor=ExecutorSpec(type="zof-neutral", config={"harness": "antigravity"}),
                 os_env=OSEnvSpec(sandbox=OSEnvSandboxSpec(type="linux_bwrap")),
             )
         if failure == "invalid-spec":
@@ -1646,7 +1646,7 @@ async def test_runner_post_releases_turn_when_spec_resolution_fails(
         server_client=NullServerClient(),  # type: ignore[arg-type]
     )
     async with _runner_test_client(app) as http:
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
             for _ in range(2):
                 response = await http.post(
                     f"/v1/sessions/{session_id}/events?stream=true",
@@ -1762,9 +1762,9 @@ async def test_runner_post_refuses_message_when_history_load_lacks_credentials(
     """Credentials failing between history pages refuse the message and cache no history."""
     from unittest.mock import AsyncMock
 
-    from omnigent.inner.databricks_executor import DatabricksAuthError
-    from omnigent.runner import app as runner_app
-    from omnigent.runner._entry import _RunnerDatabricksAuth
+    from zof_neutral.inner.databricks_executor import DatabricksAuthError
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner._entry import _RunnerDatabricksAuth
 
     remedy = "Host credential service could not supply workspace credentials"
     session_id = "conv_history_without_credentials"
@@ -1852,7 +1852,7 @@ async def test_runner_policy_changes_replace_retained_worker(
     tmp_path: Path,
 ) -> None:
     """Corrected and tightened policies reach fresh children in the same session."""
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     isolate_provider_resolution(monkeypatch, tmp_path / "config")
     monkeypatch.setitem(
@@ -1864,7 +1864,7 @@ async def test_runner_policy_changes_replace_retained_worker(
     spec = AgentSpec(
         spec_version=1,
         name="policy-retry-agent",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         os_env=OSEnvSpec(fork=True, sandbox=OSEnvSandboxSpec(type="linux_bwrap")),
     )
 
@@ -1934,7 +1934,7 @@ async def test_runner_stream_reuses_launch_spec_when_resolver_later_fails(
     from unittest.mock import AsyncMock
 
     dispatch_tool = AsyncMock(return_value="mocked tool result")
-    monkeypatch.setattr("omnigent.runner.tool_dispatch.dispatch_tool_locally", dispatch_tool)
+    monkeypatch.setattr("zof_neutral.runner.tool_dispatch.dispatch_tool_locally", dispatch_tool)
     chunks = [
         (
             "event: response.created\ndata: "
@@ -1953,7 +1953,7 @@ async def test_runner_stream_reuses_launch_spec_when_resolver_later_fails(
     spec = AgentSpec(
         spec_version=1,
         name="tool-resolution-agent",
-        executor=ExecutorSpec(type="omnigent", config={"harness": _TEST_HARNESS_NAME}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": _TEST_HARNESS_NAME}),
     )
 
     async def _failing_spec_resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -2150,7 +2150,7 @@ class _SpawnFailingProcessManager(_FakeProcessManager):
         """
         Fail the spawn the way a broken harness binary does.
 
-        :param conversation_id: Omnigent conversation id.
+        :param conversation_id: Zof Neutral conversation id.
         :param harness_name: Harness name requested by the runner.
         :param env: Optional spawn environment.
         :returns: Never returns.
@@ -2192,7 +2192,7 @@ async def test_runner_stream_spawn_failed_reaches_subscribers_with_detail(
         return AgentSpec(
             spec_version=1,
             name="spawn-failing-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": _TEST_HARNESS_NAME}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": _TEST_HARNESS_NAME}),
         )
 
     conv = "conv_stream_spawn_failed"
@@ -2202,7 +2202,7 @@ async def test_runner_stream_spawn_failed_reaches_subscribers_with_detail(
         server_client=NullServerClient(),  # type: ignore[arg-type]
     )
     async with _runner_test_client(app) as http:
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
             response = await http.post(
                 f"/v1/sessions/{conv}/events?stream=true",
                 json={
@@ -2261,7 +2261,7 @@ async def test_runner_background_spawn_failed_reaches_subscribers_with_detail(
         return AgentSpec(
             spec_version=1,
             name="spawn-failing-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": _TEST_HARNESS_NAME}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": _TEST_HARNESS_NAME}),
         )
 
     conv = "conv_bg_spawn_failed"
@@ -2298,7 +2298,7 @@ def test_direct_and_background_switch_sites_share_one_invalidation_routine() -> 
     """Both dispatch paths must call the shared `_sync_session_agent` helper."""
     import inspect
 
-    import omnigent.runner.app as runner_app_mod
+    import zof_neutral.runner.app as runner_app_mod
 
     source = inspect.getsource(runner_app_mod)
     direct_stream_start = source.index("async def _stream_message_to_harness(")
@@ -2329,7 +2329,7 @@ async def _resolves_after_each_turn(conv: str, revisions: tuple[str | None, ...]
         return AgentSpec(
             spec_version=1,
             name="orion",
-            executor=ExecutorSpec(type="omnigent", config={"harness": _TEST_HARNESS_NAME}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": _TEST_HARNESS_NAME}),
         )
 
     app = create_runner_app(
@@ -2385,7 +2385,7 @@ def test_agent_cache_reset_clears_the_agent_id_marker_too() -> None:
     """`_clear_session_agent_caches` must pop `_session_agent_ids` with the other tagged caches."""
     import inspect
 
-    import omnigent.runner.app as runner_app_mod
+    import zof_neutral.runner.app as runner_app_mod
 
     source = inspect.getsource(runner_app_mod)
     start = source.index("def _clear_session_agent_caches(")
@@ -2462,8 +2462,8 @@ def test_build_spawn_env_applies_model_override(
     :param tmp_path: Pytest temp dir for an isolated provider config.
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DISABLE_KEYRING", "1")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     (tmp_path / "config.yaml").write_text(
         "providers:\n"
@@ -2479,10 +2479,10 @@ def test_build_spawn_env_applies_model_override(
     spec = AgentSpec(
         spec_version=1,
         name="x",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
     )
 
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from zof_neutral.runner.resource_registry import SessionResourceRegistry
 
     registry = SessionResourceRegistry()
     registry.set_client_surface("desktop-session", "desktop")
@@ -2501,12 +2501,14 @@ def test_build_spawn_env_applies_model_override(
     assert base["HARNESS_CLAUDE_SDK_MODEL"] != "claude-sonnet-4-6"
     # … and the override wins, landing in the model env var the SDK reads.
     assert overridden["HARNESS_CLAUDE_SDK_MODEL"] == "claude-sonnet-4-6"
-    assert base["OMNIGENT_CLIENT_SURFACE"] == overridden["OMNIGENT_CLIENT_SURFACE"] == "desktop"
+    assert (
+        base["ZOF_NEUTRAL_CLIENT_SURFACE"] == overridden["ZOF_NEUTRAL_CLIENT_SURFACE"] == "desktop"
+    )
     unknown = _build_spawn_env_from_spec(
         spec, "claude-sdk", session_id="legacy-session", resource_registry=registry
     )
     assert unknown is not None
-    assert unknown["OMNIGENT_CLIENT_SURFACE"] == "unknown"
+    assert unknown["ZOF_NEUTRAL_CLIENT_SURFACE"] == "unknown"
 
 
 def test_build_spawn_env_routes_hermes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2521,17 +2523,17 @@ def test_build_spawn_env_routes_hermes(tmp_path: Path, monkeypatch: pytest.Monke
     :param tmp_path: Pytest temp dir for an isolated provider config.
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
-    monkeypatch.delenv("OMNIGENT_HERMES_PATH", raising=False)
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DISABLE_KEYRING", "1")
+    monkeypatch.delenv("ZOF_NEUTRAL_HERMES_PATH", raising=False)
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     spec = AgentSpec(
         spec_version=1,
         name="x",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "hermes"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "hermes"}),
         os_env=OSEnvSpec(type="caller_process", sandbox=OSEnvSandboxSpec(type="linux_bwrap")),
     )
 
@@ -2562,8 +2564,8 @@ async def test_resolve_harness_config_applies_harness_override(
     :param tmp_path: Pytest temp dir for an isolated provider config.
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("ZOF_NEUTRAL_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("ZOF_NEUTRAL_DISABLE_KEYRING", "1")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     (tmp_path / "config.yaml").write_text(
         "providers:\n"
@@ -2579,7 +2581,7 @@ async def test_resolve_harness_config_applies_harness_override(
     spec = AgentSpec(
         spec_version=1,
         name="x",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
     )
 
     async def _resolver(_agent_id: str, _session_id: str | None) -> AgentSpec:
@@ -2620,7 +2622,7 @@ async def test_runner_background_turn_emits_failed_when_spawn_env_build_raises(
     Regression for the silent-hang failure mode: when
     ``_build_claude_sdk_spawn_env`` raises (e.g. a generic provider routed
     to the claude-sdk harness has no resolvable model, raising
-    ``OmnigentError``), the setup phase of ``_run_turn_bg`` failed before
+    ``ZofNeutralError``), the setup phase of ``_run_turn_bg`` failed before
     the streaming block's own error handling. Because the background turn
     task's only done-callback was ``_background_tasks.discard``, the
     exception was swallowed: ``_active_turns`` stayed set and no terminal
@@ -2630,13 +2632,13 @@ async def test_runner_background_turn_emits_failed_when_spawn_env_build_raises(
     The fix wraps the setup phase so any pre-stream exception routes through
     ``_on_proxy_stream_end``, which clears the active turn and publishes
     ``session.status: failed``. This test drives the background-turn path
-    (no ``?stream=true`` — the production path the Omnigent server uses) and
+    (no ``?stream=true`` — the production path the Zof Neutral server uses) and
     asserts the ``failed`` status reaches the session SSE stream.
 
     :param monkeypatch: pytest fixture used to force the spawn-env build to
         raise the same error class the no-model provider path produces.
     """
-    from omnigent.errors import ErrorCode, OmnigentError
+    from zof_neutral.errors import ErrorCode, ZofNeutralError
 
     conv = "conv_spawn_env_build_raises"
 
@@ -2653,7 +2655,7 @@ async def test_runner_background_turn_emits_failed_when_spawn_env_build_raises(
         return AgentSpec(
             spec_version=1,
             name="claude-sdk-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         )
 
     def _raising_build(
@@ -2666,10 +2668,10 @@ async def test_runner_background_turn_emits_failed_when_spawn_env_build_raises(
         :param spec: The agent spec (unused).
         :param workdir: Bundle workdir (unused).
         :returns: Never returns.
-        :raises OmnigentError: Always — mirrors the no-model provider error.
+        :raises ZofNeutralError: Always — mirrors the no-model provider error.
         """
         del spec, workdir
-        raise OmnigentError(
+        raise ZofNeutralError(
             "No model resolved for the 'claude-sdk' harness on a generic provider.",
             code=ErrorCode.INVALID_INPUT,
         )
@@ -2677,7 +2679,7 @@ async def test_runner_background_turn_emits_failed_when_spawn_env_build_raises(
     # ``_build_spawn_env_from_spec`` imports this from workflow at call time,
     # so patching the workflow attribute reaches the runner's call site.
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._build_claude_sdk_spawn_env",
+        "zof_neutral.runtime.workflow._build_claude_sdk_spawn_env",
         _raising_build,
     )
 
@@ -2693,7 +2695,7 @@ async def test_runner_background_turn_emits_failed_when_spawn_env_build_raises(
     async with _runner_test_client(app) as http:
         response = await http.post(
             # No ``?stream=true`` → background turn (the production path the
-            # Omnigent server uses to forward session messages).
+            # Zof Neutral server uses to forward session messages).
             f"/v1/sessions/{conv}/events",
             json={
                 "type": "message",
@@ -2712,7 +2714,7 @@ async def test_runner_background_turn_emits_failed_when_spawn_env_build_raises(
         )
 
     # The turn published "running" then "failed" — it reached a terminal
-    # state and cleared. Without the fix, the setup-phase OmnigentError is
+    # state and cleared. Without the fix, the setup-phase ZofNeutralError is
     # swallowed: only "running" is published, ``_active_turns`` stays set, and
     # the session hangs on "working" forever (the silent-hang regression).
     assert statuses == ["running", "failed"]
@@ -2783,7 +2785,7 @@ async def test_background_setup_failure_preserves_replacement_turn(
             expected_clears = list(manager.cleared_in_flight)
             expected_epoch = app.state.turn_bind_epoch[session_id]
 
-            with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+            with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
                 release_lookup.set()
                 if outcome == "cancelled":
                     with pytest.raises(asyncio.CancelledError):
@@ -2855,17 +2857,17 @@ async def test_runner_failed_status_carries_setup_error_message(
     spawn-env-build failure as
     :func:`test_runner_background_turn_emits_failed_when_spawn_env_build_raises`
     and asserts the published ``failed`` event now carries the normalized
-    ``{code, message}`` error so Omnigent and the REPL can render it.
+    ``{code, message}`` error so Zof Neutral and the REPL can render it.
 
     :param monkeypatch: pytest fixture used to force the spawn-env build to
         raise the no-model provider error.
     """
     from unittest.mock import Mock
 
-    from omnigent.errors import ErrorCode, KimiAuthConfigurationError, OmnigentError
-    from omnigent.models.model_resolver import ModelResolutionError
-    from omnigent.onboarding.provider_config import FamilyConfig, ProviderEntry
-    from omnigent.runtime import workflow
+    from zof_neutral.errors import ErrorCode, KimiAuthConfigurationError, ZofNeutralError
+    from zof_neutral.models.model_resolver import ModelResolutionError
+    from zof_neutral.onboarding.provider_config import FamilyConfig, ProviderEntry
+    from zof_neutral.runtime import workflow
 
     conv = "conv_failed_status_carries_error"
     stable_id = "7f3a9c1e5b2d4f6a8c0e1d2b3a4f5c6d"
@@ -2887,7 +2889,7 @@ async def test_runner_failed_status_carries_setup_error_message(
         return AgentSpec(
             spec_version=1,
             name="claude-sdk-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         )
 
     def _raising_build(
@@ -2899,7 +2901,7 @@ async def test_runner_failed_status_carries_setup_error_message(
         :param spec: The agent spec (unused).
         :param workdir: Bundle workdir (unused).
         :returns: Empty spawn environment after correction.
-        :raises OmnigentError: While setup is invalid.
+        :raises ZofNeutralError: While setup is invalid.
         """
         del workdir
         if not setup_valid:
@@ -2920,7 +2922,7 @@ async def test_runner_failed_status_carries_setup_error_message(
                 )
                 try:
                     workflow._build_codex_spawn_env(spec)
-                except OmnigentError as exc:
+                except ZofNeutralError as exc:
                     raise exc from ValueError(raised_message)
             if failure_kind == "model-discovery":
                 workflow._resolve_catalog_default_model(
@@ -2928,11 +2930,11 @@ async def test_runner_failed_status_carries_setup_error_message(
                 )
             if failure_kind == "public-config":
                 raise KimiAuthConfigurationError() from ValueError(raised_message)
-            raise OmnigentError(raised_message, code=ErrorCode.INVALID_INPUT)
+            raise ZofNeutralError(raised_message, code=ErrorCode.INVALID_INPUT)
         return {}
 
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._build_claude_sdk_spawn_env",
+        "zof_neutral.runtime.workflow._build_claude_sdk_spawn_env",
         _raising_build,
     )
 
@@ -3071,14 +3073,14 @@ def test_client_safe_error_detail_preserves_configuration_repairs(
     caplog: pytest.LogCaptureFixture,
     pinned_runner_log: Path,
 ) -> None:
-    from omnigent.errors import (
+    from zof_neutral.errors import (
         CodexSignerConfigurationError,
         ErrorCode,
         HarnessConfigurationError,
         KimiAuthConfigurationError,
-        OmnigentError,
+        ZofNeutralError,
     )
-    from omnigent.runner.app_support import _client_safe_error_detail
+    from zof_neutral.runner.app_support import _client_safe_error_detail
 
     private_diagnostic = (
         "private-provider-name at /private/provider-config on provider.example.test"
@@ -3095,7 +3097,7 @@ def test_client_safe_error_detail_preserves_configuration_repairs(
         )
     error.__cause__ = ValueError(private_diagnostic)
     if wrapped:
-        outer = OmnigentError(private_diagnostic, code=ErrorCode.INVALID_INPUT)
+        outer = ZofNeutralError(private_diagnostic, code=ErrorCode.INVALID_INPUT)
         outer.__cause__ = error
         error = outer
 
@@ -3232,9 +3234,9 @@ async def test_runner_publishes_terminal_failed_when_harness_stream_fails(
     """
     conv = f"conv_stream_failed_{until}_{harness.replace('-', '_')}"
     # Keep the codex-native pre-turn bridge writes (write_mcp_bridge_config)
-    # out of the real ``~/.omnigent/codex-native`` tree. The module documents
+    # out of the real ``~/.zof-neutral/codex-native`` tree. The module documents
     # this monkeypatch as the supported test isolation point.
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("zof_neutral.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path)
 
     async def _spec_resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
         """
@@ -3248,7 +3250,7 @@ async def test_runner_publishes_terminal_failed_when_harness_stream_fails(
         return AgentSpec(
             spec_version=1,
             name="stream-fail-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": harness}),
         )
 
     app = create_runner_app(
@@ -3263,7 +3265,7 @@ async def test_runner_publishes_terminal_failed_when_harness_stream_fails(
     async with _runner_test_client(app) as http:
         response = await http.post(
             # No ``?stream=true`` → background turn (the production path the
-            # Omnigent server uses to forward session messages).
+            # Zof Neutral server uses to forward session messages).
             f"/v1/sessions/{conv}/events",
             json={
                 "type": "message",
@@ -3314,8 +3316,8 @@ async def _os_env_helper_pid(
     registry: SessionResourceRegistry, spec: AgentSpec, session_id: str
 ) -> int:
     """Start the helper with a file read and inspect its process without running a shell."""
-    from omnigent.inner.os_env import CallerProcessOSEnvironment
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.inner.os_env import CallerProcessOSEnvironment
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     assert spec.os_env is not None and spec.os_env.cwd is not None
     note = Path(spec.os_env.cwd) / "note.txt"
@@ -3356,11 +3358,11 @@ async def test_runner_os_env_tools_use_agent_spec_cwd(
     from subprocess import Popen
     from unittest.mock import AsyncMock
 
-    from omnigent.inner.datamodel import CredentialProxySpec, OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.os_env import _HelperProcessClient
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
-    from omnigent.runtime.filesystem_registry import AgentEditFilesystemRegistry
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import CredentialProxySpec, OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.os_env import _HelperProcessClient
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.runtime.filesystem_registry import AgentEditFilesystemRegistry
+    from zof_neutral.spec.types import AgentSpec
 
     registry = SessionResourceRegistry()
     lease_environment = AsyncMock(wraps=registry.lease_tool_environment)
@@ -3443,8 +3445,8 @@ async def test_runner_os_env_tools_use_agent_spec_cwd(
 async def test_runner_os_env_helper_retires_after_returned_error_and_shell(
     tmp_path: Path,
 ) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     spec = AgentSpec(
         spec_version=1,
@@ -3500,9 +3502,9 @@ async def test_runner_os_env_helper_restarts_replaces_workspace_and_times_out(
     import signal
     from subprocess import Popen
 
-    from omnigent.inner import os_env as os_env_module
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.inner import os_env as os_env_module
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     def agent(cwd: Path) -> AgentSpec:
         cwd.mkdir(exist_ok=True)
@@ -3580,9 +3582,9 @@ async def test_runner_os_env_busy_helper_serves_concurrent_calls_and_cancellatio
     from subprocess import Popen
     from unittest.mock import Mock
 
-    import omnigent.inner.os_env as os_env_module
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    import zof_neutral.inner.os_env as os_env_module
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     spec = AgentSpec(
         spec_version=1,
@@ -3776,13 +3778,13 @@ async def test_runner_os_env_change_restoring_the_original_leaves_changes(
     read_cap: int | None,
     baseline: str | None,
 ) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
-    from omnigent.runtime.filesystem_registry import AgentEditFilesystemRegistry
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.runtime.filesystem_registry import AgentEditFilesystemRegistry
+    from zof_neutral.spec.types import AgentSpec
 
     if read_cap is not None:
-        monkeypatch.setattr("omnigent.runner.environment_filesystem._MAX_READ_BYTES", read_cap)
+        monkeypatch.setattr("zof_neutral.runner.environment_filesystem._MAX_READ_BYTES", read_cap)
     (tmp_path / "file.txt").write_bytes(original)
     spec = AgentSpec(
         spec_version=1,
@@ -3824,8 +3826,8 @@ async def test_runner_os_env_cleanup_is_off_loop_and_cancellation_safe(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Owned OS-tool cleanup keeps the runner loop live before cancellation."""
-    import omnigent.inner.os_env as os_env_module
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    import zof_neutral.inner.os_env as os_env_module
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     close_started = threading.Event()
     release_close = threading.Event()
@@ -3890,9 +3892,9 @@ async def test_runner_os_env_surrogate_path_is_httpx_transport_safe(
     tmp_path: Path,
 ) -> None:
     """OS-tool results escape undecodable filename bytes before HTTPX delivery."""
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
-    from omnigent.tools.builtins._arguments import parse_json_object_arguments
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.tools.builtins._arguments import parse_json_object_arguments
 
     class _SurrogatePathEnvironment:
         async def read(self, *, path: str, offset: int, limit: object) -> dict[str, object]:
@@ -3905,7 +3907,7 @@ async def test_runner_os_env_surrogate_path_is_httpx_transport_safe(
     filename = "recording-\udcff.txt"
     environment = _SurrogatePathEnvironment()
     monkeypatch.setattr(
-        "omnigent.inner.os_env.create_os_environment",
+        "zof_neutral.inner.os_env.create_os_environment",
         lambda *args, **kwargs: environment,
     )
 
@@ -3945,9 +3947,9 @@ async def test_claude_callback_uses_selected_workspace_for_model_credentials(
 ) -> None:
     from unittest.mock import AsyncMock, Mock
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
-    from omnigent.runtime import workflow
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.runtime import workflow
 
     workspace = tmp_path / "selected"
     workspace.mkdir()
@@ -3959,10 +3961,10 @@ async def test_claude_callback_uses_selected_workspace_for_model_credentials(
     environment = Mock()
     environment.read = AsyncMock(return_value={"content": "ok"})
     create_environment = Mock(return_value=environment)
-    monkeypatch.setattr("omnigent.inner.os_env.create_os_environment", create_environment)
+    monkeypatch.setattr("zof_neutral.inner.os_env.create_os_environment", create_environment)
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         os_env=OSEnvSpec(cwd=str(configured), sandbox=OSEnvSandboxSpec(type="linux_bwrap")),
     )
 
@@ -3997,15 +3999,15 @@ async def test_runner_os_env_dispatch_preserves_shared_and_fork_ownership(
     """Overlays borrow their owner; forks and credential proxies use disposable helpers."""
     from unittest.mock import AsyncMock, Mock, call
 
-    from omnigent.entities import DEFAULT_ENVIRONMENT_ID
-    from omnigent.inner.datamodel import (
+    from zof_neutral.entities import DEFAULT_ENVIRONMENT_ID
+    from zof_neutral.inner.datamodel import (
         CredentialProxySpec,
         OSEnvSandboxSpec,
         OSEnvSpec,
         WritePathSpec,
     )
-    from omnigent.inner.os_env import OSEnvironment
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.inner.os_env import OSEnvironment
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     primary = Mock(spec=OSEnvironment)
     primary.read = AsyncMock(return_value={"content": "primary"})
@@ -4014,7 +4016,7 @@ async def test_runner_os_env_dispatch_preserves_shared_and_fork_ownership(
     for index, environment in enumerate(disposable):
         environment.read = AsyncMock(return_value={"content": f"fork-{index}"})
     create_environment = Mock(side_effect=disposable)
-    monkeypatch.setattr("omnigent.inner.os_env.create_os_environment", create_environment)
+    monkeypatch.setattr("zof_neutral.inner.os_env.create_os_environment", create_environment)
     registry = Mock(spec=SessionResourceRegistry)
     registry.resolve_environment.return_value = primary
     registry.lease_tool_environment = AsyncMock(side_effect=AssertionError("unexpected lease"))
@@ -4103,8 +4105,8 @@ async def test_runner_os_env_error_is_httpx_transport_safe(
     registered: bool,
 ) -> None:
     """OS-tool exceptions remain transport-safe and retire their failed environment."""
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     class _ReadEnvironment:
         def __init__(self) -> None:
@@ -4127,9 +4129,9 @@ async def test_runner_os_env_error_is_httpx_transport_safe(
         environments.append(environment)
         return environment
 
-    caplog.set_level(logging.CRITICAL + 1, logger="omnigent.runner.tool_dispatch")
+    caplog.set_level(logging.CRITICAL + 1, logger="zof_neutral.runner.tool_dispatch")
     monkeypatch.setattr(
-        "omnigent.inner.os_env.create_os_environment",
+        "zof_neutral.inner.os_env.create_os_environment",
         create_environment,
     )
     spec = AgentSpec(
@@ -4201,13 +4203,13 @@ async def test_runner_os_env_cold_shell_preserves_file_helper(
     from functools import partial
     from unittest.mock import AsyncMock, Mock, call
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.os_env import OSEnvironment
-    from omnigent.inner.sandbox import SandboxPolicy
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.inner.os_env import OSEnvironment
+    from zof_neutral.inner.sandbox import SandboxPolicy
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     # Unsupported kernels/launchers keep the established disposable shell path.
-    monkeypatch.setattr("omnigent.inner._bwrap_shell_request.request_launcher", lambda *_: None)
+    monkeypatch.setattr("zof_neutral.inner._bwrap_shell_request.request_launcher", lambda *_: None)
     shell_started = asyncio.Event()
     shell_blocked = asyncio.Event()
     shell_result = {
@@ -4238,9 +4240,9 @@ async def test_runner_os_env_cold_shell_preserves_file_helper(
         return environment
 
     create = Mock(side_effect=create_environment)
-    monkeypatch.setattr("omnigent.inner.os_env.create_os_environment", create)
+    monkeypatch.setattr("zof_neutral.inner.os_env.create_os_environment", create)
     monkeypatch.setattr(
-        "omnigent.runner.resource_registry.resolve_sandbox",
+        "zof_neutral.runner.resource_registry.resolve_sandbox",
         lambda *_: SandboxPolicy(
             backend_type="linux_bwrap",
             active=True,
@@ -4356,12 +4358,12 @@ async def test_runner_os_env_placeholder_cwd_uses_cli_workspace(
     :param tmp_path: Per-test temp root for workspace and fallback paths.
     :returns: None.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
 
     workspace = tmp_path / "project"
     workspace.mkdir()
-    monkeypatch.setenv("OMNIGENT_RUNNER_OS_ENV_ROOT", str(tmp_path / "fallback"))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", str(tmp_path / "fallback"))
     spec = AgentSpec(
         spec_version=1,
         os_env=OSEnvSpec(
@@ -4386,12 +4388,12 @@ async def test_runner_os_env_placeholder_cwd_uses_cli_workspace(
 
 @pytest.mark.asyncio
 async def test_runner_os_env_tools_default_to_conversation_workspace(monkeypatch) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_os_env_tool
+    from zof_neutral.spec.types import AgentSpec
 
     with tempfile.TemporaryDirectory() as td:
-        monkeypatch.setenv("OMNIGENT_RUNNER_OS_ENV_ROOT", td)
+        monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", td)
         spec = AgentSpec(
             spec_version=1,
             os_env=OSEnvSpec(
@@ -4414,7 +4416,7 @@ def test_clone_os_env_spec_preserves_all_sandbox_fields() -> None:
     """Cloning an OSEnvSpec must preserve every sandbox field.
 
     Regression guard for the same class of bug previously fixed in
-    :func:`omnigent.inner.terminal._clone_sandbox_spec`: hand-enumerated
+    :func:`zof_neutral.inner.terminal._clone_sandbox_spec`: hand-enumerated
     field copies silently drop security-critical fields (egress_rules,
     egress_allow_private_destinations, env_passthrough, etc.) when new
     fields are added to :class:`OSEnvSandboxSpec`. This test asserts the
@@ -4425,8 +4427,8 @@ def test_clone_os_env_spec_preserves_all_sandbox_fields() -> None:
     """
     import dataclasses
 
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _clone_os_env_spec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _clone_os_env_spec
 
     sandbox = OSEnvSandboxSpec(
         type="darwin_seatbelt",
@@ -4481,11 +4483,11 @@ def test_effective_runner_os_env_defaults_when_spec_has_no_os_env(monkeypatch) -
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    from omnigent.runner.tool_dispatch import _effective_runner_os_env_spec
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.runner.tool_dispatch import _effective_runner_os_env_spec
+    from zof_neutral.spec.types import AgentSpec
 
     with tempfile.TemporaryDirectory() as td:
-        monkeypatch.setenv("OMNIGENT_RUNNER_OS_ENV_ROOT", td)
+        monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", td)
         spec = AgentSpec(spec_version=1)
 
         os_env = _effective_runner_os_env_spec(spec, "conv/no os env")
@@ -4505,12 +4507,12 @@ def test_effective_runner_os_env_uses_cli_workspace_when_spec_has_no_os_env(
     :param tmp_path: Per-test temp root for workspace and fallback paths.
     :returns: None.
     """
-    from omnigent.runner.tool_dispatch import _effective_runner_os_env_spec
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.runner.tool_dispatch import _effective_runner_os_env_spec
+    from zof_neutral.spec.types import AgentSpec
 
     workspace = tmp_path / "project"
     workspace.mkdir()
-    monkeypatch.setenv("OMNIGENT_RUNNER_OS_ENV_ROOT", str(tmp_path / "fallback"))
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_OS_ENV_ROOT", str(tmp_path / "fallback"))
     spec = AgentSpec(spec_version=1)
 
     os_env = _effective_runner_os_env_spec(
@@ -4533,14 +4535,14 @@ def test_effective_runner_os_env_runner_workspace_overrides_absolute_spec_cwd(
     Per designs/SESSION_WORKSPACE_SELECTION.md "How this maps onto
     runtime": absolute spec cwds are session-create-time
     boundaries, not runtime overrides. When the runner is launched
-    with ``OMNIGENT_RUNNER_WORKSPACE`` set, it always wins —
+    with ``ZOF_NEUTRAL_RUNNER_WORKSPACE`` set, it always wins —
     otherwise picking ``~/universe/src/foo`` for an agent
     declaring ``cwd: ~/universe`` would silently relocate up to
     ``~/universe`` at runtime.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _effective_runner_os_env_spec
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _effective_runner_os_env_spec
+    from zof_neutral.spec.types import AgentSpec
 
     workspace = tmp_path / "picked-subdir"
     workspace.mkdir()
@@ -4577,9 +4579,9 @@ def test_effective_runner_os_env_absolute_spec_cwd_used_without_runner_workspace
     runs that construct an agent spec directly without the env
     var continue to honor whatever the spec declared.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.runner.tool_dispatch import _effective_runner_os_env_spec
-    from omnigent.spec.types import AgentSpec
+    from zof_neutral.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from zof_neutral.runner.tool_dispatch import _effective_runner_os_env_spec
+    from zof_neutral.spec.types import AgentSpec
 
     spec_cwd = tmp_path / "agent-spec-cwd"
     spec_cwd.mkdir()
@@ -4612,11 +4614,11 @@ async def test_runner_terminal_dispatch_passes_cli_workspace(
     :param tmp_path: Workspace path exported to the runner.
     :returns: None.
     """
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runner.tool_dispatch import _execute_terminal_tool
-    from omnigent.terminals import TerminalRegistry
-    from omnigent.tools.base import ToolContext
-    from omnigent.tools.builtins.sys_terminal import SysTerminalLaunchTool
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.runner.tool_dispatch import _execute_terminal_tool
+    from zof_neutral.terminals import TerminalRegistry
+    from zof_neutral.tools.base import ToolContext
+    from zof_neutral.tools.builtins.sys_terminal import SysTerminalLaunchTool
 
     workspace = tmp_path / "project"
     workspace.mkdir()
@@ -4678,7 +4680,7 @@ class _StubTerminalInstance:
         # ``None`` => the view uses the default environment id, so we
         # don't need to fabricate an OSEnvironment.
         self.os_env = None
-        self.socket_path = Path("/tmp/omnigent-test-tmux.sock")
+        self.socket_path = Path("/tmp/zof-neutral-test-tmux.sock")
         self.tmux_target = "main"
         # ``terminal_resource_view`` reads this to project the effective
         # web-attach transport into metadata; ``None`` => the global default.
@@ -4758,9 +4760,9 @@ async def test_terminal_launch_dispatch_emits_resource_created(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runner.tool_dispatch import _execute_terminal_tool
-    from omnigent.tools.base import ToolContext
-    from omnigent.tools.builtins.sys_terminal import SysTerminalLaunchTool
+    from zof_neutral.runner.tool_dispatch import _execute_terminal_tool
+    from zof_neutral.tools.base import ToolContext
+    from zof_neutral.tools.builtins.sys_terminal import SysTerminalLaunchTool
 
     spec = AgentSpec(spec_version=1)
 
@@ -4812,9 +4814,9 @@ async def test_terminal_launch_idempotent_does_not_emit(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runner.tool_dispatch import _execute_terminal_tool
-    from omnigent.tools.base import ToolContext
-    from omnigent.tools.builtins.sys_terminal import SysTerminalLaunchTool
+    from zof_neutral.runner.tool_dispatch import _execute_terminal_tool
+    from zof_neutral.tools.base import ToolContext
+    from zof_neutral.tools.builtins.sys_terminal import SysTerminalLaunchTool
 
     spec = AgentSpec(spec_version=1)
 
@@ -4856,9 +4858,9 @@ async def test_terminal_close_dispatch_emits_resource_deleted(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runner.tool_dispatch import _execute_terminal_tool
-    from omnigent.tools.base import ToolContext
-    from omnigent.tools.builtins.sys_terminal import SysTerminalCloseTool
+    from zof_neutral.runner.tool_dispatch import _execute_terminal_tool
+    from zof_neutral.tools.base import ToolContext
+    from zof_neutral.tools.builtins.sys_terminal import SysTerminalCloseTool
 
     spec = AgentSpec(spec_version=1)
 
@@ -4901,7 +4903,7 @@ async def test_runner_read_inbox_continues_after_malformed_terminal_idle_item() 
 
     :returns: None.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
     session_inbox.put_nowait(
@@ -4940,7 +4942,7 @@ async def test_runner_read_inbox_continues_after_malformed_terminal_idle_item() 
 @pytest.mark.asyncio
 async def test_runner_read_inbox_formats_valid_terminal_idle_item() -> None:
     """A valid terminal-idle payload becomes a user-visible inbox notice."""
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
     session_inbox.put_nowait(
@@ -4971,8 +4973,8 @@ async def test_async_inbox_dispatch_does_not_create_unused_harness_client(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Direct async-inbox dispatch must not allocate an unused HTTP client."""
-    from omnigent.runner import tool_dispatch
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import tool_dispatch
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     def unexpected_client(*args: object, **kwargs: object) -> None:
         raise AssertionError("async-inbox dispatch created an unused HTTP client")
@@ -5014,8 +5016,8 @@ async def test_execute_tool_rejects_non_object_arguments(
     tool after bad input; the shared parser must reject these shapes and
     the underlying OS-env handler must never be entered.
     """
-    from omnigent.runner import tool_dispatch
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import tool_dispatch
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     calls: list[object] = []
 
@@ -5036,8 +5038,8 @@ async def test_execute_tool_accepts_empty_object_arguments(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Valid ``{}`` still reaches the tool with an empty argument dict."""
-    from omnigent.runner import tool_dispatch
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import tool_dispatch
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     calls: list[dict[str, Any]] = []
 
@@ -5171,7 +5173,7 @@ def test_maybe_signal_changed_files_throttles_within_window() -> None:
     real sleep. Regression target: a multi-file turn must collapse to
     one refetch trigger (leading-edge throttle), not fire per write.
     """
-    from omnigent.runner.tool_dispatch import (
+    from zof_neutral.runner.tool_dispatch import (
         _CHANGED_FILES_SIGNAL_THROTTLE_S,
         _maybe_signal_changed_files,
     )
@@ -5212,7 +5214,7 @@ def test_subagent_read_tools_are_runner_local() -> None:
     spec-callable resolution and the user sees "not in local dispatch table"
     instead of sub-agent recovery data.
     """
-    from omnigent.runner.tool_dispatch import should_dispatch_locally
+    from zof_neutral.runner.tool_dispatch import should_dispatch_locally
 
     assert should_dispatch_locally("sys_session_list") is True
     assert should_dispatch_locally("sys_session_get_history") is True
@@ -5249,13 +5251,13 @@ async def test_sys_session_send_reuses_existing_child_session(
     :param subagent_args: ``sys_session_send`` ``args`` payload.
     :param runner_features: Local feature override; ``None`` uses defaults.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     if runner_features is None:
-        monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_FEATURES", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_FEATURES", runner_features)
+        monkeypatch.setenv("ZOF_NEUTRAL_FEATURES", runner_features)
     create_posts = 0
     event_posts: list[dict[str, Any]] = []
     dispatch_stamps: list[dict[str, Any]] = []
@@ -5270,7 +5272,7 @@ async def test_sys_session_send_reuses_existing_child_session(
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_parent":
             return httpx.Response(
                 200,
-                json={"labels": {"omnigent.turn_actor": "bob@example.com"}},
+                json={"labels": {"zof_neutral.turn_actor": "bob@example.com"}},
             )
         if (
             request.method == "GET"
@@ -5348,8 +5350,8 @@ async def test_sys_session_send_named_child_retries_without_rejected_actor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A missing runner token cannot make new-child dispatch teardown the child."""
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     event_posts: list[dict[str, Any]] = []
     delete_posts = 0
@@ -5363,7 +5365,7 @@ async def test_sys_session_send_named_child_retries_without_rejected_actor(
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_parent_retry":
             return httpx.Response(
                 200,
-                json={"labels": {"omnigent.turn_actor": "bob@example.com"}},
+                json={"labels": {"zof_neutral.turn_actor": "bob@example.com"}},
             )
         if (
             request.method == "GET"
@@ -5413,7 +5415,7 @@ async def test_sys_session_send_existing_child_retries_without_rejected_actor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A missing runner token cannot make existing-child dispatch fail closed."""
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     event_posts: list[dict[str, Any]] = []
 
@@ -5424,7 +5426,7 @@ async def test_sys_session_send_existing_child_retries_without_rejected_actor(
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_parent_existing":
             return httpx.Response(
                 200,
-                json={"labels": {"omnigent.turn_actor": "bob@example.com"}},
+                json={"labels": {"zof_neutral.turn_actor": "bob@example.com"}},
             )
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_existing_retry":
             return httpx.Response(
@@ -5488,7 +5490,7 @@ def _spec_with_subagent_harness(harness: str) -> SimpleNamespace:
         sub_agents=[
             SimpleNamespace(
                 name="worker",
-                executor=SimpleNamespace(type="omnigent", config={"harness": harness}),
+                executor=SimpleNamespace(type="zof-neutral", config={"harness": harness}),
             )
         ]
     )
@@ -5521,8 +5523,8 @@ async def test_sys_session_send_model_lands_in_child_create_body(
     :param harness: Declared sub-agent harness under test.
     :param model: Family-appropriate model id for *harness*.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     create_bodies: list[dict[str, Any]] = []
 
@@ -5594,13 +5596,13 @@ async def test_sys_session_send_blocks_fresh_dispatch_when_harness_cli_missing(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.onboarding.harness_install import HarnessInstallSpec
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.onboarding.harness_install import HarnessInstallSpec
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     # Override the autouse "all CLIs present" stub: pi's CLI is absent here.
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.missing_harness_cli",
+        "zof_neutral.onboarding.harness_install.missing_harness_cli",
         lambda harness: HarnessInstallSpec("Pi", "pi", "@earendil-works/pi-coding-agent"),
     )
     monkeypatch.setattr(runner_app, "get_session_agent_id", lambda _sid: "ag_parent")
@@ -5669,8 +5671,8 @@ async def test_sys_session_send_model_rejected_for_existing_child(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     create_posts = 0
     event_posts = 0
@@ -5747,7 +5749,7 @@ async def test_sys_session_send_model_rejected_in_by_id_mode() -> None:
     override cannot take effect — the tool must reject it instead of
     silently dropping the field.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     requests_seen = 0
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
@@ -5798,8 +5800,8 @@ async def test_sys_session_send_model_rejected_for_unplumbed_harness(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     create_posts = 0
 
@@ -5889,8 +5891,8 @@ async def test_sys_session_send_model_rejected_for_wrong_family(
     :param model: Cross-family or undeterminable model id.
     :param expected_rule: Rule text the error must contain.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     create_posts = 0
 
@@ -5962,7 +5964,7 @@ async def test_sys_session_send_model_invalid_rejected_before_any_server_call(
 
     :param bad_model: The invalid ``model`` payload under test.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     requests_seen = 0
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
@@ -6022,7 +6024,7 @@ def _spec_with_real_subagent(harness: str) -> AgentSpec:
             AgentSpec(
                 spec_version=1,
                 name="worker",
-                executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+                executor=ExecutorSpec(type="zof-neutral", config={"harness": harness}),
             )
         ],
     )
@@ -6073,8 +6075,8 @@ async def _dispatch_model_send(
     :param conv_id: A unique parent conversation id per test.
     :returns: The tool output and the captured create bodies.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     create_bodies: list[dict[str, Any]] = []
     monkeypatch.setattr(runner_app, "get_session_agent_id", lambda _sid: "ag_parent")
@@ -6232,9 +6234,9 @@ async def test_sys_session_send_preserves_acp_model_id_through_launch(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, harness: str
 ) -> None:
     """ACP dispatch metadata and launch preserve the command's literal model namespace."""
-    from omnigent.models.model_catalog import validate_acp_model
-    from omnigent.runner.app import _build_spawn_env_from_spec
-    from omnigent.spec.types import ProviderAuth
+    from zof_neutral.models.model_catalog import validate_acp_model
+    from zof_neutral.runner.app import _build_spawn_env_from_spec
+    from zof_neutral.spec.types import ProviderAuth
 
     model = "databricks-gpt-5-4"
     _isolate_model_providers(
@@ -6360,7 +6362,7 @@ async def test_sys_list_models_dispatches_locally_with_static_provider(
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Per-test temp dir for the isolated provider config.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     _isolate_model_providers(
         monkeypatch,
@@ -6392,7 +6394,7 @@ async def test_sys_list_models_requires_agent_spec() -> None:
     A silent ``{}`` would read as "no workers exist" — the error string
     tells the orchestrator the runner couldn't resolve its spec.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     output = await execute_tool(
         tool_name="sys_list_models",
@@ -6412,13 +6414,13 @@ async def test_sys_session_send_by_id_rejects_closed_child(
     By-id ``sys_session_send`` refuses closed direct children.
 
     The close tool hands orchestrators a durable ``conversation_id``.
-    Without checking ``omnigent.closed=true`` in by-id mode, an
+    Without checking ``zof_neutral.closed=true`` in by-id mode, an
     orchestrator could keep chatting with the exact child it had just
     closed, bypassing the named lookup that skips closed rows.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     event_posts = 0
     registrations: list[str] = []
@@ -6540,7 +6542,7 @@ async def test_sys_session_send_by_id_names_child_from_snapshot(
     :param expected_agent: The agent label the dispatch must resolve.
     :param expected_title: The instance title the dispatch must resolve.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     registrations: list[dict[str, Any]] = []
     published: list[dict[str, Any]] = []
@@ -6629,8 +6631,8 @@ async def test_sys_session_send_completion_drains_from_parent_inbox(
     tool result. If completion delivery is not wired, the drain returns the
     empty-inbox sentinel instead of the child marker.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     monkeypatch.setattr(runner_app, "get_session_agent_id", lambda _sid: "ag_parent")
     monkeypatch.setattr(subagent_work, "register_child_session", lambda *a, **k: None)
@@ -6720,8 +6722,8 @@ async def test_subagent_inbox_cleanup_does_not_unregister_next_turn(
     first inbox item's cleanup is guarded by the per-dispatch work id so it
     cannot unregister the second running turn.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     monkeypatch.setattr(runner_app, "get_session_agent_id", lambda _sid: "ag_parent")
     monkeypatch.setattr(subagent_work, "register_child_session", lambda *a, **k: None)
@@ -7049,7 +7051,7 @@ async def test_scaffold_subagent_defers_terminal_delivery_while_continuation_buf
         return AgentSpec(
             spec_version=1,
             name="scaffold-multiturn-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": _TEST_HARNESS_NAME}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": _TEST_HARNESS_NAME}),
         )
 
     app = create_runner_app(
@@ -7195,15 +7197,15 @@ async def test_sys_read_inbox_applies_subagent_tool_result_policy(
 
     ``sys_session_send`` returns a launching handle immediately, so the
     child output arrives after the original tool call. The delayed
-    output must still pass through Omnigent policy evaluation before the LLM
+    output must still pass through Zof Neutral policy evaluation before the LLM
     sees it in the inbox drain.
 
     :param status: Terminal sub-agent status being drained.
-    :param policy_response: Fake Omnigent policy verdict body.
+    :param policy_response: Fake Zof Neutral policy verdict body.
     :param expected_output: Output expected in the drained inbox text.
     :param blocked_output: Raw child output that policy must remove.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
     session_inbox.put_nowait(
@@ -7222,7 +7224,7 @@ async def test_sys_read_inbox_applies_subagent_tool_result_policy(
     policy_requests: list[dict[str, Any]] = []
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
-        """Capture the Omnigent policy evaluation request."""
+        """Capture the Zof Neutral policy evaluation request."""
         if (
             request.method == "POST"
             and request.url.path == "/v1/sessions/conv_parent_policy/policies/evaluate"
@@ -7271,7 +7273,7 @@ async def test_sys_read_inbox_requeues_subagent_output_on_transient_policy_failu
     payload must remain retryable; otherwise the second drain could not
     return the child result after the policy service recovers.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     parent_id = "conv_parent_policy_retry"
     child_id = "conv_child_policy_retry"
@@ -7295,7 +7297,7 @@ async def test_sys_read_inbox_requeues_subagent_output_on_transient_policy_failu
         """
         Fail policy evaluation once, then allow the retry.
 
-        :param request: Omnigent policy-evaluation request.
+        :param request: Zof Neutral policy-evaluation request.
         :returns: Non-JSON response on first call, allow verdict later.
         """
         nonlocal policy_attempts
@@ -7357,7 +7359,7 @@ def test_list_tasks_is_not_runner_local_builtin() -> None:
     claim it as a local lifecycle tool or relay it to native harnesses as
     a framework-owned builtin.
     """
-    from omnigent.runner.tool_dispatch import (
+    from zof_neutral.runner.tool_dispatch import (
         _NATIVE_RELAY_BUILTIN_TOOLS,
         should_dispatch_locally,
     )
@@ -7380,8 +7382,8 @@ async def test_sys_cancel_task_stops_subagent_and_dedupes_late_completion(
     kills the pane and reclaims the work entry). A later completion attempt
     must not enqueue a second completed inbox item.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     monkeypatch.setattr(runner_app, "get_session_agent_id", lambda _sid: "ag_parent")
     monkeypatch.setattr(subagent_work, "register_child_session", lambda *a, **k: None)
@@ -7402,7 +7404,7 @@ async def test_sys_cancel_task_stops_subagent_and_dedupes_late_completion(
                 201,
                 json={
                     "id": "conv_child_cancel",
-                    "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                    "labels": {"zof_neutral.wrapper": "claude-code-native-ui"},
                 },
             )
         if (
@@ -7485,7 +7487,7 @@ async def test_sys_cancel_task_reports_codex_native_cancel_as_best_effort() -> N
     must say cancellation is best-effort instead of telling the parent to
     wait forever for a terminal inbox item.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     parent_id = "conv_parent_codex_cancel"
     child_id = "conv_child_codex_cancel"
@@ -7557,7 +7559,7 @@ async def test_sys_cancel_task_interrupts_non_native_subagent() -> None:
     cancelled and wakes the parent. This guards against regressing to an
     unconditional ``stop_session`` (which dropped in-process cancellation).
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     parent_id = "conv_parent_inproc_cancel"
     child_id = "conv_child_inproc_cancel"
@@ -7622,7 +7624,7 @@ async def test_sys_cancel_task_stops_terminal_claude_native_entry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A failed work status does not block cleanup of a live Claude pane."""
-    from omnigent.runner.tool_dispatch import _cancel_subagent_task
+    from zof_neutral.runner.tool_dispatch import _cancel_subagent_task
 
     parent_id = "conv_parent_terminal"
     child_id = "conv_child_terminal"
@@ -7676,7 +7678,7 @@ async def test_sys_cancel_task_returns_cached_finished_claude_native_status(
     cancelled: bool,
 ) -> None:
     """Finished Claude work does not issue a redundant hard-stop."""
-    from omnigent.runner.tool_dispatch import _cancel_subagent_task
+    from zof_neutral.runner.tool_dispatch import _cancel_subagent_task
 
     parent_id = "conv_parent_finished"
     child_id = f"conv_child_{status}"
@@ -7706,7 +7708,7 @@ async def test_sys_cancel_task_returns_cached_finished_claude_native_status(
 @pytest.mark.asyncio
 async def test_sys_cancel_task_stops_evicted_claude_native_entry() -> None:
     """Server metadata restores the cleanup path after local eviction."""
-    from omnigent.runner.tool_dispatch import _cancel_subagent_task
+    from zof_neutral.runner.tool_dispatch import _cancel_subagent_task
 
     parent_id = "conv_parent_evicted"
     child_id = "conv_child_evicted"
@@ -7719,7 +7721,7 @@ async def test_sys_cancel_task_stops_evicted_claude_native_entry() -> None:
                 json={
                     "id": child_id,
                     "parent_session_id": parent_id,
-                    "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                    "labels": {"zof_neutral.wrapper": "claude-code-native-ui"},
                 },
             )
         posts.append(json.loads(request.content))
@@ -7744,7 +7746,7 @@ async def test_sys_cancel_task_stops_evicted_claude_native_entry() -> None:
 @pytest.mark.asyncio
 async def test_sys_cancel_task_rejects_foreign_evicted_entry() -> None:
     """Eviction recovery cannot stop another parent's child."""
-    from omnigent.runner.tool_dispatch import _cancel_subagent_task
+    from zof_neutral.runner.tool_dispatch import _cancel_subagent_task
 
     child_id = "conv_child_foreign"
     posts: list[dict[str, Any]] = []
@@ -7756,7 +7758,7 @@ async def test_sys_cancel_task_rejects_foreign_evicted_entry() -> None:
                 json={
                     "id": child_id,
                     "parent_session_id": "conv_other_parent",
-                    "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                    "labels": {"zof_neutral.wrapper": "claude-code-native-ui"},
                 },
             )
         posts.append(json.loads(request.content))
@@ -7816,7 +7818,7 @@ def _install_cancel_pane(
     alive: bool | None,
 ) -> _CancelPane | None:
     """Install a fake terminal registry for one native child's ``main`` pane."""
-    from omnigent.native.native_coding_agents import native_coding_agent_for_wrapper_label
+    from zof_neutral.native.native_coding_agents import native_coding_agent_for_wrapper_label
 
     agent = native_coding_agent_for_wrapper_label(wrapper_label)
     assert agent is not None, f"unknown wrapper {wrapper_label!r}"
@@ -7826,9 +7828,9 @@ def _install_cancel_pane(
     def _get_registry() -> _CancelPaneRegistry:
         return registry
 
-    monkeypatch.setattr("omnigent.runtime.get_terminal_registry", _get_registry)
+    monkeypatch.setattr("zof_neutral.runtime.get_terminal_registry", _get_registry)
     monkeypatch.setattr(
-        "omnigent.runner.tool_dispatch.get_terminal_registry",
+        "zof_neutral.runner.tool_dispatch.get_terminal_registry",
         _get_registry,
         raising=False,
     )
@@ -7846,7 +7848,7 @@ async def _drive_cancel_matrix_row(
     requesting_parent: str,
 ) -> tuple[list[dict[str, Any]], Any]:
     """Run ``_cancel_subagent_task`` for one matrix row and return posts + output."""
-    from omnigent.runner.tool_dispatch import _cancel_subagent_task
+    from zof_neutral.runner.tool_dispatch import _cancel_subagent_task
 
     if not evicted:
         entry = subagent_work.register_subagent_work(
@@ -7866,7 +7868,7 @@ async def _drive_cancel_matrix_row(
                 json={
                     "id": child_id,
                     "parent_session_id": parent_id,
-                    "labels": {"omnigent.wrapper": wrapper_label},
+                    "labels": {"zof_neutral.wrapper": wrapper_label},
                 },
             )
         body = json.loads(request.content)
@@ -8193,7 +8195,7 @@ def test_session_status_to_task_status_maps_known_values() -> None:
     child-summary ``current_task_status`` (different vocabularies), and
     returns None for unknown values so the caller omits the field.
     """
-    from omnigent.runner.subagent_work import (
+    from zof_neutral.runner.subagent_work import (
         _session_status_to_task_status,
     )
 
@@ -8211,7 +8213,7 @@ def test_truncate_child_preview_caps_with_ellipsis() -> None:
     text past the cap to exactly the cap + a single ellipsis char (so the
     child rail preview matches the server-side truncation).
     """
-    from omnigent.runner.subagent_work import (
+    from zof_neutral.runner.subagent_work import (
         _CHILD_PREVIEW_MAX_CHARS,
         _truncate_child_preview,
     )
@@ -8230,7 +8232,7 @@ def test_register_unregister_child_session_roundtrip() -> None:
     ``unregister_child_session`` drops it (used to mirror a child's
     status/preview deltas onto the parent stream).
     """
-    from omnigent.runner.subagent_work import (
+    from zof_neutral.runner.subagent_work import (
         _child_session_parents,
         register_child_session,
         unregister_child_session,
@@ -8258,11 +8260,11 @@ def test_register_unregister_child_session_roundtrip() -> None:
 #
 # These verify the runner-local handler that makes get_history/list/close
 # work for harness agents (claude-sdk/codex/openai-agents), whose
-# Omnigent tool calls surface as action_required and route through
+# Zof Neutral tool calls surface as action_required and route through
 # the runner — NOT the in-process inner Session. Confirmed empirically:
 # without this dispatch the runner returns "not in local dispatch
 # table"; with it, a live harness agent reads a sibling's items. The
-# handler calls the Omnigent server's existing REST endpoints, so tests use a
+# handler calls the Zof Neutral server's existing REST endpoints, so tests use a
 # real httpx.AsyncClient backed by MockTransport (not a MagicMock) — the
 # code exercises the same request/response objects it sees in production.
 
@@ -8275,7 +8277,7 @@ def _session_query_client(
 
     :param handler: Maps an ``httpx.Request`` to a canned
         ``httpx.Response`` (routes by method + path).
-    :returns: An ``httpx.AsyncClient`` pointed at a fake Omnigent server.
+    :returns: An ``httpx.AsyncClient`` pointed at a fake Zof Neutral server.
     """
     return httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
@@ -8290,7 +8292,7 @@ async def test_session_list_maps_children_and_skips_closed() -> None:
     ``{agent, title, conversation_id}`` and drops closed and
     colonless rows, matching ``SysSessionListTool``.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         # Parent-detection snapshot: this caller is top-level (no parent),
@@ -8365,7 +8367,7 @@ async def test_session_list_adds_main_and_siblings_for_child_caller() -> None:
     with no children of its own can still discover the conversation_ids to
     peek. The caller is excluded from its own sibling list.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -8420,7 +8422,7 @@ async def test_session_peek_returns_chronological_projected_items() -> None:
     chronological, projects each item, and labels with the target's
     parsed agent/title from its snapshot — matching ``SysSessionGetHistoryTool``.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/sessions/conv_target/items":
@@ -8472,7 +8474,7 @@ async def test_session_peek_returns_chronological_projected_items() -> None:
 @pytest.mark.asyncio
 async def test_session_peek_rest_projects_tool_calls_and_unknown_items() -> None:
     """REST history preserves tool-call/result items and unknown item types."""
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/sessions/conv_target/items":
@@ -8525,7 +8527,7 @@ async def test_session_peek_rest_projects_tool_calls_and_unknown_items() -> None
 @pytest.mark.asyncio
 async def test_session_peek_rest_handles_empty_and_mixed_message_content() -> None:
     """REST history ignores non-text blocks and renders empty content safely."""
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/sessions/conv_target/items":
@@ -8576,7 +8578,7 @@ async def test_session_peek_rest_handles_empty_and_mixed_message_content() -> No
 @pytest.mark.asyncio
 async def test_session_peek_rest_truncates_tool_call_and_result_windows() -> None:
     """REST history applies offset/truncation to tool arguments and results."""
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/sessions/conv_target/items":
@@ -8650,7 +8652,7 @@ async def test_session_peek_rest_maps_server_and_transport_failures(
     expected_fragment: str,
 ) -> None:
     """History failures become structured tool errors instead of escaping."""
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.method == "GET"
@@ -8696,7 +8698,7 @@ async def test_session_peek_rest_content_limit_scenario(
     expected: str,
 ) -> None:
     """Apply one history content-limit scenario through runner REST dispatch."""
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     content = "R" * content_length if content_length is not None else None
     arguments: dict[str, object] = {"conversation_id": "conv_target"}
@@ -8754,7 +8756,7 @@ async def test_session_peek_rest_offset_pages_through_long_item() -> None:
     longer than one window, so a long sub-agent handoff stays reachable
     from a runner-bound parent.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     text = "BEGIN|" + ("0123456789" * 2000) + "|END"
 
@@ -8808,7 +8810,7 @@ async def test_session_peek_rest_offset_pages_through_long_item() -> None:
 @pytest.mark.asyncio
 async def test_session_peek_rest_rejects_invalid_offset() -> None:
     """An invalid offset is rejected before any REST request is made."""
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         raise AssertionError("REST request should not run for rejected arguments")
@@ -8837,7 +8839,7 @@ async def test_session_peek_appends_pending_elicitation_from_snapshot() -> None:
     get_history must read it and project a ``pending_elicitation`` item so the
     parent agent isn't blind to a sub-agent awaiting input.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/sessions/conv_target/items":
@@ -8907,7 +8909,7 @@ async def test_session_peek_appends_pending_elicitation_from_snapshot() -> None:
 )
 async def test_session_peek_maps_access_errors(status: int, expected_error: str) -> None:
     """A 404/403 from ``GET /items`` maps to the in-process tool's typed errors."""
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status, json={"error": "x"})
@@ -8932,7 +8934,7 @@ async def test_session_close_patches_tombstoned_title() -> None:
 
     The title tombstone frees the DB unique slot so future
     ``sys_session_send`` of the same ``(agent, title)`` creates a
-    fresh child. The ``omnigent.closed=true`` label is the
+    fresh child. The ``zof_neutral.closed=true`` label is the
     behavioral marker that direct write paths and clients consume.
 
     The caller (``conv_caller``) and target (``conv_target``) share the
@@ -8944,7 +8946,7 @@ async def test_session_close_patches_tombstoned_title() -> None:
     # tests validate the REST path's tree-scoping (_session_close_via_rest)
     # specifically, distinct from the in-process path covered in
     # tests/tools/builtins/test_sys_session.py.
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     patched: dict[str, Any] = {}
 
@@ -9005,7 +9007,7 @@ async def test_session_close_rejects_out_of_tree_target_without_patch() -> None:
     gate, edit access alone would let an agent close a sub-agent in one
     of its other, unrelated trees.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     patched = False
 
@@ -9055,7 +9057,7 @@ async def test_session_close_rejects_top_level_target() -> None:
     ``parent_session_id``; close only operates on sub-agents, so the
     tool returns ``session_not_a_sub_agent``.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     patched = False
 
@@ -9097,7 +9099,7 @@ def test_agent_tools_are_runner_local() -> None:
     through to spec-callable resolution and the orchestrator can't
     inspect or fork agents.
     """
-    from omnigent.runner.tool_dispatch import should_dispatch_locally
+    from zof_neutral.runner.tool_dispatch import should_dispatch_locally
 
     assert should_dispatch_locally("sys_agent_get") is True
     assert should_dispatch_locally("sys_agent_download") is True
@@ -9125,7 +9127,7 @@ async def test_agent_tools_map_404_to_agent_not_found(
     :param tool_name: The agent tool under test.
     :param tmp_path: Workspace dir (only the download path needs it).
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"error": "missing"})
@@ -9194,9 +9196,9 @@ def test_native_relay_builtin_set_matches_toolmanager_gating(
     :param expected_writes: Exact spawn-write tool names expected in
         the relayed set for this opt-in arm.
     """
-    from omnigent.runner.tool_dispatch import _NATIVE_RELAY_BUILTIN_TOOLS
-    from omnigent.spec.types import ToolsConfig
-    from omnigent.tools.manager import ToolManager
+    from zof_neutral.runner.tool_dispatch import _NATIVE_RELAY_BUILTIN_TOOLS
+    from zof_neutral.spec.types import ToolsConfig
+    from zof_neutral.tools.manager import ToolManager
 
     if opt_in == "agents":
         spec = AgentSpec(
@@ -9286,11 +9288,11 @@ def test_native_relay_advertises_terminal_tools_per_spec_gate(
         terminal-tool registration (which looks it up via
         ``get_terminal_registry()``) works without runtime ``init()``.
     """
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runner.tool_dispatch import _NATIVE_RELAY_BUILTIN_TOOLS
-    from omnigent.runtime import _globals as rt_globals
-    from omnigent.terminals.registry import TerminalRegistry
-    from omnigent.tools.manager import ToolManager
+    from zof_neutral.inner.datamodel import TerminalEnvSpec
+    from zof_neutral.runner.tool_dispatch import _NATIVE_RELAY_BUILTIN_TOOLS
+    from zof_neutral.runtime import _globals as rt_globals
+    from zof_neutral.terminals.registry import TerminalRegistry
+    from zof_neutral.tools.manager import ToolManager
 
     monkeypatch.setattr(rt_globals, "_terminal_registry", TerminalRegistry())
 
@@ -9322,7 +9324,7 @@ def test_session_create_is_runner_local() -> None:
     through to spec-callable resolution and the orchestrator can't spawn
     child sessions.
     """
-    from omnigent.runner.tool_dispatch import should_dispatch_locally
+    from zof_neutral.runner.tool_dispatch import should_dispatch_locally
 
     assert should_dispatch_locally("sys_session_create") is True
 
@@ -9338,7 +9340,7 @@ async def test_session_list_global_sessions_filter_and_connectivity() -> None:
     per-session status fan-out (two sessions share runner r1 → exactly
     one /v1/runners/r1/status call).
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     runner_status_calls: list[str] = []
     sessions_params: dict[str, str] = {}
@@ -9363,7 +9365,7 @@ async def test_session_list_global_sessions_filter_and_connectivity() -> None:
                             "status": "running",
                             "runner_id": "r1",
                             "parent_session_id": None,
-                            "labels": {"omnigent.created_by_session_id": "conv_x"},
+                            "labels": {"zof_neutral.created_by_session_id": "conv_x"},
                         },
                         {
                             "id": "s2",
@@ -9434,7 +9436,7 @@ async def test_session_list_reports_session_times() -> None:
     agent can keep only the sessions active within a window. A row the server
     sends without times keeps its old shape.
     """
-    from omnigent.runner.tool_dispatch import _execute_session_query_tool
+    from zof_neutral.runner.tool_dispatch import _execute_session_query_tool
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
@@ -9487,7 +9489,7 @@ async def test_sys_agent_download_rejects_path_in_dest_filename(tmp_path: Path) 
 
     :param tmp_path: Pytest temp dir used as the runner workspace.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -9527,7 +9529,7 @@ async def test_sys_agent_download_rejects_symlink_escape_from_cwd(tmp_path: Path
     :param tmp_path: Pytest temp dir; holds both the workspace and an
         outside directory the symlink points at.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -9566,7 +9568,7 @@ async def test_sys_agent_download_rejects_symlink_escape_from_cwd(tmp_path: Path
 @pytest.mark.parametrize("version", ["invalid/version", "invalid\\version", "invalid\x00version"])
 def test_agent_bundle_filename_validates_generated_name(version: str) -> None:
     """Header-derived filenames follow the same rules as explicit names."""
-    from omnigent.runner.tool_dispatch import _agent_bundle_filename
+    from zof_neutral.runner.tool_dispatch import _agent_bundle_filename
 
     assert _agent_bundle_filename(None, "helper", version) is None
     assert _agent_bundle_filename("bundle.tar.gz", "helper", version) == "bundle.tar.gz"
@@ -9574,7 +9576,7 @@ def test_agent_bundle_filename_validates_generated_name(version: str) -> None:
 
 def test_write_agent_bundle_replaces_regular_file(tmp_path: Path) -> None:
     """Replacing a bundle also removes any old trailing bytes."""
-    from omnigent.runner.tool_dispatch import _OPEN_BENEATH_SUPPORTED, _write_agent_bundle
+    from zof_neutral.runner.tool_dispatch import _OPEN_BENEATH_SUPPORTED, _write_agent_bundle
 
     if not _OPEN_BENEATH_SUPPORTED:
         pytest.skip("descriptor-relative opens are unavailable")
@@ -9586,7 +9588,7 @@ def test_write_agent_bundle_replaces_regular_file(tmp_path: Path) -> None:
 
 def test_write_agent_bundle_refuses_link(tmp_path: Path) -> None:
     """A link is not a writable bundle destination."""
-    from omnigent.runner.tool_dispatch import _OPEN_BENEATH_SUPPORTED, _write_agent_bundle
+    from zof_neutral.runner.tool_dispatch import _OPEN_BENEATH_SUPPORTED, _write_agent_bundle
 
     if not _OPEN_BENEATH_SUPPORTED:
         pytest.skip("descriptor-relative opens are unavailable")
@@ -9611,7 +9613,7 @@ async def test_sys_agent_download_writes_bundle_to_workspace(tmp_path: Path) -> 
     :param tmp_path: Pytest temp dir used as the runner workspace, so the
         resolved os_env cwd is a real local directory.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     bundle_bytes = b"\x1f\x8b\x08fake-tar-gz-bytes"
 
@@ -9655,7 +9657,7 @@ async def test_sys_agent_get_projects_agent_metadata() -> None:
     projection dropped a field or used the wrong key, the asserted
     values would differ.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_x/agent":
@@ -9707,7 +9709,7 @@ async def test_sys_agent_list_degrades_when_sources_fail(tmp_path: Path) -> None
 
     :param tmp_path: Workspace dir with no agent-config subdir.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500, json={"error": "boom"})
@@ -9750,7 +9752,7 @@ async def test_sys_agent_list_merges_three_sources(tmp_path: Path) -> None:
     :param tmp_path: Pytest temp dir used as the runner workspace, so the
         local-config scan reads a real directory.
     """
-    from omnigent.runner.tool_dispatch import _AGENT_CONFIG_SUBDIR, execute_tool
+    from zof_neutral.runner.tool_dispatch import _AGENT_CONFIG_SUBDIR, execute_tool
 
     # Author a local config on disk so the scan has something to find.
     configs_dir = tmp_path / _AGENT_CONFIG_SUBDIR
@@ -9824,7 +9826,7 @@ async def test_sys_session_create_maps_agent_not_found() -> None:
     typed reason rather than a raw status. If the mapping regressed, the
     orchestrator couldn't tell a bad agent_id from a transport failure.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(404, json={"error": "no agent"})
@@ -9869,7 +9871,7 @@ async def test_sys_session_create_spawns_child_under_caller(failure: str | None)
     a malformed snapshot while preparing it, leaves no tracked work and reports
     the error with the created child's id.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     captured: dict[str, Any] = {}
     posted: list[dict[str, Any]] = []
@@ -9977,7 +9979,7 @@ async def test_sys_session_create_requires_exactly_one_mode(
     If the mode split regressed to a silent preference, an orchestrator
     passing both could launch the wrong agent with no signal.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         raise AssertionError(f"server must not be reached on invalid mode args: {request.url}")
@@ -10003,12 +10005,12 @@ def test_local_agent_bundle_preserves_supported_sources(tmp_path: Path, source_k
     import io
     import tarfile
 
-    from omnigent.runner.tool_dispatch import (
+    from tests._helpers.session import bundle_files
+    from zof_neutral.runner.tool_dispatch import (
         _BUNDLE_WALK_BENEATH_SUPPORTED,
         _bundle_local_agent_source,
     )
-    from omnigent.server.bundles import validate_agent_bundle
-    from tests._helpers.session import bundle_files
+    from zof_neutral.server.bundles import validate_agent_bundle
 
     if not _BUNDLE_WALK_BENEATH_SUPPORTED:
         pytest.skip("descriptor-relative traversal is unavailable")
@@ -10044,9 +10046,9 @@ def test_local_agent_bundle_keeps_link_members(tmp_path: Path) -> None:
     import io
     import tarfile
 
-    from omnigent.errors import OmnigentError
-    from omnigent.runner import tool_dispatch
-    from omnigent.server.bundles import validate_agent_bundle
+    from zof_neutral.errors import ZofNeutralError
+    from zof_neutral.runner import tool_dispatch
+    from zof_neutral.server.bundles import validate_agent_bundle
 
     if not tool_dispatch._BUNDLE_WALK_BENEATH_SUPPORTED:
         pytest.skip("descriptor-relative traversal is unavailable")
@@ -10059,7 +10061,7 @@ def test_local_agent_bundle_keeps_link_members(tmp_path: Path) -> None:
     payload = tool_dispatch._bundle_local_agent_source(tmp_path, source)
     with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
         assert archive.getmember("linked.txt").issym()
-    with pytest.raises(OmnigentError, match="link"):
+    with pytest.raises(ZofNeutralError, match="link"):
         validate_agent_bundle(payload)
 
 
@@ -10067,7 +10069,7 @@ def test_local_agent_bundle_refuses_unsupported_platform(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Bundling fails closed when safe directory traversal is unavailable."""
-    from omnigent.runner import tool_dispatch
+    from zof_neutral.runner import tool_dispatch
 
     monkeypatch.setattr(tool_dispatch, "_BUNDLE_WALK_BENEATH_SUPPORTED", False)
     with pytest.raises(OSError, match="safe directory traversal is unavailable"):
@@ -10119,7 +10121,7 @@ async def test_sys_session_create_bundle_mode_uploads_child_under_caller(
     import io
     import tarfile
 
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     config_text = "name: helper\nprompt: do helpful things\n"
     (tmp_path / "helper.yaml").write_text(config_text)
@@ -10247,7 +10249,7 @@ async def test_sys_session_create_config_path_refuses_unsendable_overrides(
     not report ``session_bundle_model_override`` (or whose info cannot be read)
     and a non-string value both fail with a named error before any upload.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     (tmp_path / "helper.yaml").write_text("name: helper\nprompt: help\n")
     creates: list[httpx.Request] = []
@@ -10295,7 +10297,7 @@ async def test_sys_session_create_config_path_checks_effort_against_the_bundle_h
     :param effort: The requested effort.
     :param sent: The effort the metadata carries, or ``None`` when refused.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     config = "name: helper\nprompt: help\n"
     if harness is not None:
@@ -10338,7 +10340,7 @@ async def test_sys_session_create_config_path_escape_rejected(
     without it, an orchestrator could exfiltrate arbitrary host files
     by bundling them into an uploaded agent.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     workdir = tmp_path / "work"
     workdir.mkdir()
@@ -10370,7 +10372,7 @@ async def test_sys_session_create_config_not_found(tmp_path: Path) -> None:
     error so the LLM can distinguish a bad path from a transport
     failure, without any server call.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         raise AssertionError(f"server must not be reached: {request.url}")
@@ -10401,7 +10403,7 @@ async def test_sys_session_get_info_defaults_to_caller_session() -> None:
     runner-status call is made. If the default-to-caller logic
     regressed, the request path would be wrong and the GET would 404.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     requested_paths: list[str] = []
 
@@ -10468,10 +10470,10 @@ async def test_sys_session_get_info_maps_error_statuses(
     HTTP status. If the mapping regressed, the orchestrator couldn't
     distinguish "no such session" from "you can't read it".
 
-    :param status_code: HTTP status the mocked Omnigent server returns.
+    :param status_code: HTTP status the mocked Zof Neutral server returns.
     :param expected_error: The typed error string the tool should emit.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status_code, json={"error": "x"})
@@ -10502,7 +10504,7 @@ async def test_sys_session_share_defaults_to_caller_and_puts_grant() -> None:
     request path or body would be wrong (and an agent's "share this
     session" would silently hit the wrong session or wrong level).
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     requests: list[tuple[str, str, dict[str, Any]]] = []
 
@@ -10563,10 +10565,10 @@ async def test_sys_session_share_maps_error_statuses(
     session tools so the LLM can distinguish "no such session" from
     "you can't manage it".
 
-    :param status_code: HTTP status the mocked Omnigent server returns.
+    :param status_code: HTTP status the mocked Zof Neutral server returns.
     :param expected_error: The typed error string the tool should emit.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status_code, json={"detail": "x"})
@@ -10596,7 +10598,7 @@ async def test_sys_session_share_rejects_bad_level_without_calling_server() -> N
     request reaching the handler would mean the level validation
     regressed.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     called = False
 
@@ -10632,10 +10634,10 @@ async def test_sys_session_share_surfaces_server_message_on_4xx() -> None:
     the status code and couldn't tell that public is read-only — the
     exact actionable reason the server gave.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
-    # Mirrors the OmnigentError envelope the server's exception handler
-    # emits (omnigent/server/app.py) for the public + level>read guard.
+    # Mirrors the ZofNeutralError envelope the server's exception handler
+    # emits (zof_neutral/server/app.py) for the public + level>read guard.
     server_message = "Public access is limited to read-only (level 1)"
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
@@ -10688,7 +10690,7 @@ async def test_sys_session_share_disabled_without_share_flag(
     :param share_policy: The spec's ``agent_session_sharing`` policy
         under test (or ``None`` for a missing spec).
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     called = False
 
@@ -10728,7 +10730,7 @@ async def test_sys_session_share_non_public_rejects_public_grant() -> None:
     even if the model (or an injection) asks for it. A PUT here would
     mean the public sub-gate regressed.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     called = False
 
@@ -10763,7 +10765,7 @@ async def test_sys_session_share_public_allows_public_grant(level: str, number: 
     non-public/none gates exclude. If the gate wrongly blocked it, public
     sharing would be impossible even when the spec explicitly opts in.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     requests: list[tuple[str, str, dict[str, Any]]] = []
 
@@ -10819,7 +10821,7 @@ async def test_sys_session_get_info_projects_metadata_and_runner_connectivity(
     absent — get_info is metadata-only (``sys_session_get_history`` returns
     items).
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_target":
@@ -10997,7 +10999,7 @@ async def test_sys_session_get_info_include_usage_reports_cost_and_tokens(
     Token totals sum the per-model buckets, an unrecorded bucket stays null
     instead of reading as zero, and an unpriced or hidden cost stays null.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     session_reads: list[dict[str, str]] = []
 
@@ -11032,7 +11034,7 @@ async def test_sys_session_get_info_include_usage_reports_cost_and_tokens(
 async def test_sys_session_get_info_tolerates_host_and_project_read_failures(
     read_response: httpx.Response,
 ) -> None:
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/sessions/conv_target":
@@ -11063,7 +11065,7 @@ async def test_sys_session_get_info_tolerates_host_and_project_read_failures(
 @pytest.mark.asyncio
 async def test_sys_session_get_info_reports_null_readiness_without_host() -> None:
     """Skip the host lookup when the session has no bound host."""
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     host_calls: list[str] = []
 
@@ -11100,7 +11102,7 @@ async def test_sys_session_get_info_hides_native_ui_wrapper_agent_name() -> None
     internal ``-native-ui`` wrapper name to its display name (``"Pi"``) so the
     implementation detail never reaches the model.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_pi":
@@ -11151,7 +11153,7 @@ async def test_sys_session_send_failed_continuation_receipts_its_dispatch(
     :param monkeypatch: Stubs the runner-local child registration so the
         dispatch runs without a live runner.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     monkeypatch.setattr(subagent_work, "register_child_session", lambda *a, **k: None)
     label_patches: list[dict[str, str]] = []
@@ -11212,7 +11214,7 @@ async def test_sys_session_send_session_id_posts_to_direct_child(
     :param monkeypatch: Stubs the runner-local child registration so the
         dispatch runs without a live runner.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     monkeypatch.setattr(subagent_work, "register_child_session", lambda *a, **k: None)
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
@@ -11272,7 +11274,7 @@ async def test_sys_session_send_session_id_rejects_non_child() -> None:
     check regressed, the message would be posted and the assertion on
     ``event_posts`` would fail.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
     event_posts: list[dict[str, Any]] = []
@@ -11331,7 +11333,7 @@ def test_format_async_task_item_empty_subagent_completion_reads_as_no_output(
 
     :param empty_output: An empty or whitespace-only child output.
     """
-    from omnigent.runner.tool_dispatch import _format_async_task_item
+    from zof_neutral.runner.tool_dispatch import _format_async_task_item
 
     line = _format_async_task_item(
         {
@@ -11356,7 +11358,7 @@ def test_format_async_task_item_nonempty_subagent_completion_shows_output() -> N
 
     Guards against the empty-output branch swallowing a real result.
     """
-    from omnigent.runner.tool_dispatch import _format_async_task_item
+    from zof_neutral.runner.tool_dispatch import _format_async_task_item
 
     line = _format_async_task_item(
         {
@@ -11381,7 +11383,7 @@ def test_format_async_task_item_truncated_subagent_output_names_retrieval_path()
     the marker must name the child session and the retrieval tool — without
     it the tail reads as silently lost.
     """
-    from omnigent.runner.tool_dispatch import _INBOX_OUTPUT_MAX_CHARS, _format_async_task_item
+    from zof_neutral.runner.tool_dispatch import _INBOX_OUTPUT_MAX_CHARS, _format_async_task_item
 
     long_output = "X" * (_INBOX_OUTPUT_MAX_CHARS + 8000)
     line = _format_async_task_item(
@@ -11407,7 +11409,7 @@ def test_format_async_task_item_truncated_generic_task_keeps_plain_marker() -> N
     There is no session transcript to read a plain tool task's output back
     from, so no retrieval hint must be fabricated.
     """
-    from omnigent.runner.tool_dispatch import _INBOX_OUTPUT_MAX_CHARS, _format_async_task_item
+    from zof_neutral.runner.tool_dispatch import _INBOX_OUTPUT_MAX_CHARS, _format_async_task_item
 
     line = _format_async_task_item(
         {
@@ -11435,7 +11437,7 @@ async def test_sys_session_send_rejects_malformed_message_before_server_call(
     subagent_args: object,
 ) -> None:
     """Malformed message payloads fail before routing or child creation."""
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     requests_seen = 0
 
@@ -11476,7 +11478,7 @@ async def test_sys_session_send_rejects_both_session_id_and_named_target() -> No
     with no signal to the caller. The dispatch must reject the ambiguity before
     making any server call.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     server_called = False
 
@@ -11484,7 +11486,7 @@ async def test_sys_session_send_rejects_both_session_id_and_named_target() -> No
         """
         Fail the test if any server call is made.
 
-        :param request: Any Omnigent request — none should occur on the reject path.
+        :param request: Any Zof Neutral request — none should occur on the reject path.
         :returns: A 404 (also records the unexpected call).
         """
         nonlocal server_called
@@ -11527,7 +11529,7 @@ async def test_create_session_reinit_preserves_existing_inbox() -> None:
     """
     A reconnect re-POST of ``/v1/sessions`` must not wipe the session inbox.
 
-    The Omnigent server re-POSTs ``/v1/sessions`` for every bound conversation
+    The Zof Neutral server re-POSTs ``/v1/sessions`` for every bound conversation
     on each runner WebSocket (re)connect — including in-process reconnects of a
     still-alive runner after a transient blip. A sub-agent completion that lands
     while the socket is down delivers its result into the parent's
@@ -11641,7 +11643,7 @@ async def test_unresolvable_sub_agent_warns_again_on_later_turns(
         spec_version=1,
         name="worker",
         instructions="Root instructions.",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
     )
 
     async def _spec_resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -11656,7 +11658,7 @@ async def test_unresolvable_sub_agent_warns_again_on_later_turns(
         server_client=NullServerClient(),  # type: ignore[arg-type]
     )
     async with _runner_test_client(app) as http:
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
             created = await http.post(
                 "/v1/sessions",
                 json={
@@ -11669,7 +11671,7 @@ async def test_unresolvable_sub_agent_warns_again_on_later_turns(
         assert "did not resolve" in caplog.text
 
         caplog.clear()
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="zof_neutral.runner.app"):
             if second_turn == "background":
                 bg = await http.post(
                     f"/v1/sessions/{conv}/events",
@@ -11718,7 +11720,7 @@ async def test_approval_event_flattened_for_harness_scaffold() -> None:
     turn hangs after a human approves). The runner must translate the envelope
     into the flat event the scaffold validates — for every scaffold harness.
     """
-    from omnigent.runtime.harnesses._scaffold import ApprovalEvent
+    from zof_neutral.runtime.harnesses._scaffold import ApprovalEvent
 
     captured: dict[str, Any] = {}
 
@@ -11763,7 +11765,7 @@ async def test_approval_event_flattened_for_harness_scaffold() -> None:
 @pytest.mark.asyncio
 async def test_approval_event_without_content_flattened() -> None:
     """A decline verdict with no form content flattens without a ``content`` key."""
-    from omnigent.runtime.harnesses._scaffold import ApprovalEvent
+    from zof_neutral.runtime.harnesses._scaffold import ApprovalEvent
 
     captured: dict[str, Any] = {}
 
@@ -11795,7 +11797,7 @@ async def test_spawn_handle_round_trips_to_sys_cancel_async(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A spawned handle can be passed directly to ``sys_cancel_async``."""
-    from omnigent.runner import tool_dispatch
+    from zof_neutral.runner import tool_dispatch
 
     async def _slow(**_kw: Any) -> str:
         await asyncio.sleep(30)
@@ -11854,7 +11856,7 @@ async def test_spawn_async_tool_cancels_losing_future_no_leak(
     pending task (the orphaned ``cancel_event.wait()`` on success, or the
     orphaned tool coro on cancel).
     """
-    from omnigent.runner import tool_dispatch
+    from zof_neutral.runner import tool_dispatch
 
     spawn_kw: dict[str, Any] = {
         "server_client": None,
@@ -11932,7 +11934,7 @@ async def test_spawn_async_tool_requests_wake_for_uncancelled_results(
     session once the result is in the inbox. A cancelled task does not: the
     caller that cancelled it is not waiting for the result.
     """
-    from omnigent.runner import tool_dispatch
+    from zof_neutral.runner import tool_dispatch
 
     release = asyncio.Event()
 
@@ -11993,7 +11995,7 @@ async def test_spawn_async_tool_phase_tool_call_policy_deny(
     before dispatching.  A DENY verdict must suppress execution and push a
     failed item to the inbox — the tool must never run.
     """
-    from omnigent.runner import tool_dispatch
+    from zof_neutral.runner import tool_dispatch
 
     executed: list[str] = []
 
@@ -12064,7 +12066,7 @@ async def test_spawn_async_tool_phase_tool_call_policy_allow(
     """
     A PHASE_TOOL_CALL ALLOW verdict must let the tool execute normally.
     """
-    from omnigent.runner import tool_dispatch
+    from zof_neutral.runner import tool_dispatch
 
     executed: list[str] = []
 
@@ -12130,10 +12132,10 @@ async def test_web_fetch_dispatch_admits_researcher_without_harness_override(
     """
     import shutil
 
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
-    from omnigent.spec.types import BuiltinToolConfig, LLMConfig, ToolsConfig
-    from omnigent.tools.builtins.web_fetch import RESEARCHER_NAME
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
+    from zof_neutral.spec.types import BuiltinToolConfig, LLMConfig, ToolsConfig
+    from zof_neutral.tools.builtins.web_fetch import RESEARCHER_NAME
 
     # Hermetic bwrap probe: ``build_researcher_spec`` probes PATH for a
     # no-``os_env`` parent; don't depend on bubblewrap on the test host.
@@ -12218,7 +12220,7 @@ async def test_setup_cancel_does_not_leave_active_turn() -> None:
         return AgentSpec(
             spec_version=1,
             name="claude-sdk-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         )
 
     app = create_runner_app(
@@ -12313,7 +12315,7 @@ async def test_setup_base_exception_does_not_leave_active_turn(
         return AgentSpec(
             spec_version=1,
             name="claude-sdk-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"}),
         )
 
     def _raising_build(
@@ -12325,7 +12327,7 @@ async def test_setup_base_exception_does_not_leave_active_turn(
         raise _SetupBoom("spawn-env aborted")
 
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._build_claude_sdk_spawn_env",
+        "zof_neutral.runtime.workflow._build_claude_sdk_spawn_env",
         _raising_build,
     )
 
@@ -12437,7 +12439,7 @@ async def test_verdict_delivery_failure_retries_then_signals() -> None:
         signaled.append(conv_id)
 
     harness = _PolicyDeadChannelHarnessClient(httpx.RemoteProtocolError("peer closed connection"))
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_xyz",
@@ -12461,7 +12463,7 @@ async def test_httpcore_read_error_is_treated_as_dead_channel() -> None:
         signaled.append(conv_id)
 
     harness = _PolicyDeadChannelHarnessClient(httpcore.ReadError("read failed"))
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_abc",
@@ -12489,7 +12491,7 @@ async def test_connect_failure_is_treated_as_dead_channel(exc: BaseException) ->
         signaled.append(conv_id)
 
     harness = _PolicyDeadChannelHarnessClient(exc)
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_conn",
@@ -12518,7 +12520,7 @@ async def test_delivery_timeout_is_treated_as_dead_channel(exc: BaseException) -
         signaled.append(conv_id)
 
     harness = _PolicyDeadChannelHarnessClient(exc)
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_timeout",
@@ -12548,7 +12550,7 @@ async def test_non_2xx_verdict_response_retries_then_signals() -> None:
             return httpx.Response(500, text="boom")
 
     harness = _Non2xxHarness()
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_500",
@@ -12569,7 +12571,7 @@ async def test_non_transport_delivery_error_signals_without_retry() -> None:
         signaled.append(conv_id)
 
     harness = _PolicyDeadChannelHarnessClient(ValueError("malformed body"))
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_q",
@@ -12599,7 +12601,7 @@ async def test_3xx_verdict_response_is_unacknowledged_and_signals() -> None:
             return httpx.Response(302, headers={"location": "/elsewhere"})
 
     harness = _RedirectHarness()
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_3xx",
@@ -12629,7 +12631,7 @@ async def test_successful_delivery_does_not_signal() -> None:
             return httpx.Response(200, json={})
 
     harness = _OkHarness()
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_PolicyOkServerClient(),
         harness_client=harness,
         conversation_id="conv_ok",
@@ -13760,8 +13762,8 @@ async def test_old_recovery_does_not_strip_nested_recovery_token() -> None:
 
 # ── Three-factor causal chain tests (from test_desync_live_repro) ─────────
 
-_ADAPTER_LOGGER_RECOVERY = "omnigent.runtime.harnesses._executor_adapter"
-_APP_LOGGER_RECOVERY = "omnigent.runner.app"
+_ADAPTER_LOGGER_RECOVERY = "zof_neutral.runtime.harnesses._executor_adapter"
+_APP_LOGGER_RECOVERY = "zof_neutral.runner.app"
 
 _ORPHAN_RESYNC_THRESHOLD_DEFAULT_RECOVERY = _ORPHAN_RESYNC_THRESHOLD
 
@@ -13978,7 +13980,7 @@ async def _run_three_factor_chain(adapter: ExecutorAdapter) -> tuple[Any, str]:
     harness = _ChainDeadChannelHarnessClient(
         httpx.RemoteProtocolError("Server disconnected without sending a response")
     )
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_ChainOkServerClient(),
         harness_client=harness,
         conversation_id=conv,
@@ -14089,7 +14091,7 @@ async def test_runner_recovery_publishes_single_recovery_terminal_status() -> No
     harness = _ChainDeadChannelHarnessClient(
         httpx.RemoteProtocolError("Server disconnected without sending a response")
     )
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_ChainOkServerClient(),
         harness_client=harness,
         conversation_id=conv,
@@ -14122,7 +14124,7 @@ async def test_negative_control_runner_legacy_swallow_leaves_turn_wedged() -> No
     harness = _ChainDeadChannelHarnessClient(
         httpx.RemoteProtocolError("Server disconnected without sending a response")
     )
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_ChainOkServerClient(),
         harness_client=harness,
         conversation_id=conv,
@@ -14139,7 +14141,7 @@ async def test_negative_control_runner_legacy_swallow_leaves_turn_wedged() -> No
 
 def _fake_entry(harness: str, model: str | None, returncode: int | None = None) -> Any:
     """Build a ``_SubprocessEntry`` with a fake process + client."""
-    from omnigent.runtime.harnesses.process_manager import _SubprocessEntry
+    from zof_neutral.runtime.harnesses.process_manager import _SubprocessEntry
 
     class _FakeProc:
         def __init__(self, rc: int | None) -> None:
@@ -14159,7 +14161,7 @@ async def test_get_client_signals_resync_on_model_and_agent_switch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Gap 1 (process-manager half): a model/agent-switch respawn fires the hook."""
-    from omnigent.runtime.harnesses.process_manager import (
+    from zof_neutral.runtime.harnesses.process_manager import (
         HarnessProcessManager,
         _model_env_key,
     )
@@ -14223,7 +14225,7 @@ async def test_get_client_isolates_respawn_hook_failure(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A raising respawn hook must NOT break harness acquisition."""
-    from omnigent.runtime.harnesses.process_manager import (
+    from zof_neutral.runtime.harnesses.process_manager import (
         HarnessProcessManager,
         _model_env_key,
     )
@@ -14257,7 +14259,7 @@ async def test_get_client_isolates_respawn_hook_failure(
     pm._entries[conv] = _fake_entry(harness, "model-A")
     pm._in_flight_response_ids[conv] = "resp_live"
 
-    with caplog.at_level(logging.ERROR, logger="omnigent.runtime.harnesses.process_manager"):
+    with caplog.at_level(logging.ERROR, logger="zof_neutral.runtime.harnesses.process_manager"):
         client = await pm.get_client(conv, harness, env={model_key: "model-B"})
 
     assert spawned
@@ -14412,7 +14414,7 @@ async def test_factor2_verdict_post_remoteprotocolerror_retries_then_signals() -
     harness = _ChainDeadChannelHarnessClient(
         httpx.RemoteProtocolError("Server disconnected without sending a response")
     )
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_zof_neutral(
         server_client=_ChainOkServerClient(),
         harness_client=harness,
         conversation_id="conv_factor2",
@@ -14469,14 +14471,14 @@ def _contract_root_spec(*, with_child: bool) -> AgentSpec:
         spec_version=1,
         name=_CONTRACT_PARENT_WITH_CHILD["name"],
         instructions=_CONTRACT_PARENT_WITH_CHILD["instructions"],
-        executor=ExecutorSpec(type="omnigent", config={"harness": "hermes"}),
+        executor=ExecutorSpec(type="zof-neutral", config={"harness": "hermes"}),
         sub_agents=(
             [
                 AgentSpec(
                     spec_version=1,
                     name=_CONTRACT_PARENT_WITH_CHILD["child"],
                     instructions=_CONTRACT_PARENT_WITH_CHILD["child_instructions"],
-                    executor=ExecutorSpec(type="omnigent", config={"harness": "hermes"}),
+                    executor=ExecutorSpec(type="zof-neutral", config={"harness": "hermes"}),
                 )
             ]
             if with_child
@@ -14805,7 +14807,7 @@ async def test_cross_path_resolution_contract(
     selected_entries = []
     child_stream = scenario == "child_present" and path != "background"
     if child_stream:
-        from omnigent.runner import app as runner_module
+        from zof_neutral.runner import app as runner_module
 
         parent = _contract_root_spec(with_child=True)
 
@@ -14854,7 +14856,7 @@ async def test_cross_path_resolution_contract(
     result["resolver_calls"] = len(calls)
 
     if child_stream:
-        from omnigent.runner.native.orchestration import ResolvedSpec
+        from zof_neutral.runner.native.orchestration import ResolvedSpec
 
         [selected] = selected_entries
         assert isinstance(selected, ResolvedSpec) and selected.workdir is None
@@ -14883,7 +14885,7 @@ def test_response_failed_event_default_source_is_execution() -> None:
     """``_response_failed_event`` without explicit source encodes ``"execution"``."""
     import json as _json
 
-    from omnigent.runner.app import _response_failed_event
+    from zof_neutral.runner.app import _response_failed_event
 
     raw = _response_failed_event({"code": "connection_error", "message": "dropped"})
     payload = _json.loads(raw.decode().split("data: ", 1)[1])
@@ -14894,7 +14896,7 @@ def test_response_failed_event_llm_source_is_preserved() -> None:
     """``_response_failed_event(source="llm")`` encodes ``"llm"`` for inference faults."""
     import json as _json
 
-    from omnigent.runner.app import _response_failed_event
+    from zof_neutral.runner.app import _response_failed_event
 
     raw = _response_failed_event(
         {"code": "context_length_exceeded", "message": "too long"},
@@ -14954,7 +14956,7 @@ def _running_child_server_handler(
         path = request.url.path
         if request.method == "GET" and path == f"/v1/sessions/{parent_id}":
             return httpx.Response(
-                200, json={"labels": {"omnigent.turn_actor": "alice@example.com"}}
+                200, json={"labels": {"zof_neutral.turn_actor": "alice@example.com"}}
             )
         if request.method == "GET" and path == f"/v1/sessions/{parent_id}/child_sessions":
             return httpx.Response(
@@ -14993,7 +14995,7 @@ def _running_child_server_handler(
 
 async def _run_named_continuation(parent_id: str, handler: Any) -> str:
     """Drive a named-mode ``sys_session_send`` continuation against ``handler``."""
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
     async with httpx.AsyncClient(
@@ -15032,7 +15034,7 @@ async def test_named_send_reuses_tracked_in_flight_entry_without_restamp(
     ended, descendants active) is steered the same way, not refused (review
     issue #2).
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     parent_id, child_id = f"conv_parent_{work_status}", f"conv_child_{work_status}"
     stamped: list[str] = []
@@ -15086,7 +15088,7 @@ async def test_named_send_reused_in_flight_post_failure_keeps_tracking(
     result becomes untracked and undeliverable, a regression that was impossible
     while such sends were refused (review issue #2).
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     parent_id, child_id = "conv_parent_postfail", "conv_child_postfail"
     stamped: list[str] = []
@@ -15149,7 +15151,7 @@ async def test_named_send_adopts_busy_child_as_running_not_launching(
     A reported start keeps it exempt. A silent, unresolved turn keeps its original
     acceptance time after provisional failure and replacement.
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     parent_id, child_id = "conv_parent_busy", "conv_busy_child"
     stamped: list[str] = []
@@ -15289,7 +15291,7 @@ async def test_named_send_registers_fresh_when_tracked_turn_already_ended(
     stands in for that just-drained old turn; the server snapshot still reports
     the child busy (the new turn).
     """
-    from omnigent.runner import app as runner_app
+    from zof_neutral.runner import app as runner_app
 
     parent_id, child_id = "conv_parent_ended", "conv_child_ended"
     stamped: list[str] = []
@@ -15537,8 +15539,8 @@ async def test_in_flight_send_serializes_concurrent_adopts(
     (one stamp, one entry), the second finds it running and reuses it (no second
     stamp), so a single coherent entry remains (review issue #2).
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     parent_id, child_id = "conv_parent_concurrent", "conv_child_concurrent"
     stamped: list[str] = []
@@ -15641,8 +15643,8 @@ async def test_named_send_defers_when_child_turn_still_launching(
     nothing -- distinct from both the old blanket refusal and the tracked
     continuation used once the turn is running.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner import app as runner_app
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     event_posts: list[dict[str, Any]] = []
 
@@ -15653,7 +15655,7 @@ async def test_named_send_defers_when_child_turn_still_launching(
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_parent_launch":
             return httpx.Response(
-                200, json={"labels": {"omnigent.turn_actor": "alice@example.com"}}
+                200, json={"labels": {"zof_neutral.turn_actor": "alice@example.com"}}
             )
         if (
             request.method == "GET"
@@ -15723,7 +15725,7 @@ async def test_send_by_session_id_reuses_running_child_without_restamp() -> None
     entry is what keeps the turn's one completion deliverable and correctly
     attributed (review issue #1).
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from zof_neutral.runner.tool_dispatch import execute_tool
 
     event_posts: list[dict[str, Any]] = []
     stamped: list[str] = []
@@ -15732,7 +15734,7 @@ async def test_send_by_session_id_reuses_running_child_without_restamp() -> None
     async def _server_handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_parent_byid":
             return httpx.Response(
-                200, json={"labels": {"omnigent.turn_actor": "alice@example.com"}}
+                200, json={"labels": {"zof_neutral.turn_actor": "alice@example.com"}}
             )
         if request.method == "GET" and request.url.path == "/v1/sessions/conv_byid_coder":
             return httpx.Response(
@@ -15838,10 +15840,10 @@ async def test_sign_in_pending_failure_posts_a_notice_once_the_agent_is_ready(
     person knows the sign-in worked and can resend. A rotated Codex session's
     launch publishes its state in its bridge-id label's directory.
     """
-    from omnigent.harnesses.codex_native import bridge as codex_bridge
-    from omnigent.runner.native import orchestration as native_orchestration
-    from omnigent.terminals import TerminalRegistry
     from tests.runner.helpers import NullServerClient, make_test_terminal_instance
+    from zof_neutral.harnesses.codex_native import bridge as codex_bridge
+    from zof_neutral.runner.native import orchestration as native_orchestration
+    from zof_neutral.terminals import TerminalRegistry
 
     conv = f"conv_signin_{harness.replace('-', '_')}"
     monkeypatch.setattr(sign_in_watch, "_SIGN_IN_WATCH_INTERVAL_S", 0.01)
@@ -15894,7 +15896,7 @@ async def test_sign_in_pending_failure_posts_a_notice_once_the_agent_is_ready(
         return AgentSpec(
             spec_version=1,
             name="sign-in-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": harness}),
         )
 
     server_client = _RecordingServerClient()
@@ -15964,7 +15966,7 @@ async def test_failed_turn_event_names_the_web_message_it_carried() -> None:
         return AgentSpec(
             spec_version=1,
             name="stable-id-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "codex-native"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "codex-native"}),
         )
 
     published: list[dict[str, Any]] = []
@@ -16018,7 +16020,7 @@ async def test_turn_lifecycle_events_name_the_web_message_they_settle(
         return AgentSpec(
             spec_version=1,
             name="stable-id-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "codex-native"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "codex-native"}),
         )
 
     frames = [
@@ -16082,9 +16084,9 @@ async def test_turn_lifecycle_events_name_the_web_message_they_settle(
 async def test_shared_agent_selections_are_isolated_and_revision_recovers_missed_reset(
     monkeypatch, stream
 ):
-    from omnigent.mcp_selection import mcp_selection_revision
-    from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-    from omnigent.spec.types import MCPServerConfig
+    from zof_neutral.mcp_selection import mcp_selection_revision
+    from zof_neutral.runner.proxy_mcp_manager import ProxyMcpManager
+    from zof_neutral.spec.types import MCPServerConfig
 
     services = {"first": "tracker", "second": "other"}
     resolved = []
@@ -16097,7 +16099,7 @@ async def test_shared_agent_selections_are_isolated_and_revision_recovers_missed
             spec_version=1,
             name="shared",
             instructions=f"Selected {services[session_id]}.",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "hermes"}),
+            executor=ExecutorSpec(type="zof-neutral", config={"harness": "hermes"}),
             mcp_servers=[MCPServerConfig(name=services[session_id], transport="registry")],
         )
 
@@ -16129,7 +16131,7 @@ async def test_shared_agent_selections_are_isolated_and_revision_recovers_missed
             services[sid] = service
             schemas_seen.clear()
             revision = mcp_selection_revision(
-                "ag_shared/source", {f"omnigent.mcp_service.{service}": "1"}
+                "ag_shared/source", {f"zof_neutral.mcp_service.{service}": "1"}
             )
             response = await http.post(
                 f"/v1/sessions/{sid}/events?stream={str(stream).lower()}",
@@ -16160,8 +16162,8 @@ async def test_ask_zof_claude_sdk_discovery_and_dispatch_follow_the_turn(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from omnigent.runtime.harnesses._executor_adapter import _normalize_tool_schemas
     from tests.runner.conftest import _McpToolsListServerClient, _spec_resolver_returning, _sse
+    from zof_neutral.runtime.harnesses._executor_adapter import _normalize_tool_schemas
 
     isolate_provider_resolution(monkeypatch, tmp_path / "config")
     session_id = "conv_zof_sdk"
@@ -16187,7 +16189,7 @@ async def test_ask_zof_claude_sdk_discovery_and_dispatch_follow_the_turn(
     post = AsyncMock(wraps=gateway.post)
     monkeypatch.setattr(gateway, "post", post)
     spec = AgentSpec(
-        spec_version=1, executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"})
+        spec_version=1, executor=ExecutorSpec(type="zof-neutral", config={"harness": "claude-sdk"})
     )
     app = create_runner_app(
         process_manager=manager,  # type: ignore[arg-type]
@@ -16226,7 +16228,7 @@ async def test_ask_zof_claude_sdk_discovery_and_dispatch_follow_the_turn(
                 assert set(properties) == {"request", "diff", "files"}
                 assert "@Zof, check this" in discovered[0]["description"]
                 assert len(forwarded) == 1
-                assert forwarded[0].kwargs["headers"]["X-Omnigent-Input-Item-Id"] == item_id
+                assert forwarded[0].kwargs["headers"]["X-Zof-Neutral-Input-Item-Id"] == item_id
                 assert forwarded[0].kwargs["json"]["method"] == "tools/call"
                 assert gateway.call_tool_invocations == [("ask_zof", arguments)]
                 assert "called ask_zof" in json.dumps(harness.patched_events)
@@ -16243,15 +16245,15 @@ async def test_routing_flip_rebuilds_advertised_tools_without_dropping_mcp(monke
     advertised tools must also rediscover MCP, because a kept MCP spec hash
     skips discovery and would drop the MCP tools from the rebuilt list.
     """
-    from omnigent.entities import Conversation
-    from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-    from omnigent.runner.session_init_protocol import (
+    from zof_neutral.entities import Conversation
+    from zof_neutral.runner.proxy_mcp_manager import ProxyMcpManager
+    from zof_neutral.runner.session_init_protocol import (
         SESSION_INIT_PAYLOAD_KEY,
         build_runner_session_init_payload,
     )
-    from omnigent.runtime import _globals
-    from omnigent.runtime.caps import RuntimeCaps
-    from omnigent.spec.types import MCPServerConfig
+    from zof_neutral.runtime import _globals
+    from zof_neutral.runtime.caps import RuntimeCaps
+    from zof_neutral.spec.types import MCPServerConfig
 
     monkeypatch.setattr(_globals, "_caps", RuntimeCaps())
     sid = "conv_routing_flip"
@@ -16367,12 +16369,12 @@ async def test_routing_flip_during_another_sessions_mcp_discovery_keeps_both_ses
     answer, then A finishes. Both sessions keep their built-in and MCP tools, and
     ``sys_advise_models`` follows the answer on each session's next turn.
     """
-    from omnigent.entities import Conversation
-    from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-    from omnigent.runner.session_init_protocol import build_runner_session_init_payload
-    from omnigent.runtime import _globals
-    from omnigent.runtime.caps import RuntimeCaps
-    from omnigent.spec.types import MCPServerConfig
+    from zof_neutral.entities import Conversation
+    from zof_neutral.runner.proxy_mcp_manager import ProxyMcpManager
+    from zof_neutral.runner.session_init_protocol import build_runner_session_init_payload
+    from zof_neutral.runtime import _globals
+    from zof_neutral.runtime.caps import RuntimeCaps
+    from zof_neutral.spec.types import MCPServerConfig
 
     monkeypatch.setattr(_globals, "_caps", RuntimeCaps())
     sid_a, sid_b = "conv_interleave_a", "conv_interleave_b"
@@ -16462,8 +16464,8 @@ async def test_routing_flip_during_another_sessions_mcp_discovery_keeps_both_ses
 
 @pytest.mark.asyncio
 async def test_eager_mcp_cache_keeps_named_child_scope_after_revision_change(monkeypatch):
-    from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-    from omnigent.spec.types import MCPServerConfig
+    from zof_neutral.runner.proxy_mcp_manager import ProxyMcpManager
+    from zof_neutral.spec.types import MCPServerConfig
 
     async def resolver(agent_id, session_id):
         spec = _contract_root_spec(with_child=True)

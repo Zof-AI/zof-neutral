@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: omnigent
+  name: zof-neutral
   labels:
-    app: omnigent
+    app: zof-neutral
 spec:
   type: ClusterIP
   selector:
-    app: omnigent
+    app: zof-neutral
   ports:
     - port: 80
       targetPort: http

@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent.harnesses.goose_native.bridge``.
+"""Unit tests for ``zof_neutral.harnesses.goose_native.bridge``.
 
 The bridge advertises the runner's tmux pane on disk and injects web-UI input into
 it. ``tmux`` is replaced by a scripted fake and time by a manual clock, so the
@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.goose_native import bridge
+from zof_neutral.harnesses.goose_native import bridge
 
 _SOCK = "/tmp/goose.sock"
-_TARGET = "omnigent:0"
+_TARGET = "zof-neutral:0"
 
 
 class _Clock:

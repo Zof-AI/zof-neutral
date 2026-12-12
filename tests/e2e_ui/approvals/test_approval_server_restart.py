@@ -57,7 +57,7 @@ guardrails:
   policies:
     require_os_approval:
       type: function
-      function: omnigent.policies.builtins.safety.ask_on_os_tools
+      function: zof_neutral.policies.builtins.safety.ask_on_os_tools
 """
 
 _EXTERNAL_MCP_AGENT_YAML = """\

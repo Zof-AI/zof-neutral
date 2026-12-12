@@ -8,8 +8,8 @@ import time
 
 import pytest
 
-from omnigent.host import workspace_fuzzy
-from omnigent.host.workspace_fuzzy import CorpusCache, PathCorpus, rank, utf16_indices
+from zof_neutral.host import workspace_fuzzy
+from zof_neutral.host.workspace_fuzzy import CorpusCache, PathCorpus, rank, utf16_indices
 
 
 def _ranked(paths: list[str], query: str, limit: int = 10) -> list[str]:

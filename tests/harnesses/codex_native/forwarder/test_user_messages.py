@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
 from tests.harnesses.codex_native.forwarder._support import (
     _RecordingClient,
 )
+from zof_neutral.harnesses.codex_native import forwarder as fwd
 
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ def test_user_message_has_file_content(content: object, expected: bool) -> None:
 @pytest.mark.asyncio
 async def test_post_user_message_image_only_posts_empty_content() -> None:
     """
-    An image-only ``userMessage`` is posted with EMPTY Omnigent content.
+    An image-only ``userMessage`` is posted with EMPTY Zof Neutral content.
 
     Regression guard for the image-only bleed/ordering bug: the forwarder
     must post the user item (so the server drains the pending-input FIFO
@@ -79,7 +79,7 @@ async def test_post_user_message_text_posts_input_text() -> None:
 @pytest.mark.asyncio
 async def test_post_user_message_drops_leading_room_context_echo() -> None:
     """Codex echoes the hidden room context item; the room shows only the person's text."""
-    from omnigent.inner.native_attachments import framework_notices, room_context_block
+    from zof_neutral.inner.native_attachments import framework_notices, room_context_block
 
     context = framework_notices([room_context_block("Ama: the build is red on main")])[0]
     client = _RecordingClient()
@@ -96,7 +96,7 @@ async def test_post_user_message_drops_leading_room_context_echo() -> None:
 
 def test_user_message_text_keeps_room_context_header_that_is_not_leading() -> None:
     """Only the first item is treated as room context; later text is the person's."""
-    from omnigent.inner.native_attachments import ROOM_CONTEXT_HEADER
+    from zof_neutral.inner.native_attachments import ROOM_CONTEXT_HEADER
 
     typed = f"{ROOM_CONTEXT_HEADER} is a tag I saw"
     item = {

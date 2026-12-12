@@ -13,16 +13,16 @@ import pytest
 from fastapi import FastAPI
 from websockets.asyncio.server import ServerConnection, serve
 
-from omnigent.runner import _entry
-from omnigent.runner.transports.ws_tunnel import serve as serve_module
-from omnigent.runner.transports.ws_tunnel.frames import (
+from tests._helpers.polling import poll_until_async
+from zof_neutral.runner import _entry
+from zof_neutral.runner.transports.ws_tunnel import serve as serve_module
+from zof_neutral.runner.transports.ws_tunnel.frames import (
     HelloFrame,
     PingFrame,
     PongFrame,
     decode_frame,
     encode_frame,
 )
-from tests._helpers.polling import poll_until_async
 
 
 @dataclass
@@ -71,7 +71,7 @@ async def _running_tunnel(
 
 @pytest.fixture
 def short_renewal(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_RENEWAL_S", "0.05")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_TUNNEL_RENEWAL_S", "0.05")
     monkeypatch.setattr(serve_module, "_TUNNEL_RENEWAL_RETRY_S", 0.02, raising=False)
     monkeypatch.setattr(serve_module, "_INITIAL_RECONNECT_DELAY_S", 0.01)
     monkeypatch.setattr(serve_module, "_RECYCLE_RECONNECT_MIN_S", 0.01)
@@ -226,7 +226,7 @@ async def test_peer_close_during_refresh_reconnects_without_the_old_renewal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The old connection's credential worker must not keep its timer alive."""
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_RENEWAL_S", "0.2")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_TUNNEL_RENEWAL_S", "0.2")
     started = asyncio.Event()
     release = threading.Event()
     finished = asyncio.Event()
@@ -268,7 +268,7 @@ async def test_stalled_bootstrap_renewal_does_not_hold_up_the_reconnect(
 ) -> None:
     """A cancelled renewal's credential worker must not block the usable bootstrap."""
     # Long enough that the replacement's own renewal cannot fire mid-assertion.
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_RENEWAL_S", "1.5")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_TUNNEL_RENEWAL_S", "1.5")
     started = threading.Event()
     release = threading.Event()
 
@@ -301,7 +301,7 @@ async def test_stalled_bootstrap_renewal_does_not_hold_up_the_reconnect(
 
 
 async def test_zero_interval_disables_renewal(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_RENEWAL_S", "0")
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_TUNNEL_RENEWAL_S", "0")
     calls = 0
 
     def credential() -> str:
@@ -329,9 +329,9 @@ def test_renewal_jitter_only_shortens_the_interval(
     window: tuple[float, float],
 ) -> None:
     if setting is None:
-        monkeypatch.delenv("OMNIGENT_RUNNER_TUNNEL_RENEWAL_S", raising=False)
+        monkeypatch.delenv("ZOF_NEUTRAL_RUNNER_TUNNEL_RENEWAL_S", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_RENEWAL_S", setting)
+        monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_TUNNEL_RENEWAL_S", setting)
     bounds: list[tuple[float, float]] = []
 
     def uniform(low: float, high: float) -> float:
@@ -349,5 +349,5 @@ def test_renewal_jitter_only_shortens_the_interval(
 def test_invalid_renewal_interval_keeps_a_finite_default(
     monkeypatch: pytest.MonkeyPatch, interval: str
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_RENEWAL_S", interval)
+    monkeypatch.setenv("ZOF_NEUTRAL_RUNNER_TUNNEL_RENEWAL_S", interval)
     assert serve_module._tunnel_renewal_interval_s() == 85800.0

@@ -21,15 +21,15 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from omnigent.runtime import get_caps
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef
 from tests.server.helpers import create_session_for_agent as _create_session
 from tests.server.helpers import create_test_agent, policy_tool_call_request
+from zof_neutral.runtime import get_caps
+from zof_neutral.runtime.caps import RuntimeCaps
+from zof_neutral.spec.types import FunctionPolicySpec, FunctionRef
 
 pytestmark = pytest.mark.asyncio
 
-_MAKE_FIXED = "omnigent.policies.function.make_fixed_action_callable"
+_MAKE_FIXED = "zof_neutral.policies.function.make_fixed_action_callable"
 
 
 def _deny_spec(name: str, reason: str) -> FunctionPolicySpec:
@@ -101,7 +101,7 @@ def _install_policies(
         default_policies=policies,
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_caps",
+        "zof_neutral.server.routes.sessions.get_caps",
         lambda: patched_caps,
     )
 

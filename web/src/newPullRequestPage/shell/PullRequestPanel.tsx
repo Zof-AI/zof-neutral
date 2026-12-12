@@ -1432,7 +1432,7 @@ function PullRequestCommentsTab({
       )}
       {commentsPartial && (
         <p role="status" className="text-xs text-muted-foreground">
-          This pull request has more comments than Omnigent shows.{" "}
+          This pull request has more comments than Zof Neutral shows.{" "}
           <a
             href={pullRequestUrl}
             target="_blank"
@@ -1465,7 +1465,7 @@ function PullRequestCommentsTab({
 // ── Sidebar file tree ────────────────────────────────────────────────────
 // The changed files group into a folder tree. A single-child directory chain
 // collapses into one row (VS Code "compact folders"): a lone change under
-// omnigent/runner/x.py shows an "omnigent/runner" row, not two nested folders.
+// zof_neutral/runner/x.py shows a "zof_neutral/runner" row, not two nested folders.
 // Files are leaves that jump the diff scroll to their section; folders toggle.
 
 interface TreeFileNode {
@@ -3763,7 +3763,7 @@ export function PullRequestPanelDetails({
         <PullRequestEmptyState
           icon={DownloadIcon}
           title="Update your host to use the Pull Requests tab"
-          hint="The Pull Requests tab needs the host running Omnigent 0.13.0 or later. Update the host, then reconnect the session."
+          hint="The Pull Requests tab needs the host running Zof Neutral 0.13.0 or later. Update the host, then reconnect the session."
         >
           {emptyStateAction}
         </PullRequestEmptyState>
@@ -3797,7 +3797,7 @@ export function PullRequestPanelDetails({
             title={`This repository is on ${remote.label}`}
             hint={
               <>
-                Its pull requests are on <span className="font-mono">{remote.host}</span>. Omnigent
+                Its pull requests are on <span className="font-mono">{remote.host}</span>. Zof Neutral
                 can’t show {remote.label} pull requests here yet.
               </>
             }
@@ -3813,11 +3813,11 @@ export function PullRequestPanelDetails({
           hint={
             panelState.remoteHost ? (
               <>
-                Omnigent couldn’t identify the git provider for{" "}
+                Zof Neutral couldn’t identify the git provider for{" "}
                 <span className="font-mono">{panelState.remoteHost}</span>.
               </>
             ) : (
-              "Omnigent couldn’t identify this workspace’s git provider."
+              "Zof Neutral couldn’t identify this workspace’s git provider."
             )
           }
           // A GitHub Enterprise host the user never signed in to lands here. Desktop
@@ -3833,7 +3833,7 @@ export function PullRequestPanelDetails({
                 for GitLab or{" "}
                 <span className="font-mono">gh auth login --hostname {panelState.remoteHost}</span>{" "}
                 for GitHub Enterprise. For a GitHub SSH alias, run{" "}
-                <span className="font-mono">git config --local omnigent.gitprovider github</span> in
+                <span className="font-mono">git config --local zof-neutral.gitprovider github</span> in
                 this checkout, then refresh for installation or sign-in help.
               </>
             )

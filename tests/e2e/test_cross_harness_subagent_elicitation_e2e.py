@@ -31,7 +31,6 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
@@ -39,6 +38,7 @@ from tests.e2e.conftest import (
     get_mock_requests,
     upload_agent,
 )
+from zof_neutral.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 
 pytestmark = pytest.mark.timeout(360, method="signal")
 _REPO = Path(__file__).resolve().parents[2]
@@ -110,7 +110,7 @@ def cross_harness_rig(
     tmp_path: Path,
 ) -> Iterator[tuple[httpx.Client, Path, str, str]]:
     """Run an isolated server/runner with both native CLIs using the mock API."""
-    from omnigent.runner.identity import token_bound_runner_id
+    from zof_neutral.runner.identity import token_bound_runner_id
 
     for binary in ("codex", "claude", "tmux"):
         if shutil.which(binary) is None:
@@ -187,16 +187,16 @@ def cross_harness_rig(
         },
         "HOME": str(native_home),
         "CODEX_HOME": str(codex_home),
-        "OMNIGENT_CONFIG_HOME": str(config_dir),
-        "OMNIGENT_DATA_DIR": str(native_home / ".omnigent"),
-        "OMNIGENT_HARNESS_STDERR_ENABLED": "1",
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_CODEX_PATH": str(shutil.which("codex")),
-        "OMNIGENT_CLAUDE_PATH": str(shutil.which("claude")),
+        "ZOF_NEUTRAL_CONFIG_HOME": str(config_dir),
+        "ZOF_NEUTRAL_DATA_DIR": str(native_home / ".zof-neutral"),
+        "ZOF_NEUTRAL_HARNESS_STDERR_ENABLED": "1",
+        "ZOF_NEUTRAL_RUNNER_WORKSPACE": str(workspace),
+        "ZOF_NEUTRAL_SKIP_ONBOARD": "1",
+        "ZOF_NEUTRAL_NO_UPDATE_CHECK": "1",
+        "ZOF_NEUTRAL_DISABLE_CATALOG_LOOKUP": "1",
+        "ZOF_NEUTRAL_SKIP_WEB_UI": "true",
+        "ZOF_NEUTRAL_CODEX_PATH": str(shutil.which("codex")),
+        "ZOF_NEUTRAL_CLAUDE_PATH": str(shutil.which("claude")),
         "PYTHONPATH": str(_REPO),
     }
     for key in ("NO_PROXY", "no_proxy"):
@@ -209,7 +209,7 @@ def cross_harness_rig(
             base_url=base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-zof-neutral-background-session-titles": "off"},
         ) as client,
     ):
         try:
@@ -218,7 +218,7 @@ def cross_harness_rig(
                     [
                         sys.executable,
                         "-m",
-                        "omnigent.cli",
+                        "zof_neutral.cli",
                         "server",
                         "--host",
                         "127.0.0.1",
@@ -230,20 +230,20 @@ def cross_harness_rig(
                         str(tmp_path / "artifacts"),
                     ],
                     cwd=_REPO,
-                    env={**env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": token},
+                    env={**env, "ZOF_NEUTRAL_RUNNER_TUNNEL_TOKEN": token},
                     stdout=server_log,
                     stderr=subprocess.STDOUT,
                 )
             )
             processes.append(
                 subprocess.Popen(
-                    [sys.executable, "-m", "omnigent.runner._entry"],
+                    [sys.executable, "-m", "zof_neutral.runner._entry"],
                     cwd=_REPO,
                     env={
                         **env,
-                        "OMNIGENT_RUNNER_ID": runner_id,
-                        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": token,
-                        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+                        "ZOF_NEUTRAL_RUNNER_ID": runner_id,
+                        "ZOF_NEUTRAL_RUNNER_TUNNEL_BINDING_TOKEN": token,
+                        "ZOF_NEUTRAL_RUNNER_PARENT_PID": str(os.getpid()),
                         "RUNNER_SERVER_URL": base_url,
                     },
                     stdout=runner_log,
@@ -381,7 +381,7 @@ def test_codex_parent_answers_real_claude_child_elicitation(
         "spec_version": 1,
         "name": name,
         "executor": {
-            "type": "omnigent",
+            "type": "zof-neutral",
             "auth": {"type": "provider", "name": "test-models"},
             "config": {"harness": "codex-native", "yolo": True},
         },
@@ -399,7 +399,7 @@ def test_codex_parent_answers_real_claude_child_elicitation(
         "spec_version": 1,
         "name": "claude_code",
         "executor": {
-            "type": "omnigent",
+            "type": "zof-neutral",
             "auth": {"type": "provider", "name": "test-models"},
             "config": {"harness": "claude-native", "permission_mode": "default"},
         },
@@ -425,7 +425,7 @@ def test_codex_parent_answers_real_claude_child_elicitation(
                         "type": "function_call",
                         "id": "fc-dispatch-claude",
                         "call_id": "dispatch-claude",
-                        "namespace": "mcp__omnigent",
+                        "namespace": "mcp__zof-neutral",
                         "name": "sys_session_send",
                         "arguments": json.dumps(
                             {

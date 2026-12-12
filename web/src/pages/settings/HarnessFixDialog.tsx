@@ -1234,7 +1234,7 @@ function IsaacCommand({
   return (
     <>
       <DialogDescription>Run this in a terminal on {hostName}, then come back.</DialogDescription>
-      <CommandRow command="omni setup" part="copyOmniSetup" />
+      <CommandRow command="zof-neutral setup" part="copyZofNeutralSetup" />
       <p className="text-sm text-muted-foreground">
         Choose {harnessLabel}, then the Databricks Unity Gateway credential.
       </p>
@@ -1259,10 +1259,10 @@ function SetupCommand({
   return (
     <>
       <DialogDescription>
-        Run <code className="font-mono text-foreground">omni setup</code> on {hostName} to finish
+        Run <code className="font-mono text-foreground">zof-neutral setup</code> on {hostName} to finish
         setting up {harnessLabel}.
       </DialogDescription>
-      <CommandRow command="omni setup" part="copyOmniSetup" />
+      <CommandRow command="zof-neutral setup" part="copyZofNeutralSetup" />
       {stillNotReady && (
         <p role="status" className="text-sm text-destructive">
           {harnessLabel} still isn’t ready on {hostName}.
@@ -1292,8 +1292,8 @@ function TmuxSetup({
         On macOS, use Homebrew (run{" "}
         <code className="font-mono text-foreground">brew upgrade tmux</code> if it&apos;s already
         installed but outdated); on Linux, use your package manager. Check that{" "}
-        <code className="font-mono text-foreground">tmux -V</code> works in a terminal. If Omnigent
-        still can&apos;t find it, quit and reopen the Omnigent app.
+        <code className="font-mono text-foreground">tmux -V</code> works in a terminal. If Zof Neutral
+        still can&apos;t find it, quit and reopen the Zof Neutral app.
       </p>
       {stillNotReady && (
         <p role="status" className="text-sm text-destructive">
@@ -1359,7 +1359,7 @@ function ErrorState({ error, hostName }: { error: string; hostName: string }) {
       <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-ui text-destructive">
         {error}
       </div>
-      <CommandRow command="omni setup" part="copyOmniSetup" />
+      <CommandRow command="zof-neutral setup" part="copyZofNeutralSetup" />
     </>
   );
 }
@@ -1369,7 +1369,7 @@ function CommandRow({
   part,
 }: {
   command: string;
-  part: "copyLoginCommand" | "copyOmniSetup" | "copyTmuxInstall";
+  part: "copyLoginCommand" | "copyZofNeutralSetup" | "copyTmuxInstall";
 }) {
   const [copied, setCopied] = useState(false);
   const parts = useSettingsOverlayParts();

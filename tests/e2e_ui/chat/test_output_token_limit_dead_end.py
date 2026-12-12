@@ -282,7 +282,7 @@ def test_output_token_limit_turn_is_not_a_raw_dead_end(
         problems.append(
             f"the failed turn was not attributed to {_OUTPUT_LIMIT_CODE!r} "
             f"(last_task_error={last_task_error!r}), so the "
-            "model's output cap is counted as an Omnigent turn failure instead of an "
+            "model's output cap is counted as a Zof Neutral turn failure instead of an "
             "upstream limit."
         )
     if _OUTPUT_LIMIT_GUIDANCE not in _assistant_bubble_text(page):

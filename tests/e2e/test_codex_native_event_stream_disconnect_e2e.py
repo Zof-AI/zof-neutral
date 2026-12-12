@@ -31,9 +31,9 @@ import pytest
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from omnigent.harnesses.codex_native.app_server import CodexAppServerClient
-from omnigent.harnesses.codex_native.forwarder import wait_for_thread_started
 from tests._helpers.live_server import find_free_port
+from zof_neutral.harnesses.codex_native.app_server import CodexAppServerClient
+from zof_neutral.harnesses.codex_native.forwarder import wait_for_thread_started
 
 #: Seconds within which a waiting event consumer must settle once its
 #: connection is gone. Generous against CI jitter, tiny against the

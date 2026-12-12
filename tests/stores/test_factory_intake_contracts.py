@@ -11,18 +11,18 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.factory.beta import kinds
-from omnigent.factory.beta.store import (
+from tests.factory.conftest import clock as clock
+from tests.factory.conftest import closed as closed
+from tests.factory.conftest import store as store
+from zof_neutral.factory.beta import kinds
+from zof_neutral.factory.beta.store import (
     BetaCapError,
     BetaRateLimitError,
     BetaValueTooLargeError,
     SqlAlchemyBetaFactoryStore,
     day_of,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from tests.factory.conftest import clock as clock
-from tests.factory.conftest import closed as closed
-from tests.factory.conftest import store as store
+from zof_neutral.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 
 @pytest.fixture

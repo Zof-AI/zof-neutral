@@ -19,9 +19,9 @@ import httpx
 import jsonschema
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.tool_dispatch import (
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from zof_neutral.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
     _SCHEDULED_TASK_CREATE_FIELDS,
@@ -30,9 +30,9 @@ from omnigent.runner.tool_dispatch import (
     _execute_scheduled_task_tool,
     execute_tool,
 )
-from omnigent.server.scheduled.harness_settings import validate_scheduled_permission_mode
-from omnigent.tools.base import Tool
-from omnigent.tools.builtins.scheduled_tasks import (
+from zof_neutral.server.scheduled.harness_settings import validate_scheduled_permission_mode
+from zof_neutral.tools.base import Tool
+from zof_neutral.tools.builtins.scheduled_tasks import (
     SysScheduledTaskCreateTool,
     SysScheduledTaskUpdateTool,
 )
@@ -46,7 +46,7 @@ _ALL_NAMES = {
 }
 _TASK_ID = "0123456789abcdef0123456789abcdef"
 _REVIEW_FIELDS = {"prompt": "Review every issue.", "permission_mode": None}
-_DEFAULT_PROJECT = {"id": "proj_automation", "name": "Omnigent Automation"}
+_DEFAULT_PROJECT = {"id": "proj_automation", "name": "Zof Neutral Automation"}
 
 
 class _Resp:
@@ -158,7 +158,7 @@ async def test_create_posts_payload() -> None:
     assert json.loads(out)["id"] == "t1"
     assert client.headers[-1] == {
         ORCHESTRATION_SOURCE_HEADER: "conv_source",
-        "x-omnigent-automation-source": "agent",
+        "x-zof-neutral-automation-source": "agent",
     }
 
 
@@ -838,7 +838,7 @@ _PLAIN_CREATE = {**_REVIEW_FIELDS, "name": "n", "rrule": "FREQ=DAILY", "agent_id
             [{"id": "proj_other", "name": "Triage"}],
             {},
             "proj_new",
-            [{"name": "Omnigent Automation"}],
+            [{"name": "Zof Neutral Automation"}],
         ),
         ([_DEFAULT_PROJECT], {"session_id": None}, "proj_automation", []),
     ],
@@ -932,7 +932,7 @@ async def test_create_fails_before_scheduling_when_the_default_project_cannot_be
     )
 
     error = json.loads(out)["error"]
-    assert "'Omnigent Automation' project" in error
+    assert "'Zof Neutral Automation' project" in error
     assert "project_id: null" in error
     assert not [url for _, url, _ in client.calls if url.startswith("/v1/scheduled-tasks")]
 
@@ -1071,7 +1071,7 @@ async def test_server_error_becomes_clean_json() -> None:
 
 @pytest.mark.asyncio
 async def test_permission_mode_rejection_reaches_the_agent_whole() -> None:
-    with pytest.raises(OmnigentError) as rejected:
+    with pytest.raises(ZofNeutralError) as rejected:
         validate_scheduled_permission_mode("unknown-permission-mode")
     body = {"error": {"code": "invalid_input", "message": rejected.value.message}}
     client = _RecordingClient(_Resp(status_code=400, body=body))
@@ -1091,8 +1091,8 @@ async def test_no_server_client_errors() -> None:
 
 def test_tools_registered_without_spec_optin() -> None:
     """All five tools register on a minimal spec (always-on, like policy)."""
-    from omnigent.spec.types import AgentSpec
-    from omnigent.tools.manager import ToolManager
+    from zof_neutral.spec.types import AgentSpec
+    from zof_neutral.tools.manager import ToolManager
 
     mgr = ToolManager(AgentSpec(spec_version=1))
     names = {s["function"]["name"] for s in mgr.get_tool_schemas()}
@@ -1100,7 +1100,7 @@ def test_tools_registered_without_spec_optin() -> None:
 
 
 def test_create_tool_schema_makes_workspace_and_host_optional() -> None:
-    from omnigent.tools.builtins.scheduled_tasks import SysScheduledTaskCreateTool
+    from zof_neutral.tools.builtins.scheduled_tasks import SysScheduledTaskCreateTool
 
     schema = SysScheduledTaskCreateTool().get_schema()["function"]["parameters"]
     properties = schema["properties"]
@@ -1131,7 +1131,7 @@ def test_current_create_schema_accepts_legacy_omission_and_local_opt_in() -> Non
 
 
 def test_update_tool_schema_allows_connected_host_changes() -> None:
-    from omnigent.tools.builtins.scheduled_tasks import SysScheduledTaskUpdateTool
+    from zof_neutral.tools.builtins.scheduled_tasks import SysScheduledTaskUpdateTool
 
     schema = SysScheduledTaskUpdateTool().get_schema()["function"]["parameters"]
     properties = schema["properties"]
@@ -1212,7 +1212,7 @@ class _ReminderClient(_RecordingClient):
 def _frozen_now(monkeypatch: pytest.MonkeyPatch) -> None:
     from datetime import datetime
 
-    from omnigent.runner import tool_dispatch
+    from zof_neutral.runner import tool_dispatch
 
     class _Frozen(datetime):
         @classmethod
@@ -1258,7 +1258,7 @@ async def test_reminder_creates_a_one_time_task_that_continues_this_session() ->
     }
     assert client.headers[-1] == {
         ORCHESTRATION_SOURCE_HEADER: "conv_1",
-        "x-omnigent-automation-source": "agent",
+        "x-zof-neutral-automation-source": "agent",
     }
     assert json.loads(out) == {
         "status": "scheduled",

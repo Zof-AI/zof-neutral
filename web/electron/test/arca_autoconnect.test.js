@@ -71,7 +71,7 @@ describe("arca auto-connect", () => {
     const second = auto.ensure(secondTarget);
     assert.equal(runs.length, 2);
     runs[0].finish({ ok: true });
-    runs[1].finish({ ok: false, errorKind: "omni-auth" });
+    runs[1].finish({ ok: false, errorKind: "zof-neutral-auth" });
     await Promise.all([first, second]);
     assert.equal(auto.getStatus(firstTarget).state, "online");
     assert.equal(auto.getStatus(secondTarget).state, "failed");
@@ -98,10 +98,10 @@ describe("arca auto-connect", () => {
     const pending = auto.ensure(SERVER);
     runs[0].onOutput("ssh: connecting…\n");
     assert.equal(auto.getStatus(SERVER).output, "ssh: connecting…\n");
-    runs[0].finish({ ok: false, errorKind: "omni-auth", error: "not signed in" });
+    runs[0].finish({ ok: false, errorKind: "zof-neutral-auth", error: "not signed in" });
     const failed = await pending;
     assert.equal(failed.state, "failed");
-    assert.equal(failed.errorKind, "omni-auth");
+    assert.equal(failed.errorKind, "zof-neutral-auth");
     assert.equal(failed.output, "ssh: connecting…\n");
 
     // ensure() after a failure doesn't nag with another run this launch.

@@ -2,14 +2,14 @@
 
 import pytest
 
-from omnigent.entities import ConversationItem, MessageData
-from omnigent.errors import OmnigentError
-from omnigent.server.routes.imports import ImportItemInput
-from omnigent.server.routes.sessions import (
+from zof_neutral.entities import ConversationItem, MessageData
+from zof_neutral.errors import ZofNeutralError
+from zof_neutral.server.routes.imports import ImportItemInput
+from zof_neutral.server.routes.sessions import (
     _parse_external_assistant_message,
     _parse_external_conversation_item,
 )
-from omnigent.server.schemas import SessionEventInput
+from zof_neutral.server.schemas import SessionEventInput
 
 
 def test_native_message_stream_id_survives_snapshot_serialization() -> None:
@@ -82,7 +82,7 @@ def test_only_server_can_assign_a_direct_zof_response_id(source):
         "agent": "zof",
         "content": [{"type": "output_text", "text": "hi"}],
     }
-    with pytest.raises(OmnigentError, match="reserved for Zof"):
+    with pytest.raises(ZofNeutralError, match="reserved for Zof"):
         if source == "import":
             ImportItemInput(type="message", response_id=response_id, data=assistant).to_item()
         elif source == "assistant-event":

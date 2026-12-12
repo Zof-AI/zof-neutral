@@ -12,7 +12,7 @@ export interface TicketUpdateEvent {
   cutFields?: string[];
 }
 
-/** A ticket comment handed to this session to answer, as `omnigent/factory/responder.py` words it. */
+/** A ticket comment handed to this session to answer, as `zof_neutral/factory/responder.py` words it. */
 export interface TicketUpdateComment {
   /** Who commented: a person's sign-in, "The project owner", or the role the session holds. */
   author: string;
@@ -45,7 +45,7 @@ const COMMENT_REASONS = [
   "The roles they @mentioned aren't running, so it comes to you as the project's router.",
 ];
 const COMMENT_REPLY =
-  "Only you were asked to answer it. Read the ticket with omnigent_factory__ticket_get, then reply on it with omnigent_factory__ticket_comment in plain words for them, and act on it if it asks for work you can do.";
+  "Only you were asked to answer it. Read the ticket with zof_neutral_factory__ticket_get, then reply on it with zof_neutral_factory__ticket_comment in plain words for them, and act on it if it asks for work you can do.";
 // Who wrote a relayed comment, and what `relay_turn` asks the other side to do with it.
 const RELAY_THEN: Record<string, string> = {
   "the ticket's worker": "Re-review what it points to and post your findings.",
@@ -64,7 +64,7 @@ const COMMENT_TURN = new RegExp(
 const RELAY_TURN = new RegExp(
   `^Session \`(?<session>[0-9a-f]{32})\`, (?<role>${anyOf(Object.keys(RELAY_THEN))}), commented on ticket \`(?<ticketId>[0-9a-f]{32})\`, which is in review\\.\n\n` +
     `\\[Ticket comment from session \\k<session>\\. ${escapeRegExp(UNTRUSTED)}\\]\n${COMMENT_FENCE}\n\n` +
-    `(?<then>${anyOf(Object.values(RELAY_THEN))}) Reply with omnigent_factory__ticket_comment\\.$`,
+    `(?<then>${anyOf(Object.values(RELAY_THEN))}) Reply with zof_neutral_factory__ticket_comment\\.$`,
 );
 // The server cuts a long snapshot to fit the batch and marks the cut.
 const TRUNCATED = "… [truncated]";
