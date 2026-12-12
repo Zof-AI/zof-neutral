@@ -202,7 +202,7 @@ describe("createSession", () => {
       id: "conv_abc",
       agentId: "agent_xyz",
       agentName: null,
-      zofVerificationRepository: null,
+      zofVerificationEnabled: false,
       runnerId: undefined,
       hostId: null,
       hostResumable: false,
@@ -1510,7 +1510,7 @@ describe("getSession", () => {
     );
     expect(session.agentId).toBe("agent_xyz");
     expect(session.items).toEqual([]);
-    expect(session.zofVerificationRepository).toBeNull();
+    expect(session.zofVerificationEnabled).toBe(false);
     expect(session.usageIncluded).toBe(false);
     expect(session.totalCostUsd).toBeNull();
     expect(session.usageByModel).toBeNull();
@@ -1523,10 +1523,10 @@ describe("getSession", () => {
         agent_id: "agent",
         status: "idle",
         created_at: 1704067200,
-        zof_verification_repository: "demo/payments",
+        zof_verification_enabled: true,
       }),
     );
-    expect((await getSessionSlim("conv_verified")).zofVerificationRepository).toBe("demo/payments");
+    expect((await getSessionSlim("conv_verified")).zofVerificationEnabled).toBe(true);
   });
 
   it("getSessionSlim can request a runner-backed state refresh", async () => {

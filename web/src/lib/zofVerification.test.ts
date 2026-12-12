@@ -25,7 +25,13 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("the posted revision", () => {
   it("accepts repeated references to the same immutable revision, including Markdown", () => {
-    expect(postedCommit(`[change](${url})\n${url.toUpperCase()}.`, repo)).toBe(sha);
+    expect(postedCommit(`[change](${url})\n${url.toUpperCase()}.`)).toEqual({ repo, commit: sha });
+  });
+  it("names the repository from the link itself, whichever repository it is", () => {
+    expect(postedCommit(url.replace(repo, "Other/Ledger"))).toEqual({
+      repo: "other/ledger",
+      commit: sha,
+    });
   });
   it.each([
     ["branch", url.replace(`commit/${sha}`, "tree/main")],
@@ -37,18 +43,17 @@ describe("the posted revision", () => {
     ["wrong scheme", url.replace("https:", "http:")],
     ["embedded link", "x" + url],
     ["non-ASCII boundary", "\u00a0" + url],
-    ["foreign repository", url.replace(repo, "other/payments")],
     ["two distinct revisions", url + " " + url.replace(sha, "b".repeat(40))],
     ["two repositories", url + " " + url.replace(repo, "other/payments")],
-  ])("rejects %s", (_, text) => expect(postedCommit(text, repo)).toBeNull());
+  ])("rejects %s", (_, text) => expect(postedCommit(text)).toBeNull());
 });
 
 describe("explicitly addressing Zof", () => {
   it("asks for a selected post and never turns a quoted sentence into a target ID", () => {
-    expect(zofCommandTarget(command, [], repo, false)).toMatchObject({
+    expect(zofCommandTarget(command, [], true, false)).toMatchObject({
       error: expect.stringMatching(/Select a posted change/),
     });
-    expect(zofCommandTarget(command, [{ before: "" }], repo, false)).toHaveProperty("error");
+    expect(zofCommandTarget(command, [{ before: "" }], true, false)).toHaveProperty("error");
     expect(
       zofCommandTarget(
         command,
@@ -56,17 +61,17 @@ describe("explicitly addressing Zof", () => {
           { before: "", sourceItemId: "a" },
           { before: "", sourceItemId: "b" },
         ],
-        repo,
+        true,
         false,
       ),
     ).toHaveProperty("error");
     expect(
-      zofCommandTarget(command, [{ before: "", sourceItemId: "a" }], repo, true),
+      zofCommandTarget(command, [{ before: "", sourceItemId: "a" }], true, true),
     ).toHaveProperty("error");
-    expect(zofCommandTarget(command, [], null, false)).toMatchObject({
+    expect(zofCommandTarget(command, [], false, false)).toMatchObject({
       error: expect.stringMatching(/unavailable/),
     });
-    expect(zofCommandTarget(command + " please", [], repo, false)).toBeNull();
+    expect(zofCommandTarget(command + " please", [], true, false)).toBeNull();
   });
   it.each(["textarea", "CodeMirror"])(
     "preserves the actual post ID through %s and restoring the draft",
@@ -78,19 +83,17 @@ describe("explicitly addressing Zof", () => {
       const draft = { ...initial, text: command };
       const restored = restoreReplyDraft(serializeReplyDraft(draft), snapshotReplyDraft(draft));
       expect(restored.quotes[0]?.id).not.toBe("posted-item");
-      expect(zofCommandTarget(restored.text, restored.quotes, repo, false)).toEqual({
+      expect(zofCommandTarget(restored.text, restored.quotes, true, false)).toEqual({
         itemId: "posted-item",
-        repository: repo,
       });
     },
   );
   it("accepts a selection added after typing the command and refuses mixed instructions", () => {
     const draft = appendReplyQuote({ text: command }, "change", "posted-item");
-    expect(zofCommandTarget(draft.text, draft.quotes, repo, false)).toEqual({
+    expect(zofCommandTarget(draft.text, draft.quotes, true, false)).toEqual({
       itemId: "posted-item",
-      repository: repo,
     });
-    expect(zofCommandTarget("hello", draft.quotes, repo, false)).toHaveProperty("error");
+    expect(zofCommandTarget("hello", draft.quotes, true, false)).toHaveProperty("error");
   });
 });
 
@@ -102,15 +105,15 @@ describe("item-scoped check requests", () => {
       .spyOn(identity, "authenticatedFetch")
       .mockResolvedValue(Response.json(receipt));
     await Promise.all([
-      startZofCheck(client, "session/1", "post", repo),
-      startZofCheck(client, "session/1", "post", repo),
+      startZofCheck(client, "session/1", "post"),
+      startZofCheck(client, "session/1", "post"),
     ]);
-    expect(await startZofCheck(client, "session/1", "post", repo)).toEqual(receipt);
+    expect(await startZofCheck(client, "session/1", "post")).toEqual(receipt);
     expect(fetch).toHaveBeenCalledExactlyOnceWith("/v1/sessions/session%2F1/items/post/zof-check", {
       method: "POST",
       signal: undefined,
     });
-    expect(client.getQueryData(zofCheckKey("session/1", "post", repo))).toEqual(receipt);
+    expect(client.getQueryData(zofCheckKey("session/1", "post"))).toEqual(receipt);
     client.clear();
   });
   it("confirms a completed repeated start through the authenticated receipt read", async () => {
@@ -120,7 +123,7 @@ describe("item-scoped check requests", () => {
       .spyOn(identity, "authenticatedFetch")
       .mockResolvedValueOnce(Response.json({ ...check, status: "passed" }))
       .mockResolvedValueOnce(Response.json(check));
-    expect(await startZofCheck(client, "s", "post", repo)).toEqual(check);
+    expect(await startZofCheck(client, "s", "post")).toEqual(check);
     expect(fetch.mock.calls.map(([, options]) => options?.method)).toEqual(["POST", "GET"]);
     client.clear();
   });
@@ -129,11 +132,11 @@ describe("item-scoped check requests", () => {
       .spyOn(identity, "authenticatedFetch")
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(Response.json({ detail: "Permission denied" }, { status: 403 }));
-    expect(await getZofCheck("s", "p", repo)).toBeNull();
+    expect(await getZofCheck("s", "p")).toBeNull();
     expect(fetch).toHaveBeenCalledWith("/v1/sessions/s/items/p/zof-check", {
       method: "GET",
       signal: undefined,
     });
-    await expect(getZofCheck("s", "p", repo)).rejects.toThrow("Permission denied");
+    await expect(getZofCheck("s", "p")).rejects.toThrow("Permission denied");
   });
 });

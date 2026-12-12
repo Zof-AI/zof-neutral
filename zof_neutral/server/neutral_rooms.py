@@ -80,6 +80,9 @@ _TURN_TIMEOUT_S = 30 * 60
 IDLE_STOP_S = 15 * 60
 _CHECK_POLL_S = 5.0
 _CHECK_TIMEOUT_S = 20 * 60
+NO_ROOM_REPOSITORY = (
+    "Zof can't tell which one GitHub repository this room works in, so it can't test it."
+)
 
 
 @dataclass(frozen=True)
@@ -1445,29 +1448,37 @@ class RoomService:
                 room,
                 f"Testing the combined change from {names}.\n\nhttps://github.com/{repo}/commit/{commit}",
             )
-            await self._follow_check(room, source.id, repo)
+            await self._follow_check(room, source.id, repo, commit)
 
     async def _room_repository(self, room: str) -> tuple[str | None, str]:
-        """The repository Zof verifies for this room, or why there is none."""
-        from zof_neutral.server import zof_room_binding, zof_verification
+        """The room's one GitHub repository if the Control Plane allows checking it, or why not."""
+        from zof_neutral.server import zof_repository_binding, zof_verification
 
         if self.start_posted_check is None or not zof_verification.verification_configured():
             return (
                 None,
                 "Commit verification isn't set up on this Neutral server, so Zof can't test it.",
             )
-        binding = await zof_room_binding.room_binding(room)
-        if isinstance(binding, zof_room_binding.Bound):
-            return binding.repo.lower(), ""
-        return None, binding.message
+        conversation = await asyncio.to_thread(self.store.get_conversation, room)
+        repo = (
+            zof_repository_binding.session_repository(conversation.labels)
+            if conversation is not None
+            else None
+        )
+        if repo is None:
+            return None, NO_ROOM_REPOSITORY
+        answer = await zof_repository_binding.repository_binding(repo)
+        if isinstance(answer, zof_repository_binding.Allowed):
+            return answer.repo, ""
+        return None, answer.message
 
-    async def _follow_check(self, room: str, source: str, repo: str) -> None:
+    async def _follow_check(self, room: str, source: str, repo: str, commit: str) -> None:
         assert self.start_posted_check is not None
-        check = await self.start_posted_check(room, room, source, repo, start=True)
+        check = await self.start_posted_check(room, source, repo, commit, start=True)
         deadline = time.monotonic() + _CHECK_TIMEOUT_S
         while check.status == "running" and time.monotonic() < deadline:
             await asyncio.sleep(_CHECK_POLL_S)
-            check = await self.start_posted_check(room, room, source, repo, start=False)
+            check = await self.start_posted_check(room, source, repo, commit, start=False)
         if check.status == "passed":
             await self.post_zof(room, f"Retest passed. {_ledger_sentence(check)}")
         elif check.status == "failed":

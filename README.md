@@ -148,13 +148,23 @@ With access, an operator sets these on the server:
 
 - **Zof answers:** the Zof service URL, token and tenant ID. The setting names are in [deploy/azure/README.md](deploy/azure/README.md). To show Zof in the agent picker, also set `ZOF_NEUTRAL_BUILTIN_AGENT_DIRS` to the full path of `deploy/azure/agents/zof`.
 - **Personal Zof workspaces:** `ZOF_CONSOLE_ORIGIN`, and `ZOF_NEUTRAL_CREDENTIAL_CIPHER` set to `vault`, `kms` or `azure` to encrypt each sign-in.
-- **Commit checks:** `ZOF_VERIFICATION_URL`, `ZOF_VERIFICATION_TOKEN`, and `ZOF_VERIFICATION_REPO` (the one GitHub repository this server checks, as `owner/repo`).
+- **Commit checks:** `ZOF_VERIFICATION_URL` and `ZOF_VERIFICATION_TOKEN`, plus `ZOF_CONTROL_PLANE_URL` and `ZOF_CONTROL_PLANE_TOKEN`.
+
+A workspace admin connects the Neutral workspace to a Zof company once, in the Zof Console. After that, any room in the workspace can check commits from any repository that company connected to Zof. Rooms need no setup.
 
 Then, in a room:
 
-1. Post the full commit link, like `https://github.com/owner/repo/commit/<40-character SHA>`, from the configured repository. Use one commit link per message. A person or an agent can post it.
+1. Post the full commit link, like `https://github.com/owner/repo/commit/<40-character SHA>`. Use one commit link per message. A person or an agent can post it.
 2. Choose **Reply** on that message and send `@Zof, check this`. You can also use the `@Zof, check this` action on the message. You need edit access to the room.
 3. Zof shows "Checking…", then posts the result and its receipt in the room.
+
+Zof runs a check only after the Zof Control Plane confirms that the workspace's company connected the link's repository. Otherwise no check starts, and the room says why:
+
+- "This workspace isn't connected to Zof yet. A workspace admin can connect it in the Zof Console."
+- "owner/repo isn't connected to Zof for this workspace."
+- "Zof couldn't check whether owner/repo is connected right now, so Zof is waiting. Try again in a minute." Zof says this when the Control Plane is busy or unavailable, or doesn't answer in time. It never treats that as "not connected", and never as allowed. When the Control Plane asks Zof to wait, the message says how long.
+
+If a repository is disconnected while a check runs, Zof doesn't show its result.
 
 ## How Zof works in a room
 
@@ -162,7 +172,7 @@ Zof does two different things, and the room always shows which one you got.
 
 **Advice.** Tag `@Zof` anywhere in a message, like `@Zof, how should I test this?` or `thanks @Zof`, to ask a question in a room. The reply always shows Zof's mark. Zof reads the recent messages you can see as background and answers the latest one. Zof's service is told that a commit ID typed in the room is a commit, not a run, and not to name a run or give a Console link that it hasn't looked up. Every answer ends with "This is advice from Zof, not a recorded test result." Advice is never a verdict.
 
-If you type a check request with a commit ID, like `@Zof verify this 1a2b3c4`, Zof does not guess. It tells you to post the full commit link and reply `@Zof, check this`, or that checks aren't set up on this server.
+If you type a check request with a commit ID, like `@Zof verify this 1a2b3c4`, Zof does not guess. It tells you to post the full commit link and reply `@Zof, check this`, or that checks aren't set up on this server. If the session was started from one GitHub repository, Zof names it. Otherwise Zof asks which repository the commit is in.
 
 **Recorded verification.** `@Zof, check this` on a posted commit runs a test against that exact commit. Today there is one test: a payment retry after a lost response, which checks that a retried checkout does not charge twice. The result is **Passed**, **Failed** or **Inconclusive**.
 
@@ -840,6 +850,7 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 - Shared rooms for people and coding agents, with invites and edit access.
 - `@Zof` anywhere in a message gets a direct answer in the room, marked as advice.
 - `@Zof, check this` on a posted commit, with the result and a receipt in the room.
+- Checks on any repository the workspace's company connected, confirmed with the Zof Control Plane.
 - Receipt privacy in Zof's view of room history.
 - Personal Zof workspace sign-ins, stored encrypted, including with Azure Key Vault.
 - Official logos beside Claude and Codex replies.
@@ -850,7 +861,7 @@ Zof Neutral is early. New work lands on the `dev` branch first.
 **Next** (tracked in [issue #49](https://github.com/Zof-AI/zof-neutral/issues/49)):
 
 - The room's verdict comes from the company's policy in the Zof Control Plane, with the receipt as evidence.
-- A repository per room or company, instead of one per server.
+- The **Connect to Zof** button for workspace admins in Neutral.
 - Read the receipt aloud.
 - The hosted pilot.
 

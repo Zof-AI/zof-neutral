@@ -76,7 +76,7 @@ it("Reply uses the exact posted item even when another message displays the same
     .mockResolvedValue(new Response(null, { status: 404 }));
   render(
     <QueryClientProvider client={client}>
-      <ZofCheckScope sessionId="s" repository="demo/payments" canStart>
+      <ZofCheckScope sessionId="s" enabled canStart>
         <div ref={containerRef}>
           {["first", "second"].map((id) => (
             <div key={id} data-reply-source="">

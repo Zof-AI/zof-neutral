@@ -24,7 +24,7 @@ const meta = {
   decorators: [
     (Story) => (
       <QueryClientProvider client={queryClient}>
-        <ZofCheckScope sessionId="story" repository={base.repo} canStart={false}>
+        <ZofCheckScope sessionId="story" enabled canStart={false}>
           <Story />
         </ZofCheckScope>
       </QueryClientProvider>

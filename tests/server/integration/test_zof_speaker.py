@@ -367,8 +367,9 @@ async def test_leading_or_trailing_zof_tag_gets_zofs_reply_with_no_invented_run(
         assert all(reply["model"] == "zof" for reply in rows[1::2])
 
 
-async def test_typed_check_names_the_rooms_repository(accounts_app, db_uri, monkeypatch):
+async def test_typed_check_asks_which_repository(accounts_app, db_uri, monkeypatch):
     # With verification set up, the notice once crashed: it read no room repository.
+    # A session with no workspace repository is asked which one; the dev repo is no guess.
     monkeypatch.setenv("ZOF_COPILOT_URL", "https://copilot.example.test")
     monkeypatch.setenv("ZOF_TENANT_ID", "fixture-tenant")
     monkeypatch.setenv("ZOF_VERIFICATION_URL", "https://verify.example.test")
@@ -398,5 +399,6 @@ async def test_typed_check_names_the_rooms_repository(accounts_app, db_uri, monk
         opened.raise_for_status()
         _, reply = [row for row in opened.json()["data"] if row["type"] == "message"]
         assert reply["model"] == "zof"
-        assert reply["content"][0]["text"] == typed_check_notice(question, "acme/payments")
-        assert "github.com/acme/payments" in reply["content"][0]["text"]
+        assert reply["content"][0]["text"] == typed_check_notice(question)
+        assert reply["content"][0]["text"].startswith("Which repository is c16fda4566e0 in?")
+        assert "acme/payments" not in reply["content"][0]["text"]

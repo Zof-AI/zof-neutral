@@ -242,7 +242,7 @@ vi.mock("@/hooks/useChildSessions", async (importOriginal) => ({
 // (no host bound) in the isolated composer scenarios.
 const { composerSessionSnapshot } = vi.hoisted(() => ({
   composerSessionSnapshot: {
-    zofVerificationRepository: null as string | null,
+    zofVerificationEnabled: false,
     hostId: null as string | null,
     workspace: null as string | null,
     labels: {} as Record<string, string>,
@@ -2281,9 +2281,9 @@ describe("Composer slash-command menu", () => {
     expect(sendPrompt).toHaveBeenCalledExactlyOnceWith("conv_test", "check deploy");
     expect(textarea()).toHaveValue("");
     expect(getSessionDraft("conv_test")).toBeUndefined();
-    expect(JSON.parse(sessionStorage.getItem("zof_neutral.sessionDrafts") ?? "{}")).not.toHaveProperty(
-      "conv_test",
-    );
+    expect(
+      JSON.parse(sessionStorage.getItem("zof_neutral.sessionDrafts") ?? "{}"),
+    ).not.toHaveProperty("conv_test");
   });
 
   it("shows a /loop command's problem under the composer and arms nothing", async () => {
@@ -7411,9 +7411,9 @@ describe("Composer reply quotes", () => {
   });
 
   it("routes @Zof to the selected post after a bare invocation, without sending to the coding agent", async () => {
-    composerSessionSnapshot.zofVerificationRepository = "demo/payments";
+    composerSessionSnapshot.zofVerificationEnabled = true;
     onTestFinished(() => {
-      composerSessionSnapshot.zofVerificationRepository = null;
+      composerSessionSnapshot.zofVerificationEnabled = false;
     });
     const props = composerProps();
     const ref = createRef<ComponentRef<typeof Composer>>();
@@ -11811,9 +11811,9 @@ describe("Composer reply quotes in the CodeMirror editor", () => {
   });
 
   it("routes @Zof from a CodeMirror quote to the actual stored post", async () => {
-    composerSessionSnapshot.zofVerificationRepository = "demo/payments";
+    composerSessionSnapshot.zofVerificationEnabled = true;
     onTestFinished(() => {
-      composerSessionSnapshot.zofVerificationRepository = null;
+      composerSessionSnapshot.zofVerificationEnabled = false;
     });
     const props = composerProps();
     const { ref } = await renderEditor(props);
